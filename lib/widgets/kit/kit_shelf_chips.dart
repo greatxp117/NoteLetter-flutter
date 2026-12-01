@@ -15,6 +15,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_d_parts.dart' show KitDScope, KitShelfTag;
 import 'kit_failure.dart';
+import 'kit_keyboard.dart' show KitKeyboardRegion;
 import 'kit_busy_mark.dart';
 
 /// One chip in a §20 row: the shelf, and whether the item has it only because
@@ -485,7 +486,10 @@ mixin _PickerAnchor<W extends StatefulWidget> on State<W> {
                 child: TapRegion(
                   groupId: _group,
                   onTapOutside: (_) => onOutside(),
-                  child: panel(context),
+                  // Kit §44 rule 6: the field and its list are one region, so
+                  // scrolling the list or touching its ground keeps the
+                  // keyboard up and the picker open.
+                  child: KitKeyboardRegion(child: panel(context)),
                 ),
               ),
             ),

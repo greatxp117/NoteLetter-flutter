@@ -2726,6 +2726,12 @@ class _DockColumnState extends State<_DockColumn> {
   double _columnTop = 0;
   double _height = 0;
 
+  // The viewport height the shift was last built for. The shift is computed
+  // at BUILD from the last frame's layout, so when the viewport alone changes
+  // (the on-screen keyboard settling, kit §44) nothing else rebuilds it and
+  // the dock stayed placed for a taller viewport, under the keyboard (F-210).
+  double _viewport = 0;
+
   void _onScroll() {
     if (_queued) return;
     _queued = true;
@@ -2773,14 +2779,17 @@ class _DockColumnState extends State<_DockColumn> {
     final top = foot.localToGlobal(Offset.zero, ancestor: vp).dy + o + 32;
     final columnTop = column.localToGlobal(Offset.zero, ancestor: vp).dy + o;
     final h = math.max(0.0, foot.size.height - 32);
+    final viewport = widget.controller.position.viewportDimension;
     if (_top == null ||
         (top - _top!).abs() > .5 ||
         (columnTop - _columnTop).abs() > .5 ||
-        h != _height) {
+        h != _height ||
+        (viewport - _viewport).abs() > .5) {
       setState(() {
         _top = top;
         _columnTop = columnTop;
         _height = h;
+        _viewport = viewport;
       });
     }
   }

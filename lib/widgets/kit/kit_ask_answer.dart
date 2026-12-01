@@ -1078,6 +1078,13 @@ class _KitAskComposerState extends State<KitAskComposer> {
 
   bool get _canSend => widget.controller.text.trim().isNotEmpty && !widget.busy;
 
+  /// Kit §44 rule 5: sending ends editing, so the answer is what the reader
+  /// sees, from the send control and from Return alike.
+  void _send() {
+    _focus.unfocus();
+    widget.onSubmit();
+  }
+
   /// Enter's three readings (§38): a send, a newline (Shift), or the end of an
   /// IME composition — which is the composition's, never a send.
   KeyEventResult _onKey(FocusNode node, KeyEvent e) {
@@ -1093,7 +1100,7 @@ class _KitAskComposerState extends State<KitAskComposer> {
     }
     // Held or not, the Enter is consumed: an empty field or a turn in flight
     // must not take a newline the reader meant as a send.
-    if (_canSend) widget.onSubmit();
+    if (_canSend) _send();
     return KeyEventResult.handled;
   }
 
@@ -1140,7 +1147,7 @@ class _KitAskComposerState extends State<KitAskComposer> {
                   opacity: on ? 1 : AppSpacing.heldOpacity,
                   child: KitDTap(
                     key: const ValueKey('ask-send'),
-                    onTap: on ? widget.onSubmit : null,
+                    onTap: on ? _send : null,
                     label: 'Ask',
                     builder: (context, hover, focus) => Container(
                       width: 38,

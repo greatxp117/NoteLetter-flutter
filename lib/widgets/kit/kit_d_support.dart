@@ -369,6 +369,13 @@ class _KitDComposerState extends State<KitDComposer> {
   bool get _waiting => widget.waitLeft > 0 && !widget.busy;
   bool get _canSend => widget.onSend != null && !widget.busy && !_waiting;
 
+  /// Kit §44 rule 5: sending ends editing, so the thread is what the reader
+  /// sees.
+  void _send() {
+    _focus.unfocus();
+    widget.onSend!();
+  }
+
   KeyEventResult _onKey(FocusNode node, KeyEvent e) {
     if (e is! KeyDownEvent) return KeyEventResult.ignored;
     if (e.logicalKey != LogicalKeyboardKey.enter &&
@@ -377,7 +384,7 @@ class _KitDComposerState extends State<KitDComposer> {
     }
     final k = HardwareKeyboard.instance;
     if (!k.isMetaPressed && !k.isControlPressed) return KeyEventResult.ignored;
-    if (_canSend) widget.onSend!();
+    if (_canSend) _send();
     return KeyEventResult.handled;
   }
 
@@ -393,7 +400,7 @@ class _KitDComposerState extends State<KitDComposer> {
       opacity: _canSend ? 1 : AppSpacing.heldOpacity,
       child: KitDTap(
         key: widget.sendKey,
-        onTap: _canSend ? widget.onSend : null,
+        onTap: _canSend ? _send : null,
         label: title,
         builder: (context, hover, focus) => Container(
           width: 38,

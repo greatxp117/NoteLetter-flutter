@@ -9,6 +9,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import '../../shared/cooldown.dart' show waitSuffix;
 import 'kit_failure.dart';
+import 'kit_keyboard.dart' show KitKeyboard;
 import 'kit_wait.dart' show KitWaitNote;
 import 'kit_busy_mark.dart';
 
@@ -247,7 +248,13 @@ class _SendControl extends StatelessWidget {
       child: MouseRegion(
         cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
         child: GestureDetector(
-          onTap: enabled ? onSend : null,
+          // Kit §44 rule 5: sending ends editing.
+          onTap: enabled
+              ? () {
+                  KitKeyboard.endEditing();
+                  onSend!();
+                }
+              : null,
           // Held is the SAME control at `--held-opacity` (component-kit §6.1
           // State — Held; ruled again 2026-10-13, F-103), not a different,
           // grey one: a grey disc read as a secondary button, and the

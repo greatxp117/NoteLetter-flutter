@@ -5338,6 +5338,180 @@ void main() {
     expect(find.byType(KitLibNote), findsOneWidget,
         reason: 'the Library says what the provider answered');
   });
+
+  // F-210 — component-kit §44, the on-screen keyboard (5.98.0 UI-only). Only a
+  // device has a software keyboard: Tier-1 proves focus, this proves the
+  // keyboard itself, read as the view's bottom inset. Boot the simulator
+  // headless (or with I/O → Keyboard → Connect Hardware Keyboard off), or the
+  // inset stays 0 and the run says so.
+  testWidgets(
+      "the on-screen keyboard goes down on a tap on the page, Return in "
+      "Search, a drag of Search's results and Ask's send; a prompt and Send "
+      "act on the first tap; the shelf picker's list scrolls with it up (F-210)",
+      (tester) async {
+    double kb() => tester.view.viewInsets.bottom / tester.view.devicePixelRatio;
+    bool editing() => KitKeyboard.editing() != null;
+    Future<void> settle() =>
+        pumpFor(tester, total: const Duration(milliseconds: 1500));
+    Future<void> up(Finder field, String where) async {
+      await tester.tap(field);
+      await settle();
+      expect(editing(), isTrue, reason: '$where: the field took focus');
+      expect(kb(), greaterThan(150),
+          reason: '$where: no software keyboard — is a hardware keyboard '
+              'connected to the simulator?');
+    }
+
+    void down(String why) {
+      expect(editing(), isFalse, reason: '$why: editing did not end');
+      expect(kb(), lessThan(1), reason: '$why: the keyboard stayed up');
+    }
+
+    final router = await pumpApp(tester);
+    final made = <String>[];
+    // A tap that lands on something else is the whole question here: the
+    // keyboard covers the lower half of a phone, so a target must be brought
+    // above it first, as a reader would.
+    WidgetController.hitTestWarningShouldBeFatal = true;
+    try {
+      // ── Search ──
+      router.go('/search');
+      await pumpFor(tester, total: const Duration(seconds: 3));
+      final field = find.byKey(const ValueKey('search-field'));
+      expect(field, findsOneWidget);
+
+      // Rule 1: a tap on the page's stand — a heading, no control.
+      await up(field, 'Search');
+      await tester.tap(find.text('Try searching for'));
+      await settle();
+      down('a tap on the heading');
+
+      // Rule 2: a prompt acts on the tap that lands while the keyboard is up.
+      await up(field, 'Search, again');
+      const prompt = 'Notes on habit formation';
+      await tester.ensureVisible(find.text(prompt));
+      await tester.pump();
+      expect(editing(), isTrue, reason: 'bringing the prompt up is no drag');
+      await tester.tap(find.text(prompt));
+      await tester.pump();
+      expect(
+          tester
+              .widget<EditableText>(find.descendant(
+                  of: field, matching: find.byType(EditableText)))
+              .controller
+              .text,
+          prompt,
+          reason: 'the prompt did not run on its first tap');
+      await settle();
+
+      // Rule 4: Return searches, then ends editing.
+      await up(field, 'Search, for Return');
+      await tester.enterText(field, 'pasta');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await settle();
+      down('Return in Search');
+      final rows = find.byType(SearchResultD);
+      for (var i = 0; i < 120 && rows.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(rows, findsWidgets, reason: 'Return did not search');
+
+      // Rule 3: a drag of the results ends editing as the list moves.
+      await up(field, 'Search, for the drag');
+      final row = rows.hitTestable().first;
+      expect(row, findsOneWidget, reason: 'no result above the keyboard');
+      final page = find
+          .ancestor(of: row, matching: find.byType(Scrollable))
+          .first;
+      final pos = tester.state<ScrollableState>(page).position;
+      final before = pos.pixels;
+      await tester.dragFrom(tester.getCenter(row), const Offset(0, -160));
+      await settle();
+      expect(pos.pixels, isNot(before), reason: 'the drag did not scroll');
+      down("a drag of Search's results");
+
+      // ── Ask: Send acts on the first tap, and ends editing (rule 5) ──
+      router.go('/ask');
+      await pumpFor(tester, total: const Duration(seconds: 4));
+      final ask = find.byKey(const ValueKey('ask-field'));
+      await up(ask, 'Ask');
+      const question = 'What have I saved about pasta? (F-210)';
+      await tester.enterText(ask, question);
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('ask-send')));
+      await tester.pump();
+      expect(find.text(question), findsOneWidget,
+          reason: 'Send did not send on its first tap');
+      await settle();
+      down("Ask's send");
+      final chat = Provider.of<ChatNotifier>(
+          tester.element(find.byType(KitAskComposer)),
+          listen: false);
+      for (var i = 0; i < 80 && chat.sending; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      final thread = chat.activeId;
+      if (thread != null) await Api.instance.deleteAskThread(thread);
+
+      // ── The shelf picker: one region with its field (rule 6) ──
+      // The seed holds four shelves; the list scrolls past six.
+      for (var i = 1; i <= 8; i++) {
+        final r = await Api.instance.createTag('F-210 shelf $i');
+        made.add(r['tagId'] as String);
+      }
+      router.go('/reader/seed-doc-pdf-complete');
+      await _readerLoaded(tester);
+      await _openSourceDetails(tester);
+      final add = find.descendant(
+          of: find.byKey(const ValueKey('d-panel')),
+          matching: find.text('Shelf'));
+      await tester.ensureVisible(add);
+      await tester.pump();
+      await tester.tap(add);
+      await settle();
+      expect(find.byKey(const ValueKey('shelf-pick-search')), findsOneWidget,
+          reason: 'the picker did not open');
+      expect(editing(), isTrue, reason: 'the picker opens on its field');
+      expect(kb(), greaterThan(150), reason: 'no keyboard under the picker');
+      final list = find.descendant(
+          of: find.byType(KitKeyboardRegion), matching: find.byType(ListView));
+      final listPos = tester
+          .state<ScrollableState>(
+              find.descendant(of: list, matching: find.byType(Scrollable)))
+          .position;
+      expect(listPos.maxScrollExtent, greaterThan(0),
+          reason: 'the list is too short to scroll');
+      final grab = tester.getTopLeft(list) + const Offset(60, 30);
+      final above = tester.view.physicalSize.height /
+              tester.view.devicePixelRatio -
+          kb();
+      expect(grab.dy, lessThan(above),
+          reason: "the picker's list sits behind the keyboard");
+      await tester.dragFrom(grab, const Offset(0, -80));
+      await settle();
+      expect(listPos.pixels, greaterThan(0), reason: 'the list did not scroll');
+      expect(editing(), isTrue, reason: "scrolling the picker's list ended editing");
+      expect(kb(), greaterThan(150), reason: "the picker's list put the keyboard down");
+      expect(find.byKey(const ValueKey('shelf-pick-search')), findsOneWidget,
+          reason: "scrolling the picker's list closed it");
+      debugPrint('DEVICE-RUN F-210 keyboard ${kb().round()}pt; picker list '
+          '${listPos.pixels.round()}/${listPos.maxScrollExtent.round()}');
+    } finally {
+      WidgetController.hitTestWarningShouldBeFatal = false;
+      // The shelves this run made, straight out of the emulator.
+      const port = String.fromEnvironment('EMULATOR_FIRESTORE_PORT',
+          defaultValue: '8080');
+      final rest = Dio(BaseOptions(
+        baseUrl: 'http://127.0.0.1:$port/v1/projects/noteletter-7a111'
+            '/databases/(default)/documents',
+        headers: {'Authorization': 'Bearer owner'},
+        validateStatus: (_) => true,
+      ));
+      for (final id in made) {
+        await rest.delete('/tags/$id');
+      }
+    }
+  });
 }
 
 /// Drive's and Notion's listings and the import, stood in (F-157). Notion's

@@ -631,7 +631,6 @@ class _SyncSettingsPanelState extends State<SyncSettingsPanel> {
                               KitText.small(context, color: t.fgSubtle),
                         ),
                         onSubmitted: (_) => _patternsFocus.unfocus(),
-                        onTapOutside: (_) => _patternsFocus.unfocus(),
                       ),
                     ),
                     if (_error != null)
