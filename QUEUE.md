@@ -3102,3 +3102,16 @@ a new obligation on a finished screen is a new item.
 - shots: none
 - extra_gates: none
 - notes: Rule 1-2: wrap MaterialApp.router's builder child (lib/app.dart:21) in GestureDetector(behavior: HitTestBehavior.translucent, onTap: () => FocusManager.instance.primaryFocus?.unfocus()) — the arena gives a tap to the innermost recognizer, so it fires only on a tap no control took; keep ShelvesReadScope inside it. Do NOT use per-field onTapOutside for this (it fires on the pointer DOWN of a scroll and of Send); sync_settings_panel.dart:634's becomes redundant, remove it. Rule 3: keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag on the kit's scroll containers (kit_frame.dart's primary scroll) and on every other scrollable (24 ListView/SingleChildScrollView/CustomScrollView sites in lib/ at booking). Rule 4: EditableText already unfocuses a single-line field on Return when onEditingComplete is null — audit the 16 TextFields for one that sets onEditingComplete or is multi-line where it should be single. Rule 5: KitComposerDock's send unfocuses (Ask, Support, the support console). Rule 6: the shelf picker (kit_shelf_chips.dart TapRegion ~:468) claims taps on its own ground with an inner GestureDetector(onTap: () {}) so the root's never wins, and its list does NOT take onDrag. Unit test: pumpWidget the app root with a TextField and a button; tap empty ground → primaryFocus null; tap the button → its callback ran on that tap. No visual change, so no shots. Booked 2026-12-01 with no SDK reachable on the Mac (/Volumes/DevCache unmounted, ~/development/flutter has no bin/cache).
+
+## F-211 · The shelf tag is a cloth label: a spine in the shelf's cloth, the name upright on its tint (kit §35, UI-only at 5.98.0)
+- status: blocked: HELD until Xavier approves the label's look (web round 1, 2026-12-03; memory port-after-approval)
+- screen: sources
+- route: /sources
+- spec: spec/component-kit.md §35; spec/screens/reader.md §Document shelves; spec/screens/sources.md
+- web: src/kit/d/ShelfTag.jsx; src/styles/app-redesign-d.css; src/styles/app-source.css; src/styles/app-library.css; tests/contract/d-kit.test.js
+- flutter: lib/widgets/kit/kit_d_parts.dart; lib/widgets/kit/kit_shelf_chips.dart
+- folds: 5.98.0 UI-only (kit §35 label; Xavier 2026-12-02: the tag reads "a little small … and too generic")
+- device_test: none
+- shots: sources; reader-shelves
+- extra_gates: none
+- notes: KitShelfTag drops _TagPainter's underline: a Container (height 26, radius r-c-24, ground shelf at 13% alpha, inset 1px ring at 36%) holding a 6x15 spine (shelf lerped 72% toward ink700, the cover's cloth) then the title serif 500 15 in fgDefault. Unshelved: no ground or ring, hollow spine (1.25 borderStrong), italic 400 fgMuted. The refused dash: bare text. KitImportShelves wraps 8 x 6. kit_shelf_chips' D form: the chip IS this label with its remove control inside; the add chip 26 tall, dashed, italic '+ Shelf'. Start only once Xavier approves the web look.
