@@ -3115,3 +3115,16 @@ a new obligation on a finished screen is a new item.
 - shots: sources; reader-shelves
 - extra_gates: none
 - notes: KitShelfTag drops _TagPainter's underline: a Container (height 26, radius r-c-24, ground shelf at 13% alpha, inset 1px ring at 36%) holding a 6x15 spine (shelf lerped 72% toward ink700, the cover's cloth) then the title serif 500 15 in fgDefault. Unshelved: no ground or ring, hollow spine (1.25 borderStrong), italic 400 fgMuted. The refused dash: bare text. KitImportShelves wraps 8 x 6. kit_shelf_chips' D form: the chip IS this label with its remove control inside; the add chip 26 tall, dashed, italic '+ Shelf'. Start only once Xavier approves the web look.
+
+## F-212 · The share sheet's link is a capture: written, not posted, so Added waits on no function; images and files wake their endpoints (5.99.0, ADR-292)
+- status: open
+- screen: share-sheet
+- route: /share
+- spec: spec/api/ingest.md §The capture inbox; spec/screens/share-sheet.md §Endpoints used; spec/data-model.md §/captures; spec/invariants.md §INV-45; spec/decisions/ADR-292-a-capture-is-a-write-the-client-makes.md
+- web: none
+- flutter: ios/Share/UploadViewModel.swift; ios/Share/APIClient.swift; lib/state/upload_notifier.dart; lib/shared/share_content.dart
+- folds: 5.99.0 (ADR-292, INV-45; Xavier 2026-12-02: 'Inbox: links + passages')
+- device_test: tool/device_test.sh "a link shared into the sheet says Added at once and is filed as documents/{captureId}; one on a shelf deleted since shows the capture_refused toast (F-212)" (SIM; emulator + NL_DEV_FAKES=1 shim; deliver the trigger with the harness's firestore.created op)
+- shots: none
+- extra_gates: none
+- notes: Link (not a playlist): mint crypto-random lowercase v4 UUID; write captures/{id} = {user_id, status:'pending', created_at: request time, kind:'link', url (normalized), type (detected), tag_ids? (only when chosen), include_in_next_letter? } — iOS extension: Firestore REST POST .../documents:commit with the ID token, writes:[{update:{name,fields}, currentDocument:{exists:false}, updateTransforms:[{fieldPath:'created_at', setToServerValue:'REQUEST_TIME'}]}] (the extension's commitCaptures is the byte-for-byte reference); Android: FirebaseFirestore set with FieldValue.serverTimestamp() inside a transaction that asserts absence (or plain set: the id is fresh). Success line after the write lands, unchanged sentence. A REST 403 is a client bug: §14 failure with the non-envelope sentence; offline/5xx → the sheet's existing retry path. Playlist keeps fn_ingest_url (its count is the answer). Waking: when the sheet opens with images or a file, fire-and-forget OPTIONS to fn_create_multi_image_session / fn_signal_uploads_complete or fn_create_upload_session. capture_refused is already mapped in lib/pages/activity_page.dart (landed with the contract, 5.99.0) — its toast and push need nothing new. Booked 2026-12-03 with no SDK reachable (/Volumes/DevCache unmounted).

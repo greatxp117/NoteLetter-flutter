@@ -381,6 +381,8 @@ const _kinds = <String, _Kind>{
   'service_disconnected': (family: 'sources', chip: 'Disconnected', icon: Icons.link_off),
   'sync_session': (family: 'sources', chip: 'Synced', icon: Icons.sync),
   'cloud_sync_failed': (family: 'sources', chip: 'Sync failed', icon: Icons.warning_amber_rounded),
+  // 5.99.0 (ADR-292, INV-45): a capture that was not filed; no document, so no link.
+  'capture_refused': (family: 'sources', chip: 'Not added', icon: Icons.warning_amber_rounded),
   'plan_limit_reached': (family: 'sources', chip: 'Plan limit', icon: Icons.warning_amber_rounded),
   'integration_reconnect_required': (family: 'sources', chip: 'Reconnect', icon: Icons.warning_amber_rounded),
   'organization_move': (family: 'sources', chip: 'Moved', icon: Icons.drive_file_move_outlined),
