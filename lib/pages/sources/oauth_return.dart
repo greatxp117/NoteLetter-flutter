@@ -1047,8 +1047,11 @@ class _ManifestState extends State<_Manifest> {
   void _leave(int qf, int qx, [String extra = '']) {
     final f = _queuedFolders + qf;
     final x = _queuedFiles + qx;
-    widget.onLeave('Queued $f folder${f == 1 ? '' : 's'} and $x '
-        'file${x == 1 ? '' : 's'} from ${widget.name}.$extra');
+    // Notion offers databases and pages, never folders and files (5.95.1,
+    // §The cloud notices): the sentence names what the reader ticked.
+    final w = cloudNouns(widget.provider);
+    widget.onLeave('Queued $f ${f == 1 ? w.folder : w.folders} and $x '
+        '${x == 1 ? w.file : w.files} from ${widget.name}.$extra');
   }
 
   /// Not now after a refused batch still says what was queued.

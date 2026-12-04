@@ -295,7 +295,7 @@ void main() {
       expect(cloud.kickoff!.queuedFiles, 60);
       expect(cloud.kickoff!.partial, isFalse);
       expect(cloud.jobsWindow, 110);
-      expect(msg2, 'Queued 0 folder(s) and 60 file(s).');
+      expect(msg2, 'Queued 0 folders and 60 files from Google Drive.');
       cloud.dispose();
     });
 

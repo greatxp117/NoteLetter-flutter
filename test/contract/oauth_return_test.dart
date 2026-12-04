@@ -566,7 +566,7 @@ void main() {
         }
       ]);
       expect(routerPath(router), '/sources');
-      expect(find.text('Queued 1 folder and 1 file from Notion.'),
+      expect(find.text('Queued 1 database and 1 page from Notion.'),
           findsOneWidget);
       await tester.pump(const Duration(seconds: 61));
     });
@@ -684,7 +684,7 @@ void main() {
         },
       ]);
       expect(routerPath(router), '/sources');
-      expect(find.text('Queued 0 folders and 52 files from Notion.'),
+      expect(find.text('Queued 0 databases and 52 pages from Notion.'),
           findsOneWidget);
       await tester.pump(const Duration(seconds: 61));
     });
@@ -729,7 +729,7 @@ void main() {
         'file_ids': [for (var i = 50; i < 60; i++) 'np-$i'],
       });
       expect(routerPath(router), '/sources');
-      expect(find.text('Queued 0 folders and 60 files from Notion.'),
+      expect(find.text('Queued 0 databases and 60 pages from Notion.'),
           findsOneWidget);
       await tester.pump(const Duration(seconds: 61));
     });
@@ -793,7 +793,7 @@ void main() {
       await _settle(tester);
       await _tap(tester, find.text('Not now'));
       expect(routerPath(router), '/sources');
-      expect(find.text('Queued 0 folders and 50 files from Notion.'),
+      expect(find.text('Queued 0 databases and 50 pages from Notion.'),
           findsOneWidget);
       await tester.pump(const Duration(seconds: 61));
     });

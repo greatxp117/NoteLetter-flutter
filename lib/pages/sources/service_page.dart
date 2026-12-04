@@ -449,7 +449,7 @@ class _BringInState extends State<_BringIn> {
             final k = cloud.kickoff;
             if (k == null) return;
             setState(() => _notice = cloudQueuedNotice(
-                k.queuedFolders, k.queuedFiles, widget.name));
+                k.queuedFolders, k.queuedFiles, widget.provider));
           }),
         // What the import queued, said here, where it was asked for.
         if (_notice != null)

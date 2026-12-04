@@ -22,6 +22,7 @@ import 'package:flutter_app/models/document.dart';
 import 'package:flutter_app/models/import_job.dart';
 import 'package:flutter_app/models/tag.dart';
 import 'package:flutter_app/pages/sources/cloud_imports.dart';
+import 'package:flutter_app/shared/cloud_providers.dart';
 import 'package:flutter_app/pages/sources/cloud_sync_copy.dart';
 import 'package:flutter_app/pages/sources/sync_settings_panel.dart';
 import 'package:flutter_app/services/api_service.dart';
@@ -487,8 +488,23 @@ void main() {
       expect(find.text('Queued 0 folders and 1 file from Google Drive.'),
           findsOneWidget);
       expect(find.byType(SnackBar), findsNothing);
-      expect(cloudQueuedNotice(1, 1, 'Notion'),
-          'Queued 1 folder and 1 file from Notion.');
+      // F-208 (5.95.1, §The cloud notices): Notion offers databases and
+      // pages; the three file services keep folders and files.
+      expect(cloudQueuedNotice(1, 60, 'notion'),
+          'Queued 1 database and 60 pages from Notion.');
+      expect(cloudQueuedNotice(2, 1, 'notion'),
+          'Queued 2 databases and 1 page from Notion.');
+      expect(cloudCheckingNotice(2, 'notion'), 'Checking 2 databases in Notion…');
+      expect(cloudCheckingNotice(1, 'notion'), 'Checking 1 database in Notion…');
+      for (final (id, name) in [
+        ('google_drive', 'Google Drive'),
+        ('onedrive', 'OneDrive'),
+        ('dropbox', 'Dropbox'),
+      ]) {
+        expect(cloudQueuedNotice(1, 1200, id),
+            'Queued 1 folder and 1,200 files from $name.');
+        expect(cloudCheckingNotice(3, id), 'Checking 3 folders in $name…');
+      }
       await tester.pump(const Duration(seconds: 61));
     });
   });

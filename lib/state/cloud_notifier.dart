@@ -10,6 +10,7 @@ import '../services/auth_service.dart';
 import '../services/firestore_service.dart';
 import '../services/analytics.dart';
 import '../services/error_text.dart';
+import '../shared/cloud_providers.dart';
 import '../shared/cloud_return.dart';
 
 /// The import's folder cap, enforced by the picker (`fn_import_from_cloud`'s
@@ -728,7 +729,7 @@ class CloudNotifier extends ChangeNotifier {
       final k = _kickoff!;
       closePicker();
       return (
-        'Queued ${k.queuedFolders} folder(s) and ${k.queuedFiles} file(s).',
+        cloudQueuedNotice(k.queuedFolders, k.queuedFiles, provider),
         false
       );
     } on ImportPartialException catch (e) {
@@ -912,7 +913,7 @@ class CloudNotifier extends ChangeNotifier {
       final data = await Api.instance.requestCloudSync(provider);
       final f = (data['queued_folders'] as num?)?.toInt() ?? 0;
       _beginSession(provider, f);
-      return ('Checking $f folder(s)…', SyncNowResult.queued);
+      return (cloudCheckingNotice(f, provider), SyncNowResult.queued);
     } on ApiException catch (e) {
       if (e.statusCode == 429) {
         return (
