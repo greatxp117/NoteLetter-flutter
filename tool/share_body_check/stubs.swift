@@ -23,4 +23,17 @@ enum APIClient {
         sent.append((path, body ?? [:]))
         throw ApiError(message: "refused by the check", status: 400, endpoint: path, responseBody: nil, errorCode: nil, requestId: nil)
     }
+
+    /// The token the capture write is signed with (F-212); nil is signed out.
+    nonisolated(unsafe) static var token: String?
+    static func currentToken() async -> String? { token }
+
+    /// Each commit body, and what the rules answer: true lands, false is a
+    /// 403 (the caller then takes fn_ingest_url).
+    nonisolated(unsafe) static var commits: [[String: Any]] = []
+    nonisolated(unsafe) static var commitLands = true
+    static func commit(_ body: [String: Any], token: String) async throws -> Bool {
+        commits.append(body)
+        return commitLands
+    }
 }

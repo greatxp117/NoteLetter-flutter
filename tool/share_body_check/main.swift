@@ -29,6 +29,51 @@ func expect(_ ok: Bool, _ what: String) {
     let set = APIClient.sent.last!
     expect(set.path == "fn_create_multi_image_session", "an image set opens fn_create_multi_image_session")
     expect(set.body["origin"] == nil, "an image set carries no origin, by contract")
+
+    // A link is a capture first (5.99.0, ADR-292, F-212).
+    func jwt(_ claims: [String: Any]) -> String {
+        let json = try! JSONSerialization.data(withJSONObject: claims)
+        let b64 = json.base64EncodedString().replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+        return "e30.\(b64).sig"
+    }
+    APIClient.token = jwt(["user_id": "u-1"])
+    let before = APIClient.sent.count
+    let answer = await vm.ingestUrl("example.com/a", type: "article", tagIds: ["t1"])
+    expect(APIClient.commits.count == 1, "a link is one commit")
+    expect(APIClient.sent.count == before, "a landed capture calls no endpoint")
+    let write = ((APIClient.commits.last!["writes"] as? [[String: Any]]) ?? []).first ?? [:]
+    let update = write["update"] as? [String: Any] ?? [:]
+    let name = update["name"] as? String ?? ""
+    let id = String(name.split(separator: "/").last ?? "")
+    expect(name.hasPrefix("projects/noteletter-7a111/databases/(default)/documents/captures/"),
+           "written to captures/{id}")
+    expect(answer?["docId"] as? String == id, "the answer is the document it will be filed as")
+    let fields = update["fields"] as? [String: Any] ?? [:]
+    func str(_ k: String) -> String? { (fields[k] as? [String: Any])?["stringValue"] as? String }
+    expect(str("user_id") == "u-1", "the uid is the token's own")
+    expect(str("url") == "https://example.com/a", "the url as normalized")
+    expect(str("type") == "article" && str("kind") == "link" && str("status") == "pending",
+           "type, kind link, status pending")
+    expect((write["currentDocument"] as? [String: Any])?["exists"] as? Bool == false,
+           "the absence asserted by the server")
+    expect(fields["tag_ids"] != nil, "chosen shelves ride as tag_ids")
+
+    APIClient.commitLands = false
+    _ = await vm.ingestUrl("example.com/b", type: "article", tagIds: [])
+    expect(APIClient.commits.count == 2 && APIClient.sent.last?.path == "fn_ingest_url",
+           "a rules 403 sends the same link to fn_ingest_url (5.99.1)")
+    expect(APIClient.sent.last?.body["url"] as? String == "example.com/b", "with the link as shared")
+    APIClient.commitLands = true
+
+    _ = await vm.ingestUrl("https://www.youtube.com/playlist?list=PL1", type: "youtube_playlist", tagIds: [])
+    expect(APIClient.commits.count == 2 && APIClient.sent.last?.path == "fn_ingest_url",
+           "a playlist stays on fn_ingest_url")
+
+    APIClient.token = "not-a-jwt"
+    _ = await vm.ingestUrl("example.com/c", type: "article", tagIds: [])
+    expect(APIClient.commits.count == 2 && APIClient.sent.last?.path == "fn_ingest_url",
+           "no readable uid: fn_ingest_url")
 }
 
 await run()
