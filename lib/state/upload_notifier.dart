@@ -160,8 +160,12 @@ class UploadNotifier extends ChangeNotifier {
     if (images.isEmpty) return null;
     final shelves = List<String>.of(tagIds ?? const []);
     final set = images.take(20).toList(); // hard cap ≤20 (uploads.md)
-    final setName =
-        (title != null && title.trim().isNotEmpty) ? title.trim() : '${set.length} images';
+    final given = title?.trim();
+    final chosen = (given == null || given.isEmpty) ? null : given;
+    // The row's label. Never sent as the title: with none given the server
+    // names the set ("Image set (3 images)", as from web and the iOS share
+    // extension); sent, it stored "1 images".
+    final setName = chosen ?? '${set.length} images';
     final file = UploadFile(
       id: _newId(),
       name: setName,
@@ -182,7 +186,7 @@ class UploadNotifier extends ChangeNotifier {
               {'filename': im.name, 'mimeType': im.mimeType, 'size': im.size})
           .toList();
       final session = await Api.instance
-          .createMultiImageSession(filesMeta, setName, tagIds: shelves);
+          .createMultiImageSession(filesMeta, chosen, tagIds: shelves);
       final docId = session['docId'] as String;
       setDoc = docId;
       final urls = (session['uploadUrls'] as List).cast<String>();

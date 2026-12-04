@@ -403,6 +403,10 @@ void main() {
         .toList();
     expect(files, ['IMG_2.PNG', 'IMG_9.PNG', 'IMG_10.PNG']);
     expect(((set.data as Map)['files'] as List).first['mimeType'], 'image/png');
+    // No title given, none sent: the server names the set (api.js
+    // uploadImageSet; "Image set (3 images)"). The row's "3 images" is a
+    // label on this screen, and once stored as the title it read "1 images".
+    expect((set.data as Map).containsKey('title'), isFalse);
   });
 
   testWidgets('Separate sources sends each image as its own source',
