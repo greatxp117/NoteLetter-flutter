@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 
 import 'api_service.dart';
 
-/// Tells the iOS share extension where a DEBUG build's traffic goes (F-122).
+/// Tells the iOS share extension where a DEBUG build's traffic goes (F-122) —
+/// and, since 5.100.0 (ADR-293), the home-screen widget on both platforms:
+/// iOS's reads the same App Group key, Android's is handed it by MainActivity.
 ///
 /// The extension is started by the system from another app's share sheet, so
 /// it gets no dart-defines and no environment. A debug app on the emulator
@@ -15,7 +17,10 @@ class ShareConfigChannel {
   static const _channel = MethodChannel('xp.noteletter/share_config');
 
   static Future<void> publish() async {
-    if (!kDebugMode || kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) {
+    if (!kDebugMode ||
+        kIsWeb ||
+        (defaultTargetPlatform != TargetPlatform.iOS &&
+            defaultTargetPlatform != TargetPlatform.android)) {
       return;
     }
     try {

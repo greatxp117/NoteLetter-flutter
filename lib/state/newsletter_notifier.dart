@@ -5,6 +5,7 @@ import '../models/newsletter.dart';
 import '../services/api.dart';
 import '../services/api_service.dart';
 import '../services/firestore_service.dart';
+import '../services/home_widget.dart';
 import '../services/error_text.dart';
 
 /// Newsletter history (INV-09: query by recency, never construct IDs) +
@@ -95,6 +96,8 @@ class NewsletterNotifier extends ChangeNotifier {
         _error = null;
         _isLoading = false;
         _reconcile(rows);
+        // A newer letter than the widget last drew (5.100.0, ADR-293).
+        HomeWidget.sawLetter(latest?.id);
         notifyListeners();
         if (!first.isCompleted) first.complete();
       },

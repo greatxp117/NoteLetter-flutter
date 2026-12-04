@@ -73,6 +73,11 @@ class LetterReaderView extends StatefulWidget {
   final Future<bool> Function(Uri) openMail;
   final Widget Function(Newsletter letter, Key Function(int i) headKey)? host;
 
+  /// The letter read aloud (5.100.0, ADR-293): [LetterListen], first in the
+  /// column above the letter, or null where [offersListen] does not offer it.
+  /// The caller decides, as it decides [onSeeAll].
+  final Widget? listen;
+
   const LetterReaderView({
     super.key,
     required this.letter,
@@ -81,6 +86,7 @@ class LetterReaderView extends StatefulWidget {
     this.copy = copyLetter,
     this.openMail = _launchMail,
     this.host,
+    this.listen,
   });
 
   @override
@@ -280,7 +286,14 @@ class _LetterReaderViewState extends State<LetterReaderView> {
           ],
         ),
       ),
-      child: body,
+      // `.dp-listen` first in the column, inside the page's gutter; a
+      // letterheaded sheet below it still takes the phone's whole width.
+      child: widget.listen == null
+          ? body
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [widget.listen!, body],
+            ),
     );
   }
 }

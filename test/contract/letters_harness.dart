@@ -148,6 +148,8 @@ Future<NewsletterNotifier> pumpLetters(
   Size size = const Size(1280, 2400),
   Brightness brightness = Brightness.light,
   String? accountEmail = 'reader@example.com',
+  bool openLatest = false,
+  bool listen = false,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -169,7 +171,13 @@ Future<NewsletterNotifier> pumpLetters(
       ],
       child: MaterialApp(
         theme: brightness == Brightness.dark ? AppTheme.dark : AppTheme.light,
-        home: Scaffold(body: LettersPage(accountEmail: () => accountEmail)),
+        home: Scaffold(
+          body: LettersPage(
+            accountEmail: () => accountEmail,
+            openLatest: openLatest,
+            listen: listen,
+          ),
+        ),
       ),
     ),
   );

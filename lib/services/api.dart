@@ -509,6 +509,12 @@ class Api {
   Future<Map<String, dynamic>> generateAudio(String docId) =>
       _http.post('/fn_generate_audio', data: {'docId': docId});
 
+  /// The letter read aloud (5.100.0, ADR-293; api/audio.md §fn_letter_audio):
+  /// a 1-hour signed URL for the narration of one of the reader's daily
+  /// letters, `{audio_url, cached}`. Asked only where [offersListen] offers it.
+  Future<Map<String, dynamic>> letterAudio(String newsletterId) =>
+      _http.post('/fn_letter_audio', data: {'newsletterId': newsletterId});
+
   /// A source's **echoes** (`fn_find_echoes`, 5.83.0, ADR-255; api/echoes.md):
   /// the passages in the reader's OTHER sources nearest this one's, read from
   /// the vectors already stored on its chunks. It embeds nothing and asks no

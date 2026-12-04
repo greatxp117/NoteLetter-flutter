@@ -36,6 +36,7 @@ sys.path.insert(0, str(HARNESS))
 import inline  # noqa: F401 — sets emulator env + sys.path before main is imported
 
 import main  # noqa: E402 — the backend itself
+import area_letter  # noqa: E402 — _letter_outline is not re-exported by main
 
 HOST = os.environ.get("FIRESTORE_EMULATOR_HOST", "localhost:8080")
 BASE = f"http://{HOST}/v1/projects/noteletter-7a111/databases/(default)/documents"
@@ -73,17 +74,20 @@ ITEMS = [
                    "pan. A crowded pan steams what it should sear, and the fond "
                    "that carries the whole dish never forms.</p>",
      "match_text": "Brown the meat before adding liquid.",
+     "document_id": "seed-doc-article-complete", "chunk_id": "seed-chunk-article-0",
      "link": "https://noteletter.com/reader/seed-doc-article-complete?p=seed-chunk-article-0"},
     {"source": {"title": "Letters to a Young Poet"},
      "match_html": "<p>Be patient toward all that is unsolved in your heart and "
                    "try to love the questions themselves, like locked rooms and "
                    "like books that are now written in a very foreign tongue.</p>",
      "match_text": "Be patient toward all that is unsolved in your heart.",
+     "document_id": "seed-doc-pdf-complete", "chunk_id": "seed-chunk-pdf-0",
      "link": "https://noteletter.com/reader/seed-doc-pdf-complete?p=seed-chunk-pdf-0"},
     {"source": {"title": "A Pattern Language"},
      "match_html": "<p>There is one timeless way of building. It is thousands of "
                    "years old, and the same today as it has always been.</p>",
      "match_text": "There is one timeless way of building.",
+     "document_id": "seed-doc-docx-complete", "chunk_id": "seed-chunk-docx-0",
      "link": "https://noteletter.com/reader/seed-doc-docx-complete?p=seed-chunk-docx-0"},
 ]
 
@@ -106,6 +110,10 @@ now = dt.datetime(2026, 9, 10, 7, 0, tzinfo=dt.timezone.utc)
 html_body, _links = main._render_newsletter_html(
     ITEMS, PARTS, now.strftime("%B %d, %Y"), now=now, letter_no=3)
 text_body = main._letter_text_part(html_body)
+# 5.100.0 (ADR-293): the outline a build stores beside the body — contents,
+# lede and the narration script — from the backend's own builder, so the
+# widget and Listen are photographed over what a build writes.
+outline = area_letter._letter_outline(ITEMS, PARTS, now.strftime("%B %d, %Y"), 3)
 
 assert 'data-nl-letterhead="1"' in html_body, "the renderer stopped marking the root"
 assert 'data-nl-lede="1"' in html_body, "the renderer stopped marking the lede"
@@ -122,6 +130,12 @@ put(f"newsletters/{UID}_20260910T0700Z", {
     "text_body": S(text_body),
     "chunk_ids": arr(["seed-chunk-article-0", "seed-chunk-pdf-0",
                       "seed-chunk-docx-0"]),
+    "letter_no": {"integerValue": "3"},
+    "lede": S(outline["lede"]),
+    "narration_text": S(outline["narration_text"]),
+    "contents": {"arrayValue": {"values": [
+        {"mapValue": {"fields": {k: S(v) for k, v in c.items()}}}
+        for c in outline["contents"]]}},
     # 4.22.0 — the second axis. `delivered` is the only state that may be
     # rendered as "Delivered"; `sent` never is (INV-23).
     "delivery": {"mapValue": {"fields": {

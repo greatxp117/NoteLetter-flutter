@@ -34,8 +34,12 @@ class SearchQueryField extends StatefulWidget {
   /// `clear`: the query and the submission both go).
   final VoidCallback onClear;
 
+  /// Focus on arrival — only the widget's link asks (SearchPage.focus).
+  final bool autofocus;
+
   const SearchQueryField({
     super.key,
+    this.autofocus = false,
     required this.controller,
     required this.onSubmitted,
     required this.onClear,
@@ -115,6 +119,7 @@ class _SearchQueryFieldState extends State<SearchQueryField> {
                   child: TextField(
                     controller: widget.controller,
                     focusNode: _focus,
+                    autofocus: widget.autofocus,
                     textInputAction: TextInputAction.search,
                     onSubmitted: widget.onSubmitted,
                     style: KitText.bodyReading(context,

@@ -14,6 +14,7 @@ import java.io.File
 import java.util.concurrent.Executors
 import xp.NoteLetter.Flutter.camerasweep.CameraSweepChannel
 import xp.NoteLetter.Flutter.camerasweep.SweepBackground
+import xp.NoteLetter.Flutter.widget.LetterWidget
 
 /**
  * The Android share target (F-123): SEND and SEND_MULTIPLE, filtered in
@@ -69,6 +70,27 @@ class MainActivity : FlutterActivity() {
             it.attach(this)
         }
         sweepBackground = SweepBackground.register(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
+        // 5.100.0 (ADR-293): the home-screen widget's reload, and a DEBUG
+        // build's emulator address for it (the iOS share extension's handoff,
+        // ios/Runner/AppDelegate.swift; the widget refuses prod without one).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "xp.noteletter/widget")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "reload") {
+                    LetterWidget.requestUpdate(applicationContext)
+                    result.success(null)
+                } else {
+                    result.notImplemented()
+                }
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "xp.noteletter/share_config")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "setEmulator") {
+                    LetterWidget.setEmulator(applicationContext, call.arguments as? Map<*, *>)
+                    result.success(null)
+                } else {
+                    result.notImplemented()
+                }
+            }
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).also {
             it.setMethodCallHandler { call, result ->
                 when (call.method) {

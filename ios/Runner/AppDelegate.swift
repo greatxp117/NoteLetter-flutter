@@ -2,6 +2,7 @@ import Flutter
 import UIKit
 import FirebaseCore
 import FirebaseAuth
+import WidgetKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
@@ -72,6 +73,19 @@ import FirebaseAuth
         #else
         result(nil)
         #endif
+      }
+    }
+
+    // 5.100.0 (ADR-293): the home-screen widget's reload. The widget reads
+    // its own data and reloads hourly; the app asks sooner when it knows the
+    // widget is out of date (lib/services/home_widget.dart).
+    if let registrar = self.registrar(forPlugin: "NoteLetterHomeWidget") {
+      let channel = FlutterMethodChannel(
+        name: "xp.noteletter/widget", binaryMessenger: registrar.messenger())
+      channel.setMethodCallHandler { call, result in
+        guard call.method == "reload" else { return result(FlutterMethodNotImplemented) }
+        WidgetCenter.shared.reloadAllTimelines()
+        result(nil)
       }
     }
 

@@ -130,6 +130,9 @@ const Map<String, String> screenNames = <String, String>{
   // reference's `settings-sources` route token.
   '/settings/sources': 'settings-sources',
   '/letters': 'letter',
+  // The widget's link to the latest letter (5.100.0, ADR-293): Letters with
+  // that letter open, so the reference's `letter` token.
+  '/letters/latest': 'letter',
   '/letters/settings': 'letter-settings',
   '/shelves': 'shelves',
   // The shelf map (5.25.0, ADR-177) — the reference's `shelves-map` route

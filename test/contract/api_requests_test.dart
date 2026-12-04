@@ -325,6 +325,8 @@ final Map<String, Future<dynamic> Function(Map<String, dynamic> b)> adapters = {
   // three cloud reads above.
   'fn_plan_status': (_) => Api.instance.getPlanStatus(),
   'fn_generate_audio': (b) => Api.instance.generateAudio(b['docId']),
+  // 5.100.0 (ADR-293) — the letter read aloud: one id, nothing else.
+  'fn_letter_audio': (b) => Api.instance.letterAudio(b['newsletterId']),
   // 5.83.0 (ADR-255) — a source's echoes. `limit` is passed only when the case
   // sends one: the key set is closed, so the builder omits it rather than
   // sending null. A case whose `limit` is not a whole number (`"3"`, `true`,
@@ -379,6 +381,8 @@ const _suites = [
   'api/ai-settings',
   // 5.83.0 (ADR-255) — Echoes (F-177).
   'api/echoes',
+  // 5.100.0 (ADR-293) — the letter read aloud (F-215).
+  'api/letter-audio',
 ];
 
 // ── What this client does NOT drive, declared ───────────────────────────────

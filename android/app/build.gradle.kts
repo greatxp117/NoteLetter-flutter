@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // START: FlutterFire Configuration
@@ -49,6 +51,15 @@ flutter {
     source = "../.."
 }
 
+// `java` is the project's java extension inside this script, so
+// `java.util.Properties` does not resolve here: the class is imported above.
+val firebaseBomVersion: String = Properties().let { props ->
+    project(":firebase_core").projectDir.resolve("gradle.properties").inputStream()
+        .use { props.load(it) }
+    props.getProperty("FirebaseSDKVersion")
+        ?: error("firebase_core names no FirebaseSDKVersion")
+}
+
 dependencies {
     // The camera-roll sweep's pre-filter (F-125 S5a, ADR-180): the BUNDLED
     // Latin model. The Play-services variant downloads its model on first
@@ -57,6 +68,12 @@ dependencies {
     // Its uploads (F-125 S5b): run whether or not the app is alive, and
     // re-run when the system stops one.
     implementation("androidx.work:work-runtime-ktx:2.9.1")
+    // The home-screen widget (5.100.0, ADR-293) reads the letter with the
+    // app's own session: firebase-auth at the BoM FlutterFire's firebase_core
+    // asks for, READ from its gradle.properties, so the two resolve one
+    // Firebase — the Podfile reads firebase_sdk_version.rb for the same reason.
+    implementation(platform("com.google.firebase:firebase-bom:$firebaseBomVersion"))
+    implementation("com.google.firebase:firebase-auth")
     testImplementation("junit:junit:4.13.2")
     // android.jar's org.json is a stub on the JVM.
     testImplementation("org.json:json:20240303")

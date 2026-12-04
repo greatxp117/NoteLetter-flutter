@@ -3154,3 +3154,29 @@ a new obligation on a finished screen is a new item.
 - shots: none
 - extra_gates: none
 - notes: Found 2026-12-04 by web's gate:rejection measured against the page scroller: at 390 the sync-now and drive-picked-folder refusals landed at 793-825 under the tab bar (scroller foot 772). _SyncSection wraps its KitFailureInline in KitIntoView with a new Object() per refused arrival.
+
+## F-215 · The letter read aloud and the home-screen widget: Read aloud, Listen on the card and the letter, the widget (small, medium, large), the Search control, noteletter://app links (5.100.0, ADR-293)
+- status: done 2026-12-04
+- screen: letters
+- route: /letters
+- spec: spec/decisions/ADR-293-the-letter-is-read-aloud.md; spec/screens/letters.md §Listen; spec/screens/widget.md; spec/features/home-screen-widget.md; spec/api/audio.md §fn_letter_audio
+- web: src/api.js (letterAudio); src/pages/letters/LetterListen.jsx; src/pages/letters/LetterRead.jsx; src/pages/LettersView.jsx; src/pages/LetterSettings.jsx
+- flutter: lib/services/api.dart (letterAudio); lib/models/newsletter_settings.dart; lib/pages/letters/letter_listen.dart; lib/pages/letters_page.dart; lib/pages/letter_settings_page.dart; lib/router.dart; lib/services/home_widget.dart; ios/Widget/; ios/Runner/AppDelegate.swift; ios/Runner/Info.plist; tool/add_widget_target.rb; android/app/src/main/kotlin/xp/NoteLetter/Flutter/widget/
+- folds: 5.100.0
+- device_test: the widget at each size in light and dark on the simulator; each noteletter://app link opened against the emulator; Listen plays
+- shots: letters-listen; letter-read-listen; letter-settings-read-aloud
+- extra_gates: flutter build ios --simulator (the Widget target compiles from HEAD)
+- notes: Xavier asked for the widget directly (2026-12-04), so it is implemented in the run that queued it rather than waiting its turn. The Android app widget is written to screens/widget.md and compiles (flutter build apk --debug, 2026-12-04: receiver, noteletter://app filter and resources in the merged manifest); it has never been placed on a home screen or run.
+
+## F-216 · The readings card's day line is sans 13 --fg-muted, as web's (found shooting F-215)
+- status: open
+- screen: letters
+- route: /letters
+- spec: spec/screens/letters.md
+- web: src/pages/letters/ReadingsLetter.jsx; src/styles/app-scripture.css
+- flutter: lib/pages/letters/readings_letter.dart
+- folds: none
+- device_test: none (a face change)
+- shots: letters-listen; letters
+- extra_gates: none
+- notes: Found 2026-12-04 comparing F-215's letters-listen pair: the readings card on Letters draws the liturgical day ('Thursday of week 23 in Ordinary Time') through Lede — serif italic 16, --fg-lede — where web's `.rl-card .nl-lede` overrides `.nl-lede` to Geist 13, normal, --fg-muted (app-scripture.css:75). Pre-existing; not touched by F-215, so its pair is committed with this difference booked here.

@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The home-screen widget (5.100.0, ADR-293; screens/widget.md §Composition).
+     Written to the spec, never built or run (ADR-293 §Android). RemoteViews
+     cannot load the app's bundled faces, so the serif and mono are the
+     system's: a recorded deviation, not drift. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/nl_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/letter_widget_ground"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <LinearLayout
+        android:id="@+id/nl_body"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <TextView
+                android:id="@+id/nl_kicker"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="monospace"
+                android:letterSpacing="0.12"
+                android:maxLines="1"
+                android:textColor="@color/nl_accent_text"
+                android:textSize="10sp" />
+            <TextView
+                android:id="@+id/nl_day"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:maxLines="1"
+                android:textColor="@color/nl_fg_subtle"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/nl_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:ellipsize="end"
+            android:fontFamily="serif"
+            android:maxLines="2"
+            android:textColor="@color/nl_fg"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/nl_lede"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:fontFamily="serif"
+            android:maxLines="2"
+            android:textColor="@color/nl_fg_lede"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:id="@+id/nl_passages"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="4dp"
+                android:fontFamily="monospace"
+                android:letterSpacing="0.12"
+                android:text="IN THIS LETTER"
+                android:textColor="@color/nl_fg_subtle"
+                android:textSize="9sp" />
+            <TextView android:id="@+id/nl_p1" style="@style/NlWidgetPassage" />
+            <TextView android:id="@+id/nl_p2" style="@style/NlWidgetPassage" />
+            <TextView android:id="@+id/nl_p3" style="@style/NlWidgetPassage" />
+            <TextView android:id="@+id/nl_p4" style="@style/NlWidgetPassage" />
+            <TextView android:id="@+id/nl_p5" style="@style/NlWidgetPassage" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/nl_figure"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="monospace"
+        android:maxLines="1"
+        android:textColor="@color/nl_fg_subtle"
+        android:textSize="10sp" />
+
+    <LinearLayout
+        android:id="@+id/nl_actions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/letter_widget_rule"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingTop="10dp">
+        <TextView
+            android:id="@+id/nl_listen"
+            android:layout_width="wrap_content"
+            android:layout_height="28dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/letter_widget_primary"
+            android:gravity="center"
+            android:paddingStart="11dp"
+            android:paddingEnd="11dp"
+            android:text="▶  Listen"
+            android:textColor="@color/nl_accent_fg"
+            android:textSize="12sp"
+            android:visibility="gone" />
+        <TextView
+            android:id="@+id/nl_search"
+            android:layout_width="wrap_content"
+            android:layout_height="28dp"
+            android:background="@drawable/letter_widget_secondary"
+            android:gravity="center"
+            android:paddingStart="11dp"
+            android:paddingEnd="11dp"
+            android:text="Search"
+            android:textColor="@color/nl_secondary_fg"
+            android:textSize="12sp" />
+    </LinearLayout>
+</LinearLayout>

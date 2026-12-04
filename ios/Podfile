@@ -54,6 +54,16 @@ target 'Share' do
   pod 'Firebase/Auth', firebase_sdk_version!
 end
 
+# 5.100.0 (ADR-293, F-215) — the home-screen widget and the Search control
+# (ios/Widget; tool/add_widget_target.rb). The share extension's reason, the
+# share extension's pod: it reads the reader's letter over Firestore REST with
+# the shared session's ID token, so Auth is all it links.
+target 'Widget' do
+  platform :ios, '17.0'
+  use_frameworks!
+  pod 'Firebase/Auth', firebase_sdk_version!
+end
+
 post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)

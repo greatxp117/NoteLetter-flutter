@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="nl_bg">#14171F</color>
+    <color name="nl_fg">#FAFAF7</color>
+    <color name="nl_fg_lede">#B8FFFFFF</color>
+    <color name="nl_fg_subtle">#85FFFFFF</color>
+    <color name="nl_accent">#D9482F</color>
+    <color name="nl_accent_fg">#0B0D13</color>
+    <color name="nl_accent_text">#EE7B62</color>
+    <color name="nl_secondary">#14FFFFFF</color>
+    <color name="nl_secondary_fg">#FAFAF7</color>
+    <color name="nl_border">#1AFFFFFF</color>
+</resources>

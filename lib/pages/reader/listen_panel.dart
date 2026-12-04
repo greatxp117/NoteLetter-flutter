@@ -1,16 +1,13 @@
-import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import '../../models/document.dart';
 import '../../services/api.dart';
 import '../../services/api_service.dart';
 import '../../services/error_text.dart';
 import '../../widgets/kit/kit.dart';
-import 'reader_prefs.dart';
+import 'listen_player.dart';
 import 'reader_ui.dart';
 import 'reading_cost.dart' show hasOwnAudio;
 import '../../theme/app_radius.dart';
-import '../../theme/app_shadows.dart';
-import '../../theme/app_spacing.dart';
 
 /// Reader → Listen panel. A podcast/video carries its real source audio
 /// (`source_audio_url`, 2.7.0/ADR-016) + real per-line transcript timestamps
@@ -46,21 +43,25 @@ class ListenPanel extends StatefulWidget {
   State<ListenPanel> createState() => _ListenPanelState();
 }
 
-/// One sentence for every way a recording fails to reach the ear — web's own,
-/// word for word. Before it, `setSourceUrl` ran unawaited here, so a dead or
-/// expired URL drew 0:00 under a Play button that did nothing; and a load that
-/// failed after a successful generation was reported as the GENERATION failing
-/// (TODO D, 2026-09-22).
-const _loadFailed = 'This recording could not be loaded.';
+/// The shared player's sentence (listen_player.dart), web's word for word.
+const _loadFailed = listenLoadFailed;
 
 class _ListenPanelState extends State<ListenPanel> {
-  final AudioPlayer _player = AudioPlayer();
+  /// The player, its clock and the reader's Speed: the shared player's
+  /// (listen_player.dart), which the letter's Listen draws too (5.100.0).
+  late final ListenAudio _audio = ListenAudio(
+    onChanged: () {
+      if (mounted) setState(() {});
+    },
+    onFailed: () {
+      if (mounted) setState(() => _error = _loadFailed);
+    },
+  );
   String? _audioUrl;
   bool _generating = false;
   String? _error;
-  Duration _pos = Duration.zero;
-  Duration _dur = Duration.zero;
-  bool _playing = false;
+  Duration get _pos => _audio.pos;
+  Duration get _dur => _audio.dur;
 
   /// The real episode audio (podcast/video), when present — played directly
   /// instead of TTS narration.
@@ -103,39 +104,10 @@ class _ListenPanelState extends State<ListenPanel> {
   /// The step jump waiting for the player to be ready, if any.
   double? _pendingSeek;
 
-  /// Listen's playback speed (reader.md §Playback speed) — the reader
-  /// preference, read live: a choice made on another document, or before
-  /// this one's audio loaded, is the one that plays.
-  double get _rate => ReaderPrefs.current.value.rate;
-  double? _appliedRate;
-
-  void _onPrefs() {
-    if (!mounted) return;
-    if (_rate != _appliedRate) _applyRate();
-    setState(() {});
-  }
-
-  /// Sets the player's rate and nothing else: pitch stays the platform's,
-  /// the times beside the bar stay media time and the active line still
-  /// follows the position, so speed never changes which line is lit or where
-  /// a seek lands. Applied on every change AND on every load — the plugin
-  /// holds a rate set before its source and applies it when it plays, and a
-  /// rate it refuses (an Android before M) leaves the audio at 1× rather
-  /// than failing the panel.
-  Future<void> _applyRate() async {
-    final rate = _rate;
-    _appliedRate = rate;
-    try {
-      await _player.setPlaybackRate(rate);
-    } catch (_) {}
-  }
-
   @override
   void initState() {
     super.initState();
-    ReaderPrefs.current.addListener(_onPrefs);
-    _applyRate();
-    ReaderPrefs.ensureLoaded().then((_) => _onPrefs());
+    _audio.onDuration = _applyPendingSeek;
     _pendingSeek = widget.seekTo;
     // Podcast/video: the real episode is already available — load it directly,
     // no "Generate audio" step. Otherwise a narration generated before is
@@ -149,24 +121,6 @@ class _ListenPanelState extends State<ListenPanel> {
     } else if (_uploadedMedia) {
       _fetchRecording();
     }
-    // The player reports a source it cannot play as an ERROR on these
-    // streams. With no `onError` that error was uncaught — a zone error on a
-    // device, and no word on the screen.
-    void failed(Object _) {
-      if (mounted) setState(() => _error = _loadFailed);
-    }
-
-    _player.onPositionChanged.listen((p) {
-      if (mounted) setState(() => _pos = p);
-    }, onError: failed);
-    _player.onDurationChanged.listen((d) {
-      if (!mounted) return;
-      setState(() => _dur = d);
-      _applyPendingSeek();
-    }, onError: failed);
-    _player.onPlayerStateChanged.listen((s) {
-      if (mounted) setState(() => _playing = s == PlayerState.playing);
-    }, onError: failed);
   }
 
   @override
@@ -188,35 +142,13 @@ class _ListenPanelState extends State<ListenPanel> {
 
   @override
   void dispose() {
-    ReaderPrefs.current.removeListener(_onPrefs);
-    _player.dispose();
+    _audio.dispose();
     super.dispose();
   }
 
-  /// Awaits the player's own answer: `setSourceUrl` completes when the source
-  /// is prepared and throws when it cannot be.
-  Future<void> _load(String url) async {
-    try {
-      await _player.setSourceUrl(url);
-    } catch (_) {
-      if (mounted) setState(() => _error = _loadFailed);
-      return;
-    }
-    // A new source may reset the rate; it is applied again on every load.
-    if (mounted) _applyRate();
-  }
-
-  Future<void> _toggle() async {
-    if (_playing) {
-      await _player.pause();
-      return;
-    }
-    try {
-      await _player.resume();
-    } catch (_) {
-      if (mounted) setState(() => _error = _loadFailed);
-    }
-  }
+  /// Awaits the player's own answer (ListenAudio.load): a source that cannot
+  /// be prepared says so in the player.
+  Future<void> _load(String url) => _audio.load(url);
 
   Future<void> _generate() async {
     setState(() {
@@ -286,15 +218,9 @@ class _ListenPanelState extends State<ListenPanel> {
     return idx;
   }
 
-  String _fmt(Duration d) {
-    final s = d.inSeconds;
-    return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
-  }
+  String _fmt(Duration d) => listenTime(d);
 
-  Future<void> _seek(double seconds) async {
-    final clamped = seconds.clamp(0, _dur.inSeconds.toDouble());
-    await _player.seek(Duration(milliseconds: (clamped * 1000).round()));
-  }
+  Future<void> _seek(double seconds) => _audio.seek(seconds);
 
   /// The panel note, as the reference words it for each source of sound —
   /// keyed to WHOSE audio it is (F-199, web eca03fc): a podcast's episode, the
@@ -345,7 +271,6 @@ class _ListenPanelState extends State<ListenPanel> {
     }
 
     final total = _dur.inMilliseconds / 1000.0;
-    final progress = total == 0 ? 0.0 : (_pos.inMilliseconds / 1000.0) / total;
     final active = _activeLine;
     final starts = _starts;
     final t = ui.tokens;
@@ -361,93 +286,14 @@ class _ListenPanelState extends State<ListenPanel> {
               : 'Listen · ${_fmt(_dur)}${hasOwnAudio(widget.doc) ? '' : ' narration'}',
           _note),
       // `.player` — the card the transport sits on (F-43: this was a flat
-      // `--r-md` box with a Material slider and a waveform glyph).
-      Container(
-        width: double.infinity,
-        // `.player { padding: 22px 18px }` under 680: the Speed track needs
-        // the width a phone's card leaves only at 18.
-        padding: MediaQuery.sizeOf(context).width <= 680
-            ? const EdgeInsets.symmetric(horizontal: 18, vertical: 22)
-            : const EdgeInsets.symmetric(horizontal: 28, vertical: 26),
-        decoration: BoxDecoration(
-          color: ui.card,
-          borderRadius: AppRadius.lgR,
-          border: Border.all(color: ui.border),
-          boxShadow: AppShadows.s2,
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          // `.player-top` — the seal, then the eyebrow over the title.
-          Row(children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: t.accentSoft,
-                border: Border.all(color: t.accentChipBorder),
-              ),
-              alignment: Alignment.center,
-              child: KitQuill(size: 24, color: t.seal),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('NOW READING',
-                    style: KitText.monoCaps(context, letterSpacing: 0.14)),
-                const SizedBox(height: 3),
-                Text(widget.doc.title.isEmpty ? 'Untitled' : widget.doc.title,
-                    // `.player-title`
-                    style: KitText.title(context, fontSize: 21, height: 1.15),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis),
-              ]),
-            ),
-          ]),
-          const SizedBox(height: 22),
-          ui.track(progress,
-              onSeek: total == 0 ? null : (f) => _seek(f * total)),
-          const SizedBox(height: 4),
-          // `.player-times` — mono 11 at `--fg-subtle`.
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(_fmt(_pos), style: KitText.monoMeta(context, letterSpacing: 0)),
-              Text('-${_fmt(_dur - _pos)}',
-                  style: KitText.monoMeta(context, letterSpacing: 0)),
-            ],
-          ),
-          // §14.2 under the times, as web and iOS draw it. The player branch
-          // had no failure slot at all, so a recording that would not load had
-          // nowhere to say so even once something noticed.
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: KitFailureInline(_error!)),
-            ),
-          const SizedBox(height: 18),
-          // `.player-controls` — back 15, play, forward 15, 22 apart. The
-          // skips were Material's replay_10/forward_10, a "10" on a control
-          // that moves fifteen seconds.
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            _skip(ui, back: true),
-            const SizedBox(width: 22),
-            // `is-play` (web 13c910c): the play triangle's mass sits left of
-            // its box, so it is nudged to the optical centre while the Play
-            // glyph shows. Material's triangle already sits 1.5px right of
-            // centre; 2px more lands it where web's 3px nudge puts IcoPlay.
-            ui.playButton(
-              icon: _playing ? Icons.pause : Icons.play_arrow,
-              nudge: _playing ? 0 : 2,
-              tooltip: _playing ? 'Pause' : 'Play',
-              onTap: _toggle,
-            ),
-            const SizedBox(width: 22),
-            _skip(ui, back: false),
-          ]),
-          _speedRow(ui),
-        ]),
+      // `--r-md` box with a Material slider and a waveform glyph). The shared
+      // player's card (listen_player.dart).
+      ListenPlayerCard(
+        seal: KitQuill(size: 24, color: t.seal),
+        eyebrow: 'NOW READING',
+        title: widget.doc.title.isEmpty ? 'Untitled' : widget.doc.title,
+        audio: _audio,
+        error: _error,
       ),
       const SizedBox(height: 30),
       ui.eyebrow('Transcript'),
@@ -483,73 +329,5 @@ class _ListenPanelState extends State<ListenPanel> {
         );
       }),
     ]);
-  }
-
-  /// `.player-foot` — the Speed row under the controls, over a `--rule`
-  /// hairline: its `.pf-label` and kit §34's switch of six rates, one chosen
-  /// (reader.md §Playback speed). A reader preference, so nothing is written
-  /// to the server and the fill slides on the press. Beside its label on a
-  /// desk; on a phone the track takes a line of its own under it, where
-  /// beside the label it ran past the card's edge (web `.player-foot
-  /// .pf-group`). The one breakpoint, as §6.8's track stacks (CLAUDE.md
-  /// §Composition deviations).
-  Widget _speedRow(ReaderUi ui) {
-    final p = ReaderPrefs.current.value;
-    final label = Text('SPEED', style: KitText.monoCaps(context));
-    // Six rates need about 300 of the card; a narrower phone scales the
-    // track down rather than drawing it past the card.
-    final track = FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: AlignmentDirectional.centerStart,
-      child: KitSlideSwitch<double>(
-        label: 'Speed',
-        value: p.rate,
-        options: [
-          for (final r in ReaderPrefs.rates)
-            KitSlideOption(r, ReaderPrefs.rateLabel(r)),
-        ],
-        onChanged: (r) => ReaderPrefs.set(p.copyWith(rate: r)),
-      ),
-    );
-    final stacked =
-        MediaQuery.sizeOf(context).width < AppSpacing.compactWidth;
-    return Container(
-      margin: const EdgeInsets.only(top: 22),
-      padding: const EdgeInsets.only(top: 18),
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: ui.tokens.rule)),
-      ),
-      child: stacked
-          ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              ExcludeSemantics(child: label),
-              const SizedBox(height: AppSpacing.s2),
-              track,
-            ])
-          : Row(children: [
-              ExcludeSemantics(child: label),
-              const SizedBox(width: AppSpacing.s2),
-              Flexible(child: track),
-            ]),
-    );
-  }
-
-  /// `.pbtn` with its `.skip-n` — the circular arrow at `--fg-muted` and the
-  /// mono "15" under it. Material has no fifteen-second glyph, so the arrow is
-  /// `replay`, mirrored for forward.
-  Widget _skip(ReaderUi ui, {required bool back}) {
-    final glyph = Icon(Icons.replay, size: 26, color: ui.muted);
-    return IconButton(
-      tooltip: back ? 'Back 15s' : 'Forward 15s',
-      onPressed: () => _seek(_pos.inSeconds + (back ? -15 : 15).toDouble()),
-      icon: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-        back ? glyph : Transform.flip(flipX: true, child: glyph),
-        Positioned(
-          bottom: -4,
-          child: Text('15',
-              style: KitText.monoMeta(context,
-                  fontSize: 8, letterSpacing: 0, color: ui.muted)),
-        ),
-      ]),
-    );
   }
 }

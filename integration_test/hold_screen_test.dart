@@ -1783,6 +1783,50 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
       expect(find.text('A New Program'), findsOneWidget,
           reason: 'Study this did not open the editor');
       return;
+    // The letter read aloud (5.100.0, F-215; letters.md §Listen). All three
+    // need tool/seed_read_aloud.py (the switch on, and a narration a player
+    // can load); web theme-shots' frames of the same names.
+    case 'letters-listen':
+      final listen = find.byKey(const ValueKey('d-letters-listen'));
+      for (var i = 0; i < 60 && listen.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(listen, findsOneWidget,
+          reason: 'no Listen on the card — run tool/seed_read_aloud.py');
+      // Under the card's passages, below the fold at rest: web's frame is
+      // the foot of the card with Listen in the middle of it.
+      await Scrollable.ensureVisible(tester.element(listen), alignment: 0.5);
+      await settle();
+      return;
+    // Reached by its route, /letters/latest?listen=1 (the widget's link): the
+    // letter opens with its player started, then is paused at the top so the
+    // frame holds a still clock, as web's does.
+    case 'letter-read-listen':
+      final eyebrow = find.text('THE LETTER, READ ALOUD');
+      for (var i = 0; i < 100 && eyebrow.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(eyebrow, findsOneWidget,
+          reason: 'the player never answered — run tool/seed_read_aloud.py');
+      final pause = find.byTooltip('Pause');
+      for (var i = 0; i < 25 && pause.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      if (pause.evaluate().isNotEmpty) await tester.tap(pause);
+      // ...and back to 0:00 with its own Back 15s, as web's frame is.
+      await tester.tap(find.byTooltip('Back 15s'));
+      await settle();
+      return;
+    case 'letter-settings-read-aloud':
+      await settle();
+      final aloud = find.byKey(const ValueKey('lset-read-aloud'));
+      for (var i = 0; i < 40 && aloud.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(aloud, findsOneWidget, reason: 'no Read aloud row');
+      await Scrollable.ensureVisible(tester.element(aloud), alignment: 0.15);
+      await settle();
+      return;
     case 'letter-settings-librarian':
       await settle();
       final mission = find.byKey(const ValueKey('lset-purpose'));

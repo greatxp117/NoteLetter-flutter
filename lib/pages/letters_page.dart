@@ -21,6 +21,7 @@ import '../state/scripture_letter_notifier.dart';
 import '../state/settings_notifier.dart';
 import '../widgets/kit/kit.dart';
 import 'letters/delivery.dart';
+import 'letters/letter_listen.dart';
 import 'letters/letter_reader.dart';
 import 'letters/pinned_sources.dart';
 import 'letters/readings_letter.dart';
@@ -160,7 +161,20 @@ class LettersPage extends StatefulWidget {
   /// A seam: the default reads the signed-in user.
   final String? Function()? accountEmail;
 
-  const LettersPage({super.key, this.accountEmail});
+  /// Arrived by the widget's link to the latest letter (5.100.0, ADR-293;
+  /// screens/widget.md §Deep links): once the archive answers, its latest
+  /// letter opens — the one it is NOW, never an id the link carried.
+  final bool openLatest;
+
+  /// …with its player started (`listen=1`), where Listen is offered.
+  final bool listen;
+
+  const LettersPage({
+    super.key,
+    this.accountEmail,
+    this.openLatest = false,
+    this.listen = false,
+  });
 
   @override
   State<LettersPage> createState() => _LettersPageState();
@@ -179,6 +193,13 @@ class _LettersPageState extends State<LettersPage> {
   /// The letter being read, or null for the list. A state rather than a route
   /// because the archive row is what opens it — the reference does the same.
   Newsletter? _open;
+
+  /// The open letter was opened to be listened to (the card's Listen, the
+  /// widget's): its player asks for the narration on arrival and plays.
+  bool _listenOnOpen = false;
+
+  /// The widget's link is still waiting for the archive to answer.
+  late bool _latestPending = widget.openLatest;
 
   /// The readings letter whose LIVE day is being shown (ADR-029 §5). It takes
   /// precedence over [_open] — the day view is entered FROM the letter and
@@ -201,9 +222,25 @@ class _LettersPageState extends State<LettersPage> {
   /// archive row and the sheet's *Read the latest letter* count the same way
   /// by construction. What is emitted is that A letter was opened, never which
   /// one: the archive key is a Firestore id (INV-25b).
-  void _openLetter(Newsletter? n) {
+  void _openLetter(Newsletter? n, {bool listen = false}) {
     if (n != null && n != _open) Analytics.track('letter_opened');
-    setState(() => _open = n);
+    setState(() {
+      _open = n;
+      _listenOnOpen = n != null && listen;
+    });
+  }
+
+  /// The widget's link, spent once the archive has answered: its latest
+  /// letter opens, or — no letter yet, or a refused read — the list stays,
+  /// which says which (INV-24).
+  void _spendLatestLink(NewsletterNotifier letters) {
+    if (!_latestPending || !letters.loaded) return;
+    _latestPending = false;
+    final latest = letters.latest;
+    if (latest == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _openLetter(latest, listen: widget.listen);
+    });
   }
 
   @override
@@ -364,11 +401,19 @@ class _LettersPageState extends State<LettersPage> {
 
     final open = _open;
     if (open != null) {
+      final readAloud =
+          context.watch<SettingsNotifier>().newsletter?.readAloud;
       return LetterReaderView(
         letter: open,
         onBack: () => _openLetter(null),
         onSeeAll: open.isScripture
             ? () => setState(() => _dayIssue = open)
+            : null,
+        // The letter read aloud (5.100.0, ADR-293): drawn only where it is
+        // offered. Settings that answer after the letter opened still start
+        // a player the card asked for.
+        listen: offersListen(readAloud, open)
+            ? LetterListen(letter: open, autoStart: _listenOnOpen)
             : null,
       );
     }
@@ -383,6 +428,7 @@ class _LettersPageState extends State<LettersPage> {
     final settings = context.watch<SettingsNotifier>();
     final rl = context.watch<ScriptureLetterNotifier>();
     _syncAger(letters);
+    _spendLatestLink(letters);
     final cfg = settings.newsletter;
 
     final daily = letters.history;
@@ -588,6 +634,9 @@ class _LettersPageState extends State<LettersPage> {
               parts: parts,
               figures: latest == null ? null : letterFigures(latest),
               onRead: latest == null ? null : () => _openLetter(latest),
+              onListen: offersListen(cfg?.readAloud, latest)
+                  ? () => _openLetter(latest, listen: true)
+                  : null,
               onSettings: _openPanel,
             ),
           ),

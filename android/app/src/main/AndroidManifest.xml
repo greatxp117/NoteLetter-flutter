@@ -33,6 +33,14 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- 5.100.0 (ADR-293): the home-screen widget's links,
+                 noteletter://app/{route} (screens/widget.md §Deep links). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="noteletter" android:host="app"/>
+            </intent-filter>
             <!-- The share target (F-123), iOS's activation rule transposed
                  (ios/Share/Info.plist): a link (text/plain), 1-20 photos as
                  one image set, or ONE file of the closed upload set
@@ -80,6 +88,19 @@
              organization grant started with `return: "app"` comes back as
              noteletter://cloud-connect?… to the in-app auth session
              (flutter_web_auth_2), which catches the scheme here. -->
+        <!-- 5.100.0 (ADR-293): the home-screen widget. Written to the spec and
+             never built or run (screens/widget.md §Clients). -->
+        <receiver
+            android:name=".widget.LetterWidget"
+            android:exported="false"
+            android:label="The letter">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/letter_widget_info"/>
+        </receiver>
         <activity
             android:name="com.linusu.flutter_web_auth_2.CallbackActivity"
             android:exported="true"
@@ -88,7 +109,10 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="noteletter" />
+                <!-- Its own host only (5.100.0): `noteletter://app/…` is the
+                     widget's (MainActivity), and a scheme-only filter here
+                     would put a chooser in front of every widget tap. -->
+                <data android:scheme="noteletter" android:host="cloud-connect" />
             </intent-filter>
         </activity>
     </application>

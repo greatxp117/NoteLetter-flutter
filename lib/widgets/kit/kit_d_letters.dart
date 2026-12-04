@@ -169,8 +169,9 @@ enum KitLatestState { loading, none, refused, built }
 /// Letters' latest letter (web `LatestLetter`, the prototype's `LatestD`): the
 /// letter card under its **kicker** — `The letter · No. {n}`, the day, and at
 /// the right its figures — then the title, the lede, ALL its passages (kit
-/// `LetterPassages`) and *Read the letter* (secondary) · *Letter settings*
-/// (ghost). Loading is the kicker over skeleton lines; none yet and a refused
+/// `LetterPassages`) and *Read the letter* (secondary) · *Listen* (secondary,
+/// only where the letter is read aloud, 5.100.0) · *Letter settings* (ghost).
+/// Loading is the kicker over skeleton lines; none yet and a refused
 /// archive read are the kicker over their head (the failure itself is §14.1
 /// under *Sent*, INV-24).
 class KitLatestLetter extends StatelessWidget {
@@ -180,6 +181,11 @@ class KitLatestLetter extends StatelessWidget {
   /// `{n} passages · ~{n+1} min read`, or null without `chunk_ids` (ADR-109).
   final String? figures;
   final VoidCallback? onRead;
+
+  /// Opens the letter with its player started (screens/letters.md §Listen,
+  /// 5.100.0, ADR-293). Null where `offersListen` does not offer it, and then
+  /// no control is drawn — never a held one.
+  final VoidCallback? onListen;
   final VoidCallback onSettings;
   final DateTime? now;
 
@@ -190,6 +196,7 @@ class KitLatestLetter extends StatelessWidget {
     this.parts,
     this.figures,
     this.onRead,
+    this.onListen,
     this.now,
   });
 
@@ -249,6 +256,13 @@ class KitLatestLetter extends StatelessWidget {
                       icon: Icons.mail_outline,
                       onPressed: onRead,
                     ),
+                    if (onListen != null)
+                      KitButton.secondary(
+                        'Listen',
+                        key: const ValueKey('d-letters-listen'),
+                        icon: Icons.headset_outlined,
+                        onPressed: onListen,
+                      ),
                     KitButton.ghost(
                       'Letter settings',
                       key: const ValueKey('d-letters-settings'),

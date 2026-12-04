@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import '../services/auth_service.dart';
+import '../services/home_widget.dart';
 import 'pending_letter_setup.dart';
 
 /// Who is signed in, for the router's redirect.
@@ -17,8 +18,12 @@ class AuthNotifier extends ChangeNotifier {
     _replayFor(_user);
     AuthService.instance.authStateChanges.listen((user) {
       final signedIn = _user == null && user != null;
+      final changed = _user?.uid != user?.uid;
       _user = user;
       if (signedIn) _replayFor(user);
+      // The widget reads the shared session (5.100.0): a reader who signed
+      // out must not stay on the home screen, nor a new one wait an hour.
+      if (changed) HomeWidget.accountChanged();
       notifyListeners();
     // Deliberately quiet (INV-24 asks why): this is the AUTH stream, not a
     // Firestore query. Its error means the SDK could not determine a session,

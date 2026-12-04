@@ -46,6 +46,7 @@ const Map<String, int> kEndpointDeadlineSeconds = {
   'fn_get_raw_document_url': 60,
   'fn_import_from_cloud': 60,
   'fn_ingest_url': 60,
+  'fn_letter_audio': 120,
   'fn_list_cloud_files': 60,
   'fn_scan_cloud_folder': 60,
   'fn_mark_support_read': 60,

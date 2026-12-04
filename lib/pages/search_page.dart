@@ -58,7 +58,12 @@ import 'search/search_field.dart';
 /// palette and this client has none — recorded as an n/a row in
 /// `spec/clients/flutter.md` §Out of scope, not carried as a gap.
 class SearchPage extends StatefulWidget {
-  const SearchPage({super.key});
+  /// Arrived from the widget's or the control's link (5.100.0, ADR-293): the
+  /// field takes focus so the keyboard is up. A Search reached in the app
+  /// does not take it, as web's does not.
+  final bool focus;
+
+  const SearchPage({super.key, this.focus = false});
 
   @override
   State<SearchPage> createState() => _SearchPageState();
@@ -358,6 +363,7 @@ class _SearchPageState extends State<SearchPage> {
 
     final phone = KitD.phone(context);
     final field = SearchQueryField(
+      autofocus: widget.focus,
       controller: _controller,
       onSubmitted: _submit,
       onClear: _clear,

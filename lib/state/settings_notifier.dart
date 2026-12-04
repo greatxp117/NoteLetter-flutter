@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/newsletter_settings.dart';
 import '../shared/trim_text.dart';
+import '../services/home_widget.dart';
 import '../services/api.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
@@ -166,6 +167,16 @@ class SettingsNotifier extends ChangeNotifier {
               'timezone': timezone,
             }
           : {'enabled': false});
+
+  /// The letter read aloud (5.100.0, ADR-293): `{readAloud}` alone, from its
+  /// own switch, so a lapsed plan refuses only this and never a Save. The
+  /// stored document is re-read ([_put]), and the switch moves on that read.
+  /// The widget's Listen follows the setting, so it is asked to redraw.
+  Future<String?> setReadAloud(bool on) async {
+    final error = await _put({'readAloud': on});
+    if (error == null) HomeWidget.reload();
+    return error;
+  }
 
   /// One PUT path, so `activationSend` is captured and the stored document is
   /// re-read the same way whatever wrote it.

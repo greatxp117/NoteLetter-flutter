@@ -125,6 +125,14 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
   String? _scheduleError;
   bool _scheduleBusy = false;
 
+  /// Read aloud (5.100.0, ADR-293; screens/letters.md §Listen): its own
+  /// write, like the schedule's switch, never through Save. It moves on the
+  /// re-read, and the server's refusal — the paid plan's sentence — sits
+  /// under it.
+  bool _readAloud = false;
+  bool _aloudBusy = false;
+  String? _aloudError;
+
   /// The last letter the backend BUILT (4.98.0, ADR-131) — the preview's one
   /// source. `_letterLoaded` false until the read answers; `_letterError` is a
   /// failed read, never "none built" (INV-24).
@@ -220,6 +228,7 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
   }
 
   void _populateForm(NewsletterSettings s) {
+    _readAloud = s.readAloud;
     setState(() {
       _populated = true;
       _saved = false;
@@ -345,6 +354,21 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
     if (error == null && next) {
       await context.read<NewsletterNotifier>().load();
     }
+  }
+
+  Future<void> _toggleReadAloud(bool next) async {
+    final settings = context.read<SettingsNotifier>();
+    setState(() {
+      _aloudBusy = true;
+      _aloudError = null;
+    });
+    final error = await settings.setReadAloud(next);
+    if (!mounted) return;
+    setState(() {
+      _aloudBusy = false;
+      _aloudError = error;
+      if (error == null) _readAloud = settings.newsletter?.readAloud ?? next;
+    });
   }
 
   /// A readings-letter write, remembered by the control that made it.
@@ -581,6 +605,28 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
           KitDSlot(
             _scheduleError == null ? null : KitFailureInline(_scheduleError!),
           ),
+        ],
+      ),
+    ),
+    KitFieldGroup(
+      label: 'Read aloud',
+      note: _populated ? (_readAloud ? 'On' : 'Off') : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          KitConfigToggle(
+            key: const ValueKey('lset-read-aloud'),
+            icon: Icons.headset_outlined,
+            title: 'The letter, read aloud',
+            description: 'Each letter is narrated as it is sent, to play '
+                'here, in the app and from the home-screen widget.',
+            value: _readAloud,
+            // Write before the switch moves: `_readAloud` changes only when
+            // the call resolves.
+            busy: _aloudBusy,
+            onChanged: !_populated || _aloudBusy ? null : _toggleReadAloud,
+          ),
+          KitDSlot(_aloudError == null ? null : KitFailureInline(_aloudError!)),
         ],
       ),
     ),

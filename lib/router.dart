@@ -65,11 +65,31 @@ String? holdConnectReturn(GoRouterState state) {
   return CloudReturn.location(provider);
 }
 
+/// The home-screen widget's and the Search control's links (5.100.0,
+/// ADR-293; screens/widget.md §Deep links): `noteletter://app/{route}` is the
+/// app route it names, read here into a plain location before anything else
+/// decides where the reader goes, so the signed-out rule below applies to it
+/// and no screen ever sees a scheme. The one addition is Search's `focus=1`:
+/// the link opens Search with its field focused, which a Search reached from
+/// inside the app does not do (web's does not). Null for anything else —
+/// `noteletter://cloud-connect`, the in-app consent's return (ADR-159), is
+/// the auth session's to catch, never a route.
+String? widgetLinkLocation(Uri uri) {
+  if (uri.scheme != 'noteletter' || uri.host != 'app') return null;
+  final path = uri.path.isEmpty ? '/' : uri.path;
+  final query = Map<String, String>.of(uri.queryParameters);
+  if (path == '/search') query['focus'] = '1';
+  return Uri(path: path, queryParameters: query.isEmpty ? null : query)
+      .toString();
+}
+
 GoRouter createRouter(AuthNotifier authNotifier) {
   return GoRouter(
     refreshListenable: authNotifier,
     redirect: (context, state) {
       if (state.matchedLocation == shareRoute) return null;
+      final link = widgetLinkLocation(state.uri);
+      if (link != null) return link;
       final loggedIn = authNotifier.isLoggedIn;
       // The signed-out surfaces (F-44a): the landing, and `/signin` — the
       // addressable sign-in a reader can be sent back to. A signed-in reader
@@ -205,7 +225,9 @@ List<RouteBase> appRoutes() {
             GoRoute(path: '/chat', redirect: (context, state) => '/ask'),
             GoRoute(
               path: '/search',
-              builder: (context, state) => const SearchPage(),
+              // `focus=1` is the widget's link (widgetLinkLocation).
+              builder: (context, state) => SearchPage(
+                  focus: state.uri.queryParameters['focus'] == '1'),
             ),
             GoRoute(
               path: '/activity',
@@ -352,6 +374,16 @@ List<RouteBase> appRoutes() {
             GoRoute(
               path: '/letters',
               builder: (context, state) => const LettersPage(),
+            ),
+            // The widget's link to the latest letter (5.100.0, ADR-293):
+            // resolved when it is opened, never by an id in the address, and
+            // `listen=1` starts its player (screens/widget.md §Deep links).
+            GoRoute(
+              path: '/letters/latest',
+              builder: (context, state) => LettersPage(
+                openLatest: true,
+                listen: state.uri.queryParameters['listen'] == '1',
+              ),
             ),
             // The letter's form is its own screen, as the reference has it —
             // it was a section inside /settings until F-05.

@@ -56,6 +56,10 @@
 	     reads both against ios/Runner/CameraSweep/SweepBackgroundTask.swift. -->
 	<key>UIBackgroundModes</key>
 	<array>
+		<!-- 5.100.0 (ADR-293): Listen keeps playing with the screen locked or
+		     the app in the background — the letter read aloud is listened to
+		     as a podcast is, and the reader's Listen gains the same. -->
+		<string>audio</string>
 		<string>processing</string>
 	</array>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
@@ -94,6 +98,18 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>com.googleusercontent.apps.402841655223-erqksuts5eds2i9ncecthnvalnvedqhg</string>
+			</array>
+		</dict>
+		<!-- 5.100.0 (ADR-293): the widget's and the Search control's links,
+		     noteletter://app/{route} (screens/widget.md §Deep links). -->
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>CFBundleURLName</key>
+			<string>xp.NoteLetter.Flutter.links</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>noteletter</string>
 			</array>
 		</dict>
 	</array>

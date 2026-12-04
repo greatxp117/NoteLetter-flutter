@@ -29,6 +29,13 @@ class NewsletterSettings {
   /// scoping to a shelf (letters.md; web `topicFilters` in LetterSettings).
   final List<String> topicFilters;
 
+  /// The letter read aloud (5.100.0, ADR-293): each sent letter is narrated
+  /// and Listen is offered on it ([offersListen]). Absent is off. Written ONLY
+  /// by its own switch (`{readAloud}` alone), never by [toJson]: Save would
+  /// otherwise re-send `true` and a reader whose plan lapsed could not save
+  /// anything (the server refuses turning it on without the plan).
+  final bool readAloud;
+
   const NewsletterSettings({
     this.enabled = true,
     this.emailAddress = '',
@@ -48,6 +55,7 @@ class NewsletterSettings {
     this.itemsPerNewsletter = 5, // contract default
     this.excludeRecentDays = 7, // contract default
     this.topicFilters = const [],
+    this.readAloud = false,
   });
 
   /// A key the stored document does not carry reads as what the BUILD uses
@@ -81,6 +89,7 @@ class NewsletterSettings {
       itemsPerNewsletter: items == null || items == 0 ? 5 : items,
       excludeRecentDays: count('excludeRecentDays') ?? 7,
       topicFilters: (json['topicFilters'] as List?)?.cast<String>() ?? const [],
+      readAloud: json['readAloud'] == true,
     );
   }
 
@@ -113,6 +122,7 @@ class NewsletterSettings {
     int? dateRangeDays,
     int? itemsPerNewsletter,
     int? excludeRecentDays,
+    bool? readAloud,
   }) {
     return NewsletterSettings(
       enabled: enabled ?? this.enabled,
@@ -125,6 +135,7 @@ class NewsletterSettings {
       dateRangeDays: dateRangeDays ?? this.dateRangeDays,
       itemsPerNewsletter: itemsPerNewsletter ?? this.itemsPerNewsletter,
       excludeRecentDays: excludeRecentDays ?? this.excludeRecentDays,
+      readAloud: readAloud ?? this.readAloud,
     );
   }
 }

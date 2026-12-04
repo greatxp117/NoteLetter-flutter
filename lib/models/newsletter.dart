@@ -86,6 +86,12 @@ class Newsletter {
   final int? passagesSent;
   final int? passagesFound;
 
+  /// The script the letter is read aloud from (5.100.0, ADR-293), written by
+  /// the build beside `html_body`. Absent on a letter built before 5.100.0, on
+  /// a readings letter and on a build whose outline failed, and absent means
+  /// *not offered*, never empty ([offersListen]).
+  final String? narrationText;
+
   const Newsletter({
     required this.id,
     required this.userId,
@@ -108,6 +114,7 @@ class Newsletter {
     this.readings = const [],
     this.passagesSent,
     this.passagesFound,
+    this.narrationText,
   });
 
   factory Newsletter.fromJson(String id, Map<String, dynamic> json) {
@@ -144,6 +151,7 @@ class Newsletter {
           const [],
       passagesSent: json['passages_sent'] as int?,
       passagesFound: json['passages_found'] as int?,
+      narrationText: json['narration_text'] as String?,
     );
   }
 
@@ -193,6 +201,16 @@ class Newsletter {
   bool get isBuiltLetter =>
       !isScripture && isReadable && status != 'empty' && status != 'error';
 }
+
+/// Whether Listen is offered on [n] (screens/letters.md §Listen, 5.100.0,
+/// ADR-293; web `offersListen`): the reader's switch is on AND the record
+/// carries its script. One predicate for the card, the letter and the
+/// widget's link, so no surface draws a control that can only be refused.
+bool offersListen(bool? readAloud, Newsletter? n) =>
+    readAloud == true &&
+    n != null &&
+    !n.isScripture &&
+    (n.narrationText?.trim().isNotEmpty ?? false);
 
 /// The first built letter in a newest-first page (web `snap.docs.find(isBuiltLetter)`).
 Newsletter? pickLatestLetter(Iterable<Newsletter> newestFirst) {
