@@ -101,8 +101,9 @@ EOF
   done
   echo "emulators up"
   # The seed import does not carry these; every frame and the device run
-  # read them (memory: frame state is not the seed).
-  for f in seed_letters.py seed_recipe_and_sources.py seed_long_doc.py; do
+  # read them (memory: frame state is not the seed). The long document is in
+  # the seed itself since 5.95.2 (F-209).
+  for f in seed_letters.py seed_recipe_and_sources.py; do
     "$PY" "$REPO/tool/$f" >> "$OUT/seed.log" 2>&1 && echo "$f ok" \
       || { echo "$f FAILED"; tail -5 "$OUT/seed.log"; exit 1; }
   done

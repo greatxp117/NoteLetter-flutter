@@ -396,13 +396,81 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
       final ctx = (toPassage ? _anchorKey : _sharedKey).currentContext;
       if (ctx == null) return;
       _anchorScrolled = true;
-      Scrollable.ensureVisible(ctx,
-          // A shared slide is where the document OPENS, not a movement to
-          // watch; a letter's passage is a jump the reader should see happen.
-          duration: toPassage ? const Duration(milliseconds: 320) : Duration.zero,
-          curve: Curves.easeOut,
-          alignment: 0.08);
+      final key = toPassage ? _anchorKey : _sharedKey;
+      // A shared slide is where the document OPENS, not a movement to watch;
+      // a letter's passage is a jump the reader should see happen.
+      _reveal(ctx,
+              toPassage ? const Duration(milliseconds: 320) : Duration.zero)
+          .then((_) => _holdAnchor(key));
       if (toPassage) _flashAnchor();
+    });
+  }
+
+  /// Where a landing puts the passage's TOP: 8% down the page scroller.
+  static const double _anchorAlignment = 0.08;
+
+  /// Scroll so [ctx]'s top sits [_anchorAlignment] of the way down its
+  /// scroller. Not `Scrollable.ensureVisible(alignment: 0.08)`: Flutter's
+  /// alignment places the leading edge at 0.08 × (viewport − height), so a
+  /// passage TALLER than the screen — a carousel passage holds two slides and
+  /// their text — landed with its top above the scroller and the marked
+  /// slide's top cut off (F-209: 26 px on a phone). The reader has one page
+  /// scroller, so the nearest one is the one to move; with no viewport to ask
+  /// it falls back to ensureVisible.
+  Future<void> _reveal(BuildContext ctx, Duration duration) {
+    final ro = ctx.findRenderObject();
+    final position = Scrollable.maybeOf(ctx)?.position;
+    final viewport = ro == null ? null : RenderAbstractViewport.maybeOf(ro);
+    if (ro == null || position == null || viewport == null) {
+      return Scrollable.ensureVisible(ctx,
+          duration: duration, curve: Curves.easeOut, alignment: _anchorAlignment);
+    }
+    final top = viewport.getOffsetToReveal(ro, 0.0).offset;
+    final to = (top - _anchorAlignment * position.viewportDimension)
+        .clamp(position.minScrollExtent, position.maxScrollExtent);
+    if ((to - position.pixels).abs() < 0.5) return Future.value();
+    if (duration == Duration.zero) {
+      position.jumpTo(to);
+      return Future.value();
+    }
+    return position.animateTo(to, duration: duration, curve: Curves.easeOut);
+  }
+
+  /// Where a landing put the page, held while the page ABOVE the passage is
+  /// still laying out (F-209). The landing runs once, on the first frame that
+  /// has the passage — but the sections over the manuscript, and the passages
+  /// before it, can still grow after it, and every pixel they grow pushes the
+  /// passage down: a cold open of the seed's shared carousel scrolled 1679 px
+  /// and left the marked slide 340 px below a phone's screen. Web lands once
+  /// too and never drifts, because the browser's scroll anchoring keeps the
+  /// element in place as content above it changes; Flutter has none, so this
+  /// is that anchoring, for the landing only: every 100 ms for 3 s the passage
+  /// is put back where the landing put it. The moment the reader moves the
+  /// page — a drag, a fling, anything that is not this — it is theirs, and
+  /// the hold ends (never yank a reader who has scrolled away, as above).
+  Timer? _anchorHold;
+
+  void _holdAnchor(GlobalKey key) {
+    _anchorHold?.cancel();
+    final ctx = key.currentContext;
+    if (!mounted || ctx == null) return;
+    final position = Scrollable.maybeOf(ctx)?.position;
+    if (position == null) return;
+    var expected = position.pixels;
+    var ticks = 0;
+    _anchorHold = Timer.periodic(const Duration(milliseconds: 100), (t) {
+      final c = key.currentContext;
+      if (!mounted || c == null || ++ticks > 30 || !position.hasPixels) {
+        t.cancel();
+        return;
+      }
+      if ((position.pixels - expected).abs() > 0.5 ||
+          position.userScrollDirection != ScrollDirection.idle) {
+        t.cancel();
+        return;
+      }
+      _reveal(c, Duration.zero);
+      expected = position.pixels;
     });
   }
 
@@ -480,6 +548,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
 
   @override
   void dispose() {
+    _anchorHold?.cancel();
     widget.passageJumps?.removeListener(_onPassageJump);
     ReaderPrefs.current.removeListener(_onPrefs);
     _position?.removeListener(_measure);

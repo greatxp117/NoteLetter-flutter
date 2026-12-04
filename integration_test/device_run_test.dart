@@ -72,12 +72,10 @@ import 'fake_picker.dart';
 ///    result renders;
 ///  - a bundled font that fails to load falls back SILENTLY.
 ///
-/// Seed the scroll-length fixture FIRST, and again after every emulator
-/// restart — the seed import does not carry it and no client may write it
-/// (INV-04):
-/// ```
-/// FIRESTORE_EMULATOR_HOST=localhost:8580 python3 tool/seed_long_doc.py
-/// ```
+/// The scroll-length fixture (`device-run-long-doc`) and the shared-slide
+/// carousel are in the canonical seed since 5.95.2 (F-209), so a suite booked
+/// from `NoteLetter-contracts/emulator-seed` carries them; no client may write
+/// them (INV-04).
 ///
 /// Run (ports per /emu, beside another workspace's suite on the defaults):
 /// ```
@@ -360,7 +358,7 @@ void main() {
   testWidgets('the reader renders and the passage mark tracks a REAL drag', (
     tester,
   ) async {
-    // A document that is LONG and UNCOUNTED, written by tool/seed_long_doc.py.
+    // A document that is LONG and UNCOUNTED, from the canonical seed (5.95.2).
     // Neither property is incidental:
     //  - the canonical seed's complete documents are 6-47 words, shorter than
     //    the viewport, so nothing scrolls and every fill pins at 1.0 from the
@@ -371,8 +369,7 @@ void main() {
     // The catch is the whole point: rules L65 reads `resource.data.user_id`,
     // and `resource` is NULL for a document that does not exist, so a missing
     // fixture comes back as permission-denied rather than as an absent
-    // document. Every emulator restart re-imports the seed and drops this
-    // fixture, so it is the common case, not the rare one.
+    // document — a suite booted from an older export than the seed's.
     DocumentSnapshot<Map<String, dynamic>>? doc;
     try {
       doc = await FirebaseFirestore.instance
@@ -386,9 +383,9 @@ void main() {
       doc?.exists ?? false,
       isTrue,
       reason:
-          'run tool/seed_long_doc.py against the emulator first '
-          '(a denied read here means the document is absent, not that the '
-          'rules changed)',
+          'boot the suite from NoteLetter-contracts/emulator-seed (5.95.2 '
+          'or later) — a denied read here means the document is absent, not '
+          'that the rules changed',
     );
     final chunks = await FirebaseFirestore.instance
         .collection('chunks')
@@ -396,11 +393,33 @@ void main() {
         .where('document_id', isEqualTo: docId)
         .get();
     expect(chunks.docs, isNotEmpty);
-    expect(
-      chunks.docs.every((c) => (c.data()['view_count'] ?? 0) == 0),
-      isTrue,
-      reason: 'fixture chunks must be uncounted, or the fill is pinned full',
-    );
+    // Uncounted at the start of EVERY run: the run's own dwell counts them,
+    // and tool/seed_long_doc.py — which rewrote the fixture on each boot — is
+    // retired (F-209). Put back through the emulator's owner REST, as the
+    // seed has them; no client writes a counter down (INV-03/04).
+    const port =
+        String.fromEnvironment('EMULATOR_FIRESTORE_PORT', defaultValue: '8080');
+    final rest = Dio(BaseOptions(
+      baseUrl: 'http://${ApiService.emulatorHost}:$port/v1/projects/'
+          'noteletter-7a111/databases/(default)/documents',
+      headers: {'Authorization': 'Bearer owner'},
+      validateStatus: (_) => true,
+    ));
+    for (final c in chunks.docs) {
+      if ((c.data()['view_count'] ?? 0) == 0) continue;
+      final r = await rest.patch('/chunks/${c.id}',
+          queryParameters: {
+            'updateMask.fieldPaths': ['view_count', 'last_viewed_at'],
+          },
+          data: {
+            'fields': {
+              'view_count': {'integerValue': '0'},
+              'last_viewed_at': {'nullValue': null},
+            },
+          },
+          options: Options(listFormat: ListFormat.multiCompatible));
+      expect(r.statusCode, 200, reason: 'uncount ${c.id}: ${r.data}');
+    }
 
     final router = await pumpApp(tester);
     router.go('/reader/$docId');
@@ -574,8 +593,8 @@ void main() {
         .where('document_id', isEqualTo: docId)
         .get();
     expect(chunks.docs.length, greaterThan(3),
-        reason: 'run tool/seed_long_doc.py — a short document cannot show a '
-            'scroll that had to happen');
+        reason: 'the seed\'s device-run-long-doc is short — a short '
+            'document cannot show a scroll that had to happen');
     final target = chunks.docs.last.id;
     router.go('/reader/$docId?p=$target');
     await _readerLoaded(tester);
@@ -4889,8 +4908,8 @@ void main() {
 
   // F-161 (5.60.0, ADR-214): past the crumb, the sheet carries the way back.
   // A device is a phone, so the sheet is the running head and the row heads
-  // its dropped sheet. Needs tool/seed_long_doc.py (a page long enough to
-  // scroll the crumb away).
+  // its dropped sheet. Reads the seed's device-run-long-doc (a page long
+  // enough to scroll the crumb away).
   testWidgets(
       'scrolled past the crumb, the sheet opens on the way back and a tap goes '
       "where the crumb goes; the Library's sheet leads with Order (F-161)",
@@ -5514,6 +5533,74 @@ void main() {
         await rest.delete('/tags/$id');
       }
     }
+  });
+
+  // F-209 (5.95.2; ADR-095, reader.md §Deep link): a shared slide is where the
+  // document OPENS. The seed carries a carousel whose one marked slide
+  // (`data-shared`) is far enough down that landing on it means the page
+  // scrolled — the device half of TODO A13, which no widget test can see.
+  testWidgets('the reader opens a cold /reader/seed-doc-carousel-shared with '
+      'the marked slide on screen and the scroll moved (F-209)', (tester) async {
+    const docId = 'seed-doc-carousel-shared';
+    final router = await pumpApp(tester);
+    final chunks = await FirebaseFirestore.instance
+        .collection('chunks')
+        .where('user_id', isEqualTo: FirebaseAuth.instance.currentUser!.uid)
+        .where('document_id', isEqualTo: docId)
+        .get();
+    final marked = [
+      for (final d in chunks.docs)
+        if (((d.data()['html'] as String?) ?? '').contains('data-shared')) d,
+    ];
+    expect(marked, hasLength(1),
+        reason: 'the seed\'s carousel carries one marked slide (5.95.2); '
+            'boot the suite from NoteLetter-contracts/emulator-seed');
+    // The marked slide OPENS its passage (the seed's chunk 2 begins with
+    // it), so the passage's top on screen is the slide on screen. A passage
+    // holds two slides and their text — taller than the phone — so its middle
+    // says nothing about where the reader landed.
+    final html = marked.single.data()['html'] as String;
+    expect(html.indexOf('data-shared'), lessThan(html.indexOf('</figure>')),
+        reason: 'the marked slide no longer opens its passage');
+    router.go('/reader/$docId');
+    await _readerLoaded(tester);
+    final mark = find.byKey(Key('dwell-${marked.single.id}'));
+    for (var i = 0; i < 40 && mark.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+    expect(mark, findsOneWidget, reason: 'the marked slide was never laid out');
+    await pumpFor(tester, total: const Duration(milliseconds: 800));
+    // The slide itself, as web's frame measures `[data-shared]`: its middle
+    // inside the page scroller's box. Sampled over 4 s — the landing is held
+    // while the page above it settles (manuscript_panel `_holdAnchor`), and
+    // must still be on screen after the hold lets go.
+    final imageId = RegExp(r'data-nl-image-id="([^"]+)"')
+        .firstMatch(html.substring(html.indexOf('data-shared')))!
+        .group(1)!;
+    final slide = find.descendant(
+        of: mark,
+        matching: find.byWidgetPredicate((w) =>
+            w is Image &&
+            w.image is NetworkImage &&
+            (w.image as NetworkImage).url.contains(imageId)));
+    expect(slide, findsOneWidget, reason: 'no image $imageId in the passage');
+    final scroller =
+        find.ancestor(of: mark, matching: find.byType(Scrollable)).first;
+    final position = tester.state<ScrollableState>(scroller).position;
+    final samples = <String>[];
+    var mid = 0.0;
+    final view = tester.getRect(scroller);
+    for (var k = 0; k < 8; k++) {
+      final r = tester.getRect(slide);
+      mid = (r.top + r.bottom) / 2;
+      samples.add('${mid.round()}@${position.pixels.round()}');
+      await pumpFor(tester, total: const Duration(milliseconds: 500));
+    }
+    debugPrint('DEVICE-RUN F-209 cold open: the slide\'s middle@scroll over 4 s '
+        '${samples.join(' ')}; scroller ${view.top.round()}..${view.bottom.round()}');
+    expect(position.pixels, greaterThan(0), reason: 'a cold open did not scroll');
+    expect(mid >= view.top && mid <= view.bottom, isTrue,
+        reason: 'the marked slide is not on screen once the page has settled');
   });
 
   // F-212 (5.99.0, ADR-292, INV-45; 5.99.1): the sheet's link is a CAPTURE —

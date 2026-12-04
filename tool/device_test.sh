@@ -11,9 +11,8 @@
 # app boots without USE_EMULATOR, and the test refuses (correctly) in setUpAll.
 # A POSIX sh splits it. So every path that runs the app goes through a script.
 #
-# Reader items need the long document seeded first (and again after every
-# emulator restart — the seed import does not carry it):
-#   FIRESTORE_EMULATOR_HOST=localhost:<firestore port> python3 tool/seed_long_doc.py
+# Reader items read the seed's device-run-long-doc (in
+# NoteLetter-contracts/emulator-seed since 5.95.2, F-209); nothing to write.
 set -e
 . "$(dirname "$0")/_emu_defines.sh"
 
