@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dio/dio.dart';
@@ -14,6 +16,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import 'package:flutter_app/pages/add_source_page.dart';
 import 'package:flutter_app/pages/study/program_editor.dart' show studyStartedFrom;
 import 'package:flutter_app/app.dart';
 import 'package:flutter_app/app_providers.dart';
@@ -40,6 +43,7 @@ import 'package:flutter_app/pages/reader/passage_mark.dart';
 import 'package:flutter_app/pages/reader/source_priority.dart';
 import 'package:flutter_app/pages/reader/speed_read_panel.dart';
 import 'package:flutter_app/pages/reader/summary_panel.dart';
+import 'package:flutter_app/pages/reader/update_from_source_bar.dart';
 import 'package:flutter_app/pages/search/result_d.dart';
 import 'package:flutter_app/widgets/app_layout.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
@@ -5535,6 +5539,324 @@ void main() {
     }
   });
 
+  // F-184 (reader.md §Listen; ADR-046): an uploaded recording's
+  // source_audio_url is null BY DESIGN, its URL minted per request by
+  // fn_get_raw_document_url. Listen said *No narration yet.* and offered to
+  // synthesize a voice reading the transcript of the reader's own recording.
+  // Here a real WAV sits in the storage emulator, the shim signs it, and the
+  // panel loads it, plays it, and offers nothing else.
+  testWidgets('an uploaded recording plays itself in Listen and is never '
+      'offered narration', (tester) async {
+    const port =
+        String.fromEnvironment('EMULATOR_FIRESTORE_PORT', defaultValue: '8080');
+    const storagePort =
+        String.fromEnvironment('EMULATOR_STORAGE_PORT', defaultValue: '9199');
+    const root = 'projects/noteletter-7a111/databases/(default)/documents';
+    const bucket = 'noteletter-7a111.firebasestorage.app';
+    final host = ApiService.emulatorHost;
+    final rest = Dio(BaseOptions(
+      baseUrl: 'http://$host:$port/v1/$root',
+      headers: {'Authorization': 'Bearer owner'},
+      validateStatus: (_) => true,
+    ));
+    Map<String, dynamic> str(String v) => {'stringValue': v};
+    Map<String, dynamic> intv(int v) => {'integerValue': '$v'};
+    final uid = FirebaseAuth.instance.currentUser!.uid;
+    final n = DateTime.now().millisecondsSinceEpoch;
+    final docId = 'dv-f184-$n';
+    final path = 'uploads/$uid/f184-$n.wav';
+    final stamp = {
+      'timestampValue': DateTime.now().toUtc().toIso8601String(),
+    };
+
+    // Three seconds of a quiet 440 Hz tone, 8 kHz 16-bit mono.
+    Uint8List wav(int seconds) {
+      const rate = 8000;
+      final samples = rate * seconds;
+      final b = ByteData(44 + samples * 2);
+      void tag(int at, String t) {
+        for (var i = 0; i < 4; i++) {
+          b.setUint8(at + i, t.codeUnitAt(i));
+        }
+      }
+      tag(0, 'RIFF');
+      b.setUint32(4, 36 + samples * 2, Endian.little);
+      tag(8, 'WAVE');
+      tag(12, 'fmt ');
+      b.setUint32(16, 16, Endian.little);
+      b.setUint16(20, 1, Endian.little);
+      b.setUint16(22, 1, Endian.little);
+      b.setUint32(24, rate, Endian.little);
+      b.setUint32(28, rate * 2, Endian.little);
+      b.setUint16(32, 2, Endian.little);
+      b.setUint16(34, 16, Endian.little);
+      tag(36, 'data');
+      b.setUint32(40, samples * 2, Endian.little);
+      for (var i = 0; i < samples; i++) {
+        b.setInt16(44 + i * 2,
+            (800 * math.sin(2 * math.pi * 440 * i / rate)).round(), Endian.little);
+      }
+      return b.buffer.asUint8List();
+    }
+
+    final up = await Dio(BaseOptions(validateStatus: (_) => true)).post(
+      'http://$host:$storagePort/upload/storage/v1/b/$bucket/o',
+      queryParameters: {'uploadType': 'media', 'name': path},
+      data: Stream.fromIterable([wav(3)]),
+      options: Options(headers: {
+        'Authorization': 'Bearer owner',
+        Headers.contentTypeHeader: 'audio/wav',
+        Headers.contentLengthHeader: 44 + 8000 * 3 * 2,
+      }),
+    );
+    expect(up.statusCode, 200, reason: 'storage seed: ${up.data}');
+    for (final (p, fields) in [
+      (
+        '/documents/$docId',
+        {
+          'user_id': str(uid),
+          'title': str('F-184 recording'),
+          'type': str('audio'),
+          'mime_type': str('audio/wav'),
+          'status': str('complete'),
+          'gcs_path': str(path),
+          'created_at': stamp,
+          'processed_at': stamp,
+          'chunk_count': intv(1),
+          'word_count': intv(6),
+        }
+      ),
+      (
+        '/chunks/$docId-0',
+        {
+          'user_id': str(uid),
+          'document_id': str(docId),
+          'chunk_index': intv(0),
+          'html': str('<p>The recording, transcribed for the test.</p>'),
+          'text': str('The recording, transcribed for the test.'),
+          'source_type': str('audio'),
+          'created_at': stamp,
+        }
+      ),
+    ]) {
+      final r = await rest.patch(p, data: {'fields': fields});
+      expect(r.statusCode, 200, reason: 'seed $p: ${r.data}');
+    }
+
+    try {
+      final router = await pumpApp(tester);
+      router.go('/reader/$docId');
+      await pumpFor(tester, total: const Duration(seconds: 4));
+      await _readerJump(tester, 'Listen');
+      expect(find.text('Generate audio'), findsNothing);
+      expect(find.text('No narration yet.'), findsNothing);
+
+      // Loaded: the transport's Play, and the recording's own length left to
+      // play. (A phone's reader is in sections, where the panel draws no
+      // eyebrow — the `Listen · m:ss` head is the wide layout's.)
+      final listen = find.byType(ListenPanel);
+      final play = find.descendant(of: listen, matching: find.byTooltip('Play'));
+      for (var i = 0; i < 80 && play.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+        expect(find.text('Generate audio'), findsNothing,
+            reason: 'offered narration while the recording loaded');
+      }
+      final failed = find.descendant(
+          of: listen, matching: find.byType(KitFailureInline));
+      expect(play, findsOneWidget,
+          reason: 'the recording never loaded: '
+              '${failed.evaluate().map((e) => (e.widget as KitFailureInline).message).toList()}'
+              '${find.text('Loading the recording…').evaluate().isEmpty ? '' : ' (still Loading the recording…)'}');
+      final left = find.descendant(of: listen, matching: find.text('-0:03'));
+      for (var i = 0; i < 40 && left.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(left, findsOneWidget,
+          reason: 'the recording\'s own three seconds were never measured');
+      expect(
+          find.textContaining('The recording itself, at your pace.'),
+          findsOneWidget);
+      expect(find.textContaining('Hear the source read aloud'), findsNothing);
+      const said = '-0:03 left, Play';
+
+      // It plays: Play becomes Pause and the clock moves.
+      await tester.tap(play);
+      var moved = false;
+      for (var i = 0; i < 40 && !moved; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+        moved = find.text('0:01').evaluate().isNotEmpty ||
+            find.text('0:02').evaluate().isNotEmpty;
+      }
+      expect(moved, isTrue, reason: 'the recording did not play');
+      debugPrint('DEVICE-RUN F-184 "$said" played; no narration offered');
+      final pause = find.byTooltip('Pause');
+      if (pause.evaluate().isNotEmpty) await tester.tap(pause);
+      await pumpFor(tester, total: const Duration(milliseconds: 500));
+    } finally {
+      await rest.delete('/chunks/$docId-0');
+      await rest.delete('/documents/$docId');
+      await Dio(BaseOptions(validateStatus: (_) => true)).delete(
+          'http://$host:$storagePort/storage/v1/b/$bucket/o/'
+          '${Uri.encodeComponent(path)}',
+          options: Options(headers: {'Authorization': 'Bearer owner'}));
+    }
+  });
+
+  // F-194 (kit §14; web useIntoView / UpdateFromSourceBar errRef): on a phone
+  // a refusal can arrive below the page scroller's edge, under the tab bar —
+  // Add's rejection row (its Shelves block pushes it below the fold) and the
+  // Original panel's Update from {provider} line (a bar at the scroller's
+  // foot). Each comes into view when it arrives (KitIntoView). The widget test
+  // proves the wiring at 390; this proves it on a device, under the real
+  // shell, keyboard and tab bar.
+  testWidgets('a phone: a refused link on Add a source, and a refused Update '
+      'from Google Drive on a reader scrolled so the bar sits at the foot, '
+      'each draw their sentence on screen above the tab bar', (tester) async {
+    bool inView(Finder f) {
+      final scroller =
+          find.ancestor(of: f, matching: find.byType(Scrollable)).first;
+      final view = tester.getRect(scroller);
+      final r = tester.getRect(f);
+      return r.top >= view.top - 0.5 && r.bottom <= view.bottom + 0.5;
+    }
+
+    double offset(Finder inside) => tester
+        .state<ScrollableState>(
+            find.ancestor(of: inside, matching: find.byType(Scrollable)).first)
+        .position
+        .pixels;
+
+    Future<void> toFoot(Finder f) async {
+      await Scrollable.ensureVisible(tester.element(f), alignment: 1.0);
+      await pumpFor(tester, total: const Duration(milliseconds: 600));
+    }
+
+    // 1 · Add a source: a link nothing can read, its row under the fold.
+    final router = await pumpApp(tester);
+    router.go('/sources/add');
+    await pumpFor(tester, total: const Duration(seconds: 3));
+    final add = find.widgetWithText(KitButton, 'Add link');
+    expect(add, findsOneWidget);
+    await toFoot(add);
+    // The page's own link field — the shell's header can hold a search field.
+    await tester.enterText(
+        find.descendant(
+            of: find.byType(AddSourcePage), matching: find.byType(TextField))
+            .first,
+        'not a link');
+    await pumpFor(tester, total: const Duration(milliseconds: 600));
+    FocusManager.instance.primaryFocus?.unfocus();
+    await pumpFor(tester, total: const Duration(milliseconds: 800));
+    await toFoot(add);
+    expect(inView(add), isTrue);
+    final before = offset(add);
+    await tester.tap(add);
+    await pumpFor(tester, total: const Duration(seconds: 1));
+    final row = find.byType(KitRefusedNotices);
+    expect(row, findsOneWidget, reason: 'the refusal drew no row');
+    expect(inView(row), isTrue,
+        reason: 'the row stayed below the scroller edge, under the tab bar');
+    debugPrint('DEVICE-RUN F-194 Add: scrolled ${before.round()} -> '
+        '${offset(row).round()}; row ${tester.getRect(row)}');
+
+    // 2 · The reader: Update from Google Drive refused, its bar at the foot.
+    const port =
+        String.fromEnvironment('EMULATOR_FIRESTORE_PORT', defaultValue: '8080');
+    const root = 'projects/noteletter-7a111/databases/(default)/documents';
+    final rest = Dio(BaseOptions(
+      baseUrl: 'http://${ApiService.emulatorHost}:$port/v1/$root',
+      headers: {'Authorization': 'Bearer owner'},
+      validateStatus: (_) => true,
+    ));
+    Map<String, dynamic> str(String v) => {'stringValue': v};
+    Map<String, dynamic> intv(int v) => {'integerValue': '$v'};
+    final uid = FirebaseAuth.instance.currentUser!.uid;
+    final n = DateTime.now().millisecondsSinceEpoch;
+    final docId = 'dv-f194-$n';
+    final jobId = 'dv-f194-job-$n';
+    final stamp = {'timestampValue': DateTime.now().toUtc().toIso8601String()};
+    final para = List.filled(6, 'A paragraph long enough to give the reader '
+            'a page to scroll before and after the original panel.')
+        .join(' ');
+    for (final (p, fields) in [
+      (
+        '/documents/$docId',
+        {
+          'user_id': str(uid),
+          'title': str('F-194 deck'),
+          'type': str('plain'),
+          'mime_type': str('text/plain'),
+          'status': str('complete'),
+          'created_at': stamp,
+          'processed_at': stamp,
+          'chunk_count': intv(1),
+          'word_count': intv(120),
+          'source_integration': {
+            'mapValue': {
+              'fields': {'provider': str('google_drive'), 'job_id': str(jobId)},
+            },
+          },
+        }
+      ),
+      (
+        '/chunks/$docId-0',
+        {
+          'user_id': str(uid),
+          'document_id': str(docId),
+          'chunk_index': intv(0),
+          'html': str('<p>$para</p><p>$para</p>'),
+          'text': str('$para\n\n$para'),
+          'source_type': str('plain'),
+          'created_at': stamp,
+        }
+      ),
+      (
+        // An import already running: the update is refused (409), or, with
+        // no Drive connected on this account, refused before (404).
+        '/cloud_import_jobs/$jobId',
+        {
+          'user_id': str(uid),
+          'provider': str('google_drive'),
+          'provider_file_id': str('f194-file'),
+          'document_id': str(docId),
+          'status': str('processing'),
+          'created_at': stamp,
+        }
+      ),
+    ]) {
+      final r = await rest.patch(p, data: {'fields': fields});
+      expect(r.statusCode, 200, reason: 'seed $p: ${r.data}');
+    }
+    try {
+      router.go('/reader/$docId');
+      await _readerLoaded(tester);
+      await _readerJump(tester, 'Original');
+      final update = find.widgetWithText(KitButton, 'Update from Google Drive');
+      expect(update, findsOneWidget, reason: 'no Update from Google Drive bar');
+      await toFoot(update);
+      expect(inView(update), isTrue, reason: 'the bar is at the foot');
+      final at = offset(update);
+      await tester.tap(update);
+      final line = find.descendant(
+          of: find.byType(UpdateFromSourceBar),
+          matching: find.byType(KitFailureInline));
+      for (var i = 0; i < 40 && line.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(line, findsOneWidget, reason: 'the refusal drew no line');
+      await pumpFor(tester, total: const Duration(seconds: 1));
+      expect(inView(line), isTrue,
+          reason: 'the line under the bar stayed below the scroller edge');
+      final said = tester.widget<KitFailureInline>(line).message;
+      debugPrint('DEVICE-RUN F-194 reader: "$said"; scrolled ${at.round()} -> '
+          '${offset(line).round()}');
+    } finally {
+      await rest.delete('/chunks/$docId-0');
+      await rest.delete('/documents/$docId');
+      await rest.delete('/cloud_import_jobs/$jobId');
+    }
+  });
+
   // F-209 (5.95.2; ADR-095, reader.md §Deep link): a shared slide is where the
   // document OPENS. The seed carries a carousel whose one marked slide
   // (`data-shared`) is far enough down that landing on it means the page
@@ -5601,6 +5923,126 @@ void main() {
     expect(position.pixels, greaterThan(0), reason: 'a cold open did not scroll');
     expect(mid >= view.top && mid <= view.bottom, isTrue,
         reason: 'the marked slide is not on screen once the page has settled');
+  });
+
+  // F-203 (ADR-275, INV-44): Google Drive reads only the files you pick. A
+  // picked Drive's page (the emulator's config/drive set to picked, so the
+  // connection's `access` is the backend's own answer) holds three sections
+  // and offers Add files…; Add files… is the connect flow — the consent is
+  // stood in for (`CloudReturn.session`, as F-156's run does) and so is
+  // Google's picker's answer to the claim (the external edge). The claim
+  // itself, the route and the page run for real.
+  testWidgets(
+      'a picked Google Drive: three sections and Add files…; Add files… runs '
+      'the connect flow, and a claim that queued nothing lands on Not Brought '
+      'In with the server\'s sentence, or Nothing Picked (F-203)',
+      (tester) async {
+    const port = String.fromEnvironment('EMULATOR_FIRESTORE_PORT',
+        defaultValue: '8080');
+    final rest = Dio(BaseOptions(
+      baseUrl: 'http://${ApiService.emulatorHost}:$port/v1/projects/'
+          'noteletter-7a111/databases/(default)/documents',
+      headers: {'Authorization': 'Bearer owner'},
+      validateStatus: (_) => true,
+    ));
+    final uid = FirebaseAuth.instance.currentUser!.uid;
+    final set = await rest.patch('/config/drive', data: {
+      'fields': {'access': {'stringValue': 'picked'}},
+    });
+    expect(set.statusCode, 200, reason: 'config/drive: ${set.data}');
+
+    Future<String> park(String tag) async {
+      final token = 'device-f203-$tag-${DateTime.now().millisecondsSinceEpoch}';
+      final now = DateTime.now().toUtc();
+      final r = await rest.post('/oauth_claims',
+          queryParameters: {
+            'documentId': sha256.convert(utf8.encode(token)).toString()
+          },
+          data: {
+            'fields': {
+              'uid': {'stringValue': uid},
+              'provider': {'stringValue': 'google_drive'},
+              'purpose': {'stringValue': 'connect'},
+              'write': {'booleanValue': false},
+              'code': {'stringValue': 'device-code-f203'},
+              'created_at': {'timestampValue': now.toIso8601String()},
+              'expires_at': {
+                'timestampValue':
+                    now.add(const Duration(minutes: 10)).toIso8601String()
+              },
+            },
+          });
+      expect(r.statusCode, 200, reason: 'park: ${r.data}');
+      CloudReturn.session = (url) async =>
+          'noteletter://cloud-connect?cloud_connect=claim'
+          '&claim=$token&provider=google_drive';
+      return token;
+    }
+
+    const full = 'Your library holds 100 of the Free plan’s 100 sources, '
+        'so 2 more will not fit. Remove some to add others, or ask about '
+        'upgrading.';
+    final picker = _PickerAnswer();
+    ApiService.instance.httpClientAdapter = picker;
+    try {
+      final router = await pumpApp(tester);
+      router.go('/sources/google_drive');
+      final addFiles = find.text('Add files…');
+      for (var i = 0; i < 60 && addFiles.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(addFiles, findsWidgets, reason: 'a picked Drive offers Add files…');
+      for (final s in ['Bring in', 'Import history', 'Connection']) {
+        expect(find.text(s, skipOffstage: false), findsWidgets,
+            reason: 'no $s section');
+      }
+      expect(find.text('Sync settings', skipOffstage: false), findsNothing);
+      expect(find.text('Filing', skipOffstage: false), findsNothing);
+      expect(find.text('Files you pick', skipOffstage: false), findsWidgets);
+      expect(find.text('Auto-sync', skipOffstage: false), findsNothing);
+
+      // Add files… → the connect flow → a claim the plan refused in full.
+      await park('full');
+      picker.answer = {
+        'cloud_connect': 'success', 'provider': 'google_drive',
+        'connection': 'reconnected', 'picked_files': 2, 'queued_files': 0,
+        'import_error': full,
+      };
+      await tester.ensureVisible(addFiles.first);
+      await tester.tap(addFiles.first);
+      final refused = find.text('Not Brought In');
+      for (var i = 0; i < 60 && refused.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(router.state.uri.path, '/connect/google_drive');
+      expect(refused, findsOneWidget);
+      expect(find.text(full), findsOneWidget,
+          reason: 'the server\'s sentence, verbatim');
+      expect(picker.claims, 1, reason: 'the claim was not sent');
+
+      // Its Add files, again → a picker that came back empty.
+      await park('empty');
+      picker.answer = {
+        'cloud_connect': 'success', 'provider': 'google_drive',
+        'connection': 'reconnected', 'picked_files': 0, 'queued_files': 0,
+        'import_error': null,
+      };
+      final again = find.text('Add files');
+      await tester.ensureVisible(again.first);
+      await tester.tap(again.first);
+      final empty = find.text('Nothing Picked');
+      for (var i = 0; i < 60 && empty.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(empty, findsOneWidget);
+      expect(picker.claims, 2);
+      debugPrint('DEVICE-RUN F-203 picked page: 3 sections, Add files…; '
+          'Not Brought In with the sentence; Nothing Picked');
+    } finally {
+      CloudReturn.session = null;
+      ApiService.instance.resetTestSeams();
+      await rest.delete('/config/drive');
+    }
   });
 
   // F-212 (5.99.0, ADR-292, INV-45; 5.99.1): the sheet's link is a CAPTURE —
@@ -5828,6 +6270,31 @@ class _BatchedWorkspace implements HttpClientAdapter {
 
   @override
   void close({bool force = false}) => _real.close(force: force);
+}
+
+/// Forwards every request but the claim's ANSWER: the claim is sent for real
+/// (the parked row is spent), and what it says is Google's picker's, set by
+/// the test (F-203).
+class _PickerAnswer implements HttpClientAdapter {
+  final _inner = IOHttpClientAdapter();
+  Map<String, Object?>? answer;
+  int claims = 0;
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options,
+      Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    if (answer == null || !options.path.endsWith('/fn_claim_cloud_connection')) {
+      return _inner.fetch(options, requestStream, cancelFuture);
+    }
+    claims++;
+    await _inner.fetch(options, requestStream, cancelFuture);
+    return ResponseBody.fromString(jsonEncode(answer), 200, headers: {
+      Headers.contentTypeHeader: [Headers.jsonContentType]
+    });
+  }
+
+  @override
+  void close({bool force = false}) => _inner.close(force: force);
 }
 
 /// Notion's root listing, stood in (F-156): the provider is the external edge,

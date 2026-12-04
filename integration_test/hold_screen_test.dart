@@ -223,6 +223,12 @@ Future<void> _holdOne(WidgetTester tester, _Hold h) async {
       await tester.pump(const Duration(milliseconds: 200));
     }
   }
+  // F-203 (ADR-275, INV-44): a picked Drive's page — the mode is the
+  // emulator's config/drive, so the connection's `access` is the backend's own
+  // answer, as web's `service-drive-picked` sets it. leaveState removes it.
+  if (h.state == 'service-drive-picked') {
+    await _configDrive({'access': {'stringValue': 'picked'}});
+  }
   router.go(route);
   for (var i = 0; i < 30; i++) {
     await tester.pump(const Duration(milliseconds: 200));
@@ -314,6 +320,11 @@ Future<void> leaveState(WidgetTester tester, String holdState) async {
       await LocalFlags.setSourceView('list');
     case 'unpin-held':
       ApiService.instance.resetTestSeams();
+    case 'oauth-picked-refused':
+    case 'oauth-picked-empty':
+      ApiService.instance.resetTestSeams();
+    case 'service-drive-picked':
+      await _configDrive(null);
     case 'letter-cards':
       // Grid is the reader's stored choice; give List back, or every later
       // Home and Library frame draws covers.
@@ -969,10 +980,35 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
     case 'oauth-granted-picked':
     case 'oauth-empty':
     case 'oauth-granted-notion-ticked':
+    // F-203 (ADR-275, INV-44) — the reference's `oauth-picked-refused` and
+    // `oauth-picked-empty`: a Google Drive picker consent whose claim queued
+    // nothing. The claim runs against the parked row as above; its ANSWER is
+    // web's SHOT_OAUTH_NEW with the picked counts (the picker is Google's
+    // window, the external edge), so the page draws Not Brought In with the
+    // server's sentence, or Nothing Picked.
+    case 'oauth-picked-refused':
+    case 'oauth-picked-empty':
       final ticked = holdState == 'oauth-granted-notion-ticked';
       final notion = holdState == 'oauth-empty' || ticked;
+      final pickedAnswer = const {
+        'oauth-picked-refused': {
+          'cloud_connect': 'success', 'provider': 'google_drive',
+          'connection': 'reconnected', 'picked_files': 2, 'queued_files': 0,
+          'import_error': 'Your library holds 100 of the Free plan\u2019s 100 '
+              'sources, so 2 more will not fit. Remove some to add others, or '
+              'ask about upgrading.',
+        },
+        'oauth-picked-empty': {
+          'cloud_connect': 'success', 'provider': 'google_drive',
+          'connection': 'new', 'picked_files': 0, 'queued_files': 0,
+          'import_error': null,
+        },
+      }[holdState];
       final provider = notion ? 'notion' : 'google_drive';
       if (ticked) ApiService.instance.httpClientAdapter = _NotionOffer();
+      if (pickedAnswer != null) {
+        ApiService.instance.httpClientAdapter = _PickedClaim(pickedAnswer);
+      }
       final token = 'hold-$holdState-${DateTime.now().microsecondsSinceEpoch}';
       final rest = Dio(BaseOptions(
         baseUrl: 'http://${ApiService.emulatorHost}:${ApiService.firestorePort}'
@@ -1013,6 +1049,14 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
       if (notion) {
         expect(find.text('Nothing to Bring In'), findsOneWidget,
             reason: 'the empty listing did not draw');
+        return;
+      }
+      if (pickedAnswer != null) {
+        final title = holdState == 'oauth-picked-refused'
+            ? 'Not Brought In'
+            : 'Nothing Picked';
+        expect(find.text(title), findsOneWidget,
+            reason: 'the picker consent did not answer $title');
         return;
       }
       expect(find.text('Already Connected'), findsOneWidget,
@@ -1578,6 +1622,45 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
               .first)
           .position
           .jumpTo(0);
+      await settle();
+      return;
+    // F-196 — web theme-shots `shelves-read-refused`: §14.2 in a §20 host
+    // (INV-24). The refusal is the DATABASE's: shots.sh refuses the tags read
+    // in the emulator's rules for the hold (HOLD_DENY_READ=tags). Add's
+    // Shelves row says the read was refused in its sentence's place, and its
+    // Shelf control opens the picker over the same line, offering no shelf
+    // and no create row. Nothing is sent.
+    case 'shelves-read-refused':
+      await settle();
+      final shelves = find.byType(KitAddShelves);
+      expect(shelves, findsOneWidget, reason: 'Add drew no Shelves row');
+      final line = find.descendant(
+          of: shelves,
+          matching: find.textContaining('Your shelves could not be read'));
+      for (var i = 0; i < 100 && line.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(line, findsOneWidget,
+          reason: 'the tags read was answered — run this state with '
+              'HOLD_DENY_READ=tags tool/shots.sh, which refuses it');
+      await Scrollable.ensureVisible(tester.element(shelves), alignment: 0.4);
+      await settle();
+      await tester.tap(find.descendant(
+          of: shelves, matching: find.bySemanticsLabel('Add a shelf')));
+      await settle();
+      expect(find.byKey(const ValueKey('shelf-pick-row-0')), findsNothing,
+          reason: 'the picker over a refused read offered a shelf');
+      expect(find.text('New shelf…'), findsNothing,
+          reason: 'the picker over a refused read offered to create one');
+      return;
+    case 'service-drive-picked':
+      final addFiles = find.text('Add files…');
+      for (var i = 0; i < 60 && addFiles.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(addFiles, findsWidgets,
+          reason: 'a picked Drive\'s page offers Add files… — is config/drive '
+              'picked, and the shim answering access?');
       await settle();
       return;
     case 'shelf-picker':
@@ -2193,6 +2276,31 @@ class _NotionOffer implements HttpClientAdapter {
   void close({bool force = false}) => _inner.close(force: force);
 }
 
+/// Forwards every request to the real transport but the claim, which answers
+/// as a Google Drive picker consent did (F-203; web theme-shots' stubbed
+/// `oauth-picked-*` answers). The claim's own request still goes out first,
+/// so the parked row is spent as a real return spends it.
+class _PickedClaim implements HttpClientAdapter {
+  _PickedClaim(this.answer);
+  final Map<String, Object?> answer;
+  final _inner = IOHttpClientAdapter();
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options,
+      Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    if (!options.path.endsWith('/fn_claim_cloud_connection')) {
+      return _inner.fetch(options, requestStream, cancelFuture);
+    }
+    await _inner.fetch(options, requestStream, cancelFuture);
+    return ResponseBody.fromString(jsonEncode(answer), 200, headers: {
+      Headers.contentTypeHeader: [Headers.jsonContentType]
+    });
+  }
+
+  @override
+  void close({bool force = false}) => _inner.close(force: force);
+}
+
 /// Forwards every request to the real transport, with the Psalm's
 /// `fn_search_notes` carrying `sourceTypes` as a string — not a list
 /// Firestore's `in` can take — so the readings day's failed row is the
@@ -2386,6 +2494,24 @@ Future<void> _reachCamera(WidgetTester tester, String state) async {
 }
 
 /// The reference's `seedNotionService` (`theme-shots.mjs`).
+/// The emulator's `config/drive` (ADR-275): [fields] written, or the
+/// document removed when null.
+Future<void> _configDrive(Map<String, Object>? fields) async {
+  final rest = Dio(BaseOptions(
+    baseUrl: 'http://${ApiService.emulatorHost}:${ApiService.firestorePort}'
+        '/v1/projects/${DefaultFirebaseOptions.currentPlatform.projectId}'
+        '/databases/(default)/documents',
+    headers: {'Authorization': 'Bearer owner'},
+    validateStatus: (_) => true,
+  ));
+  if (fields == null) {
+    await rest.delete('/config/drive');
+  } else {
+    final r = await rest.patch('/config/drive', data: {'fields': fields});
+    expect(r.statusCode, 200, reason: 'config/drive: ${r.data}');
+  }
+}
+
 Future<void> _seedNotionService() async {
   final rest = Dio(BaseOptions(
     baseUrl: 'http://${ApiService.emulatorHost}:${ApiService.firestorePort}'

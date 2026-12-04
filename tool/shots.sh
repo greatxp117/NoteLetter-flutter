@@ -5,6 +5,7 @@
 #   tool/shots.sh <screen> <route> [HOLD_STATE]
 #   tool/shots.sh notifications /settings/notifications
 #   tool/shots.sh reader-manuscript /reader/seed-doc-pdf-complete manuscript
+#   HOLD_DENY_READ=tags tool/shots.sh shelves-read-refused /sources/add shelves-read-refused
 #
 # <screen> is the theme-shots name (NoteLetter-web/scripts/theme-shots.mjs), so
 # the Flutter frame and the web frame sit beside each other under one name and
@@ -25,6 +26,15 @@ state="${3:-}"
 
 emu_assert_ours
 udid="$(emu_sim_udid)"
+
+# A refused read's frame (INV-24): HOLD_DENY_READ=<collection> refuses that
+# collection's read in the emulator's rules for the hold, and the committed
+# rules go back on ANY exit — a suite left refusing would fail every later
+# frame and device run with a sentence that looks like a real refusal.
+if [ -n "${HOLD_DENY_READ:-}" ]; then
+  python3 "$(dirname "$0")/rules_swap.py" deny "$HOLD_DENY_READ"
+  trap 'python3 "'"$(cd "$(dirname "$0")" && pwd)"'/rules_swap.py" restore' EXIT INT TERM
+fi
 xcrun simctl boot "$udid" 2>/dev/null || true
 
 cd "$REPO"
