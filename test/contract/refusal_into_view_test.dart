@@ -22,6 +22,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter_app/models/chunk.dart';
+import 'package:flutter_app/models/cloud_integration.dart';
 import 'package:flutter_app/models/document.dart';
 import 'package:flutter_app/models/study.dart';
 import 'package:flutter_app/models/tag.dart';
@@ -156,6 +157,48 @@ class _FootState extends State<_Foot> {
       ],
     ),
   );
+}
+
+/// A connected Dropbox with a sync folder, so Sync now is live.
+class _Synced extends QuietCloud {
+  static const _dropbox = CloudIntegration(
+    provider: 'dropbox',
+    tokenValid: true,
+    folderIds: ['f1'],
+  );
+  @override
+  bool get integrationsLoaded => true;
+  @override
+  List<CloudIntegration> get integrations => const [_dropbox];
+  @override
+  CloudIntegration? integrationFor(String provider) =>
+      provider == 'dropbox' ? _dropbox : null;
+}
+
+/// Refuses Sync now with the server's 409 and answers every other read empty.
+class _RefuseSync implements HttpClientAdapter {
+  int syncs = 0;
+  @override
+  Future<ResponseBody> fetch(RequestOptions options,
+      Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    final sync = options.path.endsWith('/fn_request_cloud_sync');
+    if (sync) syncs++;
+    return ResponseBody.fromString(
+      jsonEncode(sync
+          ? {
+              'error': 'Reconnect Dropbox first — its sign-in has expired.',
+              'error_code': 'REQUEST_ERROR',
+            }
+          : <String, Object>{}),
+      sync ? 409 : 200,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
 }
 
 void main() {
@@ -358,5 +401,36 @@ void main() {
     expect(_position(tester, line).pixels, greaterThan(before));
     expect(_inView(tester, line), isTrue,
         reason: 'the line under the bar was below the scroller\'s edge');
+  });
+
+  testWidgets('a service\'s page: Sync now\'s refusal, under a head at the '
+      'scroller\'s foot, comes into view', (tester) async {
+    final api = _RefuseSync();
+    ApiService.instance.httpClientAdapter = api;
+    // A short window, not the 390 phone: the test font's square glyphs
+    // overflow the Filing head at 390 (the device draws it), and what is under
+    // test is the scroller's FOOT, which no width changes. 420 tall puts Sync
+    // now below the fold, so the page can carry it down to the foot.
+    tester.view.physicalSize = const Size(1024, 420);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpServicePage(tester, SourcesStubService(),
+        provider: 'dropbox', cloud: _Synced());
+    await _frames(tester);
+    final button = find.widgetWithText(KitSettingLink, 'Sync now');
+    await _toFoot(tester, button);
+    await _frames(tester);
+    expect(_inView(tester, button), isTrue, reason: 'Sync now is at the foot');
+    final before = _position(tester, button).pixels;
+    await tester.tap(button);
+    await _frames(tester);
+    expect(api.syncs, 1);
+    final line = find.byType(KitFailureInline);
+    expect(line, findsOneWidget);
+    expect(find.text('Reconnect Dropbox first — its sign-in has expired.'),
+        findsOneWidget);
+    expect(_position(tester, line).pixels, greaterThan(before));
+    expect(_inView(tester, line), isTrue,
+        reason: 'the line under Sync now was below the scroller\'s edge');
   });
 }

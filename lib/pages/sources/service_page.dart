@@ -487,6 +487,11 @@ class _SyncSectionState extends State<_SyncSection> {
   String? _syncNote;
   bool _syncRefused = false;
 
+  /// One object per refusal that ARRIVES (§14.2, [KitIntoView]): on a phone
+  /// the page above Sync now has grown until its refusal lands below the
+  /// scroller's edge, under the tab bar (web gate:rejection, sync-now @390).
+  Object? _syncArrival;
+
   /// The server's own 400 sentence for a provider with no sync folders
   /// (`fn_request_cloud_sync`). Sync now is held on the same condition, and
   /// the reason is VISIBLE — a tooltip reaches neither a finger nor a screen
@@ -507,6 +512,7 @@ class _SyncSectionState extends State<_SyncSection> {
       _syncing = false;
       _syncNote = waits ? null : msg;
       _syncRefused = result == SyncNowResult.refused;
+      if (_syncRefused && _syncNote != null) _syncArrival = Object();
     });
   }
 
@@ -546,7 +552,10 @@ class _SyncSectionState extends State<_SyncSection> {
           _syncRefused
               ? Padding(
                   padding: const EdgeInsets.only(bottom: 4),
-                  child: KitFailureInline(_syncNote!, dense: true),
+                  child: KitIntoView(
+                    arrival: _syncArrival,
+                    child: KitFailureInline(_syncNote!, dense: true),
+                  ),
                 )
               : KitProcNote(_syncNote!,
                   padding: const EdgeInsets.only(bottom: 4)),

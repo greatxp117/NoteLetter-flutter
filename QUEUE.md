@@ -3141,3 +3141,16 @@ a new obligation on a finished screen is a new item.
 - shots: none
 - extra_gates: harness/token_contrast_check.py --target flutter
 - notes: Found 2026-12-04 by F-212: its device test asked for the capture_refused toast and this client has NO on-screen channel at all — AppToast is only ever raised by the control the reader pressed (17 call sites, none listening to activity_events). Web (notify.jsx): subscribe the reader's notification_channels (quietly: a failure means no toasts, the channel screen says it) and the activity feed (50); PRIME on the first complete answer (every id present is seen, none toasts); thereafter an unseen event whose level is in the union of enabled onscreen channels' levels raises a toast — title + detailFor(it), the feed row's own sentence (metadata.note ?? metadata.error, activity_page.dart:683) — at most 4 stacked, level colours the feed node's tokens (error --critical-text, warning --warning, success --positive, info --fg-muted). Re-subscribe when the channel level sets change. Not the unread badge (already ported: activityUnread).
+
+## F-214 · Sync now's refusal comes into view when it arrives (kit §14.2, UI-only; web 516d119)
+- status: done 2026-12-04
+- screen: sources
+- route: /sources/{provider}
+- spec: spec/component-kit.md §14.2; spec/screens/sources.md §Sync control
+- web: src/pages/sources/CloudImportPanel.jsx (SyncRefusal: lineRef + scrollIntoView once per arrival)
+- flutter: lib/pages/sources/service_page.dart; test/contract/refusal_into_view_test.dart
+- folds: none (UI-only, a consumer F-194 missed)
+- device_test: none (widget test: a service's page, Sync now at the scroller's foot, its refusal comes into view; red without KitIntoView)
+- shots: none
+- extra_gates: none
+- notes: Found 2026-12-04 by web's gate:rejection measured against the page scroller: at 390 the sync-now and drive-picked-folder refusals landed at 793-825 under the tab bar (scroller foot 772). _SyncSection wraps its KitFailureInline in KitIntoView with a new Object() per refused arrival.
