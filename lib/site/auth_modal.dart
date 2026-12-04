@@ -641,7 +641,13 @@ class _Field extends StatelessWidget {
                   cursorColor: t.accent,
                   decoration: InputDecoration(
                     isDense: true,
+                    // Bare, as web's input is (no border, no fill): the
+                    // theme's enabled/focused borders and fill otherwise
+                    // draw a second field inside this one.
                     border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    filled: false,
                     hintText: hint,
                     hintStyle: type.input.copyWith(color: t.fgSubtle),
                     contentPadding: const EdgeInsets.symmetric(vertical: 12),

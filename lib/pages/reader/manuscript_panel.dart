@@ -1365,6 +1365,9 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
                 decoration: const InputDecoration(
                   isDense: true,
                   border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  filled: false,
                   contentPadding: EdgeInsets.zero,
                 ),
               )
