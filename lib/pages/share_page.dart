@@ -6,10 +6,10 @@ import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
 import '../models/upload_file.dart';
-import '../services/api.dart' show UploadOrigin;
 import '../services/resumable_upload.dart';
 import '../services/share_intake.dart';
 import '../shared/chosen_shelves.dart';
+import '../services/api.dart';
 import '../shared/share_content.dart';
 import '../shared/upload_types.dart' show kScrollHint;
 import '../state/auth_notifier.dart';
@@ -87,6 +87,29 @@ class _SharePageState extends State<SharePage> {
   void initState() {
     super.initState();
     _intake.addListener(_reset);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _wake();
+    });
+  }
+
+  /// Photos or a file wake the endpoints their add will call (5.99.0,
+  /// ADR-292 §What stays on the endpoints), so the instance is warm by the
+  /// press. A link needs none: it is written. Once per share, and only for a
+  /// reader who can add it.
+  SharedContent? _woken;
+  void _wake() {
+    final c = _intake.content;
+    if (c == null || identical(c, _woken)) return;
+    final signedIn =
+        widget.signedIn ?? context.read<AuthNotifier>().isLoggedIn;
+    if (!signedIn) return;
+    if (c is SharedImages) {
+      _woken = c;
+      Api.instance.wakeUploads(imageSet: true);
+    } else if (c is SharedFile) {
+      _woken = c;
+      Api.instance.wakeUploads(imageSet: false);
+    }
   }
 
   @override
@@ -100,6 +123,7 @@ class _SharePageState extends State<SharePage> {
   /// A new share replaces the one on screen: its outcome starts over.
   void _reset() {
     if (!mounted) return;
+    _wake();
     // Whatever the last add is still doing: it holds its own copy of the row.
     _chosen.clear();
     if (_busy) return;

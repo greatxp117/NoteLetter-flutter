@@ -161,6 +161,51 @@ enum APIClient {
     }
 }
 
+extension APIClient {
+    /// The signed-in reader's token, or nil. The capture write reads its uid
+    /// from the token it is signed with (``CaptureWrite/uid(fromToken:)``).
+    static func currentToken() async -> String? {
+        try? await tokenProvider()
+    }
+
+    /// One Firestore REST commit (5.99.0, ADR-292). True when it landed; false
+    /// when the RULES refused it (403), which carries no sentence a reader can
+    /// act on — the caller sends the same save to its endpoint, which says why
+    /// or files it (5.99.1, ADR-292 addendum 1). Offline, a 401 and a 5xx throw
+    /// as any request does, with the same words.
+    static func commit(_ body: [String: Any], token: String) async throws -> Bool {
+        let endpoint = "\(EmulatorConfig.firestoreBase):commit"
+        guard let url = URL(string: endpoint) else {
+            throw ApiError(message: "Invalid URL", status: nil, endpoint: endpoint, responseBody: nil, errorCode: nil, requestId: nil)
+        }
+        var request = URLRequest(url: url, timeoutInterval: 60)
+        request.httpMethod = "POST"
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        let response: URLResponse
+        do {
+            (_, response) = try await URLSession.shared.data(for: request)
+        } catch {
+            throw ApiError(message: "Network error: \(error.localizedDescription)", status: nil, endpoint: endpoint, responseBody: nil, errorCode: nil, requestId: nil)
+        }
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if (200..<300).contains(status) { return true }
+        if status == 403 { return false }
+        // Firestore's error body is not our envelope: the contract's words.
+        throw ApiError(message: "The server did not answer as expected (HTTP \(status)).", status: status, endpoint: endpoint, responseBody: nil, errorCode: nil, requestId: nil)
+    }
+
+    /// Wake an endpoint this sheet may call: an unsigned OPTIONS, its answer
+    /// ignored (5.99.0, ADR-292 §What stays on the endpoints).
+    static func wake(_ path: String) {
+        guard let url = URL(string: "\(base)/\(path)") else { return }
+        var request = URLRequest(url: url, timeoutInterval: 30)
+        request.httpMethod = "OPTIONS"
+        URLSession.shared.dataTask(with: request).resume()
+    }
+}
+
 extension Notification.Name {
     /// Fired by ``APIClient/call(_:method:body:)`` on any `PLAN_LIMIT`, from
     /// any verb (4.79.0, ADR-113, INV-28).

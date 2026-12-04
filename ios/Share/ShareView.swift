@@ -64,6 +64,16 @@ struct ShareView: View {
             // Only for a reader with something to add: a signed-out sheet, or one
             // with nothing it can file, asks for nobody's shelves.
             if isSignedIn && hasAcceptedItem { shelves.start() }
+            // Photos or a file wake the endpoints their upload will call, so
+            // the instance is warm by the press (5.99.0, ADR-292). A link
+            // needs none: it is written.
+            if isSignedIn {
+                switch content {
+                case .images: CaptureWrite.wakePaths(imageSet: true).forEach(APIClient.wake)
+                case .file: CaptureWrite.wakePaths(imageSet: false).forEach(APIClient.wake)
+                default: break
+                }
+            }
         }
     }
 

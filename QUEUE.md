@@ -3117,14 +3117,27 @@ a new obligation on a finished screen is a new item.
 - notes: KitShelfTag drops _TagPainter's underline: a Container (height 26, radius r-c-24, ground shelf at 13% alpha, inset 1px ring at 36%) holding a 6x15 spine (shelf lerped 72% toward ink700, the cover's cloth) then the title serif 500 15 in fgDefault. Unshelved: no ground or ring, hollow spine (1.25 borderStrong), italic 400 fgMuted. The refused dash: bare text. KitImportShelves wraps 8 x 6. kit_shelf_chips' D form: the chip IS this label with its remove control inside; the add chip 26 tall, dashed, italic '+ Shelf'. Start only once Xavier approves the web look.
 
 ## F-212 · The share sheet's link is a capture: written, not posted, so Added waits on no function; images and files wake their endpoints (5.99.0, ADR-292)
-- status: open
+- status: done 2026-12-04
 - screen: share-sheet
 - route: /share
 - spec: spec/api/ingest.md §The capture inbox; spec/screens/share-sheet.md §Endpoints used; spec/data-model.md §/captures; spec/invariants.md §INV-45; spec/decisions/ADR-292-a-capture-is-a-write-the-client-makes.md
 - web: none
 - flutter: ios/Share/UploadViewModel.swift; ios/Share/APIClient.swift; lib/state/upload_notifier.dart; lib/shared/share_content.dart
 - folds: 5.99.0 (ADR-292, INV-45; Xavier 2026-12-02: 'Inbox: links + passages'); 5.99.1 (ADR-292 addendum 1: a rules 403 goes to the endpoint)
-- device_test: tool/device_test.sh "a link shared into the sheet says Added at once and is filed as documents/{captureId}; one on a shelf deleted since shows the capture_refused toast (F-212)" (SIM; emulator + NL_DEV_FAKES=1 shim; the shim files captures itself since 8503a60, as Eventarc would)
+- device_test: tool/device_test.sh "a link shared into the sheet says Added at once and is filed as documents/{captureId}; one on a shelf deleted since is refused as a capture_refused event, Not added in Activity (F-212)" (SIM, and Android: flutter test -d <emulator> with $EMU_DEFINES via sh; emulator + NL_DEV_FAKES=1 shim; the shim files captures itself since 8503a60, as Eventarc would. The capture_refused TOAST is web's: this client has no on-screen channel, F-213)
 - shots: none
 - extra_gates: none
 - notes: Link (not a playlist): mint crypto-random lowercase v4 UUID; write captures/{id} = {user_id, status:'pending', created_at: request time, kind:'link', url (normalized), type (detected), tag_ids? (only when chosen), include_in_next_letter? } — iOS extension: Firestore REST POST .../documents:commit with the ID token, writes:[{update:{name,fields}, currentDocument:{exists:false}, updateTransforms:[{fieldPath:'created_at', setToServerValue:'REQUEST_TIME'}]}] (the extension's commitCaptures is the byte-for-byte reference); Android: FirebaseFirestore set with FieldValue.serverTimestamp() inside a transaction that asserts absence (or plain set: the id is fresh). Success line after the write lands, unchanged sentence. A REST 403 is the rules refusing it, which carries no sentence: send the same link to fn_ingest_url and render ITS answer (5.99.1, ADR-292 addendum 1; the extension's written() in background.js is the reference); offline/5xx → the sheet's existing retry path. Playlist keeps fn_ingest_url (its count is the answer). Waking: when the sheet opens with images or a file, fire-and-forget OPTIONS to fn_create_multi_image_session / fn_signal_uploads_complete or fn_create_upload_session. capture_refused is already mapped in lib/pages/activity_page.dart (landed with the contract, 5.99.0) — its toast and push need nothing new. Booked 2026-12-03 with no SDK reachable (/Volumes/DevCache unmounted).
+
+## F-213 · On-screen channel toasts: a newly-arriving event whose level an enabled onscreen channel subscribes to raises a toast (2.5.0, ADR-014; never ported)
+- status: open
+- screen: shell
+- route: /
+- spec: spec/screens/activity.md §Toasts and unread; spec/screens/notifications.md; spec/decisions/ADR-014-notification-channels.md
+- web: src/shell/notify.jsx; src/shared/activityKinds.jsx
+- flutter: lib/widgets/app_toast.dart; lib/state/activity_notifier.dart; lib/pages/notification_settings_page.dart; lib/app.dart
+- folds: 2.5.0 (ADR-014); 4.30.0 (ADR-067: the toast's level colours are the feed's status tokens); 5.99.0 (ADR-292: capture_refused reaches the reader as a toast)
+- device_test: tool/device_test.sh "an event arriving at a level an onscreen channel subscribes to raises one toast with the feed row's sentence; one at another level, and every event present at launch, raise none (F-213)" (SIM; emulator)
+- shots: none
+- extra_gates: harness/token_contrast_check.py --target flutter
+- notes: Found 2026-12-04 by F-212: its device test asked for the capture_refused toast and this client has NO on-screen channel at all — AppToast is only ever raised by the control the reader pressed (17 call sites, none listening to activity_events). Web (notify.jsx): subscribe the reader's notification_channels (quietly: a failure means no toasts, the channel screen says it) and the activity feed (50); PRIME on the first complete answer (every id present is seen, none toasts); thereafter an unseen event whose level is in the union of enabled onscreen channels' levels raises a toast — title + detailFor(it), the feed row's own sentence (metadata.note ?? metadata.error, activity_page.dart:683) — at most 4 stacked, level colours the feed node's tokens (error --critical-text, warning --warning, success --positive, info --fg-muted). Re-subscribe when the channel level sets change. Not the unread badge (already ported: activityUnread).

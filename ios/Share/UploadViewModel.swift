@@ -134,12 +134,27 @@ final class UploadViewModel: ObservableObject {
     /// playlist's `docIds` answer is said with its own measured count
     /// (`PlaylistAnswer`, 4.114.0) — a Bool threw that away, and every link
     /// read "Added link for processing." whatever the server had done.
+    ///
+    /// A link is a CAPTURE first (5.99.0, ADR-292, F-212): written to
+    /// `captures/{id}`, so *Added* waits on the write and on no function — the
+    /// answer is then `["docId": id]`, the document it will be filed as. A
+    /// playlist, a link with no readable uid, and a capture the rules refused
+    /// (5.99.1) go to `fn_ingest_url`, which answers as before.
     func ingestUrl(_ url: String, type: String, tagIds: [String]) async -> [String: Any]? {
         isUploading = true
         errorMessage = nil
         defer { isUploading = false }
 
         do {
+            if CaptureWrite.isCaptured(type: type),
+               let normalized = URLContentType.normalize(url),
+               let token = await APIClient.currentToken(),
+               let uid = CaptureWrite.uid(fromToken: token) {
+                let id = CaptureWrite.mintId()
+                let body = CaptureWrite.linkCommit(id: id, uid: uid, url: normalized,
+                                                   type: type, tagIds: tagIds)
+                if try await APIClient.commit(body, token: token) { return ["docId": id] }
+            }
             return try await APIClient.call("fn_ingest_url", method: .post, body: ShelfRead.adding(tagIds, to: ["url": url, "type": type]))
         } catch let error as ApiError {
             errorMessage = error.message

@@ -1,4 +1,4 @@
-import 'dart:io' show Platform;
+import 'dart:io' show HttpClient, Platform;
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
 
@@ -166,6 +166,7 @@ class ApiService {
   void resetTestSeams() {
     _client.httpClientAdapter = _defaultAdapter;
     _rawClient.httpClientAdapter = _defaultRawAdapter;
+    waker = _wakeOver;
     tokenProvider = _defaultTokenProvider;
     uploadSleep = null;
   }
@@ -219,6 +220,54 @@ class ApiService {
   /// for one to be forgotten.
   Options _budget(String path) =>
       Options(receiveTimeout: clientTimeoutFor(path));
+
+  /// Firestore's REST root (`…/documents`), the emulator's under
+  /// USE_EMULATOR. A capture is WRITTEN, not posted (5.99.0, ADR-292), and
+  /// over REST as the browser extension and the iOS share extension write it:
+  /// the SDK's `set` queues offline and never answers, so a reader's retry
+  /// would mint a second capture beside the queued first; and a transaction
+  /// cannot assert the absence, because the rules let no one read a capture
+  /// that does not exist yet.
+  static String get firestoreDocuments {
+    final root = useEmulator
+        ? 'http://$emulatorHost:$firestorePort'
+        : 'https://firestore.googleapis.com';
+    return '$root/v1/projects/noteletter-7a111/databases/(default)/documents';
+  }
+
+  /// One REST commit. True when it landed; false when the RULES refused it
+  /// (403), which carries no sentence a reader can act on — the caller sends
+  /// the same save to its endpoint, which says why or files it (5.99.1,
+  /// ADR-292 addendum 1). Offline, a 401 and a 5xx throw as any request does.
+  Future<bool> commit(Map<String, dynamic> body) async {
+    try {
+      await _client.post('$firestoreDocuments:commit', data: body);
+      return true;
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 403) return false;
+      throw _handle(e);
+    }
+  }
+
+  /// Wake an endpoint the sheet may call (5.99.0, ADR-292 §What stays on the
+  /// endpoints): an OPTIONS, unsigned, its answer ignored — sent as a share
+  /// sheet opens with photos or a file, so the instance is warm by the press.
+  void wake(String path) => waker(Uri.parse('$_baseUrl$path'));
+
+  /// How a wake is sent: a bare OPTIONS on its own HttpClient — unsigned, no
+  /// deadline (nobody waits on it), and none of Dio's scheduling, whose timer
+  /// would outlive the screen that sent it. Swapped by tests.
+  @visibleForTesting
+  void Function(Uri uri) waker = _wakeOver;
+
+  static void _wakeOver(Uri uri) {
+    final client = HttpClient();
+    client
+        .openUrl('OPTIONS', uri)
+        .then((request) => request.close())
+        .whenComplete(client.close)
+        .ignore();
+  }
 
   /// A 2xx body this client can read, or a rejection — never an empty answer.
   ///

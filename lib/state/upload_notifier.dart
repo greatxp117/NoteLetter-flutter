@@ -233,13 +233,25 @@ class UploadNotifier extends ChangeNotifier {
   /// for a link refused at the door, which makes none.
   Future<String?> addUrl(String rawUrl,
           {void Function(String rowId)? onRow, List<String>? tagIds}) async =>
-      (await shareUrl(rawUrl, onRow: onRow, tagIds: tagIds)).rejection;
+      (await _link(rawUrl, onRow: onRow, tagIds: tagIds, capture: false))
+          .rejection;
 
   /// [addUrl] for the share screen (F-123), which also says what was added:
   /// [note] is the playlist's sentence when the answer was a playlist
   /// (4.114.0, ADR-151), null for a single link.
+  ///
+  /// A shared link is a CAPTURE (5.99.0, ADR-292, F-212): written, so the
+  /// sheet's *Added* waits on no function. The app's own Add link stays on
+  /// the endpoint (`api/ingest.md` §What stays on the endpoints), as does a
+  /// playlist, whose count is the endpoint's answer.
   Future<({String? rejection, String? note})> shareUrl(String rawUrl,
-      {void Function(String rowId)? onRow, List<String>? tagIds}) async {
+          {void Function(String rowId)? onRow, List<String>? tagIds}) =>
+      _link(rawUrl, onRow: onRow, tagIds: tagIds, capture: true);
+
+  Future<({String? rejection, String? note})> _link(String rawUrl,
+      {void Function(String rowId)? onRow,
+      List<String>? tagIds,
+      required bool capture}) async {
     if (rawUrl.trim().isEmpty) return (rejection: null, note: null);
     final shelves = List<String>.of(tagIds ?? const []);
 
@@ -268,7 +280,11 @@ class UploadNotifier extends ChangeNotifier {
     _files.add(file);
     onRow?.call(file.id);
     notifyListeners();
-    await _ingestUrl(file, url, type, shelves);
+    if (capture && type != 'youtube_playlist') {
+      await _captureUrl(file, url, type, shelves);
+    } else {
+      await _ingestUrl(file, url, type, shelves);
+    }
     // The row carries the reason; hand it back too, so the field the reader is
     // still looking at can say so and keep what they typed.
     final row = _files.firstWhere((f) => f.id == file.id, orElse: () => file);
@@ -345,12 +361,43 @@ class UploadNotifier extends ChangeNotifier {
     }
   }
 
-  Future<void> _ingestUrl(
+  /// The share screen's link, written to `captures/{id}` (5.99.0, ADR-292):
+  /// the row completes when the write lands, its document `documents/{id}`.
+  /// A refusal is filed later, as a `capture_refused` event: Activity's
+  /// *Not added* row and its push (web also toasts it; this client has no
+  /// on-screen channel yet, F-213). A rules refusal (a bare 403) takes the
+  /// endpoint instead (5.99.1, ADR-292 addendum 1); offline and a 5xx fail the
+  /// row as the endpoint's would, so the sheet keeps its retry.
+  Future<void> _captureUrl(
       UploadFile file, String url, String type, List<String> tagIds) async {
+    Analytics.track('capture_started', {'surface': 'url'});
+    final id = mintCaptureId();
+    try {
+      _patch(file.id, status: UploadStatus.uploading, progress: 0.5);
+      if (!await Api.instance.captureLink(id, url, type, tagIds: tagIds)) {
+        await _ingestUrl(file, url, type, tagIds, started: true);
+        return;
+      }
+      _note([id]);
+      _patch(file.id, status: UploadStatus.completed, progress: 1.0, docId: id);
+      Analytics.track('capture_completed', {'surface': 'url'});
+    } on UnauthorizedException {
+      await AuthService.instance.signOut();
+      _fail(file.id, _linkName(url), 'Session expired.');
+    } on ApiException catch (e) {
+      _fail(file.id, _linkName(url), e.message);
+    } catch (_) {
+      _fail(file.id, _linkName(url), 'Failed to ingest URL. Please try again.');
+    }
+  }
+
+  Future<void> _ingestUrl(
+      UploadFile file, String url, String type, List<String> tagIds,
+      {bool started = false}) async {
     // The URL itself is never sent. It is somebody's reading, and a URL is
     // legible where a Firestore id is not — the worst of the fields ADR-081
     // found on the wire (INV-25b).
-    Analytics.track('capture_started', {'surface': 'url'});
+    if (!started) Analytics.track('capture_started', {'surface': 'url'});
     try {
       _patch(file.id, status: UploadStatus.uploading, progress: 0.5);
 

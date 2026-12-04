@@ -48,6 +48,42 @@ class _ShareWire implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+/// Every request, with its method and whole URL — a capture goes to Firestore,
+/// not to a function — answered per path ([answers] keys end a URL).
+class _CaptureWire implements HttpClientAdapter {
+  final requests = <({String method, String url, Map body})>[];
+  final answers = <String, (int, Map<String, dynamic>)>{};
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options,
+      Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    final d = options.data;
+    final url = options.uri.toString();
+    requests.add((
+      method: options.method,
+      url: url,
+      body: d == null ? const {} : (d is String ? jsonDecode(d) : d) as Map,
+    ));
+    final hit = answers.entries.where((e) => url.endsWith(e.key)).firstOrNull;
+    final (status, body) =
+        hit?.value ?? (200, const <String, dynamic>{'docId': 'n1'});
+    return ResponseBody.fromString(jsonEncode(body), status, headers: {
+      Headers.contentTypeHeader: [Headers.jsonContentType],
+    });
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+/// A token shaped as Firebase's: its payload names the uid (`user_id`).
+final String _jwt = 'h.${base64Url.encode(utf8.encode(jsonEncode({
+      'user_id': 'u-1',
+    }))).replaceAll('=', '')}.s';
+
+const _commit =
+    '/v1/projects/noteletter-7a111/databases/(default)/documents:commit';
+
 SharedStream _s(String name, String mime, {int size = 1000, String? error}) =>
     SharedStream(
       uri: 'content://x/$name',
@@ -696,6 +732,171 @@ void main() {
         await tester.pump();
         await tester.pump();
         expect(find.text('Attention'), findsNothing);
+      });
+    });
+
+    // F-212 (5.99.0, ADR-292, INV-45; 5.99.1, addendum 1): a shared link is a
+    // CAPTURE — written to captures/{id}, filed in the background — so the
+    // sheet's Added waits on no function. The extension's commitCaptures is
+    // the reference, byte for byte.
+    group('the capture inbox (5.99.0, ADR-292)', () {
+      late _CaptureWire wire;
+      late _CaptureWire raw;
+      setUp(() {
+        ApiService.instance.tokenProvider = () async => _jwt;
+        wire = _CaptureWire();
+        raw = _CaptureWire();
+        ApiService.instance.httpClientAdapter = wire;
+        ApiService.instance.waker = (uri) => raw.requests
+            .add((method: 'OPTIONS', url: uri.toString(), body: const {}));
+      });
+      tearDown(ApiService.instance.resetTestSeams);
+
+      Future<void> add(WidgetTester tester, SharedLink link) async {
+        await pump(tester, link);
+        await tester.tap(find.text('Add to NoteLetter'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      testWidgets('a link is one create on captures/{id}, then Added', (
+        tester,
+      ) async {
+        await add(tester, const SharedLink('https://example.com/essay', 'article'));
+        final r = wire.requests.single;
+        expect(r.method, 'POST');
+        expect(r.url, endsWith(_commit));
+        final w = (r.body['writes'] as List).single as Map;
+        final name = (w['update'] as Map)['name'] as String;
+        final id = name.split('/').last;
+        expect(name,
+            'projects/noteletter-7a111/databases/(default)/documents/captures/$id');
+        expect(
+          RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-'
+                  r'[0-9a-f]{12}$')
+              .hasMatch(id),
+          isTrue,
+          reason: 'the rules take a lowercase v4 UUID only: $id',
+        );
+        expect((w['update'] as Map)['fields'], {
+          'user_id': {'stringValue': 'u-1'},
+          'status': {'stringValue': 'pending'},
+          'kind': {'stringValue': 'link'},
+          'url': {'stringValue': 'https://example.com/essay'},
+          'type': {'stringValue': 'article'},
+        });
+        expect(w['currentDocument'], {'exists': false});
+        expect(w['updateTransforms'], [
+          {'fieldPath': 'created_at', 'setToServerValue': 'REQUEST_TIME'},
+        ]);
+        expect(find.text('Added link for processing.'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 1));
+      });
+
+      testWidgets('chosen shelves ride the capture as tag_ids', (tester) async {
+        await pump(tester, const SharedLink('https://example.com', 'article'));
+        await tester.tap(find.bySemanticsLabel('Add a shelf'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+        await tester.tap(find.text('Attention'));
+        await tester.pump();
+        await tester.tap(find.text('Add to NoteLetter'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        final w = (wire.requests.single.body['writes'] as List).single as Map;
+        expect(((w['update'] as Map)['fields'] as Map)['tag_ids'], {
+          'arrayValue': {
+            'values': [
+              {'stringValue': 'a'},
+            ],
+          },
+        });
+        await tester.pump(const Duration(seconds: 1));
+      });
+
+      testWidgets(
+          'refused by the rules (a bare 403): the same link goes to '
+          'fn_ingest_url, whose sentence is said', (tester) async {
+        wire.answers[_commit] = (403, {
+          'error': {'code': 403, 'status': 'PERMISSION_DENIED'},
+        });
+        wire.answers['/fn_ingest_url'] =
+            (400, {'error': 'That page could not be added.'});
+        await add(tester, const SharedLink('https://example.com/essay', 'article'));
+        expect(wire.requests.map((r) => r.url.split('/').last),
+            ['documents:commit', 'fn_ingest_url']);
+        expect(wire.requests.last.body,
+            {'url': 'https://example.com/essay', 'type': 'article'});
+        expect(find.text('That page could not be added.'), findsOneWidget);
+        expect(find.text('Added link for processing.'), findsNothing);
+      });
+
+      testWidgets('a 5xx is said, and the endpoint is not asked', (tester) async {
+        wire.answers[_commit] = (503, {
+          'error': {'code': 503, 'status': 'UNAVAILABLE'},
+        });
+        await add(tester, const SharedLink('https://example.com/essay', 'article'));
+        expect(wire.requests, hasLength(1));
+        expect(find.text('The server did not answer as expected (HTTP 503).'),
+            findsOneWidget);
+        expect(find.text('Added link for processing.'), findsNothing);
+      });
+
+      testWidgets('a playlist stays on fn_ingest_url: its count is the answer', (
+        tester,
+      ) async {
+        await add(
+          tester,
+          const SharedLink(
+              'https://www.youtube.com/playlist?list=PL1', 'youtube_playlist'),
+        );
+        expect(wire.requests.single.url, endsWith('/fn_ingest_url'));
+        await tester.pump(const Duration(seconds: 1));
+      });
+
+      testWidgets('a token with no uid in it takes the endpoint', (tester) async {
+        ApiService.instance.tokenProvider = () async => 'test-token';
+        await add(tester, const SharedLink('https://example.com/essay', 'article'));
+        expect(wire.requests.single.url, endsWith('/fn_ingest_url'));
+        await tester.pump(const Duration(seconds: 1));
+      });
+
+      testWidgets(
+          'photos wake the image set endpoints and a file its session, '
+          'unsigned; a link wakes nothing', (tester) async {
+        await pump(
+          tester,
+          SharedImages([_s('a.jpg', 'image/jpeg'), _s('b.jpg', 'image/jpeg')]),
+        );
+        await tester.pump();
+        expect(raw.requests.map((r) => '${r.method} ${r.url.split('/').last}').toList(),
+            ['OPTIONS fn_create_multi_image_session',
+             'OPTIONS fn_signal_uploads_complete']);
+        expect(wire.requests.where((r) => r.method == 'OPTIONS'), isEmpty,
+            reason: 'a wake carries no token');
+
+        raw.requests.clear();
+        await pump(tester, SharedFile(_s('essay.pdf', 'application/pdf')));
+        await tester.pump();
+        expect(raw.requests.map((r) => '${r.method} ${r.url.split('/').last}').toList(),
+            ['OPTIONS fn_create_upload_session']);
+
+        raw.requests.clear();
+        await pump(tester, const SharedLink('https://example.com', 'article'));
+        await tester.pump();
+        expect(raw.requests, isEmpty);
+      });
+
+      testWidgets('signed out, nothing is woken', (tester) async {
+        await pump(tester, SharedFile(_s('essay.pdf', 'application/pdf')),
+            signedIn: false);
+        await tester.pump();
+        expect(raw.requests, isEmpty);
+      });
+
+      test('the app\'s own Add link stays on fn_ingest_url', () async {
+        await UploadNotifier().addUrl('https://example.com/essay');
+        expect(wire.requests.single.url, endsWith('/fn_ingest_url'));
       });
     });
   });

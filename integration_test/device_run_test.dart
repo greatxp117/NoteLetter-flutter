@@ -51,6 +51,9 @@ import 'package:flutter_app/services/firestore_service.dart';
 import 'package:flutter_app/models/newsletter_settings.dart';
 import 'package:flutter_app/widgets/quick_add.dart';
 import 'package:flutter_app/state/upload_notifier.dart';
+import 'package:flutter_app/shared/share_content.dart';
+import 'package:flutter_app/services/share_intake.dart';
+import 'package:flutter_app/pages/share_page.dart';
 import 'package:flutter_app/shared/upload_types.dart' show kScrollHint;
 import 'package:file_picker/file_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -5509,6 +5512,156 @@ void main() {
       ));
       for (final id in made) {
         await rest.delete('/tags/$id');
+      }
+    }
+  });
+
+  // F-212 (5.99.0, ADR-292, INV-45; 5.99.1): the sheet's link is a CAPTURE —
+  // one create on captures/{id}, the line said when it lands — and the shim
+  // files it as Eventarc would (8503a60), into documents/{id}. A link on a
+  // shelf the backend no longer has is refused there, after the sheet said
+  // Added: the reader hears it as a capture_refused event, "Not added" in
+  // Activity. (Web also toasts it; this client has no on-screen channel yet.)
+  testWidgets(
+      'a link shared into the sheet says Added at once and is filed as '
+      'documents/{captureId}; one on a shelf deleted since is refused as a '
+      'capture_refused event, Not added in Activity (F-212)', (tester) async {
+    const port =
+        String.fromEnvironment('EMULATOR_FIRESTORE_PORT', defaultValue: '8080');
+    final rest = Dio(BaseOptions(
+      baseUrl: 'http://${ApiService.emulatorHost}:$port/v1/projects/'
+          'noteletter-7a111/databases/(default)/documents',
+      headers: {'Authorization': 'Bearer owner'},
+      validateStatus: (_) => true,
+    ));
+    final uid = FirebaseAuth.instance.currentUser!.uid;
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    final made = <String>[];
+
+    // Owner reads, polled: the trigger's work lands in its own time.
+    Future<Map<String, dynamic>?> fields(String path,
+        {bool Function(Map<String, dynamic> f)? until,
+        Duration within = const Duration(seconds: 45)}) async {
+      final end = DateTime.now().add(within);
+      Map<String, dynamic>? last;
+      while (DateTime.now().isBefore(end)) {
+        final r = await rest.get(path);
+        if (r.statusCode == 200) {
+          last = Map<String, dynamic>.from(
+              (r.data as Map)['fields'] as Map? ?? const {});
+          if (until == null || until(last)) return last;
+        }
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+      return last;
+    }
+
+    String str(Map<String, dynamic>? f, String k) =>
+        ((f?[k] as Map?)?['stringValue'] as String?) ?? '';
+
+    // The capture the sheet just wrote: this run's url, this reader's.
+    Future<String> captureFor(String url) async {
+      final r = await rest.post(':runQuery', data: {
+        'structuredQuery': {
+          'from': [
+            {'collectionId': 'captures'}
+          ],
+          'where': {
+            'fieldFilter': {
+              'field': {'fieldPath': 'url'},
+              'op': 'EQUAL',
+              'value': {'stringValue': url},
+            }
+          },
+        }
+      });
+      final rows = (r.data as List)
+          .where((e) => (e as Map)['document'] != null)
+          .map((e) => (e as Map)['document'] as Map)
+          .toList();
+      expect(rows, hasLength(1), reason: 'one capture for $url: $rows');
+      final f = Map<String, dynamic>.from(rows.single['fields'] as Map);
+      expect(str(f, 'user_id'), uid);
+      expect(str(f, 'kind'), 'link');
+      return (rows.single['name'] as String).split('/').last;
+    }
+
+    Future<void> share(String url) async {
+      final router = await pumpApp(tester);
+      router.go('/');
+      await pumpFor(tester, total: const Duration(seconds: 1));
+      // main.dart's start(router) is not run here, so show() only sets the
+      // content; the route is the harness's to take.
+      ShareIntake.instance.show(SharedLink(url, 'article'));
+      router.go(shareRoute);
+      await pumpFor(tester, total: const Duration(seconds: 2));
+      expect(find.byType(SharePage), findsOneWidget);
+    }
+
+    try {
+      // 1 · Added, at once, and filed as documents/{captureId}.
+      final url = 'https://example.com/f212-$stamp';
+      await share(url);
+      final watch = Stopwatch()..start();
+      await tester.tap(find.text('Add to NoteLetter'));
+      for (var i = 0;
+          i < 100 && find.text(SharePage.linkAdded).evaluate().isEmpty;
+          i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      watch.stop();
+      expect(find.text(SharePage.linkAdded), findsOneWidget);
+      final id = await captureFor(url);
+      made.add(id);
+      final doc = await fields('/documents/$id');
+      expect(doc, isNotNull, reason: 'documents/$id was never filed');
+      expect(str(doc, 'user_id'), uid);
+      final cap = await fields('/captures/$id',
+          until: (f) => str(f, 'status') != 'pending');
+      expect(str(cap, 'status'), 'filed', reason: '$cap');
+      debugPrint('DEVICE-RUN F-212 Added in ${watch.elapsedMilliseconds} ms; '
+          'captures/$id filed as documents/$id');
+      await pumpFor(tester, total: const Duration(seconds: 1));
+
+      // 2 · A shelf the backend no longer has: Added here, refused there.
+      final gone = 'f212-gone-$stamp';
+      final url2 = 'https://example.com/f212-shelf-$stamp';
+      await share(url2);
+      final uploads = Provider.of<UploadNotifier>(
+          tester.element(find.byType(SharePage)),
+          listen: false);
+      final write = Stopwatch()..start();
+      final r = await uploads.shareUrl(url2, tagIds: [gone]);
+      write.stop();
+      expect(r.rejection, isNull, reason: 'the write landed; nothing refused it yet');
+      final id2 = await captureFor(url2);
+      made.add(id2);
+      final cap2 = await fields('/captures/$id2',
+          until: (f) => str(f, 'status') != 'pending');
+      expect(str(cap2, 'status'), 'refused', reason: '$cap2');
+      final said = str(cap2, 'error_message');
+      expect(said, isNotEmpty);
+
+      // The event, then the row the reader reads it in.
+      final router = await pumpApp(tester);
+      router.go('/activity');
+      // The kit draws a chip in capitals; the row's line is the server's.
+      final chip = find.textContaining(RegExp(r'^not added$', caseSensitive: false));
+      var found = false;
+      for (var i = 0; i < 60 && !found; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+        found = chip.evaluate().isNotEmpty;
+      }
+      expect(found, isTrue, reason: 'no capture_refused row in Activity');
+      expect(find.text(said), findsWidgets,
+          reason: 'the row does not say the refusal: "$said"');
+      debugPrint('DEVICE-RUN F-212 captures/$id2 written in '
+          '${write.elapsedMilliseconds} ms, refused: "$said"; Activity says '
+          'Not added');
+    } finally {
+      for (final id in made) {
+        await rest.delete('/captures/$id');
+        await rest.delete('/documents/$id');
       }
     }
   });

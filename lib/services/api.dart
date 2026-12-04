@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:math';
+
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 
@@ -22,6 +25,35 @@ abstract final class UploadOrigin {
           defaultTargetPlatform != TargetPlatform.android
       ? computer
       : phone;
+}
+
+/// A capture's id (5.99.0, ADR-292; `api/ingest.md` §The capture inbox): a v4
+/// UUID the client mints, in lowercase — the rules refuse any other form, and
+/// it is the id its document is filed under, `documents/{id}`.
+String mintCaptureId([Random? random]) {
+  final r = random ?? Random.secure();
+  final b = List<int>.generate(16, (_) => r.nextInt(256));
+  b[6] = (b[6] & 0x0f) | 0x40; // version 4
+  b[8] = (b[8] & 0x3f) | 0x80; // RFC 4122 variant
+  final h = b.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
+  return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-'
+      '${h.substring(16, 20)}-${h.substring(20)}';
+}
+
+/// The uid a Firebase ID token names (`user_id`, else `sub`), read from the
+/// token the write is signed with — the extension's `uidOf`. Null for anything
+/// that is not a readable JWT; the caller then takes the endpoint.
+String? tokenUid(String idToken) {
+  try {
+    final parts = idToken.split('.');
+    if (parts.length < 2) return null;
+    final claims = jsonDecode(utf8.decode(base64Url.decode(
+        base64Url.normalize(parts[1])))) as Map<String, dynamic>;
+    final uid = claims['user_id'] ?? claims['sub'];
+    return uid is String && uid.isNotEmpty ? uid : null;
+  } catch (_) {
+    return null;
+  }
 }
 
 /// The shelves a reader chose (5.73.0, ADR-238, INV-38; web `chosenShelves`):
@@ -203,6 +235,59 @@ class Api {
         'type': type,
         ..._chosenShelves(tagIds),
       });
+
+  /// A shared link as a CAPTURE (5.99.0, ADR-292, INV-45; `api/ingest.md`
+  /// §The capture inbox): one create on `captures/{id}`, byte-for-byte the
+  /// browser extension's `commitCaptures` — the absence asserted by the
+  /// server, `created_at` the request time. `fn_file_capture` files it as
+  /// `documents/{id}` in the background, through `fn_ingest_url`'s own code.
+  ///
+  /// True when it landed. False when it must take [ingestUrl] instead: the
+  /// rules refused it (a bare 403, which the endpoint turns into a sentence or
+  /// files, 5.99.1), or no uid could be read from the token. Never for a
+  /// playlist, whose count is the endpoint's answer — the caller keeps that.
+  Future<bool> captureLink(String id, String url, String type,
+      {List<String>? tagIds}) async {
+    final token = await _http.tokenProvider();
+    final uid = token == null ? null : tokenUid(token);
+    if (uid == null) return false;
+    Map<String, dynamic> str(String v) => {'stringValue': v};
+    return _http.commit({
+      'writes': [
+        {
+          'update': {
+            'name': 'projects/noteletter-7a111/databases/(default)/documents/'
+                'captures/$id',
+            'fields': {
+              'user_id': str(uid),
+              'status': str('pending'),
+              'kind': str('link'),
+              'url': str(url),
+              'type': str(type),
+              if (tagIds != null && tagIds.isNotEmpty)
+                'tag_ids': {
+                  'arrayValue': {'values': [for (final t in tagIds) str(t)]},
+                },
+            },
+          },
+          'currentDocument': {'exists': false},
+          'updateTransforms': [
+            {'fieldPath': 'created_at', 'setToServerValue': 'REQUEST_TIME'},
+          ],
+        },
+      ],
+    });
+  }
+
+  /// A share sheet holding photos or a file wakes the endpoints its add may
+  /// call (5.99.0, ADR-292): an unsigned OPTIONS each, the answers ignored.
+  void wakeUploads({required bool imageSet}) {
+    for (final path in imageSet
+        ? const ['/fn_create_multi_image_session', '/fn_signal_uploads_complete']
+        : const ['/fn_create_upload_session']) {
+      _http.wake(path);
+    }
+  }
 
   // ── Documents (INV-04) ────────────────────────────────────────────────────
 
