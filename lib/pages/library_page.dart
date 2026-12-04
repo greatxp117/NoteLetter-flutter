@@ -398,7 +398,8 @@ class _LibraryPageState extends State<LibraryPage> {
                   model: model,
                   incoming: incoming,
                   loaded: loaded,
-                  libError: libError,
+                  docsError: docs.error,
+                  tagsError: tags.error,
                   grid: view == 'grid' && model.total > 0,
                   toggle: toggle,
                   onWholeLibrary: () => go('/sources'),
@@ -455,7 +456,8 @@ class _LibraryPageState extends State<LibraryPage> {
                     view: view,
                     letterOn: letterOn,
                     loaded: loaded,
-                    libError: libError,
+                    docsError: docs.error,
+                    tagsError: tags.error,
                     onNewShelf: newShelf,
                     actions: KitShelfActions(
                       onOpenShelf: (n) =>

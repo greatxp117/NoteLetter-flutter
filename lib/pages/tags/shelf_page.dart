@@ -17,6 +17,7 @@ import 'shelf_parts.dart';
 import 'shelf_sheet.dart';
 import 'split_shelf_sheet.dart';
 import '../../shared/shelf_tree.dart';
+import '../../shared/shelf_pick.dart' show libraryReadLine;
 
 /// **One shelf** (`/shelves/{id}`) — `screens/library.md` §Shelf color, §Shelf
 /// granularity and splitting.
@@ -359,13 +360,18 @@ class _ShelfPageState extends State<ShelfPage> {
     final tags = context.watch<TagsNotifier>();
     final aiOn = shellAiOn(context);
     final loaded = !docs.loading && !tags.loading;
-    final libError = tags.error ?? docs.error;
+    final libError = docs.error ?? tags.error;
     // A cold-loaded /shelves/{id} renders before the first snapshot: nothing
     // but the skeleton draws until the snapshot, or its failure, is in —
-    // never "Shelf Not Found", a claim about a list not yet received.
+    // never "Shelf Not Found", a claim about a list not yet received. That
+    // claim is the SHELVES read's alone (kit §14.3, F-206): with only the
+    // documents read refused, a shelves read still out keeps the skeleton (it
+    // said *This shelf could not be read.* before the shelf had been asked
+    // for), and one that answered without the shelf is Not Found.
+    if (tags.loading && tags.error == null) return _loading(context);
     if (!loaded && libError == null) return _loading(context);
     final shelf = tags.tags.where((t) => t.id == widget.shelfId).firstOrNull;
-    if (shelf == null) return _notFound(context, libError);
+    if (shelf == null) return _notFound(context, tags.error);
 
     if (!_nameBound) {
       _nameBound = true;
@@ -476,8 +482,11 @@ class _ShelfPageState extends State<ShelfPage> {
 
     final notices = <Widget>[
       if (_fillError != null) KitFailureInline(_fillError!),
+      // The shelf was read — its name is the title — so the line names the
+      // read that was refused (kit §14.3, F-206), never the shelf.
       if (libError != null)
-        KitFailureInline('This shelf could not be read — $libError'),
+        KitFailureInline(libraryReadLine(
+            docs.error, tags.error, 'Your sources could not be read')!),
     ];
 
     return KitDPage(
@@ -732,7 +741,8 @@ class _ShelfPageState extends State<ShelfPage> {
   );
 
   /// INV-24: shelves we could not read say so — "may have been deleted" is a
-  /// claim about a list this page never received (web `ShelfDetail`).
+  /// claim about a list this page never received (web `ShelfDetail`). [error]
+  /// is the shelves read's own: only it can say a shelf is missing (F-206).
   Widget _notFound(BuildContext context, String? error) => KitDPage(
     back: KitDBackControl('All shelves', onTap: () => context.go('/shelves')),
     folio: 'Shelf',

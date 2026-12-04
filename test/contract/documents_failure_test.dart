@@ -70,10 +70,17 @@ class _StubService extends FirestoreService {
 }
 
 class _StubTags extends TagsNotifier {
+  _StubTags([this.refused]);
+
+  /// F-206: the shelves read refused, with this §14.3 detail.
+  final String? refused;
+
   @override
   void start() {}
   @override
   List<Tag> get tags => const [];
+  @override
+  String? get error => refused;
 }
 
 /// Home reads the shelves beside the documents (direction D): an ANSWERED,
@@ -153,14 +160,16 @@ class _StubActivity extends ActivityNotifier {
 /// The Library in direction D (`/sources`): its folio, its sheet and its
 /// catalogue are read from one subscription, so they are pumped together.
 Future<DocumentsNotifier> _pumpSources(
-    WidgetTester tester, Stream<List<Document>> source) async {
+    WidgetTester tester, Stream<List<Document>> source,
+    {String? tagsRefused}) async {
   _stub = _StubService(source);
   FirestoreService.instance = _stub;
   final docs = DocumentsNotifier();
   await tester.pumpWidget(MultiProvider(
     providers: [
       ChangeNotifierProvider<DocumentsNotifier>.value(value: docs),
-      ChangeNotifierProvider<TagsNotifier>(create: (_) => _StubTags()),
+      ChangeNotifierProvider<TagsNotifier>(
+          create: (_) => _StubTags(tagsRefused)),
       ChangeNotifierProvider<CloudNotifier>(create: (_) => _StubCloud()),
       ChangeNotifierProvider<OrgNotifier>(create: (_) => _StubOrg()),
       ChangeNotifierProvider<ActivityNotifier>(create: (_) => _StubActivity()),
@@ -299,6 +308,33 @@ void main() {
     expect(find.textContaining('Nothing here yet'), findsNothing);
     expect(find.byType(KitDropCard), findsNothing);
     expect(find.text('Drop files to begin'), findsNothing);
+  });
+
+  // F-206 (kit §14.3; sources.md §The Library's state): the shelves read
+  // alone refused fails the Library too, and names IT — the sources were read.
+  testWidgets('Sources — the shelves read alone refused names the shelves, '
+      'never the sources (F-206)', (tester) async {
+    final source = StreamController<List<Document>>.broadcast();
+    await _pumpSources(tester, source.stream, tagsRefused: 'denied');
+    source.add(const []);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Your shelves could not be read — denied'),
+        findsNWidgets(2), reason: 'the sheet and the catalogue');
+    expect(find.textContaining('Your sources could not be read'), findsNothing);
+    expect(find.byType(KitDropCard), findsNothing);
+  });
+
+  testWidgets('Sources — both reads refused names the documents read (F-206)',
+      (tester) async {
+    final source = StreamController<List<Document>>.broadcast();
+    await _pumpSources(tester, source.stream, tagsRefused: 'denied');
+    source.addError(StateError('permission-denied'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.textContaining('Your sources could not be read — '),
+        findsNWidgets(2));
+    expect(find.textContaining('Your shelves could not be read'), findsNothing);
   });
 
   testWidgets('Sources — 0 volumes stays drawable when it is MEASURED',

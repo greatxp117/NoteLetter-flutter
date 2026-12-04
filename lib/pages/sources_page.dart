@@ -34,6 +34,7 @@ import 'sources/import_review_queue.dart';
 import 'sources/source_facets.dart';
 import 'sources/camera_roll.dart';
 import '../widgets/quick_add.dart';
+import '../shared/shelf_pick.dart' show libraryReadLine;
 
 const _providers = cloudProviders;
 
@@ -280,8 +281,10 @@ class _SourcesPageState extends State<SourcesPage> {
         .length;
 
     // INV-24 (ADR-071): a refused subscription hands this screen the same
-    // list an empty library does, so the state is read from the READ.
-    final state = docs.error != null
+    // list an empty library does, so the state is read from the READ — the
+    // documents read, and the shelves read when it was refused (§The
+    // Library's state, F-206).
+    final state = docs.error != null || tags.error != null
         ? LibraryState.failed
         : docs.loading
             ? LibraryState.loading
@@ -342,8 +345,11 @@ class _SourcesPageState extends State<SourcesPage> {
             incoming: incoming)
         : null;
 
-    final failedLine = 'Your sources could not be read — '
-        '${docs.error ?? 'the subscription failed.'}';
+    // Named for the read that was refused (kit §14.3, F-206): the shelves
+    // read's own line when it alone was — the sources were then read.
+    final failedLine = libraryReadLine(
+            docs.error, tags.error, 'Your sources could not be read') ??
+        'Your sources could not be read — the subscription failed.';
 
     final Widget sheetBody;
     switch (state) {

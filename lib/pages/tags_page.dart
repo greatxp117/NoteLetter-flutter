@@ -12,6 +12,7 @@ import '../widgets/kit/kit.dart';
 import '../widgets/sidebar.dart' show shellAiOn;
 import 'tags/shelf_sheet.dart';
 import 'tags/suggest_shelves.dart';
+import '../shared/shelf_pick.dart' show libraryReadLine;
 
 /// **Shelves — the index** (`/shelves`), in direction D
 /// (`screens/library.md` §Composition — Shelves and a shelf; web
@@ -207,7 +208,9 @@ class _ShelvesPageState extends State<ShelvesPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const KitSectionHead('On the shelves', flushTop: true),
-                KitFailureInline('Your library could not be read — $libError'),
+                // Named for the read that was refused (kit §14.3, F-206).
+                KitFailureInline(libraryReadLine(docs.error, tags.error,
+                    'Your library could not be read')!),
               ],
             )
           : bare
@@ -250,7 +253,8 @@ class _ShelvesPageState extends State<ShelvesPage> {
                     view: view,
                     letterOn: letterOn,
                     loaded: loaded,
-                    libError: libError,
+                    docsError: docs.error,
+                    tagsError: tags.error,
                     limit: 12,
                     keyOf: _sec.keyOf,
                     onNewShelf: newShelf,

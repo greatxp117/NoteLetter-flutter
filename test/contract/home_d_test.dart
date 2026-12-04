@@ -231,10 +231,13 @@ void main() {
       await pumpHome(tester, HomeReads(failTags: true), inbox: homeInbox());
       expect(_folio(tester), endsWith(' · — sources · — passages'));
       expect(find.byType(KitFirstSources), findsNothing);
+      // The shelves read alone was refused: Recently added and the shelf
+      // listing name IT (kit §14.3, F-206) — the documents were read.
       expect(
-        find.textContaining('Your library could not be read — '),
+        find.textContaining('Your shelves could not be read — '),
         findsNWidgets(2),
       );
+      expect(find.textContaining('Your library could not be read'), findsNothing);
       expect(find.textContaining('No shelves yet'), findsNothing);
       expect(find.textContaining('Nothing has finished'), findsNothing);
       expect(
@@ -248,6 +251,26 @@ void main() {
         reason: 'a refused read is not "nothing waiting"',
       );
     });
+
+    for (final both in [false, true]) {
+      testWidgets(
+          'failed: the documents read refused${both ? ', with the shelves '
+              'read' : ''}, Home names the library (F-206)', (tester) async {
+        await pumpHome(
+          tester,
+          HomeReads(
+            docsStream: Stream.error(StateError('permission-denied')),
+            failTags: both,
+          ),
+          inbox: homeInbox(),
+        );
+        expect(_folio(tester), endsWith(' · — sources · — passages'));
+        expect(find.textContaining('Your library could not be read — '),
+            findsNWidgets(2));
+        expect(find.textContaining('Your shelves could not be read'),
+            findsNothing);
+      });
+    }
 
     testWidgets('loading: the dash and the skeleton, claiming nothing', (
       tester,

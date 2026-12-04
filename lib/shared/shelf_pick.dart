@@ -119,6 +119,48 @@ enum ShelvesRead { answered, loading, failed }
 String shelvesReadLine(String detail) =>
     'Your shelves could not be read — $detail';
 
+/// The two reads a library screen stands on (F-206).
+enum LibraryRead { documents, shelves }
+
+/// Which read a library screen's failure is (kit §14.3, *the naming line
+/// names the read that was refused*; web `refusedRead`, F-206). Home, the
+/// Library, the Shelves index, a shelf's page and the map stand on the
+/// documents read and the shelves read, and each drew the documents read's
+/// sentence for either — so with the shelves read alone refused the Library
+/// said *Your sources could not be read* of sources it had just read.
+///
+/// Web tells the two apart by comparing one error object with the shelves
+/// context's; this client holds the two streams' errors apart, so the rule
+/// reads them directly: the documents read is named whenever it was refused,
+/// the shelves read only when it alone was.
+LibraryRead? refusedRead(String? docsError, String? tagsError) =>
+    docsError != null
+        ? LibraryRead.documents
+        : tagsError != null
+            ? LibraryRead.shelves
+            : null;
+
+/// §14.2's line for it (web `libraryReadLine`): the screen's own
+/// [documentsSentence] for the documents read, §20's [shelvesReadLine] for the
+/// shelves read; null when neither was refused.
+String? libraryReadLine(
+        String? docsError, String? tagsError, String documentsSentence) =>
+    switch (refusedRead(docsError, tagsError)) {
+      LibraryRead.documents => '$documentsSentence — $docsError',
+      LibraryRead.shelves => shelvesReadLine(tagsError!),
+      null => null,
+    };
+
+/// §14.1's naming line for it (web `libraryReadSentence`); the block draws
+/// §14.3's detail itself.
+String? libraryReadSentence(
+        String? docsError, String? tagsError, String documentsSentence) =>
+    switch (refusedRead(docsError, tagsError)) {
+      LibraryRead.documents => documentsSentence,
+      LibraryRead.shelves => 'Your shelves could not be read.',
+      null => null,
+    };
+
 /// The word for a source's shelf when the read holds none of its own (web
 /// `noShelfWord`, F-201). The DOCUMENT says whether it is shelved; the tags
 /// read only NAMES the shelf. So with that read [refused], a source carrying

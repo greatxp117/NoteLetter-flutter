@@ -12,6 +12,7 @@ import '../../state/documents_notifier.dart';
 import '../../state/tags_notifier.dart';
 import '../../widgets/kit/kit.dart';
 import 'shelf_parts.dart';
+import '../../shared/shelf_pick.dart' show libraryReadSentence;
 
 /// **The shelf map** (`screens/library.md` §The shelf map, 5.25.0, ADR-177),
 /// in direction D — web `pages/map/MapView.jsx`. Drawn over the two
@@ -81,7 +82,7 @@ class _ShelfMapPageState extends State<ShelfMapPage> {
     final loaded = !docs.loading && !tags.loading;
     // INV-24: a map, its figures and its shelf list are statements about the
     // library — none is drawn from a read that is out or was refused.
-    final error = tags.error ?? docs.error;
+    final error = docs.error ?? tags.error;
     final known = loaded && error == null;
     final tree = ShelfTree(shelves);
     // Parent edges from 5.28.0 (ADR-185): the INV-33 resolution, so a
@@ -99,9 +100,13 @@ class _ShelfMapPageState extends State<ShelfMapPage> {
     final Widget body;
     if (error != null) {
       // A map of a library we could not read is a false statement, not an
-      // empty one — the failure is drawn where the graph would be.
+      // empty one — the failure is drawn where the graph would be, naming the
+      // read that was refused (kit §14.3, F-206): it said *Your shelves could
+      // not be read.* for either, so a refused documents read blamed the
+      // shelves.
       body = KitFailureBlock(
-        sentence: 'Your shelves could not be read.',
+        sentence: libraryReadSentence(
+            docs.error, tags.error, 'Your sources could not be read.')!,
         detail: error,
         // Retry re-subscribes the documents; the tags subscription has
         // nothing to re-issue, so a Retry offered for it would do nothing.

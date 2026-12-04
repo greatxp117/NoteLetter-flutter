@@ -19,6 +19,7 @@ import 'kit_d_parts.dart';
 import 'kit_failure.dart' show KitFailureInline;
 import 'kit_frame.dart' show KitScrollView;
 import 'kit_source_link.dart';
+import '../../shared/shelf_pick.dart' show libraryReadLine;
 
 // Component kit §42 — the shelves as a listing (web `src/kit/d/Shelves.jsx`):
 // the catalogue (List) or a row of covers per shelf (Grid), under the app-wide
@@ -240,7 +241,10 @@ class KitShelfListing extends StatelessWidget {
   final String view;
   final bool letterOn;
   final bool loaded;
-  final String? libError;
+  /// The two reads this stands on, apart (kit §14.3, F-206): the line names
+  /// the one that was refused — the documents read's whenever it was.
+  final String? docsError;
+  final String? tagsError;
   final KitShelfActions actions;
 
   /// *No shelves yet — create one from the Shelves page.*'s link.
@@ -260,7 +264,8 @@ class KitShelfListing extends StatelessWidget {
     required this.view,
     required this.letterOn,
     required this.loaded,
-    required this.libError,
+    required this.docsError,
+    this.tagsError,
     required this.actions,
     required this.onNewShelf,
     this.limit = 8,
@@ -269,9 +274,9 @@ class KitShelfListing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (libError != null) {
-      return KitFailureInline('Your library could not be read — $libError');
-    }
+    final failed =
+        libraryReadLine(docsError, tagsError, 'Your library could not be read');
+    if (failed != null) return KitFailureInline(failed);
     if (!loaded) return const KitSkeletonLines();
     if (model.roots.isEmpty && model.unshelved.isEmpty) {
       return Text.rich(

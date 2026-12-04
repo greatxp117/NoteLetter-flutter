@@ -632,7 +632,7 @@ void main() {
           )
           .toList(),
       loaded: loaded,
-      libError: error,
+      docsError: error,
       grid: grid,
       onWholeLibrary: () {},
     );
@@ -758,7 +758,7 @@ void main() {
       view: view,
       letterOn: letterOn,
       loaded: loaded,
-      libError: error,
+      docsError: error,
       onNewShelf: () {},
       actions: KitShelfActions(onOpenShelf: onOpen ?? (_) {}, onAsk: onAsk),
     );

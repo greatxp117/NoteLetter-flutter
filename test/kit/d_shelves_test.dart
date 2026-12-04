@@ -30,6 +30,7 @@ import 'package:flutter_app/state/settings_notifier.dart';
 import 'package:flutter_app/state/tags_notifier.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+import 'package:flutter_app/shared/shelf_pick.dart';
 
 final _shelves = [
   Tag.fromJson('cook', {
@@ -72,9 +73,22 @@ final _docs = [
 ];
 
 class _Reads extends FirestoreService {
-  _Reads({this.shelves, this.tagsError}) : super.stub();
+  _Reads({
+    this.shelves,
+    this.tagsError,
+    this.docsError,
+    this.tagsOut = false,
+    this.tagsLater = false,
+  }) : super.stub();
   final List<Tag>? shelves;
   final Object? tagsError;
+  /// F-206: the documents read refused, on its own.
+  final Object? docsError;
+  /// F-206: the shelves read still out (it never answers).
+  final bool tagsOut;
+  /// F-206: the shelves read answers, THEN is refused ([tagsError]).
+  final bool tagsLater;
+  bool _answeredOnce = false;
   @override
   String? get currentUid => 'u1';
   /// The live archive (round 3) answers what the one-shot read answers.
@@ -87,11 +101,23 @@ class _Reads extends FirestoreService {
       const [];
   @override
   Stream<List<Document>> subscribeDocuments({int limit = documentWindow}) =>
-      Stream.value(_docs);
+      docsError != null ? Stream.error(docsError!) : Stream.value(_docs);
   @override
-  Stream<List<Tag>> subscribeTags() => tagsError != null
-      ? Stream.error(tagsError!)
-      : Stream.value(shelves ?? _shelves);
+  Stream<List<Tag>> subscribeTags() {
+    if (tagsOut) return const Stream.empty();
+    // A refusal refuses again: the notifier drops a failed subscription, and
+    // the next start() reads anew.
+    if (tagsLater && !_answeredOnce) {
+      _answeredOnce = true;
+      return Stream.multi((c) {
+        c.add(shelves ?? _shelves);
+        c.addError(tagsError!);
+      });
+    }
+    return tagsError != null
+        ? Stream.error(tagsError!)
+        : Stream.value(shelves ?? _shelves);
+  }
 }
 
 class _Settings extends SettingsNotifier {
@@ -222,8 +248,12 @@ void main() {
         'shelves yet', (tester) async {
       await _pump(tester, const ShelvesPage(),
           reads: _Reads(tagsError: 'Missing or insufficient permissions.'));
-      expect(find.textContaining('Your library could not be read'),
+      // The shelves read alone was refused: it is the read named (kit §14.3,
+      // F-206), never the library the documents read answered.
+      expect(find.textContaining('Your shelves could not be read — '),
           findsOneWidget);
+      expect(find.textContaining('Your library could not be read'),
+          findsNothing);
       expect(find.text('No shelves yet'), findsNothing);
       expect(find.text('THE SHELVES · — SHELVES · — VOLUMES'),
           findsOneWidget);
@@ -462,6 +492,103 @@ void main() {
       await tester.pump();
       expect(n(), 2);
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  // F-206 (kit §14.3, *the naming line names the read that was refused*;
+  // web 02e4341): each screen stands on the documents read and the shelves
+  // read, and said the documents read's sentence for either.
+  group('The read that was refused is the read named (F-206)', () {
+    const denied = 'Missing or insufficient permissions.';
+
+    test('the rule: the documents read whenever it was refused', () {
+      expect(refusedRead(null, null), isNull);
+      expect(refusedRead('a', null), LibraryRead.documents);
+      expect(refusedRead('a', 'b'), LibraryRead.documents);
+      expect(refusedRead(null, 'b'), LibraryRead.shelves);
+      expect(libraryReadLine(null, 'b', 'Your sources could not be read'),
+          'Your shelves could not be read — b');
+      expect(libraryReadLine('a', 'b', 'Your sources could not be read'),
+          'Your sources could not be read — a');
+      expect(libraryReadSentence(null, 'b', 'Your sources could not be read.'),
+          'Your shelves could not be read.');
+      expect(libraryReadSentence('a', null, 'Your sources could not be read.'),
+          'Your sources could not be read.');
+      expect(libraryReadLine(null, null, 'x'), isNull);
+    });
+
+    testWidgets('the Shelves index, the documents read refused: the library',
+        (tester) async {
+      await _pump(tester, const ShelvesPage(),
+          reads: _Reads(docsError: StateError(denied)));
+      expect(find.textContaining('Your library could not be read — '),
+          findsOneWidget);
+      expect(find.textContaining('Your shelves could not be read'),
+          findsNothing);
+    });
+
+    testWidgets('a shelf, the documents read refused with the shelf drawn: '
+        'the sources line under its masthead, never the shelf', (tester) async {
+      await _pump(tester, const ShelfPage(shelfId: 'cook'),
+          reads: _Reads(docsError: StateError(denied)));
+      expect(find.text('Recipes'), findsWidgets);
+      expect(find.textContaining('Your sources could not be read — '),
+          findsOneWidget);
+      expect(find.textContaining('This shelf could not be read'),
+          findsNothing);
+    });
+
+    testWidgets('a shelf, the shelves read refused after it was drawn: the '
+        'shelves line', (tester) async {
+      await _pump(tester, const ShelfPage(shelfId: 'cook'),
+          reads: _Reads(tagsError: StateError(denied), tagsLater: true));
+      expect(find.textContaining('Your shelves could not be read — '),
+          findsOneWidget);
+      expect(find.textContaining('This shelf could not be read'),
+          findsNothing);
+    });
+
+    testWidgets('a shelf, the shelves read refused before: Shelf, and This '
+        'shelf could not be read.', (tester) async {
+      await _pump(tester, const ShelfPage(shelfId: 'cook'),
+          reads: _Reads(tagsError: StateError(denied)));
+      expect(find.text('This shelf could not be read.'), findsOneWidget);
+      expect(find.text('Shelf Not Found'), findsNothing);
+    });
+
+    testWidgets('a shelf, the documents read refused and the shelves read '
+        'answered without it: Shelf Not Found', (tester) async {
+      await _pump(tester, const ShelfPage(shelfId: 'gone'),
+          reads: _Reads(docsError: StateError(denied)));
+      expect(find.text('Shelf Not Found'), findsOneWidget);
+      expect(find.text('This shelf could not be read.'), findsNothing);
+    });
+
+    testWidgets('a shelf, the documents read refused and the shelves read '
+        'still out: the skeleton, claiming nothing', (tester) async {
+      await _pump(tester, const ShelfPage(shelfId: 'cook'),
+          reads: _Reads(docsError: StateError(denied), tagsOut: true));
+      expect(find.byType(KitSkeletonLines), findsWidgets);
+      expect(find.text('Shelf Not Found'), findsNothing);
+      expect(find.textContaining('could not be read'), findsNothing);
+    });
+
+    testWidgets('the map, the documents read refused: the sources', (
+      tester,
+    ) async {
+      await _pump(tester, const ShelfMapPage(),
+          height: 1600, reads: _Reads(docsError: StateError(denied)));
+      expect(find.text('Your sources could not be read.'), findsOneWidget);
+      expect(find.text('Your shelves could not be read.'), findsNothing);
+    });
+
+    testWidgets('the map, the shelves read refused: the shelves', (
+      tester,
+    ) async {
+      await _pump(tester, const ShelfMapPage(),
+          height: 1600, reads: _Reads(tagsError: StateError(denied)));
+      expect(find.text('Your shelves could not be read.'), findsOneWidget);
+      expect(find.text('Your sources could not be read.'), findsNothing);
     });
   });
 

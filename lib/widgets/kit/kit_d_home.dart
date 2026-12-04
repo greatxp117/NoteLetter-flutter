@@ -30,6 +30,7 @@ import 'kit_shell.dart' show KitCardsGlyph, KitGlyph, KitQuill, KitUploadGlyph;
 import 'kit_text.dart' show KitText;
 import 'kit_source_link.dart';
 import 'kit_busy_mark.dart';
+import '../../shared/shelf_pick.dart' show libraryReadLine;
 
 // ── Small D type every listing uses ─────────────────────────────────────────
 
@@ -1568,7 +1569,10 @@ class KitRecentlyAdded extends StatelessWidget {
   /// Documents `queued` or `processing`, newest first.
   final List<Document> incoming;
   final bool loaded;
-  final String? libError;
+  /// The two reads this stands on, apart (kit §14.3, F-206): the line names
+  /// the one that was refused — the documents read's whenever it was.
+  final String? docsError;
+  final String? tagsError;
   final bool grid;
   final Widget? toggle;
   final VoidCallback onWholeLibrary;
@@ -1578,7 +1582,8 @@ class KitRecentlyAdded extends StatelessWidget {
     required this.model,
     required this.incoming,
     required this.loaded,
-    required this.libError,
+    required this.docsError,
+    this.tagsError,
     required this.grid,
     required this.onWholeLibrary,
     this.toggle,
@@ -1591,7 +1596,9 @@ class KitRecentlyAdded extends StatelessWidget {
     final reading = items.isNotEmpty
         ? const <Document>[]
         : incoming.take(6).toList();
-    final String? meta = !loaded || libError != null
+    final failed =
+        libraryReadLine(docsError, tagsError, 'Your library could not be read');
+    final String? meta = !loaded || failed != null
         ? null
         : (items.isNotEmpty || reading.isEmpty)
         ? kitCounted(model.total, 'volume')
@@ -1606,8 +1613,8 @@ class KitRecentlyAdded extends StatelessWidget {
     }
 
     Widget body;
-    if (libError != null) {
-      body = KitFailureInline('Your library could not be read — $libError');
+    if (failed != null) {
+      body = KitFailureInline(failed);
     } else if (!loaded) {
       body = const KitSkeletonLines(
         lines: [KitSkelLine(0.7), KitSkelLine(0.6), KitSkelLine(0.7)],
