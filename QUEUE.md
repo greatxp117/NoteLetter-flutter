@@ -3169,7 +3169,7 @@ a new obligation on a finished screen is a new item.
 - notes: Xavier asked for the widget directly (2026-12-04), so it is implemented in the run that queued it rather than waiting its turn. The Android app widget is written to screens/widget.md and compiles (flutter build apk --debug, 2026-12-04: receiver, noteletter://app filter and resources in the merged manifest); it has never been placed on a home screen or run.
 
 ## F-216 · The readings card's day line is sans 13 --fg-muted, as web's (found shooting F-215)
-- status: open
+- status: done 2026-12-05
 - screen: letters
 - route: /letters
 - spec: spec/screens/letters.md

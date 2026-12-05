@@ -468,13 +468,14 @@ class _OnCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.s2),
-          Lede(
+          // The day line is NOT a standfirst here: web's `.rl-card .nl-lede`
+          // overrides `.nl-lede` to sans 13, upright, `--fg-muted`, and keeps
+          // its 24px line (app-scripture.css). F-216.
+          Text(
             n?.liturgicalDay?.title ??
                 'No readings letter has arrived yet — the next one sends on '
                     'schedule.',
-            fontSize: 16,
-            height: 24,
-            maxWidth: double.infinity,
+            style: KitText.ui(context, color: t.fgMuted, height: 24),
           ),
           if (n != null && n.readings.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.s3),
