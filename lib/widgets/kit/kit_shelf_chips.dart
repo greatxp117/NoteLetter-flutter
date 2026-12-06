@@ -125,12 +125,11 @@ class _KitShelfChipEditorState extends State<KitShelfChipEditor>
     final t = Tokens.of(context);
     final label = widget.label;
     // Direction D (kit §35, the Filing form; web `.hx-d .ms-shelves`): on a D
-    // page every chip is a shelf TAG — its name in italic serif underlined in
-    // the shelf's colour, no border, fill or swatch — and the add control
-    // takes the same type with no border.
+    // page every chip is §35's cloth label with its remove control inside, and
+    // the add control is the label's height, dashed, italic `+ Shelf`.
     final d = KitDScope.of(context);
     return Wrap(
-      spacing: d ? 14 : 5,
+      spacing: d ? 8 : 5,
       runSpacing: d ? 6 : 5,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
@@ -192,34 +191,33 @@ class _KitShelfChipEditorState extends State<KitShelfChipEditor>
     );
   }
 
-  /// §35's form of a chip: the tag, then its remove control. A shelf the
-  /// passage inherits from its source sits at .62.
+  /// §35's form of a chip (web `.hx-d .ms-shelf`): the label with its remove
+  /// control inside, last. A shelf the passage inherits from its source sits
+  /// at .62, the whole label — its spine, tint and ring are the shelf's colour,
+  /// which no text tier can carry.
   Widget _tag(BuildContext context, Tokens t, KitShelfChip c) {
     final colour = AppColors.shelfColor(c.shelf.color, dark: t.isDark); // pair-ok: a shelf's stored colour is a fixed data token
     return Opacity(
       opacity: c.inherited ? 0.62 : 1,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(child: KitShelfTag(title: c.shelf.title, color: colour)),
-          const SizedBox(width: 2),
-          Semantics(
-            button: true,
-            label: widget.removeLabel(c.shelf),
-            excludeSemantics: true,
-            child: _RoundTap(
-              size: 20,
-              enabled: _live,
-              onTap: () {
-                _pressed = c.shelf.id;
-                widget.onRemove(c.shelf.id);
-              },
-              child: widget.busy && _pressed == c.shelf.id
-                  ? KitBusyMark(size: 12, color: t.fgSubtle)
-                  : Icon(Icons.close, size: 12, color: t.fgSubtle),
-            ),
+      child: KitShelfTag(
+        title: c.shelf.title,
+        color: colour,
+        trailing: Semantics(
+          button: true,
+          label: widget.removeLabel(c.shelf),
+          excludeSemantics: true,
+          child: _RoundTap(
+            size: 16,
+            enabled: _live,
+            onTap: () {
+              _pressed = c.shelf.id;
+              widget.onRemove(c.shelf.id);
+            },
+            child: widget.busy && _pressed == c.shelf.id
+                ? KitBusyMark(size: 10, color: t.fgSubtle)
+                : Icon(Icons.close, size: 10, color: t.fgSubtle),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -253,15 +251,15 @@ class _KitShelfChipEditorState extends State<KitShelfChipEditor>
           child: _DashedTap(
             key: _anchorKey,
             enabled: _live && !widget.addHeld,
-            plain: d,
+            label: d,
             onTap: () => open ? _close(refocus: false) : _open(),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 widget.busy && _pressed == 'add'
-                    ? KitBusyMark(size: d ? 14 : 11, color: d ? t.fgLede : t.fgSubtle)
-                    : Icon(Icons.add, size: d ? 14 : 11, color: d ? t.fgLede : t.fgSubtle),
-                SizedBox(width: d ? 6 : 4),
+                    ? KitBusyMark(size: 11, color: d ? t.fgMuted : t.fgSubtle)
+                    : Icon(Icons.add, size: 11, color: d ? t.fgMuted : t.fgSubtle),
+                const SizedBox(width: 4),
                 Text('Shelf', style: d ? _tagStyleD(t) : _chipStyle(t.fgSubtle)),
               ],
             ),
@@ -706,9 +704,10 @@ TextStyle _chipStyle(Color c) =>
 TextStyle _labelStyleD(Tokens t) => AppTheme.mono(
     fontSize: 10.5, letterSpacing: 0.12 * 10.5, color: t.fgSubtle);
 
-/// §35's type, for the add control beside the tags.
+/// The add control beside §35's labels (web `.hx-d .ms-shelf-plus`): serif
+/// 15/1, italic, `--fg-muted`.
 TextStyle _tagStyleD(Tokens t) => AppTheme.serif(
-    fontSize: 14.5, fontStyle: FontStyle.italic, color: t.fgLede);
+    fontSize: 15, height: 1, fontStyle: FontStyle.italic, color: t.fgMuted);
 
 /// §20.1's panel. A combobox: focus stays in the search field, one row is
 /// active, ↑/↓ move it through the list and on to the create row (stopping at
@@ -1250,14 +1249,15 @@ class _DashedTap extends StatefulWidget {
   final VoidCallback onTap;
   final Widget child;
 
-  /// §35's form: no dashed border, the tag's own height.
-  final bool plain;
+  /// §35's form: still dashed, the label's height (26), `0 10px 0 8px`, its
+  /// radius.
+  final bool label;
   const _DashedTap(
       {super.key,
       required this.enabled,
       required this.onTap,
       required this.child,
-      this.plain = false});
+      this.label = false});
 
   @override
   State<_DashedTap> createState() => _DashedTapState();
@@ -1269,7 +1269,7 @@ class _DashedTapState extends State<_DashedTap> {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    final r = AppRadius.control(20);
+    final r = AppRadius.control(widget.label ? 24 : 20);
     return MouseRegion(
       cursor: widget.enabled ? SystemMouseCursors.click : MouseCursor.defer,
       onEnter: (_) => setState(() => _hover = true),
@@ -1281,15 +1281,15 @@ class _DashedTapState extends State<_DashedTap> {
         child: Opacity(
           opacity: widget.enabled ? 1 : AppSpacing.heldOpacity,
           child: Container(
-            height: widget.plain ? 28 : 20,
-            padding: EdgeInsets.symmetric(horizontal: widget.plain ? 4 : 8),
+            height: widget.label ? 26 : 20,
+            padding: widget.label
+                ? const EdgeInsets.only(left: 8, right: 10)
+                : const EdgeInsets.symmetric(horizontal: 8),
             decoration: BoxDecoration(
               color: _hover && widget.enabled ? t.hover : null,
               borderRadius: BorderRadius.circular(r),
             ),
-            foregroundDecoration: widget.plain
-                ? null
-                : _Dashed(color: t.borderStrong, radius: r),
+            foregroundDecoration: _Dashed(color: t.borderStrong, radius: r),
             // No `alignment`: a Container with one takes all the width it is
             // offered, and in the row's Wrap that is a whole line — the add
             // control dropped under the chips at full width (the first frame).

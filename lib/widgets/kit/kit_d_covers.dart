@@ -178,6 +178,23 @@ Color kitCoverCloth(Color? shelf, int tone, {required bool dark}) {
   return _fromOklch(_darkL0[i] + (l - 0.62) * 0.5, math.min(c * 1.2, 0.075), h);
 }
 
+/// §35's spine: CSS `color-mix(in oklab, shelf 72%, ink-700)` in both themes
+/// ([shelf] already resolved for the theme). The mix is premultiplied, as CSS's
+/// is, so a translucent fallback (`--border-strong`, a shelf with no colour)
+/// comes out at the alpha web draws it at.
+Color kitTagCloth(Color shelf) {
+  const ink = AppColors.coverInk700;
+  final w1 = shelf.a * 0.72, w2 = ink.a * 0.28;
+  final alpha = w1 + w2;
+  final (l1, a1, b1) = kitOklab(shelf);
+  final (l2, a2, b2) = kitOklab(ink);
+  return kitFromOklab(
+    (l1 * w1 + l2 * w2) / alpha,
+    (a1 * w1 + a2 * w2) / alpha,
+    (b1 * w1 + b2 * w2) / alpha,
+  ).withValues(alpha: alpha);
+}
+
 // OKLCH → sRGB, gamut-mapped as CSS Color 4 does: where the colour falls
 // outside sRGB (a deep teal at L .38 does), the CHROMA comes down at the same
 // lightness and hue until it fits — clamping each channel instead would turn

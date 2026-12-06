@@ -165,6 +165,15 @@ void main() {
         ]),
       );
       expect(_tagWords(tester), ['—', 'Unshelved']);
+      // The dash is bare: no label and no spine — only Unshelved's hollow one.
+      expect(
+        find.byWidgetPredicate((w) =>
+            w is Container &&
+            w.constraints?.maxWidth == 6 &&
+            w.constraints?.maxHeight == 15),
+        findsOneWidget,
+      );
+      expect(tester.getSize(find.text('—')).height, lessThan(26));
     });
 
     testWidgets("the Grid wall's caption", (tester) async {
@@ -200,7 +209,9 @@ void main() {
         ]),
       );
       expect(find.text('—'), findsNothing);
-      expect(find.text('Unshelved'), findsNWidgets(2));
+      // The row's §35 label, the wall's caption and the strip's: the label
+      // draws its word as text since 5.98.0's cloth label (F-211).
+      expect(find.text('Unshelved'), findsNWidgets(3));
       expect(_tagWords(tester), ['Unshelved']);
     });
   });

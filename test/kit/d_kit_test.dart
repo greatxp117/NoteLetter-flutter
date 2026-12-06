@@ -653,6 +653,87 @@ void main() {
     });
   });
 
+  group('§35 shelf tag: a cloth label (5.98.0)', () {
+    Future<void> pumpTag(WidgetTester tester, Widget tag, Brightness b) =>
+        pumpApp(tester, Scaffold(body: Center(child: tag)), b: b);
+
+    BoxDecoration? deco(WidgetTester tester, Finder f) =>
+        tester.widget<Container>(f).decoration as BoxDecoration?;
+
+    // The label's own box: the Container directly holding the spine and title.
+    Finder label() => find
+        .descendant(
+          of: find.byType(KitShelfTag),
+          matching: find.byWidgetPredicate(
+              (w) => w is Container && w.padding != null),
+        )
+        .first;
+
+    Finder spine() => find.descendant(
+          of: find.byType(KitShelfTag),
+          matching: find.byWidgetPredicate((w) =>
+              w is Container &&
+              w.constraints?.maxWidth == 6 &&
+              w.constraints?.maxHeight == 15),
+        );
+
+    for (final b in Brightness.values) {
+      testWidgets('$b: a shelf — spine in its cloth, title upright serif 500 '
+          '15 in --fg, ground 13% and ring 36% of its colour', (tester) async {
+        const shelf = Color(0xFF2E7D5B);
+        await pumpTag(
+            tester, const KitShelfTag(title: 'Stories', color: shelf), b);
+        final t = Tokens.of(tester.element(find.byType(KitShelfTag)));
+        expect(tester.getSize(find.byType(KitShelfTag)).height, 26);
+        expect(spine(), findsOneWidget);
+        expect(deco(tester, spine())!.color, kitTagCloth(shelf));
+        final d = deco(tester, label())!;
+        expect(d.color, shelf.withValues(alpha: 0.13));
+        expect((d.border! as Border).top.color, shelf.withValues(alpha: 0.36));
+        final style = tester.widget<Text>(find.text('Stories')).style!;
+        expect(style.fontFamily, AppTheme.fontSerif);
+        expect(style.fontSize, 15);
+        expect(style.fontWeight, FontWeight.w500);
+        expect(style.fontStyle, FontStyle.normal);
+        expect(style.color, t.fg, reason: 'the colour is never the text\'s');
+      });
+
+      testWidgets('$b: Unshelved — no label, a hollow spine, italic 400 '
+          '--fg-muted', (tester) async {
+        await pumpTag(tester, const KitShelfTag(), b);
+        final t = Tokens.of(tester.element(find.byType(KitShelfTag)));
+        expect(deco(tester, label()), isNull, reason: 'no ground, no ring');
+        final s = deco(tester, spine())!;
+        expect(s.color, isNull, reason: 'hollow');
+        expect((s.border! as Border).top.color, t.borderStrong);
+        expect((s.border! as Border).top.width, 1.25);
+        final style = tester.widget<Text>(find.text('Unshelved')).style!;
+        expect(style.fontStyle, FontStyle.italic);
+        expect(style.fontWeight, FontWeight.w400);
+        expect(style.color, t.fgMuted);
+      });
+    }
+
+    testWidgets('a long name ends in an ellipsis inside its cell',
+        (tester) async {
+      await pumpTag(
+        tester,
+        const SizedBox(
+          width: 120,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: KitShelfTag(
+                title: 'Personal Conversations and Letters', color: null),
+          ),
+        ),
+        Brightness.light,
+      );
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(find.byType(KitShelfTag)).width,
+          lessThanOrEqualTo(120));
+    });
+  });
+
   // ── §32 / §34 / §35 listings ──────────────────────────────────────────────
   group('§34 sliding switch', () {
     testWidgets(

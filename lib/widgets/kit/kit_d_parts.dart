@@ -15,6 +15,7 @@ import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_d_covers.dart' show kitTagCloth;
 import 'kit_shell.dart' show KitGlyph;
 import 'kit_source_link.dart';
 import 'kit_busy_mark.dart';
@@ -876,13 +877,19 @@ class KitViewToggle extends StatelessWidget {
 
 // ── §35 Shelf tag ───────────────────────────────────────────────────────────
 
-/// §35 — a source's shelf as its NAME: serif italic 14.5 in `--fg-lede`,
-/// underlined 2px in the shelf's own colour 5px under the baseline, never
-/// skipping ink; *Unshelved* underlined in `--border-strong` — or, while the
-/// shelves read is refused ([KitShelvesRead]), *—* for a source whose own
-/// `tag_ids` say it is shelved (INV-24; [noShelfWord], F-201). The colour is a
-/// line, never the text's colour. [row]: a register row's cell, whose 7px
-/// under the text keeps the underline from being clipped.
+/// §35 — a source's shelf as a cloth label (UI-only at 5.98.0; web
+/// `kit/d/ShelfTag.jsx`, `.d-tag`): a 6×15 spine in the shelf's cloth
+/// ([kitTagCloth], shaded on its trailing edge) leads the title in serif
+/// 500 15/1 in `--fg`, on the shelf's colour at 13% and ringed in it at 36%
+/// (an inset 1px), 26 tall, `0 10px 0 7px`, gap 7, radius `--r-c-24`; the
+/// colour is the label's, never the text's. *Unshelved*: no ground, ring or
+/// leading padding, a hollow spine (1.25 `--border-strong`), italic 400
+/// `--fg-muted` — quieter than a shelf. While the shelves read is refused
+/// ([KitShelvesRead]), *—* for a source whose own `tag_ids` say it is shelved
+/// (INV-24; [noShelfWord], F-201), drawn bare: a label would claim a shelf
+/// nobody read. [row]: a register row's cell (`.reg-shelf`), placed by its
+/// host. [trailing]: Filing's chip (`.hx-d .ms-shelf`), the same label with
+/// its remove control inside and `0 4px 0 7px`.
 class KitShelfTag extends StatelessWidget {
   final String? title;
 
@@ -893,65 +900,124 @@ class KitShelfTag extends StatelessWidget {
   /// The source, so a null [title] can tell "on none" from "not read".
   final Document? doc;
 
+  /// The chip's remove control, last inside the label.
+  final Widget? trailing;
+
   const KitShelfTag({
     super.key,
     this.title,
     this.color,
     this.row = false,
     this.doc,
+    this.trailing,
   });
+
+  /// `rgba(0,0,0,.25)`, the spine's `inset -1.5px 0 2px` shade.
+  static const _shade = Color(0x40000000); // literal-ok: the reference's rgba(0,0,0,.25) shade on the spine's cloth — a scrim under its alpha, as the covers' is
 
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    final text = (title == null || title!.isEmpty)
+    final none = title == null || title!.isEmpty;
+    final text = none
         ? noShelfWord(doc, KitShelvesRead.refused(context))
         : title!;
+    final dash = none && text != 'Unshelved';
     final style = AppTheme.serif(
-      fontSize: 14.5,
-      height: 1.25,
-      fontStyle: FontStyle.italic,
-      color: t.fgLede,
+      fontSize: 15,
+      height: 1,
+      fontWeight: none && !dash ? FontWeight.w400 : FontWeight.w500,
+      fontStyle: none && !dash ? FontStyle.italic : FontStyle.normal,
+      letterSpacing: -0.005 * 15,
+      color: none ? t.fgMuted : t.fg,
     );
-    return Semantics(
-      label: text,
-      excludeSemantics: true,
-      child: LayoutBuilder(
-        builder: (context, c) {
-          final tp =
-              TextPainter(
-                text: TextSpan(text: text, style: style),
-                textDirection: TextDirection.ltr,
-                textScaler: MediaQuery.textScalerOf(context),
-                maxLines: 1,
-                ellipsis: '…',
-              )..layout(
-                maxWidth: c.maxWidth.isFinite ? c.maxWidth : double.infinity,
+    final shelf = color ?? t.borderStrong;
+    final spine = dash
+        ? null
+        : Container(
+            width: 6,
+            height: 15,
+            decoration: BoxDecoration(
+              color: none ? null : kitTagCloth(shelf),
+              borderRadius: const BorderRadius.horizontal(
+                left: Radius.circular(1),
+                right: Radius.circular(2),
+              ),
+              border: none
+                  ? Border.all(color: t.borderStrong, width: 1.25)
+                  : null,
+            ),
+            foregroundDecoration: none
+                ? null
+                : const BoxDecoration(
+                    borderRadius: BorderRadius.horizontal(
+                      left: Radius.circular(1),
+                      right: Radius.circular(2),
+                    ),
+                    gradient: LinearGradient(
+                      colors: [Color(0x00000000), Color(0x00000000), _shade], // literal-ok: a clear stop and the reference's rgba(0,0,0,.25) shade, the spine's inset shadow on its trailing edge
+                      stops: [0, 0.4, 1],
+                    ),
+                  ),
+          );
+    return LayoutBuilder(
+      builder: (context, c) {
+        final word = Text(
+          text,
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.ellipsis,
+          style: style,
+        );
+        final named = Semantics(
+          label: text,
+          excludeSemantics: true,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (spine != null) ...[spine, const SizedBox(width: 7)],
+              if (c.maxWidth.isFinite) Flexible(child: word) else word,
+            ],
+          ),
+        );
+        if (dash) return named;
+        final body = trailing == null
+            ? named
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (c.maxWidth.isFinite) Flexible(child: named) else named,
+                  const SizedBox(width: 7),
+                  trailing!,
+                ],
               );
-          final baseline = tp.computeDistanceToActualBaseline(
-            TextBaseline.alphabetic,
-          );
-          final h = math.max(tp.height, baseline + 7);
-          final size = Size(tp.width, h);
-          // Unshelved is underlined in --border-strong, whatever colour came in.
-          final unshelved = title == null || title!.isEmpty;
-          final painter = _TagPainter(
-            tp,
-            baseline,
-            unshelved ? t.borderStrong : (color ?? t.borderStrong),
-          );
-          return CustomPaint(size: size, painter: painter);
-        },
-      ),
+        return Container(
+          height: 26,
+          padding: EdgeInsets.only(
+            left: none ? 0 : 7,
+            right: trailing == null ? 10 : 4,
+          ),
+          decoration: none
+              ? null
+              : BoxDecoration(
+                  color: shelf.withValues(alpha: shelf.a * 0.13),
+                  borderRadius: AppRadius.controlR(24),
+                  border: Border.all(
+                    color: shelf.withValues(alpha: shelf.a * 0.36),
+                  ),
+                ),
+          child: body,
+        );
+      },
     );
   }
 }
 
 /// An import row's shelves (5.59.0, ADR-213; web `.import-row-shelves`): every
-/// shelf holding the document as §35 tags, the home shelf first, 12 apart with
-/// a 7px clearing for their underline; *Unshelved* when none (*—* for a
-/// shelved [doc] while the shelves read is refused, F-201). `(title, colour)`
-/// — the colour already resolved for the theme.
+/// shelf holding the document as a §35 label, the home shelf first, wrapping
+/// `6px 8px` apart, 6 under the title; *Unshelved* when none (*—* for a shelved
+/// [doc] while the shelves read is refused, F-201). `(title, colour)` — the
+/// colour already resolved for the theme.
 class KitImportShelves extends StatelessWidget {
   final List<(String, Color?)> shelves;
 
@@ -962,36 +1028,21 @@ class KitImportShelves extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (shelves.isEmpty) return KitShelfTag(row: true, doc: doc);
-    return Wrap(
-      spacing: 12,
-      runSpacing: 2,
-      children: [
-        for (final (title, color) in shelves)
-          KitShelfTag(title: title, color: color, row: true),
-      ],
+    // 4 here and the card's own 2 under its title make web's margin-top 6.
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: shelves.isEmpty
+          ? KitShelfTag(row: true, doc: doc)
+          : Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                for (final (title, color) in shelves)
+                  KitShelfTag(title: title, color: color, row: true),
+              ],
+            ),
     );
   }
-}
-
-class _TagPainter extends CustomPainter {
-  final TextPainter tp;
-  final double baseline;
-  final Color line;
-  _TagPainter(this.tp, this.baseline, this.line);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRect(
-      Rect.fromLTWH(0, baseline + 5, tp.width, 2),
-      Paint()..color = line,
-    );
-    tp.paint(canvas, Offset.zero);
-  }
-
-  @override
-  bool shouldRepaint(_TagPainter old) =>
-      old.tp.text != tp.text || old.line != line || old.baseline != baseline;
 }
 
 // ── §36 Row hover ───────────────────────────────────────────────────────────

@@ -305,8 +305,9 @@ void main() {
   });
 
   group('§35 the Filing form of the chip editor', () {
-    testWidgets('on a D page a chip is a shelf TAG, the add plain',
-        (tester) async {
+    testWidgets(
+        "on a D page a chip is §35's label with its remove control inside; "
+        "the add is the label's height", (tester) async {
       await pumpBoth(
         tester,
         KitDScope(
@@ -324,7 +325,25 @@ void main() {
       expect(find.byType(KitShelfTag), findsOneWidget);
       expect(find.bySemanticsLabel('Take this source off Finance'),
           findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(KitShelfTag),
+          matching: find.byIcon(Icons.close),
+        ),
+        findsOneWidget,
+        reason: 'the remove control is inside the label (web .hx-d .ms-shelf)',
+      );
+      expect(tester.getSize(find.byType(KitShelfTag)).height, 26);
       expect(find.text('Shelf'), findsOneWidget);
+      expect(
+        tester.getSize(find.ancestor(
+          of: find.text('Shelf'),
+          matching: find.byWidgetPredicate(
+              (w) => w is Container && w.foregroundDecoration != null),
+        ).first).height,
+        26,
+        reason: "the add control is the label's height (.hx-d .ms-shelf-plus)",
+      );
     });
 
     testWidgets('off a D page it stays the chip', (tester) async {
