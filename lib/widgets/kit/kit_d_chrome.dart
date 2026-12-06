@@ -23,7 +23,8 @@ import 'kit_busy_mark.dart';
 
 /// §30 — the app header (54, plum chrome): the **menu** (opens the drawer,
 /// carrying §1.2's attention dot while For your review's count is above zero,
-/// and saying so in its name), the **Search pill** (opens quick search), then
+/// and saying so in its name), the **Search pill** (opens quick search — on
+/// this client, Search with its field focused: `SearchFocus`), then
 /// the **page's settings** when the page registered any — raised while its
 /// panel is open. No wordmark. It draws the status bar's inset itself.
 class KitAppHeader extends StatelessWidget implements PreferredSizeWidget {

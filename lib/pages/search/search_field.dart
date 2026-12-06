@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../shared/search_focus.dart';
 import '../../theme/app_motion.dart';
 import '../../theme/app_radius.dart';
 import '../../theme/tokens.dart';
@@ -34,7 +35,9 @@ class SearchQueryField extends StatefulWidget {
   /// `clear`: the query and the submission both go).
   final VoidCallback onClear;
 
-  /// Focus on arrival — only the widget's link asks (SearchPage.focus).
+  /// Focus on arrival — the widget's link asks (SearchPage.focus). The
+  /// shell's Search verb asks through [SearchFocus] instead, which also
+  /// reaches a field already on screen.
   final bool autofocus;
 
   const SearchQueryField({
@@ -53,13 +56,24 @@ class _SearchQueryFieldState extends State<SearchQueryField> {
   final _focus = FocusNode(debugLabel: 'search-query');
   bool _hover = false;
 
+  /// Arrival focus: the widget's link, or the shell's Search verb sent on the
+  /// way here (read once, as the field is built).
+  late final bool _autofocus;
+
   void _changed() => setState(() {});
+
+  /// The Search pill tapped while this field is already on screen.
+  void _requested() {
+    if (SearchFocus.instance.take()) _focus.requestFocus();
+  }
 
   @override
   void initState() {
     super.initState();
+    _autofocus = SearchFocus.instance.take() || widget.autofocus;
     _focus.addListener(_changed);
     widget.controller.addListener(_changed);
+    SearchFocus.instance.addListener(_requested);
   }
 
   @override
@@ -73,6 +87,7 @@ class _SearchQueryFieldState extends State<SearchQueryField> {
 
   @override
   void dispose() {
+    SearchFocus.instance.removeListener(_requested);
     widget.controller.removeListener(_changed);
     _focus.dispose();
     super.dispose();
@@ -119,7 +134,7 @@ class _SearchQueryFieldState extends State<SearchQueryField> {
                   child: TextField(
                     controller: widget.controller,
                     focusNode: _focus,
-                    autofocus: widget.autofocus,
+                    autofocus: _autofocus,
                     textInputAction: TextInputAction.search,
                     onSubmitted: widget.onSubmitted,
                     style: KitText.bodyReading(context,

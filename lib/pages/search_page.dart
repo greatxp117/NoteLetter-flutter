@@ -59,8 +59,11 @@ import 'search/search_field.dart';
 /// `spec/clients/flutter.md` §Out of scope, not carried as a gap.
 class SearchPage extends StatefulWidget {
   /// Arrived from the widget's or the control's link (5.100.0, ADR-293): the
-  /// field takes focus so the keyboard is up. A Search reached in the app
-  /// does not take it, as web's does not.
+  /// field takes focus so the keyboard is up. The shell's Search verb (the
+  /// header's Search pill, the rail's Search) focuses it too, through
+  /// `SearchFocus` — this client's stand-in for web's quick search, whose
+  /// input takes focus as it opens. A Search reached any other way (a back
+  /// step, a crumb) does not take it.
   final bool focus;
 
   const SearchPage({super.key, this.focus = false});

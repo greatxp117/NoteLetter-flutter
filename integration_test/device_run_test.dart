@@ -3344,10 +3344,14 @@ void main() {
     debugPrint('DEVICE-RUN F-140 header ${tester.getSize(find.byType(KitAppHeader))} '
         'tabbar $barRect view $view');
 
-    // The Search pill opens Search (this client has no quick-search overlay).
+    // The Search pill opens Search (this client has no quick-search overlay),
+    // its field focused so the keyboard is up, as web's overlay input is.
     await tester.tap(pill);
     await pumpFor(tester, total: const Duration(seconds: 2));
     expect(router.state.matchedLocation, '/search');
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'search-query',
+        reason: 'the pill opened Search with its field unfocused');
+    FocusManager.instance.primaryFocus?.unfocus();
 
     // A destination tab, and the active tab's colour.
     await tester.tap(find.byKey(const ValueKey('d-tab-Letters')));

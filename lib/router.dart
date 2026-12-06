@@ -70,8 +70,9 @@ String? holdConnectReturn(GoRouterState state) {
 /// app route it names, read here into a plain location before anything else
 /// decides where the reader goes, so the signed-out rule below applies to it
 /// and no screen ever sees a scheme. The one addition is Search's `focus=1`:
-/// the link opens Search with its field focused, which a Search reached from
-/// inside the app does not do (web's does not). Null for anything else —
+/// the link opens Search with its field focused, as the app's own Search pill
+/// does (`SearchFocus`); a Search reached by a back step or a crumb does not
+/// take focus. Null for anything else —
 /// `noteletter://cloud-connect`, the in-app consent's return (ADR-159), is
 /// the auth session's to catch, never a route.
 String? widgetLinkLocation(Uri uri) {

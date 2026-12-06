@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../shared/search_focus.dart';
 import '../state/review_inbox.dart';
 import '../theme/tokens.dart';
 import 'kit/kit.dart';
@@ -33,10 +34,11 @@ class AppLayout extends StatelessWidget {
     final t = Tokens.of(context);
     // The shell's verbs for every D page's kit parts (web `DShellProvider`):
     // this client has no quick-search overlay, so Search goes where the
-    // overlay would lead — /search; Add opens quick add over the page (F-152),
-    // whose *More options →* is Add a source, /sources/add.
+    // overlay would lead — /search, its field focused as the overlay's input
+    // is ([SearchFocus]); Add opens quick add over the page (F-152), whose
+    // *More options →* is Add a source, /sources/add.
     final shelled = KitDShell(
-      openSearch: () => context.go('/search'),
+      openSearch: () => SearchFocus.open(context),
       openAdd: () => QuickAdd.show(context),
       child: child,
     );
@@ -97,7 +99,7 @@ class _HeaderState extends State<_Header> {
     return KitAppHeader(
       attention: waiting,
       onMenu: () => Scaffold.of(context).openDrawer(),
-      onSearch: () => context.go('/search'),
+      onSearch: () => SearchFocus.open(context),
     );
   }
 }
