@@ -2635,12 +2635,12 @@ a new obligation on a finished screen is a new item.
 - notes: Kit §20.3 over a local choice on quick add, Add a source and /share; the iOS extension reads tags over Firestore REST and holds the create form in SwiftUI. Nothing is written until the host adds; every add carries tagIds, with no key when none is chosen. See spec/features/shelves-at-add.md.
 
 ## F-217 · Priority and pin at add: quick add, Add a source, the share sheet on both platforms (5.101.0, ADR-294)
-- status: open
+- status: done 2026-12-07
 - screen: sources
 - route: /share
 - spec: spec/component-kit.md §20.4; spec/screens/share-sheet.md §Priority and pin; spec/screens/sources.md §Quick add 3b, §Add a source; spec/features/priority-at-add.md; spec/api/ingest.md; spec/api/uploads.md
 - web: src/shared/AddPriority.jsx (new); src/overlays/QuickAdd.jsx; src/pages/AddSource.jsx; src/pages/SourcesBrowse.jsx; src/pages/sources/useIntake.jsx; src/api.js
-- flutter: lib/widgets/add_priority.dart (new); lib/services/api.dart; lib/state/upload_notifier.dart; lib/widgets/quick_add.dart; lib/pages/add_source_page.dart; lib/pages/share_page.dart; ios/Share/UploadViewModel.swift; ios/Share/ShareView.swift; ios/Share/CaptureWrite.swift
+- flutter: lib/shared/priority.dart (new); lib/widgets/kit/kit_shelf_chips.dart; lib/services/api.dart; lib/state/upload_notifier.dart; lib/widgets/quick_add.dart; lib/widgets/file_uploader.dart; lib/pages/add_source_page.dart; lib/pages/sources_page.dart; lib/pages/share_page.dart; lib/pages/reader/source_priority.dart; ios/Share/UploadViewModel.swift; ios/Share/ShareView.swift; ios/Share/CaptureWrite.swift; ios/Share/ShelfRow.swift; ios/Share/Theme.swift; ios/RunnerTests/CaptureWriteTests.swift; tool/share_body_check/main.swift; test/kit/add_priority_test.dart (new); test/kit/quick_add_test.dart; test/contract/share_page_test.dart; test/contract/add_source_page_test.dart; test/contract/api_requests_test.dart; integration_test/device_run_test.dart; integration_test/hold_screen_test.dart
 - folds: 5.101.0
 - device_test: tool/device_test.sh "quick add with High and the pin ticked files a link whose row carries source_priority 0.8, its stamp and next_letter_requested_at; left at Default and off it carries neither key (F-217)" (SIM; emulator)
 - shots: quickadd-priority

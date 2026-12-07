@@ -232,6 +232,45 @@ void main() {
         reason: 'the choice stays for the visit');
   });
 
+  testWidgets(
+      'kit §20.4: under the shelves; every add carries the priority and pin as '
+      'they stood, and neither at Default and off (5.101.0)', (tester) async {
+    await pump(tester);
+    await deliver(tester, const []);
+    expect(tester.getTopLeft(find.text('PRIORITY')).dy,
+        greaterThan(tester.getTopLeft(find.text('SHELVES')).dy));
+    expect(find.text(KitAddPriority.sentence), findsOneWidget);
+
+    Future<void> add(String url) async {
+      await tester.enterText(find.byType(TextField), url);
+      await tester.pump();
+      await tester.tap(find.widgetWithText(KitButton, 'Add link'));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+    }
+
+    Future<void> tapText(String text) async {
+      await tester.ensureVisible(find.text(text));
+      await tester.pump();
+      await tester.tap(find.text(text));
+      await tester.pump();
+    }
+
+    await add('https://example.com/plain');
+    expect(ingest.bodies.last.containsKey('sourcePriority'), isFalse);
+    expect(ingest.bodies.last.containsKey('includeInNextLetter'), isFalse);
+
+    await tapText('High');
+    await tapText(KitAddPriority.pinTitle);
+    await add('https://example.com/weighed');
+    expect(ingest.bodies.last['sourcePriority'], 0.8);
+    expect(ingest.bodies.last['includeInNextLetter'], isTrue);
+    await add('https://example.com/again');
+    expect(ingest.bodies.last['sourcePriority'], 0.8,
+        reason: 'the choice stays for the visit');
+  });
+
   testWidgets('a refused link is said by name, and the field keeps it',
       (tester) async {
     await pump(tester);

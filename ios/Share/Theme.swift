@@ -82,6 +82,11 @@ enum Theme {
     static let secondaryFg = Color.token(light: PlatformColor(hex: "FAFAF7"), dark: PlatformColor(hex: "FAFAF7"))
     static let chrome = Color.token(light: PlatformColor(hex: "2D1F2E"), dark: PlatformColor(hex: "2D1F2E"))
     static let chromeFg = Color.token(light: PlatformColor(hex: "FAFAF7"), dark: PlatformColor(hex: "FAFAF7"))
+    // §34's switch fill (kit §20.4, 5.101.0): `--solid` / `--solid-fg`, ink on
+    // paper in light and paper on ink in dark — the neutral solid web's switch
+    // draws its chosen option on.
+    static let solid = Color.token(light: PlatformColor(hex: "14171F"), dark: PlatformColor(hex: "FAFAF7"))
+    static let solidFg = Color.token(light: PlatformColor(hex: "FAFAF7"), dark: PlatformColor(hex: "14171F"))
 
     // Shelves / positive — sage
     static let positive = Color.token(light: PlatformColor(hex: "6F8159"), dark: PlatformColor(hex: "93A87A"))
@@ -193,9 +198,6 @@ enum Theme {
     //   --hover, --hover-strong, --critical-hover, --secondary-hover(*),
     //   --solid-hover        there is no hover on a touch surface. (*declared,
     //                        left over from an earlier pass.)
-    //   --solid, --solid-fg  no neutral solid control exists here; the two
-    //                        buttons are PrimaryButton (accent) and
-    //                        SecondaryButton (plum).
     //   --highlight-strong   the reader has no passage mark yet, so even
     //                        --highlight (declared) is currently undrawn.
     //   --positive-chip-border  the shelf chip is borderless here; the border is

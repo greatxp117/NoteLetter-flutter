@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../models/tag.dart';
 import '../../shared/chosen_shelves.dart';
+import '../../shared/priority.dart';
 import '../../shared/shelf_pick.dart';
 import '../../shared/shelf_tree.dart';
 import '../../theme/app_colors.dart';
@@ -13,7 +14,9 @@ import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
-import 'kit_d_parts.dart' show KitDScope, KitShelfTag;
+import 'kit_controls.dart' show KitCheckRow;
+import 'kit_d_parts.dart'
+    show KitDScope, KitShelfTag, KitSlideOption, KitSlideSwitch, KitSlideVariant;
 import 'kit_failure.dart';
 import 'kit_keyboard.dart' show KitKeyboardRegion;
 import 'kit_busy_mark.dart';
@@ -407,6 +410,82 @@ class KitAddShelves extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// Kit §20.4 — Priority and pin at add (5.101.0, ADR-294; web
+/// `shared/AddPriority.jsx`). Drawn under [KitAddShelves] in its column, by the
+/// host that holds [chosen]: the caps label, §34's switch in its priority
+/// variant (Default · Low · Normal · High), the sentence, and §6.10's check
+/// row. A draft: the switch moves with the press and the box ticks at once —
+/// nothing is written until the host adds, which reads [ChosenWeight.weight].
+///
+/// [disabled] is a single-add host holding both while its add is in flight
+/// (the share sheet). The host spaces the block from what is above it (web
+/// `.add-priority { margin-top: 12px }`; quick add's column gap, 14).
+class KitAddPriority extends StatelessWidget {
+  final ChosenWeight chosen;
+  final bool disabled;
+
+  const KitAddPriority({super.key, required this.chosen, this.disabled = false});
+
+  static const sentence =
+      'How much it weighs in search and your letters — a nudge, not a guarantee.';
+  static const pinTitle = 'Pin for the next letter';
+  static const pinSub = 'Jumps the queue, ahead of older passages.';
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    return ListenableBuilder(
+      listenable: chosen,
+      builder: (context, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // §20.3's label (`.add-shelves-l`), 6 above the switch.
+          Text('PRIORITY',
+              style: AppTheme.mono(
+                  fontSize: 10, letterSpacing: 1.3, color: t.fgSubtle)),
+          const SizedBox(height: 6),
+          // At its own width, from the leading edge (`justify-items: start`).
+          // A column narrower than the track — a large text scale on the
+          // narrowest phone — shrinks it whole rather than clipping High; at
+          // the app's sizes it never scales.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: KitSlideSwitch<String>(
+              label: 'Priority',
+              variant: KitSlideVariant.priority,
+              held: disabled,
+              value: chosen.priority,
+              options: [
+                for (final c in priorityChoices)
+                  KitSlideOption(c.id, c.label, disabled: disabled),
+              ],
+              onChanged: chosen.setPriority,
+            ),
+          ),
+          const SizedBox(height: 6),
+          // §20.3's sentence (`.add-shelves-s`).
+          Text(sentence,
+              style: TextStyle(
+                  fontFamily: AppTheme.fontSans,
+                  fontSize: 12,
+                  height: 16 / 12,
+                  color: t.fgMuted)),
+          // `.add-priority .add-pin { margin-top: 4px }` over the block's 6.
+          const SizedBox(height: 10),
+          KitCheckRow(
+            value: chosen.pin,
+            title: pinTitle,
+            subtitle: pinSub,
+            onChanged: disabled ? null : chosen.setPin,
+          ),
+        ],
+      ),
     );
   }
 }

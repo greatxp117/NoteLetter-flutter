@@ -13,6 +13,7 @@ import '../services/resumable_upload.dart';
 import '../shared/chosen_shelves.dart';
 import '../shared/cloud_return.dart';
 import '../shared/playlist.dart';
+import '../shared/priority.dart';
 import '../shared/upload_types.dart';
 import '../state/cloud_notifier.dart';
 import '../state/upload_notifier.dart';
@@ -162,6 +163,11 @@ class _QuickAddState extends State<QuickAdd> {
   /// drops it, and a seed goes in before anything can be chosen.
   final _chosen = ChosenShelves();
 
+  /// Kit §20.4 (5.101.0, ADR-294), by the same rules: Default and off on
+  /// open, and each add takes it as it stands when pressed. A seed is sent
+  /// before anything can be chosen, so with neither.
+  final _weighed = ChosenWeight();
+
   @override
   void initState() {
     super.initState();
@@ -177,6 +183,7 @@ class _QuickAddState extends State<QuickAdd> {
     _link.dispose();
     _linkFocus.dispose();
     _chosen.dispose();
+    _weighed.dispose();
     super.dispose();
   }
 
@@ -226,7 +233,8 @@ class _QuickAddState extends State<QuickAdd> {
     unawaited(_upload.addFile(f.name, f.size, bytes, mime,
         source: path == null ? null : ChunkSource.file(path, f.size),
         onRow: (id) => item.rowId = id,
-        tagIds: _chosen.ids));
+        tagIds: _chosen.ids,
+        weight: _weighed.weight));
   }
 
   void _separate() {
@@ -261,6 +269,7 @@ class _QuickAddState extends State<QuickAdd> {
     if (frames.isEmpty) return;
     // Taken now, before the frames are read: the row stays live meanwhile.
     final tagIds = _chosen.ids;
+    final weight = _weighed.weight;
     final item = _Item('${frames.length} images — one source', 'note');
     setState(() => _items.insert(0, item));
     final images =
@@ -284,7 +293,7 @@ class _QuickAddState extends State<QuickAdd> {
     }
     if (!mounted) return;
     await _upload.addImageSet(images,
-        onRow: (id) => item.rowId = id, tagIds: tagIds);
+        onRow: (id) => item.rowId = id, tagIds: tagIds, weight: weight);
   }
 
   Future<void> _addLink() async {
@@ -298,7 +307,9 @@ class _QuickAddState extends State<QuickAdd> {
     setState(() => _items.insert(0, item));
     _link.clear();
     final rejection = await _upload.addUrl(v,
-        onRow: (id) => item.rowId = id, tagIds: _chosen.ids);
+        onRow: (id) => item.rowId = id,
+        tagIds: _chosen.ids,
+        weight: _weighed.weight);
     // A link refused at the door makes no row: its reason is said here.
     if (mounted && rejection != null && item.rowId == null) {
       setState(() => item.refusal = rejection);
@@ -413,6 +424,7 @@ class _QuickAddState extends State<QuickAdd> {
         ),
       ),
       AddShelves(chosen: _chosen),
+      KitAddPriority(chosen: _weighed),
       if (rows.isNotEmpty) KitQaAdded(ready: ready, rows: rows),
       const KitQaOr('or connect a service'),
       KitQaHang(

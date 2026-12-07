@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../models/cloud_integration.dart';
 import '../models/document.dart';
 import '../shared/chosen_shelves.dart';
+import '../shared/priority.dart';
 import '../shared/cloud_providers.dart';
 import '../shared/cloud_return.dart';
 import '../shared/document_window.dart';
@@ -108,6 +109,8 @@ class _SourcesPageState extends State<SourcesPage> {
   /// Kit §20.3 on the empty catalogue. Held here, not by the uploader: the
   /// uploader leaves with the empty state, and the page's life is the choice's.
   final _chosen = ChosenShelves();
+  /// Kit §20.4 (5.101.0, ADR-294), beside [_chosen] and by its rules.
+  final _weighed = ChosenWeight();
 
   /// An `insufficient_scope` reason, in §States' copy — one of the two
   /// answers about organization rather than a connection, which stay on the
@@ -180,6 +183,7 @@ class _SourcesPageState extends State<SourcesPage> {
       t.cancel();
     }
     _chosen.dispose();
+    _weighed.dispose();
     super.dispose();
   }
 
@@ -564,7 +568,10 @@ class _SourcesPageState extends State<SourcesPage> {
               // link field — this client's one upload path. Kit §20.3 here too
               // (5.73.0, ADR-238): every manual add, as web's Library has it.
               catalogue =
-                  FileUploader(look: FileUploaderLook.first, chosen: _chosen);
+                  FileUploader(
+                  look: FileUploaderLook.first,
+                  chosen: _chosen,
+                  weighed: _weighed);
             case LibraryState.ready:
               catalogue = items.isEmpty
                   ? KitDNone('No volumes match.',

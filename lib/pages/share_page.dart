@@ -9,6 +9,7 @@ import '../models/upload_file.dart';
 import '../services/resumable_upload.dart';
 import '../services/share_intake.dart';
 import '../shared/chosen_shelves.dart';
+import '../shared/priority.dart';
 import '../services/api.dart';
 import '../shared/share_content.dart';
 import '../shared/upload_types.dart' show kScrollHint;
@@ -76,6 +77,9 @@ class SharePage extends StatefulWidget {
 class _SharePageState extends State<SharePage> {
   final _setTitle = TextEditingController();
   final _chosen = ChosenShelves();
+
+  /// Kit §20.4 (5.101.0, ADR-294): a share starts at Default and unpinned.
+  final _weighed = ChosenWeight();
   bool _busy = false;
   bool _done = false;
   String? _error;
@@ -117,6 +121,7 @@ class _SharePageState extends State<SharePage> {
     _intake.removeListener(_reset);
     _setTitle.dispose();
     _chosen.dispose();
+    _weighed.dispose();
     super.dispose();
   }
 
@@ -126,6 +131,7 @@ class _SharePageState extends State<SharePage> {
     _wake();
     // Whatever the last add is still doing: it holds its own copy of the row.
     _chosen.clear();
+    _weighed.clear();
     if (_busy) return;
     setState(() {
       _done = false;
@@ -167,7 +173,7 @@ class _SharePageState extends State<SharePage> {
   Future<void> _addLink(SharedLink link) => _run(() async {
     final r = await context
         .read<UploadNotifier>()
-        .shareUrl(link.url, tagIds: _chosen.ids);
+        .shareUrl(link.url, tagIds: _chosen.ids, weight: _weighed.weight);
     final rejection = r.rejection;
     if (rejection != null) throw _Refused(rejection);
     // A playlist is one success said with its measured count; its
@@ -180,6 +186,7 @@ class _SharePageState extends State<SharePage> {
   Future<void> _uploadPhotos(SharedImages set) => _run(() async {
     final uploads = context.read<UploadNotifier>();
     final tagIds = _chosen.ids;
+    final weight = _weighed.weight;
     final images =
         <({String name, int size, Uint8List bytes, String mimeType})>[];
     for (final im in set.items) {
@@ -202,6 +209,7 @@ class _SharePageState extends State<SharePage> {
       images,
       title: title.isEmpty ? null : title,
       tagIds: tagIds,
+      weight: weight,
     );
     _rowOutcome(uploads, rowId);
     _finish();
@@ -211,6 +219,7 @@ class _SharePageState extends State<SharePage> {
   Future<void> _uploadFile(SharedFile f) => _run(() async {
     final uploads = context.read<UploadNotifier>();
     final tagIds = _chosen.ids;
+    final weight = _weighed.weight;
     final copied = await _intake.copy(f.item);
     final rowId = await uploads.addFile(
       f.item.name,
@@ -221,6 +230,7 @@ class _SharePageState extends State<SharePage> {
       // Another app's Share → NoteLetter (5.51.0, `upload_origin`).
       origin: UploadOrigin.shareSheet,
       tagIds: tagIds,
+      weight: weight,
     );
     _rowOutcome(uploads, rowId);
     _finish();
@@ -368,9 +378,18 @@ class _SharePageState extends State<SharePage> {
     }
   }
 
-  /// Kit §20.3: the sheet has one add, so the row holds while it is in flight.
-  Widget _shelves(bool idle) =>
-      AddShelves(chosen: _chosen, disabled: !idle, fillPhone: true);
+  /// Kit §20.3, then §20.4 under it (5.101.0, `share-sheet.md` §Priority and
+  /// pin): the sheet has one add, so both hold while it is in flight.
+  Widget _shelves(bool idle) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AddShelves(chosen: _chosen, disabled: !idle, fillPhone: true),
+          // `.add-priority { margin-top: 12px }`.
+          const SizedBox(height: 12),
+          KitAddPriority(chosen: _weighed, disabled: !idle),
+        ],
+      );
 
   /// A state card: its title, then its lines.
   Widget _card(String title, List<Widget> lines) => KitCard(

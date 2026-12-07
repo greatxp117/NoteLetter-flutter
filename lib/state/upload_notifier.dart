@@ -6,6 +6,7 @@ import '../services/auth_service.dart';
 import '../services/resumable_upload.dart';
 import '../services/analytics.dart';
 import '../shared/playlist.dart';
+import '../shared/priority.dart';
 
 class UploadNotifier extends ChangeNotifier {
   final List<UploadFile> _files = [];
@@ -117,6 +118,10 @@ class UploadNotifier extends ChangeNotifier {
   /// [tagIds] (5.73.0, ADR-238): the shelves as the row stood when this add was
   /// pressed. Copied here, at the door: nothing a chip does afterwards reaches
   /// an add already pressed. The same on [addImageSet], [addUrl] and [shareUrl].
+  ///
+  /// [weight] (5.101.0, ADR-294): kit §20.4's priority and pin, taken as they
+  /// stood when the add was pressed — the caller reads it then; the value is
+  /// immutable.
   Future<String> addFile(
     String name,
     int size,
@@ -126,6 +131,7 @@ class UploadNotifier extends ChangeNotifier {
     void Function(String rowId)? onRow,
     String? origin,
     List<String>? tagIds,
+    AddWeight weight = AddWeight.none,
   }) async {
     final shelves = List<String>.of(tagIds ?? const []);
     final from = source ?? (bytes == null ? null : ChunkSource.bytes(bytes));
@@ -142,7 +148,7 @@ class UploadNotifier extends ChangeNotifier {
     _pending[file.id] = from;
     onRow?.call(file.id);
     notifyListeners();
-    await _uploadFile(file, origin ?? UploadOrigin.app, shelves);
+    await _uploadFile(file, origin ?? UploadOrigin.app, shelves, weight);
     return file.id;
   }
 
@@ -156,6 +162,7 @@ class UploadNotifier extends ChangeNotifier {
     String? title,
     void Function(String rowId)? onRow,
     List<String>? tagIds,
+    AddWeight weight = AddWeight.none,
   }) async {
     if (images.isEmpty) return null;
     final shelves = List<String>.of(tagIds ?? const []);
@@ -186,7 +193,8 @@ class UploadNotifier extends ChangeNotifier {
               {'filename': im.name, 'mimeType': im.mimeType, 'size': im.size})
           .toList();
       final session = await Api.instance
-          .createMultiImageSession(filesMeta, chosen, tagIds: shelves);
+          .createMultiImageSession(filesMeta, chosen,
+              tagIds: shelves, weight: weight);
       final docId = session['docId'] as String;
       setDoc = docId;
       final urls = (session['uploadUrls'] as List).cast<String>();
@@ -232,8 +240,11 @@ class UploadNotifier extends ChangeNotifier {
   /// [onRow] as for [addFile]: told the row id once the link has a row — never
   /// for a link refused at the door, which makes none.
   Future<String?> addUrl(String rawUrl,
-          {void Function(String rowId)? onRow, List<String>? tagIds}) async =>
-      (await _link(rawUrl, onRow: onRow, tagIds: tagIds, capture: false))
+          {void Function(String rowId)? onRow,
+          List<String>? tagIds,
+          AddWeight weight = AddWeight.none}) async =>
+      (await _link(rawUrl,
+              onRow: onRow, tagIds: tagIds, weight: weight, capture: false))
           .rejection;
 
   /// [addUrl] for the share screen (F-123), which also says what was added:
@@ -245,12 +256,16 @@ class UploadNotifier extends ChangeNotifier {
   /// the endpoint (`api/ingest.md` §What stays on the endpoints), as does a
   /// playlist, whose count is the endpoint's answer.
   Future<({String? rejection, String? note})> shareUrl(String rawUrl,
-          {void Function(String rowId)? onRow, List<String>? tagIds}) =>
-      _link(rawUrl, onRow: onRow, tagIds: tagIds, capture: true);
+          {void Function(String rowId)? onRow,
+          List<String>? tagIds,
+          AddWeight weight = AddWeight.none}) =>
+      _link(rawUrl,
+          onRow: onRow, tagIds: tagIds, weight: weight, capture: true);
 
   Future<({String? rejection, String? note})> _link(String rawUrl,
       {void Function(String rowId)? onRow,
       List<String>? tagIds,
+      AddWeight weight = AddWeight.none,
       required bool capture}) async {
     if (rawUrl.trim().isEmpty) return (rejection: null, note: null);
     final shelves = List<String>.of(tagIds ?? const []);
@@ -281,9 +296,9 @@ class UploadNotifier extends ChangeNotifier {
     onRow?.call(file.id);
     notifyListeners();
     if (capture && type != 'youtube_playlist') {
-      await _captureUrl(file, url, type, shelves);
+      await _captureUrl(file, url, type, shelves, weight);
     } else {
-      await _ingestUrl(file, url, type, shelves);
+      await _ingestUrl(file, url, type, shelves, weight);
     }
     // The row carries the reason; hand it back too, so the field the reader is
     // still looking at can say so and keep what they typed.
@@ -307,8 +322,8 @@ class UploadNotifier extends ChangeNotifier {
     _patch(id, description: description);
   }
 
-  Future<void> _uploadFile(
-      UploadFile file, String origin, List<String> tagIds) async {
+  Future<void> _uploadFile(UploadFile file, String origin,
+      List<String> tagIds, AddWeight weight) async {
     final source = _pending[file.id];
     if (source == null) return;
 
@@ -322,7 +337,7 @@ class UploadNotifier extends ChangeNotifier {
 
       final session = await Api.instance.createUploadSession(
           file.name, file.mimeType, file.size,
-          origin: origin, tagIds: tagIds);
+          origin: origin, tagIds: tagIds, weight: weight);
 
       final docId = session['docId'] as String;
       fileDoc = docId;
@@ -368,14 +383,15 @@ class UploadNotifier extends ChangeNotifier {
   /// on-screen channel yet, F-213). A rules refusal (a bare 403) takes the
   /// endpoint instead (5.99.1, ADR-292 addendum 1); offline and a 5xx fail the
   /// row as the endpoint's would, so the sheet keeps its retry.
-  Future<void> _captureUrl(
-      UploadFile file, String url, String type, List<String> tagIds) async {
+  Future<void> _captureUrl(UploadFile file, String url, String type,
+      List<String> tagIds, AddWeight weight) async {
     Analytics.track('capture_started', {'surface': 'url'});
     final id = mintCaptureId();
     try {
       _patch(file.id, status: UploadStatus.uploading, progress: 0.5);
-      if (!await Api.instance.captureLink(id, url, type, tagIds: tagIds)) {
-        await _ingestUrl(file, url, type, tagIds, started: true);
+      if (!await Api.instance
+          .captureLink(id, url, type, tagIds: tagIds, weight: weight)) {
+        await _ingestUrl(file, url, type, tagIds, weight, started: true);
         return;
       }
       _note([id]);
@@ -391,8 +407,8 @@ class UploadNotifier extends ChangeNotifier {
     }
   }
 
-  Future<void> _ingestUrl(
-      UploadFile file, String url, String type, List<String> tagIds,
+  Future<void> _ingestUrl(UploadFile file, String url, String type,
+      List<String> tagIds, AddWeight weight,
       {bool started = false}) async {
     // The URL itself is never sent. It is somebody's reading, and a URL is
     // legible where a Firestore id is not — the worst of the fields ADR-081
@@ -401,7 +417,8 @@ class UploadNotifier extends ChangeNotifier {
     try {
       _patch(file.id, status: UploadStatus.uploading, progress: 0.5);
 
-      final result = await Api.instance.ingestUrl(url, type, tagIds: tagIds);
+      final result = await Api.instance
+          .ingestUrl(url, type, tagIds: tagIds, weight: weight);
 
       // Response has either a single `docId` or a playlist `docIds` (INV-07).
       // A playlist's answer is ONE success, said with the measured count

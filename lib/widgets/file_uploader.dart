@@ -7,6 +7,7 @@ import 'package:mime/mime.dart';
 import '../models/upload_file.dart';
 import '../services/resumable_upload.dart';
 import '../shared/chosen_shelves.dart';
+import '../shared/priority.dart';
 import '../state/upload_notifier.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_theme.dart';
@@ -42,6 +43,11 @@ class FileUploader extends StatefulWidget {
   /// no shelf is offered (`screens/sources.md`: onboarding's first add).
   final ChosenShelves? chosen;
 
+  /// Kit §20.4 (5.101.0, ADR-294), held by the same pages and drawn under
+  /// [chosen]'s row: every add from here carries its priority and pin. Null
+  /// where no shelf is offered — §20.4 goes only where §20.3 does.
+  final ChosenWeight? weighed;
+
   /// [FileUploaderLook.panel]'s head figure (F-190; web steps.jsx `.ob-added`):
   /// onboarding's *{indexed} indexed · {total} total*, drawn beside *In your
   /// library* over the rows it counts. The head is drawn only with a row.
@@ -53,6 +59,7 @@ class FileUploader extends StatefulWidget {
     this.onUploadError,
     this.look = FileUploaderLook.panel,
     this.chosen,
+    this.weighed,
     this.addedTotal,
   });
 
@@ -81,6 +88,9 @@ class FileUploaderState extends State<FileUploader> {
   final _urlCtrl = TextEditingController();
   final _urlFocus = FocusNode();
   bool _urlSubmitting = false;
+
+  /// What an add from here carries of §20.4, read when it is pressed.
+  AddWeight get _weight => widget.weighed?.weight ?? AddWeight.none;
 
   @override
   void dispose() {
@@ -157,7 +167,8 @@ class FileUploaderState extends State<FileUploader> {
       notifier
           .addFile(file.name, file.size, bytes, mimeType,
               source: path == null ? null : ChunkSource.file(path, file.size),
-              tagIds: widget.chosen?.ids)
+              tagIds: widget.chosen?.ids,
+              weight: _weight)
           .then((rowId) {
         if (!mounted) return;
         final match = notifier.files.firstWhere(
@@ -197,7 +208,8 @@ class FileUploaderState extends State<FileUploader> {
     }
     if (images.isEmpty) return;
 
-    final rowId = await notifier.addImageSet(images, tagIds: widget.chosen?.ids);
+    final rowId = await notifier.addImageSet(images,
+        tagIds: widget.chosen?.ids, weight: _weight);
     if (!mounted || rowId == null) return;
     final match = notifier.files.firstWhere(
       (f) => f.id == rowId,
@@ -220,7 +232,8 @@ class FileUploaderState extends State<FileUploader> {
     });
     notifier.beginIntake();
     try {
-      final refused = await notifier.addUrl(url, tagIds: widget.chosen?.ids);
+      final refused = await notifier.addUrl(url,
+          tagIds: widget.chosen?.ids, weight: _weight);
       if (!mounted) return;
       if (refused != null) {
         // **Keep the field, keep the text, say why.** Clearing it on a
@@ -358,6 +371,11 @@ extension on FileUploaderState {
           // `.dp-add .add-shelves { margin-top: 14px }`.
           const SizedBox(height: 14),
           AddShelves(chosen: widget.chosen!),
+        ],
+        if (widget.weighed != null) ...[
+          // `.add-priority { margin-top: 12px }`.
+          const SizedBox(height: 12),
+          KitAddPriority(chosen: widget.weighed!),
         ],
         const AddAnswered(),
       ],

@@ -1235,6 +1235,25 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
       await tester.tap(plus);
       await settle();
       return;
+    // F-217 — web theme-shots `quickadd-priority`: kit §20.4 in quick add under
+    // §20.3, High lit and the pin ticked. A draft: nothing is sent.
+    case 'quickadd-priority':
+      await settle();
+      await tester.tap(find.byKey(const ValueKey('d-tab-action')));
+      for (var i = 0; i < 30 && find.byType(QuickAdd).evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(find.byType(QuickAdd), findsOneWidget,
+          reason: "the tab bar's Add did not open quick add");
+      await settle();
+      await tester.tap(find.text('High'));
+      await settle();
+      final pin = find.text(KitAddPriority.pinTitle);
+      await tester.ensureVisible(pin);
+      await settle();
+      await tester.tap(pin);
+      await settle();
+      return;
     case 'quickadd-image-set':
       await settle();
       await tester.tap(find.byKey(const ValueKey('d-tab-action')));

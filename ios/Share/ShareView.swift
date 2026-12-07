@@ -9,6 +9,8 @@ struct ShareView: View {
     /// Kit §20.3 (5.73.0, ADR-238): a share starts with none chosen, for the life
     /// of this sheet.
     @StateObject private var shelves = ShelfStore()
+    /// Kit §20.4 (5.101.0, ADR-294): a share starts at Default and unpinned.
+    @State private var weight = AddWeight()
     @State private var imageSetTitle: String = ""
     @State private var successMessage: String?
     @State private var didComplete = false
@@ -118,10 +120,15 @@ struct ShareView: View {
         }
     }
 
-    /// Kit §20.3, between a card's lines and its button.
+    /// Kit §20.3, then §20.4 12 under it (`.add-priority { margin-top: 12px }`),
+    /// between a card's lines and its button. The sheet has one add, so both
+    /// hold while it is in flight.
     private var shelfRow: some View {
-        ShelfRow(store: shelves, disabled: vm.isUploading || didComplete) {
-            picking = true
+        VStack(alignment: .leading, spacing: 12) {
+            ShelfRow(store: shelves, disabled: vm.isUploading || didComplete) {
+                picking = true
+            }
+            AddPriorityRow(weight: $weight, disabled: vm.isUploading || didComplete)
         }
     }
 
@@ -263,7 +270,7 @@ struct ShareView: View {
     }
 
     private func ingest(_ url: URL) async {
-        guard let answer = await vm.ingestUrl(url.absoluteString, type: URLContentType.classify(url), tagIds: shelves.chosen) else { return }
+        guard let answer = await vm.ingestUrl(url.absoluteString, type: URLContentType.classify(url), tagIds: shelves.chosen, weight: weight) else { return }
         // A playlist is one success said with its measured count (4.114.0,
         // ADR-151; the cut last, 5.2.0). Up to four sentences cannot be read
         // in the 0.8 s a single link's line is given, so the sheet stays until
@@ -278,13 +285,13 @@ struct ShareView: View {
 
     private func uploadImages(_ items: [UploadItem]) async {
         let title = imageSetTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-        if await vm.uploadImageSet(items, title: title.isEmpty ? nil : title, tagIds: shelves.chosen) {
+        if await vm.uploadImageSet(items, title: title.isEmpty ? nil : title, tagIds: shelves.chosen, weight: weight) {
             await finish(message: "Uploaded \(items.count) photo(s).")
         }
     }
 
     private func uploadFile(_ item: UploadItem) async {
-        if await vm.uploadSingleFile(item, tagIds: shelves.chosen) {
+        if await vm.uploadSingleFile(item, tagIds: shelves.chosen, weight: weight) {
             await finish(message: "Uploaded \(item.filename).")
         }
     }

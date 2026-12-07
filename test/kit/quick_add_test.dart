@@ -798,4 +798,95 @@ void main() {
       expect(shelvesSent('fn_ingest_url'), [null]);
     });
   });
+
+  group('kit §20.4: priority and pin at add (5.101.0, ADR-294)', () {
+    /// Each add request's §20.4 keys, in order.
+    List<Map<String, Object?>> weightSent() => [
+          for (final r in wire.sent)
+            if (r.data is Map &&
+                RegExp(r'fn_(ingest_url|create_upload_session|create_multi_image_session)$')
+                    .hasMatch(r.path))
+              {
+                for (final k in ['sourcePriority', 'includeInNextLetter'])
+                  if ((r.data as Map).containsKey(k)) k: (r.data as Map)[k],
+              },
+        ];
+
+    Future<void> addLink(WidgetTester tester, String url) async {
+      await tester.enterText(find.byType(TextField), url);
+      await tester.pump();
+      await tester.tap(find.text('Add'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    Future<void> tapText(WidgetTester tester, String text) async {
+      await tester.ensureVisible(find.text(text));
+      await tester.pump();
+      await tester.tap(find.text(text));
+      await tester.pump();
+    }
+
+    testWidgets('the block stands under the shelves, Default lit and off',
+        (tester) async {
+      await pumpBody(tester);
+      final shelves = tester.getTopLeft(find.text('SHELVES')).dy;
+      final label = tester.getTopLeft(find.text('PRIORITY')).dy;
+      expect(shelves, lessThan(label));
+      expect(
+          tester
+              .widget<KitSlideSwitch<String>>(find.byType(KitSlideSwitch<String>))
+              .value,
+          'default');
+      expect(tester.widget<KitCheckRow>(find.byType(KitCheckRow)).value, isFalse);
+    });
+
+    testWidgets('each add takes the choice as it stood when pressed',
+        (tester) async {
+      await pumpBody(tester);
+      await addLink(tester, 'https://example.com/zero');
+      await tapText(tester, 'High');
+      await tapText(tester, KitAddPriority.pinTitle);
+      await addLink(tester, 'https://example.com/one');
+      await tapText(tester, 'Low');
+      await tapText(tester, KitAddPriority.pinTitle);
+      await addLink(tester, 'https://example.com/two');
+      await tapText(tester, 'Default');
+      await addLink(tester, 'https://example.com/three');
+      expect(weightSent(), [
+        <String, Object?>{},
+        {'sourcePriority': 0.8, 'includeInNextLetter': true},
+        {'sourcePriority': 0.2},
+        <String, Object?>{},
+      ]);
+    });
+
+    testWidgets('a file and a set carry it too', (tester) async {
+      FilePicker.platform = _Picker([_png('a.png'), _png('b.png')]);
+      await pumpBody(tester);
+      await tapText(tester, 'Normal');
+      await tester.tap(find.text('Drop files, or tap to add one'));
+      await tester.pump();
+      await tester.tap(find.text('One source'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      FilePicker.platform = _Picker([_png('c.png')]);
+      await tester.tap(find.text('Drop files, or tap to add one'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(weightSent(), [
+        {'sourcePriority': 0.5},
+        {'sourcePriority': 0.5},
+      ]);
+    });
+
+    testWidgets('a seeded opening sends what it was handed with neither',
+        (tester) async {
+      await pumpBody(tester,
+          seed: [PlatformFile(name: 'one.pdf', size: 4, bytes: Uint8List(4))]);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(weightSent(), [<String, Object?>{}]);
+    });
+  });
 }

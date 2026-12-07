@@ -34,6 +34,81 @@ struct ShelfRow: View {
     }
 }
 
+/// Kit §20.4 Priority and pin at add (5.101.0, ADR-294; web
+/// `shared/AddPriority.jsx`), under §20.3 in the card: the caps label, §34's
+/// switch in its priority variant (an outlined track, the chosen option on the
+/// solid fill), the sentence, and §6.10's check row. A draft: the switch moves
+/// with the press and the box ticks at once; the card reads [weight] when it
+/// adds. [disabled] holds both while that add is in flight.
+struct AddPriorityRow: View {
+    @Binding var weight: AddWeight
+    let disabled: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("PRIORITY")
+                .font(.mono(10))
+                .tracking(1.3)
+                .foregroundStyle(Theme.fgSubtle)
+            HStack(spacing: 0) {
+                ForEach(AddWeight.choices, id: \.id) { c in
+                    let on = weight.priority == c.id
+                    Button { weight.priority = c.id } label: {
+                        Text(c.label)
+                            .font(.sans(12.5))
+                            .foregroundStyle(on ? Theme.solidFg : Theme.fgMuted)
+                            .padding(.horizontal, 12)
+                            .frame(height: 26)
+                            .background(
+                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    .fill(on ? Theme.solid : Color.clear)
+                            )
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+            .padding(3)
+            .overlay(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .stroke(Theme.borderStrong, lineWidth: 1)
+            )
+            .animation(.easeOut(duration: 0.2), value: weight.priority)
+            .kitHeld(disabled)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Priority")
+            Text("How much it weighs in search and your letters — a nudge, not a guarantee.")
+                .font(.sans(12))
+                .foregroundStyle(Theme.fgMuted)
+                .fixedSize(horizontal: false, vertical: true)
+            Button { weight.pin.toggle() } label: {
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: weight.pin ? "checkmark.square.fill" : "square")
+                        .font(.system(size: 18))
+                        .foregroundStyle(weight.pin ? Theme.accent : Theme.fgSubtle)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Pin for the next letter")
+                            .font(.sans(14, weight: .medium))
+                            .foregroundStyle(Theme.fg)
+                        Text("Jumps the queue, ahead of older passages.")
+                            .font(.sans(13))
+                            .foregroundStyle(Theme.fgMuted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .kitHeld(disabled)
+            .accessibilityAddTraits(weight.pin ? .isSelected : [])
+            // `.add-priority .add-pin { margin-top: 4px }` over the stack's 6.
+            .padding(.top, 4)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 /// §20's direct chip: a 6px dot in the shelf's colour, the border in that colour,
 /// the title, and a remove control that says what comes off.
 private struct ShelfChip: View {

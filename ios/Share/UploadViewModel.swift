@@ -43,8 +43,10 @@ final class UploadViewModel: ObservableObject {
     @Published var errorMessage: String?
 
     /// [tagIds] on all three adds (5.73.0, ADR-238): the shelves as the row stood
-    /// when pressed, with no key at all when none is chosen.
-    func uploadSingleFile(_ item: UploadItem, tagIds: [String]) async -> Bool {
+    /// when pressed, with no key at all when none is chosen. [weight] the same
+    /// for kit §20.4's priority and pin (5.101.0, ADR-294).
+    func uploadSingleFile(_ item: UploadItem, tagIds: [String],
+                          weight: AddWeight = AddWeight()) async -> Bool {
         isUploading = true
         errorMessage = nil
         defer { isUploading = false }
@@ -54,12 +56,12 @@ final class UploadViewModel: ObservableObject {
             // NoteLetter says so, as the app's own share screen does
             // (UploadOrigin.shareSheet) — a copy's Compare reads it back as
             // "Uploaded from …" (F-197). The image set's session takes none.
-            let response = try await APIClient.call("fn_create_upload_session", method: .post, body: ShelfRead.adding(tagIds, to: [
+            let response = try await APIClient.call("fn_create_upload_session", method: .post, body: weight.adding(to: ShelfRead.adding(tagIds, to: [
                 "filename": item.filename,
                 "mimeType": item.mimeType,
                 "size": item.data.count,
                 "origin": "share_sheet"
-            ]))
+            ])))
             if Self.usesResumableSession(mimeType: item.mimeType) {
                 // No fallback to the single PUT if the session fails: that
                 // would hide a broken session path behind small uploads that
@@ -88,7 +90,8 @@ final class UploadViewModel: ObservableObject {
         }
     }
 
-    func uploadImageSet(_ items: [UploadItem], title: String?, tagIds: [String]) async -> Bool {
+    func uploadImageSet(_ items: [UploadItem], title: String?, tagIds: [String],
+                        weight: AddWeight = AddWeight()) async -> Bool {
         guard !items.isEmpty, items.count <= 20 else {
             errorMessage = "Select between 1 and 20 images."
             return false
@@ -104,7 +107,7 @@ final class UploadViewModel: ObservableObject {
             ]
             if let title, !title.isEmpty { body["title"] = title }
 
-            let response = try await APIClient.call("fn_create_multi_image_session", method: .post, body: ShelfRead.adding(tagIds, to: body))
+            let response = try await APIClient.call("fn_create_multi_image_session", method: .post, body: weight.adding(to: ShelfRead.adding(tagIds, to: body)))
             guard let (docId, uploadUrls) = Self.imageSetSession(from: response, count: items.count) else {
                 throw ApiError(message: "Unexpected response from upload session", status: nil, endpoint: "fn_create_multi_image_session", responseBody: response, errorCode: nil, requestId: nil)
             }
@@ -140,7 +143,8 @@ final class UploadViewModel: ObservableObject {
     /// answer is then `["docId": id]`, the document it will be filed as. A
     /// playlist, a link with no readable uid, and a capture the rules refused
     /// (5.99.1) go to `fn_ingest_url`, which answers as before.
-    func ingestUrl(_ url: String, type: String, tagIds: [String]) async -> [String: Any]? {
+    func ingestUrl(_ url: String, type: String, tagIds: [String],
+                   weight: AddWeight = AddWeight()) async -> [String: Any]? {
         isUploading = true
         errorMessage = nil
         defer { isUploading = false }
@@ -152,10 +156,11 @@ final class UploadViewModel: ObservableObject {
                let uid = CaptureWrite.uid(fromToken: token) {
                 let id = CaptureWrite.mintId()
                 let body = CaptureWrite.linkCommit(id: id, uid: uid, url: normalized,
-                                                   type: type, tagIds: tagIds)
+                                                   type: type, tagIds: tagIds,
+                                                   weight: weight)
                 if try await APIClient.commit(body, token: token) { return ["docId": id] }
             }
-            return try await APIClient.call("fn_ingest_url", method: .post, body: ShelfRead.adding(tagIds, to: ["url": url, "type": type]))
+            return try await APIClient.call("fn_ingest_url", method: .post, body: weight.adding(to: ShelfRead.adding(tagIds, to: ["url": url, "type": type])))
         } catch let error as ApiError {
             errorMessage = error.message
             return nil

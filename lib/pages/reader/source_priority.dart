@@ -1,39 +1,16 @@
 import 'package:flutter/material.dart';
 
 import '../../models/document.dart';
+import '../../shared/priority.dart';
 import '../../services/api.dart';
 import '../../services/api_service.dart';
 import '../../services/error_text.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/kit/kit.dart';
 
-/// One segment of the Priority row: what it is called and what it sends.
-/// `null` is **Default** — `fn_update_document {sourcePriority: null}` hands
-/// the source back to the default (0.5, the stamp deleted; ADR-155 §2).
-typedef PriorityChoice = ({String id, String label, double? value});
-
-/// `screens/reader.md` §Source priority — the reference's `PRIORITY_CHOICES`.
-const List<PriorityChoice> priorityChoices = [
-  (id: 'default', label: 'Default', value: null),
-  (id: 'low', label: 'Low', value: 0.2),
-  (id: 'normal', label: 'Normal', value: 0.5),
-  (id: 'high', label: 'High', value: 0.8),
-];
-
-/// Which segment is lit — **read off the stamp, never the number** (ADR-155
-/// §3). A stored 0.5 is the default or a choice and only
-/// `source_priority_set_at` says which, so no stamp is Default whatever the
-/// value. A stamped number lights the band it falls in (≤ 0.3 Low, ≥ 0.8
-/// High, between Normal): a number another client chose is drawn, not
-/// refused. The reference's `priorityChoice`.
-String priorityChoice(Document doc) {
-  if (doc.sourcePrioritySetAt == null) return 'default';
-  final v = doc.sourcePriority;
-  if (v == null) return 'default';
-  if (v <= 0.3) return 'low';
-  if (v >= 0.8) return 'high';
-  return 'normal';
-}
+// The values and the rule that lights a segment live in shared/priority.dart,
+// which kit §20.4 (priority at add, 5.101.0) reads too.
+export '../../shared/priority.dart';
 
 /// §Source priority (4.118.0, ADR-155; built on web 2026-10-12, ruled into the
 /// reader 2026-10-13). Under the Shelves row and in its anatomy: the mono caps

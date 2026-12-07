@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_app/services/api.dart';
 import 'package:flutter_app/services/api_service.dart';
+import 'package:flutter_app/shared/priority.dart';
 import 'fixtures.dart';
 import 'token_match.dart';
 
@@ -96,6 +97,18 @@ dynamic _decodeUuids(dynamic v) {
 
 // ── endpoint → builder invocation, args read from the fixture body ───────────
 List<String>? _strs(dynamic v) => (v as List?)?.map((e) => e as String).toList();
+
+/// Kit §20.4's two keys (5.101.0, ADR-294) as a case sends them: a
+/// `sourcePriority` present — a null included — is a choice the builder
+/// carries as given; `includeInNextLetter` only when present. The typed
+/// builder cannot send a boolean priority or a pin that is not a boolean, so
+/// those cases are local cast failures pinning the server's refusal.
+AddWeight _weight(Map<String, dynamic> b) {
+  final pin = b['includeInNextLetter'] as bool?;
+  return b.containsKey('sourcePriority')
+      ? AddWeight.weighed((b['sourcePriority'] as num?)?.toDouble(), pin: pin)
+      : AddWeight(pin: pin);
+}
 List<Map<String, dynamic>> _maps(dynamic v) =>
     (v as List).map((e) => (e as Map).cast<String, dynamic>()).toList();
 
@@ -109,12 +122,14 @@ final Map<String, Future<dynamic> Function(Map<String, dynamic> b)> adapters = {
   // send: the key is dropped and the case pins the 400 the capture answered.
   'fn_create_upload_session': (b) => Api.instance.createUploadSession(
       b['filename'], b['mimeType'], b['size'],
-      origin: b['origin'] as String?, tagIds: _strs(b['tagIds'])),
+      origin: b['origin'] as String?,
+      tagIds: _strs(b['tagIds']),
+      weight: _weight(b)),
   // The same: `multi-image-unknown-key`'s `layout` and an unknown file key are
   // the server's refusal, and a set's `title` is omitted when none was given.
   'fn_create_multi_image_session': (b) => Api.instance.createMultiImageSession(
       _maps(b['files']), b['title'] as String?,
-      tagIds: _strs(b['tagIds'])),
+      tagIds: _strs(b['tagIds']), weight: _weight(b)),
   'fn_signal_uploads_complete': (b) =>
       Api.instance.signalUploadsComplete(b['docId']),
   // The camera-roll sweep (F-125 S2; INV-14). `capturedAt` is a «iso8601»
@@ -142,7 +157,8 @@ final Map<String, Future<dynamic> Function(Map<String, dynamic> b)> adapters = {
   // `shelves-not-a-list` sends a string the typed builder cannot carry: a local
   // cast failure pinning the server's refusal.
   'fn_ingest_url': (b) => Api.instance
-      .ingestUrl(b['url'], b['type'], tagIds: _strs(b['tagIds'])),
+      .ingestUrl(b['url'], b['type'],
+          tagIds: _strs(b['tagIds']), weight: _weight(b)),
   'fn_update_document': (b) => Api.instance
       .updateDocument(b['docId'], Map<String, dynamic>.of(b)..remove('docId')),
   'fn_delete_document': (b) => Api.instance.deleteDocument(b['docId']),

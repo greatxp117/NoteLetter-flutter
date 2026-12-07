@@ -556,6 +556,27 @@ void main() {
         }
       });
 
+      testWidgets(
+          'kit §20.4 under the shelves on every accepted card (5.101.0)', (
+        tester,
+      ) async {
+        for (final content in <SharedContent>[
+          const SharedLink('https://example.com', 'article'),
+          SharedImages([_s('a.jpg', 'image/jpeg')]),
+          SharedFile(_s('a.pdf', 'application/pdf')),
+        ]) {
+          await pump(tester, content);
+          final shelves = tester.getTopLeft(find.text('SHELVES')).dy;
+          final label = tester.getTopLeft(find.text('PRIORITY')).dy;
+          final pin = tester.getTopLeft(find.text(KitAddPriority.pinTitle)).dy;
+          expect(shelves, lessThan(label));
+          expect(label, lessThan(pin));
+          expect(pin,
+              lessThan(tester.getTopLeft(find.byType(KitButton)).dy));
+          expect(find.text(KitAddPriority.sentence), findsOneWidget);
+        }
+      });
+
       testWidgets('the states with nothing to add draw no row', (tester) async {
         for (final c in <SharedContent>[
           const SharedUnreadable('It couldn’t be read — gone'),
@@ -810,6 +831,52 @@ void main() {
               {'stringValue': 'a'},
             ],
           },
+        });
+        await tester.pump(const Duration(seconds: 1));
+      });
+
+      // Kit §20.4 (5.101.0, ADR-294): a share starts at Default and unpinned
+      // — the create above carries neither field — and a choice rides the
+      // write as the extension's commitCaptures writes it.
+      Future<void> weigh(WidgetTester tester, String priority) async {
+        await tester.tap(find.text(priority));
+        await tester.pump();
+        await tester.ensureVisible(find.text(KitAddPriority.pinTitle));
+        await tester.tap(find.text(KitAddPriority.pinTitle));
+        await tester.pump();
+        await tester.ensureVisible(find.text('Add to NoteLetter'));
+        await tester.tap(find.text('Add to NoteLetter'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      testWidgets(
+          'priority and pin ride the capture as source_priority and '
+          'include_in_next_letter', (tester) async {
+        await pump(tester, const SharedLink('https://example.com', 'article'));
+        await weigh(tester, 'High');
+        final w = (wire.requests.single.body['writes'] as List).single as Map;
+        final fields = (w['update'] as Map)['fields'] as Map;
+        expect(fields['source_priority'], {'doubleValue': 0.8});
+        expect(fields['include_in_next_letter'], {'booleanValue': true});
+        await tester.pump(const Duration(seconds: 1));
+      });
+
+      testWidgets(
+          'refused by the rules, the endpoint carries both as sourcePriority '
+          'and includeInNextLetter', (tester) async {
+        wire.answers[_commit] = (403, {
+          'error': {'code': 403, 'status': 'PERMISSION_DENIED'},
+        });
+        wire.answers['/fn_ingest_url'] = (201, {'docId': 'd-1'});
+        await pump(tester, const SharedLink('https://example.com/essay', 'article'));
+        await weigh(tester, 'Low');
+        expect(wire.requests.last.url, endsWith('/fn_ingest_url'));
+        expect(wire.requests.last.body, {
+          'url': 'https://example.com/essay',
+          'type': 'article',
+          'sourcePriority': 0.2,
+          'includeInNextLetter': true,
         });
         await tester.pump(const Duration(seconds: 1));
       });

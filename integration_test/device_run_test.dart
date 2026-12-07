@@ -54,6 +54,7 @@ import 'package:flutter_app/site/auth_modal.dart';
 import 'package:flutter_app/services/firestore_service.dart';
 import 'package:flutter_app/models/newsletter_settings.dart';
 import 'package:flutter_app/widgets/quick_add.dart';
+import 'package:flutter_app/models/upload_file.dart';
 import 'package:flutter_app/state/upload_notifier.dart';
 import 'package:flutter_app/shared/share_content.dart';
 import 'package:flutter_app/services/share_intake.dart';
@@ -4819,6 +4820,144 @@ void main() {
         await prefs.setBool(LocalFlags.onboardExpandedKey, hadExpanded);
       }
       LocalFlags.onboardExpanded.value = hadExpanded;
+      await FirebaseAuth.instance.currentUser?.delete();
+      await FirebaseAuth.instance
+          .signInWithEmailAndPassword(email: seedEmail, password: seedPassword);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  // F-217 (5.101.0, ADR-294): kit §20.4 in quick add. One opening with High
+  // and the pin ticked files a link through the real fn_ingest_url (the
+  // shim), and its row is read back: 0.8, the stamp, the pin. A second
+  // opening starts at Default and off, and the link it files carries neither:
+  // the default row — no stamp, no pin. A throwaway account.
+  testWidgets(
+      'quick add with High and the pin ticked files a link whose row carries '
+      'source_priority 0.8, its stamp and next_letter_requested_at; left at '
+      'Default and off it carries neither key (F-217)', (tester) async {
+    final email = 'f217-${DateTime.now().microsecondsSinceEpoch}@noteletter.test';
+    await FirebaseAuth.instance
+        .createUserWithEmailAndPassword(email: email, password: 'f217-run-1');
+    final centre = find.byKey(const ValueKey('d-tab-action'));
+    final sheet = find.byType(QuickAdd);
+    Future<void> waitFor(Finder f, String what, {int seconds = 20}) async {
+      for (var i = 0; i < seconds * 4 && f.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(f, findsWidgets, reason: 'never drew $what');
+    }
+
+    KitSlideSwitch<String> priority() => tester.widget<KitSlideSwitch<String>>(
+        find.descendant(of: sheet, matching: find.byType(KitSlideSwitch<String>)));
+    KitCheckRow pinRow() => tester.widget<KitCheckRow>(
+        find.descendant(of: sheet, matching: find.byType(KitCheckRow)));
+
+    /// Adds [link] from the open sheet and waits for its row to answer;
+    /// returns the document it made.
+    Future<String> add(String link) async {
+      final linkRow = find.byType(KitQaLinkRow);
+      final upload =
+          Provider.of<UploadNotifier>(tester.element(sheet), listen: false);
+      // The row this add makes: the one that was not there before it.
+      final before = {for (final f in upload.files) f.id};
+      await tester.enterText(
+          find.descendant(of: linkRow, matching: find.byType(TextField)), link);
+      await pumpFor(tester, total: const Duration(milliseconds: 500));
+      await tester.tap(find.descendant(of: linkRow, matching: find.text('Add')));
+      UploadFile? mine() => upload.files
+          .where((f) => f.linkType != null && !before.contains(f.id))
+          .lastOrNull;
+      for (var i = 0; i < 120; i++) {
+        final row = mine();
+        if (row != null &&
+            row.status.name != 'uploading' &&
+            row.status.name != 'pending') {
+          break;
+        }
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      final row = mine();
+      expect(row, isNotNull, reason: 'no row for $link');
+      debugPrint('DEVICE-RUN F-217 $link: ${row!.status.name} '
+          'doc=${row.docId} error=${row.errorMessage}');
+      expect(row.status.name, 'completed',
+          reason: 'fn_ingest_url answered: ${row.errorMessage}');
+      return row.docId!;
+    }
+
+    Future<Map<String, dynamic>> stored(String docId) async =>
+        (await FirebaseFirestore.instance
+                .collection('documents')
+                .doc(docId)
+                .get())
+            .data()!;
+
+    Future<void> close() async {
+      await tester.tap(find.byTooltip('Close').last);
+      await pumpFor(tester, total: const Duration(seconds: 1));
+      expect(sheet, findsNothing, reason: '× closes quick add');
+    }
+
+    try {
+      await LocalFlags.setOnboarded(true);
+      KitPageTools.instance.reset();
+      await FirebaseAuth.instance.currentUser!.getIdToken(true);
+      await pumpFor(tester, total: const Duration(seconds: 2));
+      final router = await pumpApp(tester);
+      router.go('/sources');
+      await waitFor(find.text('The Library'), 'the Library');
+      await pumpFor(tester, total: const Duration(seconds: 1));
+      final stamp = DateTime.now().millisecondsSinceEpoch;
+
+      // ── one opening: High, and the pin ticked ──
+      await tester.tap(centre);
+      await waitFor(sheet, 'quick add');
+      await pumpFor(tester, total: const Duration(seconds: 1));
+      expect(priority().value, 'default', reason: 'Default lit on open');
+      expect(pinRow().value, isFalse, reason: 'the pin off on open');
+      await tester.tap(find.descendant(of: sheet, matching: find.text('High')));
+      await pumpFor(tester, total: const Duration(milliseconds: 500));
+      final pin = find.descendant(
+          of: sheet, matching: find.text(KitAddPriority.pinTitle));
+      await tester.ensureVisible(pin);
+      await pumpFor(tester, total: const Duration(milliseconds: 500));
+      await tester.tap(pin);
+      await pumpFor(tester, total: const Duration(milliseconds: 500));
+      expect(priority().value, 'high');
+      expect(pinRow().value, isTrue);
+      final weighed = await add('https://example.com/?nl=f217-high-$stamp');
+      final w = await stored(weighed);
+      debugPrint('DEVICE-RUN F-217 weighed row: '
+          'source_priority=${w['source_priority']} '
+          'set_at=${w['source_priority_set_at']} '
+          'pin=${w['next_letter_requested_at']}');
+      expect(w['source_priority'], 0.8);
+      expect(w['source_priority_set_at'], isNotNull,
+          reason: 'a chosen number is stamped (ADR-155)');
+      expect(w['next_letter_requested_at'], isNotNull,
+          reason: 'the pin stamps next_letter_requested_at (INV-16)');
+      await close();
+
+      // ── a second opening: Default and off, so neither key ──
+      await tester.tap(centre);
+      await waitFor(sheet, 'quick add, again');
+      await pumpFor(tester, total: const Duration(seconds: 1));
+      expect(priority().value, 'default',
+          reason: 'a new opening starts at Default');
+      expect(pinRow().value, isFalse, reason: 'and unpinned');
+      final plain = await add('https://example.com/?nl=f217-default-$stamp');
+      final d = await stored(plain);
+      debugPrint('DEVICE-RUN F-217 default row: '
+          'source_priority=${d['source_priority']} '
+          'set_at=${d['source_priority_set_at']} '
+          'pin=${d['next_letter_requested_at']}');
+      expect(d['source_priority_set_at'], isNull,
+          reason: 'Default sent no sourcePriority: no stamp');
+      expect(d['next_letter_requested_at'], isNull,
+          reason: 'off sent no includeInNextLetter: no pin');
+      await close();
+    } finally {
       await FirebaseAuth.instance.currentUser?.delete();
       await FirebaseAuth.instance
           .signInWithEmailAndPassword(email: seedEmail, password: seedPassword);

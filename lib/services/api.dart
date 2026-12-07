@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 
 import '../shared/cooldown.dart';
+import '../shared/priority.dart';
 import 'api_service.dart';
 
 /// Where an upload came from, in the closed words `fn_create_upload_session`
@@ -145,26 +146,33 @@ class Api {
   /// [tagIds] (5.73.0, ADR-238, INV-38): the shelves the reader chose. No key
   /// at all with none chosen, so a plain add is byte for byte what it was. The
   /// closed key set is the server's, and it refuses what this cannot build.
+  ///
+  /// [weight] (5.101.0, ADR-294): kit §20.4's priority and pin, the same way —
+  /// no key for either at its default.
   Future<Map<String, dynamic>> createUploadSession(
           String filename, String mimeType, int size,
-          {String? origin, List<String>? tagIds}) =>
+          {String? origin,
+          List<String>? tagIds,
+          AddWeight weight = AddWeight.none}) =>
       _http.post('/fn_create_upload_session', data: {
         'filename': filename,
         'mimeType': mimeType,
         'size': size,
         'origin': ?origin,
         ..._chosenShelves(tagIds),
+        ...weight.keys,
       });
 
   /// Multi-image note: one session over N image parts (contract 1.1.0).
-  /// [tagIds] as [createUploadSession], on the set's one document.
+  /// [tagIds] and [weight] as [createUploadSession], on the set's one document.
   Future<Map<String, dynamic>> createMultiImageSession(
           List<Map<String, dynamic>> files, String? title,
-          {List<String>? tagIds}) =>
+          {List<String>? tagIds, AddWeight weight = AddWeight.none}) =>
       _http.post('/fn_create_multi_image_session', data: {
         'files': files,
         'title': ?title,
         ..._chosenShelves(tagIds),
+        ...weight.keys,
       });
 
   Future<Map<String, dynamic>> signalUploadsComplete(String docId) =>
@@ -227,13 +235,15 @@ class Api {
   // ── Ingest (INV-07) ───────────────────────────────────────────────────────
 
   /// The single URL-ingest endpoint; `type` is client-detected (INV-07).
-  /// [tagIds] as [createUploadSession]; a playlist files every video on them.
+  /// [tagIds] and [weight] as [createUploadSession]; a playlist files every
+  /// video on them.
   Future<Map<String, dynamic>> ingestUrl(String url, String type,
-          {List<String>? tagIds}) =>
+          {List<String>? tagIds, AddWeight weight = AddWeight.none}) =>
       _http.post('/fn_ingest_url', data: {
         'url': url,
         'type': type,
         ..._chosenShelves(tagIds),
+        ...weight.keys,
       });
 
   /// A shared link as a CAPTURE (5.99.0, ADR-292, INV-45; `api/ingest.md`
@@ -246,8 +256,11 @@ class Api {
   /// rules refused it (a bare 403, which the endpoint turns into a sentence or
   /// files, 5.99.1), or no uid could be read from the token. Never for a
   /// playlist, whose count is the endpoint's answer — the caller keeps that.
+  ///
+  /// [weight] (5.101.0): `source_priority` and `include_in_next_letter`, each
+  /// only when chosen ([AddWeight.captureFields]).
   Future<bool> captureLink(String id, String url, String type,
-      {List<String>? tagIds}) async {
+      {List<String>? tagIds, AddWeight weight = AddWeight.none}) async {
     final token = await _http.tokenProvider();
     final uid = token == null ? null : tokenUid(token);
     if (uid == null) return false;
@@ -268,6 +281,7 @@ class Api {
                 'tag_ids': {
                   'arrayValue': {'values': [for (final t in tagIds) str(t)]},
                 },
+              ...weight.captureFields,
             },
           },
           'currentDocument': {'exists': false},

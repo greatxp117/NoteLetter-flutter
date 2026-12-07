@@ -72,4 +72,27 @@ final class CaptureWriteTests: XCTestCase {
                        ["fn_create_multi_image_session", "fn_signal_uploads_complete"])
         XCTAssertEqual(CaptureWrite.wakePaths(imageSet: false), ["fn_create_upload_session"])
     }
+
+    // Kit §20.4 (5.101.0, ADR-294): the priority and the pin ride the capture as
+    // the extension writes them, and nothing at their defaults.
+    func testPriorityAndPinRideTheCapture() throws {
+        let body = CaptureWrite.linkCommit(id: "abc", uid: "u-1", url: "https://example.com",
+                                           type: "article", tagIds: [],
+                                           weight: AddWeight(priority: "high", pin: true))
+        let w = try XCTUnwrap((body["writes"] as? [[String: Any]])?.first)
+        let fields = try XCTUnwrap((w["update"] as? [String: Any])?["fields"] as? [String: Any])
+        XCTAssertEqual((fields["source_priority"] as? [String: Double])?["doubleValue"], 0.8)
+        XCTAssertEqual((fields["include_in_next_letter"] as? [String: Bool])?["booleanValue"], true)
+    }
+
+    func testTheEndpointsTakeTheReadersValuesAndNothingAtDefault() {
+        XCTAssertTrue(AddWeight().adding(to: [:]).isEmpty)
+        XCTAssertTrue(AddWeight().captureFields.isEmpty)
+        for (id, v) in [("low", 0.2), ("normal", 0.5), ("high", 0.8)] {
+            XCTAssertEqual(AddWeight(priority: id).adding(to: [:])["sourcePriority"] as? Double, v, id)
+        }
+        let pinned = AddWeight(pin: true).adding(to: ["url": "u"])
+        XCTAssertEqual(pinned["includeInNextLetter"] as? Bool, true)
+        XCTAssertNil(pinned["sourcePriority"], "Default sends no key")
+    }
 }

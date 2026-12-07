@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../models/document.dart';
 import '../shared/chosen_shelves.dart';
+import '../shared/priority.dart';
 import '../state/documents_notifier.dart';
 import '../state/tags_notifier.dart';
 import '../state/upload_notifier.dart';
@@ -43,6 +44,8 @@ class _AddSourcePageState extends State<AddSourcePage> {
 
   /// Kit §20.3 (5.73.0, ADR-238): for this visit, on everything added from it.
   final _chosen = ChosenShelves();
+  /// Kit §20.4 (5.101.0, ADR-294), beside [_chosen] and by its rules.
+  final _weighed = ChosenWeight();
 
   /// Where the intake's created ids stood when this visit began: the ones
   /// after it are this visit's.
@@ -64,6 +67,7 @@ class _AddSourcePageState extends State<AddSourcePage> {
   @override
   void dispose() {
     _chosen.dispose();
+    _weighed.dispose();
     super.dispose();
   }
 
@@ -133,7 +137,10 @@ class _AddSourcePageState extends State<AddSourcePage> {
           // image-set row, §20.3's shelves, and what adding answered — this
           // client's one upload path.
           FileUploader(
-              key: _uploader, look: FileUploaderLook.add, chosen: _chosen),
+              key: _uploader,
+              look: FileUploaderLook.add,
+              chosen: _chosen,
+              weighed: _weighed),
           if (added.isNotEmpty) ...[
             // `.dp-just{margin-top:56px}`.
             const SizedBox(height: 56),

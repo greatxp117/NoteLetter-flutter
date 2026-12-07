@@ -33,9 +33,11 @@ enum CaptureWrite {
     }
 
     /// The commit's body for one link. [tagIds] ride as `tag_ids` only when
-    /// some are chosen: an absent optional key is left out, never null.
+    /// some are chosen: an absent optional key is left out, never null. So do
+    /// [weight]'s `source_priority` and `include_in_next_letter` (5.101.0).
     static func linkCommit(id: String, uid: String, url: String, type: String,
-                           tagIds: [String]) -> [String: Any] {
+                           tagIds: [String],
+                           weight: AddWeight = AddWeight()) -> [String: Any] {
         func str(_ v: String) -> [String: Any] { ["stringValue": v] }
         var fields: [String: Any] = [
             "user_id": str(uid),
@@ -47,6 +49,7 @@ enum CaptureWrite {
         if !tagIds.isEmpty {
             fields["tag_ids"] = ["arrayValue": ["values": tagIds.map(str)]]
         }
+        fields.merge(weight.captureFields) { _, chosen in chosen }
         return [
             "writes": [[
                 "update": [
@@ -74,5 +77,45 @@ enum CaptureWrite {
         imageSet
             ? ["fn_create_multi_image_session", "fn_signal_uploads_complete"]
             : ["fn_create_upload_session"]
+    }
+}
+
+/// Kit §20.4 Priority and pin at add (5.101.0, ADR-294): what one add carries
+/// of the priority and the pin, a draft until the card adds. Default and off
+/// carry no key at all, so an add left alone is the request it always was.
+/// Foundation only, beside [CaptureWrite], so RunnerTests asserts it.
+struct AddWeight: Equatable {
+    /// Default · Low · Normal · High → no key / 0.2 / 0.5 / 0.8 — the reader's
+    /// own values (`screens/reader.md` §Source priority).
+    static let choices: [(id: String, label: String, value: Double?)] = [
+        ("default", "Default", nil),
+        ("low", "Low", 0.2),
+        ("normal", "Normal", 0.5),
+        ("high", "High", 0.8),
+    ]
+
+    var priority = "default"
+    var pin = false
+
+    var value: Double? {
+        Self.choices.first { $0.id == priority }?.value ?? nil
+    }
+
+    /// The endpoints' keys (`fn_ingest_url`, `fn_create_upload_session`,
+    /// `fn_create_multi_image_session`), each only when chosen.
+    func adding(to body: [String: Any]) -> [String: Any] {
+        var out = body
+        if let value { out["sourcePriority"] = value }
+        if pin { out["includeInNextLetter"] = true }
+        return out
+    }
+
+    /// The capture inbox's fields, as the extension's `commitCaptures` writes
+    /// them.
+    var captureFields: [String: Any] {
+        var out: [String: Any] = [:]
+        if let value { out["source_priority"] = ["doubleValue": value] }
+        if pin { out["include_in_next_letter"] = ["booleanValue": true] }
+        return out
     }
 }

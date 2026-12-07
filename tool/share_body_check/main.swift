@@ -66,13 +66,44 @@ func expect(_ ok: Bool, _ what: String) {
     expect(APIClient.sent.last?.body["url"] as? String == "example.com/b", "with the link as shared")
     APIClient.commitLands = true
 
+    // Kit §20.4 (5.101.0, ADR-294): the priority and the pin, each only when
+    // chosen — on the endpoints as sourcePriority / includeInNextLetter, on
+    // the capture as source_priority / include_in_next_letter.
+    expect(plain.body["sourcePriority"] == nil && plain.body["includeInNextLetter"] == nil,
+           "Default and off: neither key")
+    let weighed = AddWeight(priority: "high", pin: true)
+    _ = await vm.uploadSingleFile(item, tagIds: [], weight: weighed)
+    expect(APIClient.sent.last!.body["sourcePriority"] as? Double == 0.8
+           && APIClient.sent.last!.body["includeInNextLetter"] as? Bool == true,
+           "a file carries sourcePriority 0.8 and includeInNextLetter")
+    _ = await vm.uploadImageSet([item], title: nil, tagIds: [], weight: AddWeight(priority: "low"))
+    expect(APIClient.sent.last!.body["sourcePriority"] as? Double == 0.2
+           && APIClient.sent.last!.body["includeInNextLetter"] == nil,
+           "an image set carries sourcePriority 0.2, and no pin key unticked")
+    let commits = APIClient.commits.count
+    _ = await vm.ingestUrl("example.com/w", type: "article", tagIds: [], weight: weighed)
+    let wf = ((((APIClient.commits.last!["writes"] as? [[String: Any]])?.first)?["update"]
+               as? [String: Any])?["fields"] as? [String: Any]) ?? [:]
+    expect(APIClient.commits.count == commits + 1
+           && (wf["source_priority"] as? [String: Any])?["doubleValue"] as? Double == 0.8
+           && (wf["include_in_next_letter"] as? [String: Any])?["booleanValue"] as? Bool == true,
+           "a captured link carries source_priority and include_in_next_letter")
+    APIClient.commitLands = false
+    _ = await vm.ingestUrl("example.com/x", type: "article", tagIds: [], weight: weighed)
+    expect(APIClient.sent.last?.path == "fn_ingest_url"
+           && APIClient.sent.last?.body["sourcePriority"] as? Double == 0.8
+           && APIClient.sent.last?.body["includeInNextLetter"] as? Bool == true,
+           "refused by the rules, fn_ingest_url carries both")
+    APIClient.commitLands = true
+
+    let written = APIClient.commits.count
     _ = await vm.ingestUrl("https://www.youtube.com/playlist?list=PL1", type: "youtube_playlist", tagIds: [])
-    expect(APIClient.commits.count == 2 && APIClient.sent.last?.path == "fn_ingest_url",
+    expect(APIClient.commits.count == written && APIClient.sent.last?.path == "fn_ingest_url",
            "a playlist stays on fn_ingest_url")
 
     APIClient.token = "not-a-jwt"
     _ = await vm.ingestUrl("example.com/c", type: "article", tagIds: [])
-    expect(APIClient.commits.count == 2 && APIClient.sent.last?.path == "fn_ingest_url",
+    expect(APIClient.commits.count == written && APIClient.sent.last?.path == "fn_ingest_url",
            "no readable uid: fn_ingest_url")
 }
 
