@@ -2648,6 +2648,20 @@ a new obligation on a finished screen is a new item.
 - notes: Kit §20.4 under §20.3 on quick add, Add a source, the empty Library and /share; on iOS's share extension in SwiftUI under its shelves block. Priority is §34's switch (pri variant) Default · Low · Normal · High → no key / 0.2 / 0.5 / 0.8, Default lit; the pin is §6.10's check row 'Pin for the next letter' / 'Jumps the queue, ahead of older passages.', off. A draft until the host adds; every add carries sourcePriority / includeInNextLetter only when chosen (the four calls and the capture write: source_priority / include_in_next_letter). Single-add hosts hold both while in flight. Web reference: src/shared/AddPriority.jsx. See spec/features/priority-at-add.md.
 - placed: after F-172
 
+## F-218 · The empty Library's pair shows what it draws now: re-shoot sources-empty on both sides (5.73.0, 5.101.0)
+- status: open
+- screen: sources-empty
+- route: /sources
+- spec: spec/component-kit.md §20.3; spec/component-kit.md §20.4; spec/screens/sources.md
+- web: src/pages/SourcesBrowse.jsx; scripts/theme-shots.mjs
+- flutter: lib/pages/sources_page.dart; lib/widgets/file_uploader.dart
+- folds: 5.73.0; 5.101.0
+- device_test: none
+- shots: sources-empty
+- extra_gates: none
+- notes: Found 2026-12-07 by F-217: both sources-empty frames (web d606789 and Flutter's, 2026-10-30) predate kit §20.3 (5.73.0) and §20.4 (5.101.0), and both clients now draw both blocks in the empty catalogue, so the pair compares two old pictures and the pair check cannot see it (no file it follows changed on web). Web first, in its own commit: node scripts/theme-shots.mjs --only sources-empty (an empty account); then tool/web_frames.sh sources-empty, tool/shots.sh sources-empty /sources empty-account, and look.
+- placed: after F-217
+
 ## F-173 · A confirmation stands where web's does: 11vh from the top, 8vh at 680 wide or narrower (5.74.0)
 - status: done 2026-11-05
 - screen: summary-reset-confirm
