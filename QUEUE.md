@@ -2634,6 +2634,20 @@ a new obligation on a finished screen is a new item.
 - extra_gates: none
 - notes: Kit §20.3 over a local choice on quick add, Add a source and /share; the iOS extension reads tags over Firestore REST and holds the create form in SwiftUI. Nothing is written until the host adds; every add carries tagIds, with no key when none is chosen. See spec/features/shelves-at-add.md.
 
+## F-217 · Priority and pin at add: quick add, Add a source, the share sheet on both platforms (5.101.0, ADR-294)
+- status: open
+- screen: sources
+- route: /share
+- spec: spec/component-kit.md §20.4; spec/screens/share-sheet.md §Priority and pin; spec/screens/sources.md §Quick add 3b, §Add a source; spec/features/priority-at-add.md; spec/api/ingest.md; spec/api/uploads.md
+- web: src/shared/AddPriority.jsx (new); src/overlays/QuickAdd.jsx; src/pages/AddSource.jsx; src/pages/SourcesBrowse.jsx; src/pages/sources/useIntake.jsx; src/api.js
+- flutter: lib/widgets/add_priority.dart (new); lib/services/api.dart; lib/state/upload_notifier.dart; lib/widgets/quick_add.dart; lib/pages/add_source_page.dart; lib/pages/share_page.dart; ios/Share/UploadViewModel.swift; ios/Share/ShareView.swift; ios/Share/CaptureWrite.swift
+- folds: 5.101.0
+- device_test: tool/device_test.sh "quick add with High and the pin ticked files a link whose row carries source_priority 0.8, its stamp and next_letter_requested_at; left at Default and off it carries neither key (F-217)" (SIM; emulator)
+- shots: quickadd-priority
+- extra_gates: flutter test test/contract
+- notes: Kit §20.4 under §20.3 on quick add, Add a source, the empty Library and /share; on iOS's share extension in SwiftUI under its shelves block. Priority is §34's switch (pri variant) Default · Low · Normal · High → no key / 0.2 / 0.5 / 0.8, Default lit; the pin is §6.10's check row 'Pin for the next letter' / 'Jumps the queue, ahead of older passages.', off. A draft until the host adds; every add carries sourcePriority / includeInNextLetter only when chosen (the four calls and the capture write: source_priority / include_in_next_letter). Single-add hosts hold both while in flight. Web reference: src/shared/AddPriority.jsx. See spec/features/priority-at-add.md.
+- placed: after F-172
+
 ## F-173 · A confirmation stands where web's does: 11vh from the top, 8vh at 680 wide or narrower (5.74.0)
 - status: done 2026-11-05
 - screen: summary-reset-confirm
