@@ -2663,7 +2663,7 @@ a new obligation on a finished screen is a new item.
 - placed: after F-217
 
 ## F-219 · Listen is the app's: one player that outlives the page, the bar above the tab bar, the system's Now Playing; a reel plays its own track (5.102.0, ADR-295)
-- status: open
+- status: blocked: device: Expected: Duration:<0:00:20.000000> Actual: Duration:<0:00:05.000000> — the source: +15 s from the lock screen after a seek to 5 s; a late position event from the first seek overwrote the newer one (NowPlaying._onPosition takes every engine position)
 - screen: now-playing
 - route: /sources
 - spec: spec/component-kit.md §45; spec/features/now-playing.md; spec/screens/reader.md §Sections; spec/screens/letters.md; spec/api/documents.md (fn_get_raw_document_url audio_url); spec/data-model.md (documents.source_audio_path); spec/decisions/ADR-295-a-source-plays-its-own-sound-and-listen-is-the-apps.md
