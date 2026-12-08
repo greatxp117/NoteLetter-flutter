@@ -2662,6 +2662,20 @@ a new obligation on a finished screen is a new item.
 - notes: Found 2026-12-07 by F-217: both sources-empty frames (web d606789 and Flutter's, 2026-10-30) predate kit §20.3 (5.73.0) and §20.4 (5.101.0), and both clients now draw both blocks in the empty catalogue, so the pair compares two old pictures and the pair check cannot see it (no file it follows changed on web). Web first, in its own commit: node scripts/theme-shots.mjs --only sources-empty (an empty account); then tool/web_frames.sh sources-empty, tool/shots.sh sources-empty /sources empty-account, and look.
 - placed: after F-217
 
+## F-219 · Listen is the app's: one player that outlives the page, the bar above the tab bar, the system's Now Playing; a reel plays its own track (5.102.0, ADR-295)
+- status: open
+- screen: now-playing
+- route: /sources
+- spec: spec/component-kit.md §45; spec/features/now-playing.md; spec/screens/reader.md §Sections; spec/screens/letters.md; spec/api/documents.md (fn_get_raw_document_url audio_url); spec/data-model.md (documents.source_audio_path); spec/decisions/ADR-295-a-source-plays-its-own-sound-and-listen-is-the-apps.md
+- web: src/shell/NowPlaying.jsx; src/pages/reader/ListenPanel.jsx; src/pages/letters/LetterListen.jsx; src/pages/reader/docAudio.js; src/App.jsx; src/styles/app-kit.css; tests/contract/now-playing.test.js; scripts/theme-shots.mjs
+- flutter: pubspec.yaml; lib/services/now_playing.dart (new); lib/widgets/kit/kit_now_playing.dart (new); lib/widgets/kit/kit.dart; lib/pages/reader/listen_panel.dart; lib/pages/reader/listen_player.dart; lib/pages/letters/letter_listen.dart; lib/pages/reader/reading_cost.dart; lib/services/api.dart; lib/router.dart; ios/Runner/Info.plist; android/app/src/main/AndroidManifest.xml; test/kit/now_playing_test.dart (new)
+- folds: 5.102.0
+- device_test: on the iPhone: start a source's Listen, leave the reader, lock the phone; Now Playing shows its title, source and artwork, and play/pause/skip work from the lock screen; then the letter read aloud, the same
+- shots: now-playing
+- extra_gates: none
+- notes: Web is the reference (kit §45; web frames now-playing.web.{light,dark,phone}.png from theme-shots). (1) One player for the app: an audio_service handler over one AudioPlayer, created above the router so a route change never ends it; the Listen card and the letter's card become views of it (a card waits on Play while another item plays, and lights no line). (2) The bar (kit_now_playing.dart): at the foot of the shell, above the tab bar on a phone, hidden while the item's own card is on screen (a visibility detector), Back 15 not drawn at 680 or narrower; the title opens the item (the source's reader at Listen, the letter). (3) The system player: MediaItem with title, artist (author, else the source host; the letter: 'The letter, read aloud'), album 'NoteLetter', artUri the thumbnail, else the app icon; controls play/pause/stop/seek back 15/forward/seekTo. iOS: UIBackgroundModes audio in Info.plist. Android: audio_service's service and receiver in AndroidManifest.xml, and FOREGROUND_SERVICE_MEDIA_PLAYBACK. (4) A lapsed signed URL is asked again once (the source: fn_get_raw_document_url / fn_generate_audio; the letter: its audio endpoint); a second failure is kit §14's sentence. (5) hasOwnAudio widens to source_audio_path; a short video's Play asks fn_get_raw_document_url and plays `audio_url`, never narration. YouTube stays narrated. (6) Sign-out and an account switch stop the player and clear the system's entry. audioplayers may stay as the engine if audio_service drives it; just_audio is the usual pairing and needs its own look at the build floor (Xcode 27, emudhra-flutter-sdk-floor).
+- placed: after F-218
+
 ## F-173 · A confirmation stands where web's does: 11vh from the top, 8vh at 680 wide or narrower (5.74.0)
 - status: done 2026-11-05
 - screen: summary-reset-confirm
