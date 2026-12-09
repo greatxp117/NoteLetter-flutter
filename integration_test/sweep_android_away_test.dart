@@ -38,6 +38,7 @@ import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_app/firebase_options.dart';
 // Not called here: the job's engine starts the app's sweepBackgroundMain by
 // library (SweepBackground.kt), and a library this build does not import is
@@ -110,6 +111,19 @@ Future<void> _clearCaptures(String uid) async {
   for (final d in await _captures(uid)) {
     await rest.delete('/documents/${d.id}');
   }
+}
+
+/// SweepBackground.kt's `debugScheduleDue`, on the background channel: the
+/// app's periodic work under its own conditions, due now rather than an hour
+/// out (debug builds only). Called here, not through [NativeSweepBackground],
+/// so the class every screen reaches carries no test hook.
+Future<Map<Object?, Object?>> _scheduleDue() async {
+  final raw = await const MethodChannel(NativeSweepBackground.channelName)
+      .invokeMethod<Object?>('debugScheduleDue');
+  if (raw is! Map || raw['scheduled'] is! bool) {
+    throw FormatException('camera sweep background: debugScheduleDue answered $raw');
+  }
+  return raw;
 }
 
 /// Where a document's bytes are read back from the storage emulator.
@@ -324,8 +338,8 @@ void main() {
         // The real work under its real conditions, due now: the script has
         // unplugged the emulator, so it waits for a charger until the job is
         // forced with the app dead.
-        final schedule = await NativeSweepBackground().debugScheduleDue();
-        expect(schedule.scheduled, isTrue, reason: '${schedule.error}');
+        final schedule = await _scheduleDue();
+        expect(schedule['scheduled'], isTrue, reason: '${schedule['error']}');
         // What a pass over the window should find.
         final page = await bridge.fetchImages(since: _since, limit: 200);
         final candidates = <Map<String, Object?>>[];
