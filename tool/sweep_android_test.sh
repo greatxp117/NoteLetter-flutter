@@ -31,15 +31,20 @@
 #      tray     on SWEEP:ADD-PHOTO pushes sweep-live.jpg into DCIM/Camera/,
 #               the photo the change observer must bring in; the fresh filing
 #               must LAND (a refusal passes the test, not this script);
-#      away     runs the hold proxy (tool/sweep_hold_proxy.py), then the test
-#               four times with --no-uninstall, so the ledger and WorkManager
-#               carry over: `kill` — on SWEEP:KILL the process is SIGKILLed
+#      away     clears the app's data, runs the hold proxy
+#               (tool/sweep_hold_proxy.py), then the test four times with
+#               --no-uninstall, so the ledger and WorkManager carry over:
+#               `kill` — on SWEEP:KILL the app goes home and is SIGKILLed
 #               mid-upload, and WorkManager must run the upload again with the
 #               app dead (the proxy's second arrival); `after` — the next
-#               launch; `background` — on SWEEP:AWAY-READY the app goes home
-#               and is killed, and the periodic work is forced
-#               (`cmd jobscheduler run -f`), so a pass runs in an engine the
-#               JOB started; `check` — the next launch reads what it did;
+#               launch; `background` — on SWEEP:AWAY-READY the same, then the
+#               periodic work is forced (`cmd jobscheduler run -f`), so a pass
+#               runs in an engine the JOB started (the test makes the work
+#               due now and the emulator is unplugged until then, so it
+#               cannot run early); `check` — the next launch
+#               reads what it did. Before each kill the test's runner is ended
+#               first: `flutter test` force-stops the app as it exits, which
+#               would take its jobs out of JobScheduler;
 #   4. removes the extra photos on exit.
 set -e
 . "$(dirname "$0")/_emu_defines.sh"
@@ -79,6 +84,7 @@ cleanup() {
   if [ -n "$proxy" ]; then kill "$proxy" 2>/dev/null || true; fi
   rm -rf "$photos"
   adb shell rm -f "$again" "$live" "$shot" >/dev/null 2>&1 || true
+  adb shell dumpsys battery reset >/dev/null 2>&1 || true
   scan
 }
 trap cleanup EXIT
@@ -122,17 +128,45 @@ show() {  # <log>
   grep -E 'sweep [a-z]+:|SWEEP|DEVICE-RUN|tests? passed|Some tests failed|EXCEPTION|Expected|Actual|reason|timed out' "$1" | cut -c1-300 || true
 }
 
-# SIGKILL, as the low-memory killer ends a process: WorkManager's jobs stay
-# with JobScheduler (a force-stop would cancel them).
+# Ends a test's runner where it stands, before the app. `flutter test`
+# FORCE-STOPS the app as it exits, and a force-stop takes the app's jobs out
+# of JobScheduler and leaves the package stopped until it is launched again —
+# which the system's own reclaiming of a process never does.
+end_runner() {  # <runner pid>
+  pkill -9 -P "$1" 2>/dev/null || true
+  kill -9 "$1" 2>/dev/null || true
+}
+
+# Home, then SIGKILL, as the low-memory killer ends a process in the
+# background: WorkManager's jobs stay with JobScheduler.
 kill_app() {
-  pid="$(adb shell pidof "$pkg" | tr -d '\r')"
-  [ -n "$pid" ] || { echo "tool: $pkg is not running" >&2; return 1; }
-  adb shell run-as "$pkg" kill -9 "$pid"
+  adb shell input keyevent KEYCODE_HOME
+  sleep 2
+  app_pid="$(adb shell pidof "$pkg" | tr -d '\r')"
+  [ -n "$app_pid" ] || { echo "tool: $pkg is not running" >&2; return 1; }
+  adb shell run-as "$pkg" kill -9 "$app_pid"
   for _ in $(seq 1 20); do
-    [ "$(adb shell pidof "$pkg" | tr -d '\r')" != "$pid" ] && break
+    [ "$(adb shell pidof "$pkg" | tr -d '\r')" != "$app_pid" ] && break
     sleep 0.5
   done
-  echo "tool: killed $pkg (pid $pid) at $(date +%s)"
+  if adb shell dumpsys package "$pkg" | grep -q 'stopped=true'; then
+    echo "tool: $pkg was force-stopped: its jobs are gone" >&2
+    return 1
+  fi
+  echo "tool: killed $pkg (pid $app_pid) at $(date +%s), not stopped"
+}
+
+# How often WorkManager has started the sweep's periodic work (attempts plus
+# finished periods), read from its own database; empty when it holds none.
+periodic_starts() {
+  d="$(mktemp -d)"
+  for f in androidx.work.workdb androidx.work.workdb-wal androidx.work.workdb-shm; do
+    adb exec-out run-as "$pkg" cat "no_backup/$f" >"$d/$f" 2>/dev/null || true
+  done
+  sqlite3 "$d/androidx.work.workdb" "select w.run_attempt_count + w.period_count
+    from workspec w join workname n on n.work_spec_id = w.id
+    where n.name = 'xp.NoteLetter.Flutter.camerasweep.refresh' and w.state = 0;" 2>/dev/null
+  rm -rf "$d"
 }
 
 activity_state() {
@@ -210,18 +244,24 @@ away)
   sleep 1
   # The emulator reaches the Mac's loopback at 10.0.2.2.
   defines="$defines --dart-define=SWEEP_HOLD_PROXY=http://10.0.2.2:$port"
+  # The phase is a file in the app's files/, not a define, so one build serves
+  # all four runs: each later `flutter test` finds it built and installed.
+  # (`adb shell` joins its arguments into one remote line: the quotes are the device shell's.)
+  phase() { adb shell "run-as $pkg sh -c 'mkdir -p files && echo $1 > files/sweep-away-phase'"; }
   arrivals() { curl -s "localhost:$port/arrivals" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))'; }
 
   # ── kill: SIGKILL mid-upload ────────────────────────────────────────────
-  build_and_install --dart-define=SWEEP_AWAY_PHASE=kill
-  start_test kill --no-uninstall --dart-define=SWEEP_AWAY_PHASE=kill
-  pid=$!
-  if ! await_marker "$logs/kill.log" "$pid" 'SWEEP:KILL'; then
+  # From cleared data: no earlier run's ledger, notes or WorkManager rows.
+  adb shell pm clear "$pkg" >/dev/null 2>&1 || true
+  build_and_install
+  phase kill
+  start_test kill --no-uninstall
+  runner=$!
+  if ! await_marker "$logs/kill.log" "$runner" 'SWEEP:KILL'; then
     show "$logs/kill.log"; echo "tool: the kill phase ended before SWEEP:KILL" >&2; exit 1
   fi
+  end_runner "$runner"
   kill_app
-  for _ in $(seq 1 60); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
-  kill "$pid" 2>/dev/null || true
   show "$logs/kill.log"
   echo "tool: waiting for WorkManager to run the upload again, the app dead"
   for _ in $(seq 1 300); do
@@ -239,46 +279,64 @@ away)
   sleep 5  # the worker writes its result down
 
   # ── after: the next launch ──────────────────────────────────────────────
-  start_test after --no-uninstall --dart-define=SWEEP_AWAY_PHASE=after
+  phase after
+  start_test after --no-uninstall
   pid=$!
   set +e; wait "$pid"; rc=$?; set -e
   show "$logs/after.log"
   [ "$rc" = 0 ] || { echo "tool: log kept at $logs/after.log" >&2; exit "$rc"; }
 
   # ── background: the periodic work, forced, with the app dead ────────────
-  start_test background --no-uninstall --dart-define=SWEEP_AWAY_PHASE=background
-  pid=$!
-  if ! await_marker "$logs/background.log" "$pid" 'SWEEP:AWAY-READY'; then
+  # Unplugged and discharging, the work the test makes due cannot run while
+  # the app is alive: it asks for a charger. (Unplugged alone, the emulator
+  # still reports status 2, charging, and JobScheduler ran it at once.) A
+  # forced job runs whatever its constraints say.
+  adb shell dumpsys battery unplug
+  adb shell dumpsys battery set status 3
+  phase background
+  start_test background --no-uninstall
+  runner=$!
+  if ! await_marker "$logs/background.log" "$runner" 'SWEEP:AWAY-READY'; then
     show "$logs/background.log"; echo "tool: the background phase ended before SWEEP:AWAY-READY" >&2; exit 1
   fi
-  adb shell input keyevent KEYCODE_HOME
-  sleep 2
+  end_runner "$runner"
   kill_app
-  for _ in $(seq 1 60); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
-  kill "$pid" 2>/dev/null || true
   show "$logs/background.log"
   # The periodic work is the one job of ours that asks for a charger.
   job="$(adb shell dumpsys jobscheduler | awk -v p="$pkg/" '
     /^ *JOB #/ { id = ""; if (index($0, p)) { split($2, a, "/"); id = a[2]; sub(":", "", id) } }
     id != "" && /Required constraints:/ && /CHARGING/ { print id; exit }')"
   [ -n "$job" ] || { echo "tool: no periodic job of $pkg in JobScheduler" >&2; exit 1; }
+  before="$(periodic_starts)"
+  [ "$before" = 0 ] ||
+    { echo "tool: the periodic work had started ('$before') before the app was killed" >&2; exit 1; }
   adb logcat -c
   echo "tool: forcing job $job ($(activity_state); pid '$(adb shell pidof "$pkg" | tr -d '\r')')"
   adb shell cmd jobscheduler run -f "$pkg" "$job"
   ran=""
   for _ in $(seq 1 300); do
-    ran="$(adb logcat -d -s NoteLetter:I NoteLetter:W | grep -E 'camera sweep background' | tail -1)"
+    # One spec per tag: a second (`NoteLetter:W`) would replace the first.
+    ran="$(adb logcat -d -s NoteLetter:I | grep -E 'camera sweep background' | tail -1)"
     [ -n "$ran" ] && break
     sleep 1
   done
   [ -n "$ran" ] || { echo "tool: no background pass in 300 s" >&2; exit 1; }
   echo "tool: $ran"
+  # The pass ran in the process JobScheduler started for the job, and in no other.
+  for_job="$(adb logcat -d -s ActivityManager:I | grep -F "for service {$pkg/androidx.work.impl.background.systemjob.SystemJobService}" |
+    sed -n 's/.*Start proc \([0-9]*\):.*/\1/p' | head -1)"
+  passed_in="$(printf '%s\n' "$ran" | awk '{print $3}')"  # threadtime: date time pid tid
+  echo "tool: JobScheduler started process $for_job for the job; the pass ran in $passed_in"
+  [ -n "$for_job" ] && [ "$for_job" = "$passed_in" ] ||
+    { echo "tool: the pass did not run in the process the job started" >&2; exit 1; }
   echo "tool: during the pass: $(activity_state); pid '$(adb shell pidof "$pkg" | tr -d '\r')'"
-  case "$ran" in *"no host attached"*|*failed*) exit 1 ;; esac
+  # The pass's own answer, not a word in it: every summary counts "failed 0".
+  case "$ran" in *"ran=true"*) ;; *) echo "tool: the pass did not run" >&2; exit 1 ;; esac
   sleep 10  # its uploads land and are written down
 
   # ── check: the next launch reads what the pass did ──────────────────────
-  start_test check --no-uninstall --dart-define=SWEEP_AWAY_PHASE=check
+  phase check
+  start_test check --no-uninstall
   pid=$!
   set +e; wait "$pid"; rc=$?; set -e
   show "$logs/check.log"

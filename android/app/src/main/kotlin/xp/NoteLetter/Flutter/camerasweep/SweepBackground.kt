@@ -1,6 +1,7 @@
 package xp.NoteLetter.Flutter.camerasweep
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.os.Handler
 import android.os.Looper
 import androidx.work.Constraints
@@ -33,7 +34,13 @@ import kotlin.coroutines.resume
  *
  * - `setScheduled(on)` asks for periodic work, or withdraws it, under iOS's
  *   own conditions: network, external power, the first run an hour out;
- * - `attach` says a host is listening on this engine.
+ * - `attach` says a host is listening on this engine;
+ * - `debugScheduleDue`, debug builds only (iOS's `_simulateLaunch…` hooks are
+ *   debug-only too): the same work under the same conditions, due NOW rather
+ *   than an hour out. WorkManager runs no periodic work before it is due —
+ *   not even when JobScheduler is made to start its job
+ *   (`cmd jobscheduler run -f`) — so this is what lets a device test
+ *   (tool/sweep_android_test.sh away) start the real job with the app dead.
  *
  * When the work runs, the pass is the HOST's own (`CameraSweepHost
  * .backgroundRun`), as on iOS: one ledger, one tray, one service. With the app
@@ -66,6 +73,12 @@ object SweepBackground {
                     result.success(null)
                 }
                 "setScheduled" -> result.success(schedule(context, call.argument<Boolean>("on") == true))
+                "debugScheduleDue" ->
+                    if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+                        result.success(schedule(context, true, due = true))
+                    } else {
+                        result.error("debugOnly", "debugScheduleDue is for debug builds", null)
+                    }
                 else -> result.notImplemented()
             }
         }
@@ -86,18 +99,20 @@ object SweepBackground {
         waiting.remove(use)
     }
 
-    fun schedule(context: Context, on: Boolean): Map<String, Any?> = try {
+    fun schedule(context: Context, on: Boolean, due: Boolean = false): Map<String, Any?> = try {
         val work = WorkManager.getInstance(context)
         if (on) {
-            val request = PeriodicWorkRequestBuilder<SweepBackgroundWorker>(1, TimeUnit.HOURS)
+            val builder = PeriodicWorkRequestBuilder<SweepBackgroundWorker>(1, TimeUnit.HOURS)
                 .setConstraints(Constraints.Builder()
                     .setRequiredNetworkType(NetworkType.CONNECTED)
                     .setRequiresCharging(true)
                     .build())
-                .setInitialDelay(1, TimeUnit.HOURS)
-                .build()
-            // KEEP: asking again while scheduled leaves the next run where it is.
-            work.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.KEEP, request)
+            if (!due) builder.setInitialDelay(1, TimeUnit.HOURS)
+            // KEEP: asking again while scheduled leaves the next run where it
+            // is. A debug `due` request replaces it.
+            work.enqueueUniquePeriodicWork(WORK,
+                if (due) ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE else ExistingPeriodicWorkPolicy.KEEP,
+                builder.build())
             mapOf("scheduled" to true, "error" to null)
         } else {
             work.cancelUniqueWork(WORK)
@@ -165,8 +180,12 @@ class SweepBackgroundWorker(context: Context, params: WorkerParameters) : Corout
         val messenger = e.dartExecutor.binaryMessenger
         CameraSweepChannel(context).register(messenger)
         engineChannel = SweepBackground.register(context, messenger)
+        // Named WITH its library: a bare name is looked up in the root library
+        // alone, and that is not always lib/main.dart — under `flutter test`
+        // it is the test's generated bootstrap, where the engine found nothing.
         e.dartExecutor.executeDartEntrypoint(
-            DartExecutor.DartEntrypoint(loader.findAppBundlePath(), "sweepBackgroundMain"))
+            DartExecutor.DartEntrypoint(loader.findAppBundlePath(),
+                "package:flutter_app/main.dart", "sweepBackgroundMain"))
         engine = e
     }
 

@@ -76,9 +76,14 @@ void main() {
   });
 
   test('the background engine runs an entrypoint that exists and is kept', () {
-    final entry = RegExp(
-      r'DartEntrypoint\([^,]+,\s*"(\w+)"\)',
-    ).firstMatch(background)?.group(1);
+    // Named with its library: a bare name is looked up in the root library,
+    // which under `flutter test` is a generated bootstrap (F-125's device run
+    // found "Could not resolve main entrypoint function" there).
+    final match = RegExp(
+      r'DartEntrypoint\([^,]+,\s*"package:flutter_app/([\w/]+)\.dart",\s*"(\w+)"\)',
+    ).firstMatch(background);
+    expect(match?.group(1), 'main', reason: 'the entrypoint\'s library is lib/main.dart');
+    final entry = match?.group(2);
     expect(entry, 'sweepBackgroundMain');
     expect(
       RegExp(

@@ -17,11 +17,13 @@
 //               result written down while the app was dead reaches the ledger
 //               at the next launch);
 //   background  the sweep on, automatic, its first catch-up done, the
-//               periodic work scheduled; on SWEEP:AWAY-READY the script sends
-//               the app home, kills it and forces the work
-//               (`cmd jobscheduler run -f`). The job starts an engine of its
-//               own on [sweepBackgroundMain] — no activity, no test — and
-//               that engine's host runs one pass;
+//               periodic work scheduled DUE NOW (debugScheduleDue: WorkManager
+//               runs no periodic work before it is due, forced or not) with
+//               the emulator unplugged, so it waits for a charger; on
+//               SWEEP:AWAY-READY the script sends the app home, kills it and
+//               forces the job (`cmd jobscheduler run -f`). The job starts an
+//               engine of its own on the app's sweepBackgroundMain — no activity, no
+//               test — and that engine's host runs one pass;
 //   check       relaunched: every candidate in the window recorded `ingested`
 //               with one document and its bytes, every photo with no text
 //               recorded `noText` — the background pass's work.
@@ -37,7 +39,12 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_app/firebase_options.dart';
-import 'package:flutter_app/main.dart' as app;
+// Not called here: the job's engine starts the app's sweepBackgroundMain by
+// library (SweepBackground.kt), and a library this build does not import is
+// not in it ("Dart_LookupLibrary: library 'package:flutter_app/main.dart' not
+// found").
+// ignore: unused_import
+import 'package:flutter_app/main.dart';
 import 'package:flutter_app/services/api_service.dart';
 import 'package:flutter_app/services/camera_sweep_bridge.dart';
 import 'package:flutter_app/services/camera_sweep_service.dart';
@@ -52,15 +59,9 @@ import 'package:path_provider/path_provider.dart';
 
 import 'sweep_emulator_upload.dart';
 
-/// The job's engine starts the entry point of this BUILD's root library —
-/// this file — by name; it is the app's own.
-@pragma('vm:entry-point')
-Future<void> sweepBackgroundMain() => app.sweepBackgroundMain();
-
 const seedEmail = 'seed@noteletter.test';
 const seedPassword = 'seed-password-1';
 
-const _phase = String.fromEnvironment('SWEEP_AWAY_PHASE');
 const holdProxy = String.fromEnvironment('SWEEP_HOLD_PROXY');
 const holdMs = int.fromEnvironment('SWEEP_HOLD_MS', defaultValue: 20000);
 
@@ -72,6 +73,13 @@ final _since = DateTime.utc(2026, 9, 1);
 /// empties `code_cache/` (Dart's systemTemp on Android).
 Future<File> _note(String name) async =>
     File('${(await getApplicationSupportDirectory()).path}/$name');
+
+/// Which phase this run is, written there by the script before each run: one
+/// build serves all four (a define would make each its own build).
+Future<String> _phase() async {
+  final f = await _note('sweep-away-phase');
+  return await f.exists() ? (await f.readAsString()).trim() : '';
+}
 
 Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>> _captures(String uid) async =>
     (await FirebaseFirestore.instance
@@ -205,7 +213,7 @@ void main() {
     fail('timed out waiting for $what');
   }
 
-  testWidgets('the sweep with the app dead: $_phase', (tester) async {
+  testWidgets('the sweep with the app dead', (tester) async {
     expect(Platform.isAndroid, isTrue, reason: 'iOS has tool/sweep_background_test.sh');
     expect(
       await CameraSweepBridge().access(),
@@ -213,8 +221,10 @@ void main() {
       reason: 'tool/sweep_android_test.sh installs with every permission',
     );
     final uid = FirebaseAuth.instance.currentUser!.uid;
+    final phase = await _phase();
+    debugPrint('sweep away: phase $phase');
 
-    switch (_phase) {
+    switch (phase) {
       case 'kill':
         expect(holdProxy, isNotEmpty, reason: 'run through tool/sweep_android_test.sh away');
         await _clearLedger();
@@ -311,7 +321,10 @@ void main() {
         await ledger.setMode(SweepMode.automatic);
         await ledger.setBackfillComplete(true);
         await ledger.setEnabled(true);
-        final schedule = await NativeSweepBackground().setScheduled(true);
+        // The real work under its real conditions, due now: the script has
+        // unplugged the emulator, so it waits for a charger until the job is
+        // forced with the app dead.
+        final schedule = await NativeSweepBackground().debugScheduleDue();
         expect(schedule.scheduled, isTrue, reason: '${schedule.error}');
         // What a pass over the window should find.
         final page = await bridge.fetchImages(since: _since, limit: 200);
@@ -387,7 +400,7 @@ void main() {
         host.dispose();
 
       default:
-        fail('SWEEP_AWAY_PHASE is kill, after, background or check, not "$_phase"');
+        fail('files/sweep-away-phase says kill, after, background or check, not "$phase"');
     }
   }, timeout: const Timeout(Duration(minutes: 10)));
 }

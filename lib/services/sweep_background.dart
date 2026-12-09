@@ -109,6 +109,19 @@ class NativeSweepBackground implements SweepBackground {
           .map((e) => Map<String, Object?>.from(e as Map))
           .toList();
 
+  /// Android, debug builds: the same periodic work under the same
+  /// conditions, due now rather than an hour out. WorkManager runs no
+  /// periodic work before it is due, even when JobScheduler is made to start
+  /// its job, so this is what lets a device test start the real job.
+  @visibleForTesting
+  Future<SweepSchedule> debugScheduleDue() async {
+    final raw = await _channel.invokeMethod<Object?>('debugScheduleDue');
+    if (raw is! Map || raw['scheduled'] is! bool) {
+      throw FormatException('camera sweep background: debugScheduleDue answered $raw');
+    }
+    return SweepSchedule(scheduled: raw['scheduled'] as bool, error: raw['error'] as String?);
+  }
+
   /// When iOS woke the app for the upload session's events.
   @visibleForTesting
   Future<Map<String, Object?>> debugUploads() async => Map<String, Object?>.from(

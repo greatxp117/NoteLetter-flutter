@@ -30,6 +30,7 @@ import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:crypto/crypto.dart';
+import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
@@ -66,6 +67,22 @@ Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>> _captures(String uid) 
             .where('source_capture.source', isEqualTo: 'camera_roll')
             .get())
         .docs;
+
+/// Every camera-roll document of the seed user, gone, so "nothing is filed
+/// yet" holds however this emulator session ran before. Another sweep test
+/// (tray, the Android away run) may have filed these photos already, and the
+/// dry run would then read them as duplicates.
+Future<void> _clearCaptures(String uid) async {
+  final rest = Dio(BaseOptions(
+    baseUrl: 'http://${ApiService.emulatorHost}:${ApiService.firestorePort}'
+        '/v1/projects/${DefaultFirebaseOptions.currentPlatform.projectId}'
+        '/databases/(default)/documents',
+    headers: {'Authorization': 'Bearer owner'},
+  ));
+  for (final d in await _captures(uid)) {
+    await rest.delete('/documents/${d.id}');
+  }
+}
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -107,6 +124,7 @@ void main() {
     var svc = CameraSweepService(
         bridge: bridge, ledger: ledger, endpoints: ep, uploader: uploader);
     await svc.attachUploads();
+    await _clearCaptures(uid);
     final before = await _captures(uid);
     debugPrint('sweep: ${before.length} capture document(s) before');
 
