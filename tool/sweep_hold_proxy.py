@@ -28,6 +28,10 @@ import urllib.request
 PORT = int(sys.argv[1])
 LOG = sys.argv[2]
 _lock = threading.Lock()
+# When each upload's bytes had all ARRIVED (GET /arrivals): Android's kill
+# test (tool/sweep_android_test.sh away) ends the process only once one is
+# in hand, and counts a second as the upload re-run with the app dead.
+_arrivals = []
 
 
 def _now_ms():
@@ -39,6 +43,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
+        if self.path == "/arrivals":
+            with _lock:
+                body = json.dumps(_arrivals).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if self.path != "/log":
             self.send_error(404)
             return
@@ -63,6 +76,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return
         length = int(self.headers.get("Content-Length") or 0)
         body = self.rfile.read(length)
+        with _lock:
+            _arrivals.append(_now_ms())
         time.sleep(ms / 1000)
         req = urllib.request.Request(to, data=body, method="PUT")
         req.add_header("Content-Type", self.headers.get("Content-Type") or "application/octet-stream")
@@ -71,14 +86,21 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 status, answer = r.status, r.read()
         except urllib.error.HTTPError as e:
             status, answer = e.code, e.read()
-        self.send_response(status)
-        self.send_header("Content-Length", str(len(answer)))
-        self.end_headers()
-        self.wfile.write(answer)
+        # A sender that died while its upload was held (the kill test) is
+        # still logged: the bytes were passed on, and no one heard.
+        gone = False
+        try:
+            self.send_response(status)
+            self.send_header("Content-Length", str(len(answer)))
+            self.end_headers()
+            self.wfile.write(answer)
+        except (BrokenPipeError, ConnectionResetError):
+            gone = True
         answered = _now_ms()
         with _lock, open(LOG, "a") as f:
             f.write(json.dumps({"arrivedMs": arrived, "answeredMs": answered,
-                                "status": status, "bytes": len(body), "heldMs": ms}) + "\n")
+                                "status": status, "bytes": len(body), "heldMs": ms,
+                                "senderGone": gone}) + "\n")
 
 
 if __name__ == "__main__":

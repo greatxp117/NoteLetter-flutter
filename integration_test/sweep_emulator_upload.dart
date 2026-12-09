@@ -118,11 +118,15 @@ class EmulatorPutStandIn implements SweepEndpoints {
     }
     uploads.add(StandInUpload(assetKey, readBack, put, size ?? 0, DateTime.now()));
     final via = this.via;
+    // The proxy runs on the Mac and passes the bytes on from there, so it is
+    // given the link as the MAC reaches it: Android's 10.0.2.2 is its localhost.
+    final to = Uri.parse(put);
+    final onMac = to.host == '10.0.2.2' ? to.replace(host: 'localhost').toString() : put;
     return {
       ...r,
       'uploadUrl': via == null
           ? put
-          : Uri.parse(via).replace(queryParameters: {'to': put, 'ms': '$holdMs'}).toString(),
+          : Uri.parse(via).replace(queryParameters: {'to': onMac, 'ms': '$holdMs'}).toString(),
     };
   }
 

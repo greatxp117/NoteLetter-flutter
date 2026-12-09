@@ -34,6 +34,10 @@ const _sparse = 'sweep-sparse.jpg';
 const _blank = 'sweep-blank.jpg';
 const _ours = [_cafe, _dense, _sparse, _blank];
 
+/// Android only: tool/sweep_android_test.sh pushes the blank photo — no text
+/// at all — into Pictures/Screenshots/ under this name.
+const _screenshot = 'Screenshot_sweep-blank.jpg';
+
 /// Photos hands the filename back DECOMPOSED (NFD: `e` + U+0301) although
 /// the file was written composed (NFC) — seen on the first run. The key hashes
 /// whatever Photos reports, and the Swift app read the same API, so this is no
@@ -53,19 +57,25 @@ void main() {
 
   // Feature spec §1: partial access is refused, not silently tolerated — the
   // native side answers every library method with the refusal, so a sweep
-  // over a few hand-picked photos cannot run through this bridge at all.
+  // over a few hand-picked photos cannot run through this bridge at all. The
+  // sentences are the spec's own since 5.43.0 (ADR-198), quoted here rather
+  // than read from the app, so a drift in either is red.
   const refusals = {
     'limited': (
       SweepAccess.limited,
-      'NoteLetter has access to a few hand-picked photos, not your library. '
-          'A sweep needs the whole library to be useful — otherwise it would '
-          'quietly find nothing.',
+      'NoteLetter can see only the photos you picked, not your library. '
+          'Looking through your camera roll needs all of it, or it would quietly '
+          'find nothing.',
     ),
-    'denied': (SweepAccess.denied, 'Photo access is off, so nothing can be swept.'),
+    'denied': (
+      SweepAccess.denied,
+      'NoteLetter can’t see your photos, so nothing new is looked at. '
+          'Allow Photos for NoteLetter in your phone’s settings.',
+    ),
   };
   if (refusals.containsKey(_phase)) {
     final (access, sentence) = refusals[_phase]!;
-    testWidgets('$_phase access: every library method refuses, in the Swift words',
+    testWidgets('$_phase access: every library method refuses, in the spec’s words',
         (tester) async {
       expect(await bridge.access(), access);
       final refused = throwsA(isA<SweepAccessRefused>()
@@ -190,6 +200,21 @@ void main() {
       } else {
         expect(e.characters! < 80, isTrue, reason: '$name: ${e.characters}');
       }
+    }
+
+    // Android (F-125 S5a): a row in a Screenshots directory is a candidate
+    // UNREAD — the channel's rule — whatever its pixels say. This one has no
+    // text at all, so only the rule can make it a candidate.
+    if (Platform.isAndroid) {
+      final shots = all.where((a) => _same(a.originalFilename, _screenshot)).toList();
+      expect(shots, isNotEmpty, reason: 'run through tool/sweep_android_test.sh');
+      final a = shots.first;
+      expect(a.isScreenshot, isTrue, reason: _screenshot);
+      final e = await bridge.examine(a.localIdentifier);
+      expect(e.verdict, SweepVerdict.candidate, reason: 'a screenshot is a candidate');
+      expect(e.characters, isNull, reason: 'and it is not read');
+      debugPrint('SWEEP screenshot ${a.originalFilename}: ${e.verdict.name}, '
+          'characters ${e.characters}');
     }
 
     // The upload bytes: a rendered JPEG on disk.
