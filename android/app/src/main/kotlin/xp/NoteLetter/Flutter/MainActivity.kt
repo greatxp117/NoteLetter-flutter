@@ -7,7 +7,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.OpenableColumns
-import io.flutter.embedding.android.FlutterActivity
+import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
@@ -27,8 +27,13 @@ import xp.NoteLetter.Flutter.widget.LetterWidget
  * is DESCRIBED first (name, size, type: no bytes read), Dart refuses what the
  * closed upload set would refuse, and only an accepted file is copied, on
  * request, with its failure said in the system's own words.
+ *
+ * An [AudioServiceActivity] (5.102.0, ADR-295; component-kit §45): the app's
+ * player and its media session live on audio_service's engine, which outlives
+ * this activity, so Listen keeps playing with the app in the background and
+ * the media notification and the lock screen drive it.
  */
-class MainActivity : FlutterActivity() {
+class MainActivity : AudioServiceActivity() {
     private var channel: MethodChannel? = null
 
     /** The share not yet taken by Dart. Held, because a cold start delivers it

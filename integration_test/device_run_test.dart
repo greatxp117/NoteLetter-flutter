@@ -52,6 +52,9 @@ import 'package:flutter_app/site/signin_page.dart';
 import 'package:flutter_app/site/landing_page.dart';
 import 'package:flutter_app/site/auth_modal.dart';
 import 'package:flutter_app/services/firestore_service.dart';
+import 'package:flutter_app/services/now_playing.dart';
+import 'package:flutter_app/pages/letters/letter_listen.dart';
+import 'package:audio_service/audio_service.dart';
 import 'package:flutter_app/models/newsletter_settings.dart';
 import 'package:flutter_app/widgets/quick_add.dart';
 import 'package:flutter_app/models/upload_file.dart';
@@ -5687,7 +5690,9 @@ void main() {
   // fn_get_raw_document_url. Listen said *No narration yet.* and offered to
   // synthesize a voice reading the transcript of the reader's own recording.
   // Here a real WAV sits in the storage emulator, the shim signs it, and the
-  // panel loads it, plays it, and offers nothing else.
+  // panel loads it, plays it, and offers nothing else. Since 5.102.0 (F-219)
+  // nothing is signed until Play: the card before it reads the stored
+  // `duration_seconds` (reader.md §The app's player).
   testWidgets('an uploaded recording plays itself in Listen and is never '
       'offered narration', (tester) async {
     const port =
@@ -5767,6 +5772,7 @@ void main() {
           'processed_at': stamp,
           'chunk_count': intv(1),
           'word_count': intv(6),
+          'duration_seconds': intv(3),
         }
       ),
       (
@@ -5794,46 +5800,44 @@ void main() {
       expect(find.text('Generate audio'), findsNothing);
       expect(find.text('No narration yet.'), findsNothing);
 
-      // Loaded: the transport's Play, and the recording's own length left to
-      // play. (A phone's reader is in sections, where the panel draws no
-      // eyebrow — the `Listen · m:ss` head is the wide layout's.)
+      // Waiting on Play: the transport's Play, and the recording's own
+      // length left to play, read from the stored length — nothing signed.
+      // (A phone's reader is in sections, where the panel draws no eyebrow —
+      // the `Listen · m:ss` head is the wide layout's.)
       final listen = find.byType(ListenPanel);
       final play = find.descendant(of: listen, matching: find.byTooltip('Play'));
-      for (var i = 0; i < 80 && play.evaluate().isEmpty; i++) {
+      for (var i = 0; i < 40 && play.evaluate().isEmpty; i++) {
         await tester.pump(const Duration(milliseconds: 250));
-        expect(find.text('Generate audio'), findsNothing,
-            reason: 'offered narration while the recording loaded');
       }
-      final failed = find.descendant(
-          of: listen, matching: find.byType(KitFailureInline));
-      expect(play, findsOneWidget,
-          reason: 'the recording never loaded: '
-              '${failed.evaluate().map((e) => (e.widget as KitFailureInline).message).toList()}'
-              '${find.text('Loading the recording…').evaluate().isEmpty ? '' : ' (still Loading the recording…)'}');
+      expect(play, findsOneWidget, reason: 'no Play on the recording\'s card');
       final left = find.descendant(of: listen, matching: find.text('-0:03'));
-      for (var i = 0; i < 40 && left.evaluate().isEmpty; i++) {
-        await tester.pump(const Duration(milliseconds: 250));
-      }
       expect(left, findsOneWidget,
-          reason: 'the recording\'s own three seconds were never measured');
+          reason: 'the recording\'s stored three seconds are not on its card');
       expect(
           find.textContaining('The recording itself, at your pace.'),
           findsOneWidget);
       expect(find.textContaining('Hear the source read aloud'), findsNothing);
       const said = '-0:03 left, Play';
 
-      // It plays: Play becomes Pause and the clock moves.
+      // It plays: Play signs it, loads it, and the clock moves.
       await tester.tap(play);
       var moved = false;
-      for (var i = 0; i < 40 && !moved; i++) {
+      for (var i = 0; i < 60 && !moved; i++) {
         await tester.pump(const Duration(milliseconds: 250));
+        expect(find.text('Generate audio'), findsNothing,
+            reason: 'offered narration while the recording loaded');
         moved = find.text('0:01').evaluate().isNotEmpty ||
             find.text('0:02').evaluate().isNotEmpty;
       }
-      expect(moved, isTrue, reason: 'the recording did not play');
+      final failed = find.descendant(
+          of: listen, matching: find.byType(KitFailureInline));
+      expect(moved, isTrue,
+          reason: 'the recording did not play: '
+              '${failed.evaluate().map((e) => (e.widget as KitFailureInline).message).toList()}');
+      expect(NowPlaying.instance.item?.key, 'doc:$docId',
+          reason: 'it plays in the app\'s player');
       debugPrint('DEVICE-RUN F-184 "$said" played; no narration offered');
-      final pause = find.byTooltip('Pause');
-      if (pause.evaluate().isNotEmpty) await tester.tap(pause);
+      await NowPlaying.instance.stop();
       await pumpFor(tester, total: const Duration(milliseconds: 500));
     } finally {
       await rest.delete('/chunks/$docId-0');
@@ -5842,6 +5846,197 @@ void main() {
           'http://$host:$storagePort/storage/v1/b/$bucket/o/'
           '${Uri.encodeComponent(path)}',
           options: Options(headers: {'Authorization': 'Bearer owner'}));
+    }
+  });
+
+  // F-219 (component-kit §45, 5.102.0, ADR-295): Listen is the APP's — one
+  // player above the router that outlives the page, the bar at the foot of
+  // the pane, and the system's Now Playing. A simulator has no lock screen to
+  // press: what the lock screen draws, and what its buttons send, is
+  // audio_service's handler, so this reads what the handler told the
+  // platform and drives it as the lock screen does. The lock screen itself,
+  // on the iPhone, is the human half. Needs, in the emulator:
+  //   tool/seed_listen_audio.py --seconds 90       (the PDF's narration)
+  //   tool/seed_letters.py, tool/seed_read_aloud.py (a letter that plays)
+  testWidgets("on the iPhone: start a source's Listen, leave the reader, lock "
+      'the phone; Now Playing shows its title, source and artwork, and '
+      'play/pause/skip work from the lock screen; then the letter read aloud, '
+      'the same', (tester) async {
+    await NowPlaying.connectSystem();
+    final np = NowPlaying.instance;
+    expect(np.system, isA<NowPlayingHandler>(),
+        reason: 'the system player did not connect');
+    final handler = np.system! as NowPlayingHandler;
+    final bar = find.byKey(const ValueKey('np-bar'));
+
+    // Always at least one frame: the engine's state can land before any
+    // pump, and the bar is read from what was last built.
+    Future<void> until(bool Function() done, String why) async {
+      await tester.pump(const Duration(milliseconds: 100));
+      for (var i = 0; i < 80 && !done(); i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      await tester.pump();
+      expect(done(), isTrue, reason: why);
+    }
+
+    Future<void> plays(String what) => until(
+        () => np.playing && np.time > const Duration(milliseconds: 300),
+        '$what did not play: ${np.error}');
+
+    /// What the lock screen shows and what its buttons do.
+    Future<void> lockScreen(String what, {required String title}) async {
+      final m = handler.mediaItem.value;
+      expect(m, isNotNull, reason: '$what: no Now Playing entry');
+      expect(m!.title, title, reason: '$what: its title');
+      expect(m.album, 'NoteLetter');
+      expect(m.artUri, isNotNull, reason: '$what: no artwork');
+      expect(['file', 'https', 'http'], contains(m.artUri!.scheme));
+      expect(m.duration, np.duration);
+      var s = handler.playbackState.value;
+      expect(s.playing, isTrue);
+      expect(s.controls.map((c) => c.action), [
+        MediaAction.rewind,
+        MediaAction.pause,
+        MediaAction.fastForward,
+        MediaAction.stop,
+      ]);
+      expect(s.systemActions, contains(MediaAction.seek));
+
+      final len = np.duration;
+      Duration clamp(Duration d) =>
+          d < Duration.zero ? Duration.zero : (d > len ? len : d);
+      await handler.pause();
+      await until(() => !np.playing, '$what: Pause from the lock screen');
+      expect(handler.playbackState.value.playing, isFalse);
+      expect(find.descendant(of: bar, matching: find.byTooltip('Play')),
+          findsOneWidget, reason: "$what: the bar did not follow the lock "
+              "screen's Pause");
+      await handler.seek(const Duration(seconds: 5));
+      expect(np.time, const Duration(seconds: 5), reason: '$what: seek');
+      await handler.fastForward();
+      final ahead = clamp(const Duration(seconds: 20));
+      expect(np.time, ahead, reason: '$what: +15 s');
+      await handler.rewind();
+      expect(np.time, clamp(ahead - const Duration(seconds: 15)),
+          reason: '$what: −15 s');
+      expect(handler.playbackState.value.updatePosition, np.time);
+      final from = np.time;
+      await handler.play();
+      await until(() => np.playing && np.time > from,
+          '$what: Play from the lock screen: ${np.error}');
+      s = handler.playbackState.value;
+      expect(s.playing, isTrue);
+      debugPrint('DEVICE-RUN F-219 $what: "${m.title}" · ${m.artist} · '
+          '${m.album} · ${m.artUri!.scheme} art · ${len.inSeconds}s; '
+          'pause, seek 5, +15 → ${ahead.inSeconds}, −15, play');
+    }
+
+    try {
+      final router = await pumpApp(tester);
+
+      // ── A source: Listen, Play, leave the reader ──
+      router.go('/reader/seed-doc-pdf-complete');
+      await _readerLoaded(tester);
+      await _readerJump(tester, 'Listen');
+      final play = find.descendant(
+          of: find.byType(ListenPanel), matching: find.byTooltip('Play'));
+      for (var i = 0; i < 40 && play.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(play, findsOneWidget,
+          reason: 'run tool/seed_listen_audio.py --seconds 90 first — the '
+              'PDF has no narration to play');
+      await tester.tap(play);
+      await plays('the source');
+      expect(np.item?.key, 'doc:seed-doc-pdf-complete');
+      final source = np.item!.title;
+      expect(bar, findsNothing,
+          reason: "the bar stands down while the item's own card shows");
+
+      router.go('/sources');
+      await pumpFor(tester, total: const Duration(seconds: 2));
+      expect(np.playing, isTrue, reason: 'leaving the reader stopped it');
+      expect(bar, findsOneWidget, reason: 'no bar once the reader was left');
+      expect(find.descendant(of: bar, matching: find.text(source)),
+          findsOneWidget);
+      expect(find.descendant(of: bar, matching: find.text('NOW READING')),
+          findsOneWidget);
+      await lockScreen('the source', title: source);
+
+      // The bar's title opens it: the reader, at Listen, its card showing
+      // the player where it is — and the bar stands down again.
+      await tester.tap(find.byKey(const ValueKey('np-open')));
+      await pumpFor(tester, total: const Duration(seconds: 3));
+      expect(router.state.uri.path, '/reader/seed-doc-pdf-complete');
+      expect(find.byType(ListenPanel), findsOneWidget);
+      expect(np.item?.key, 'doc:seed-doc-pdf-complete',
+          reason: 'opening it started something else');
+      await until(() => bar.evaluate().isEmpty,
+          'the bar stayed up over its own card');
+
+      // ── The letter read aloud ──
+      router.go('/letters');
+      final read = find.byKey(const ValueKey('d-letters-read'));
+      for (var i = 0; i < 60 && read.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(read, findsOneWidget,
+          reason: 'run tool/seed_letters.py first — no letter to open');
+      await tester.ensureVisible(read);
+      await tester.pump();
+      await tester.tap(read);
+      await pumpFor(tester, total: const Duration(seconds: 2));
+      final listen = find.byKey(const ValueKey('letter-listen'));
+      for (var i = 0; i < 20 && listen.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(listen, findsOneWidget,
+          reason: 'run tool/seed_read_aloud.py first — Read aloud is off');
+      expect(np.item?.key, 'doc:seed-doc-pdf-complete',
+          reason: "the letter's card interrupted the source before its "
+              'Listen was pressed');
+      await tester.ensureVisible(listen);
+      await tester.pump();
+      await tester.tap(listen);
+      await until(() => np.item?.key.startsWith('letter:') ?? false,
+          "the letter's Listen did not take the player");
+      await plays('the letter');
+      final letter = np.item!.title;
+      final letterKey = np.item!.key;
+
+      router.go('/sources');
+      await pumpFor(tester, total: const Duration(seconds: 2));
+      expect(bar, findsOneWidget);
+      expect(find.descendant(of: bar, matching: find.text(letter)),
+          findsOneWidget);
+      expect(
+          find.descendant(
+              of: bar, matching: find.text('THE LETTER, READ ALOUD')),
+          findsOneWidget);
+      expect(handler.mediaItem.value?.artist, 'The letter, read aloud');
+      await lockScreen('the letter', title: letter);
+
+      await tester.tap(find.byKey(const ValueKey('np-open')));
+      await pumpFor(tester, total: const Duration(seconds: 3));
+      expect(router.state.uri.path, '/letters');
+      expect(find.byType(LetterListen), findsOneWidget,
+          reason: "the bar's title did not open the letter");
+      expect(np.item?.key, letterKey);
+
+      // Close: the bar and the system's entry go.
+      router.go('/sources');
+      await pumpFor(tester, total: const Duration(seconds: 1));
+      await tester.tap(find.descendant(of: bar, matching: find.byTooltip('Close')));
+      await pumpFor(tester, total: const Duration(seconds: 1));
+      expect(bar, findsNothing);
+      expect(np.item, isNull);
+      expect(handler.mediaItem.value, isNull,
+          reason: 'Close left a Now Playing entry');
+      expect(handler.playbackState.value.processingState,
+          AudioProcessingState.idle);
+    } finally {
+      await np.stop();
     }
   });
 

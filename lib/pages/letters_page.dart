@@ -12,6 +12,7 @@ import '../services/analytics.dart';
 import '../services/api.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
+import '../services/now_playing.dart';
 import '../shared/cooldown.dart';
 import '../shared/dates.dart';
 import '../state/activation_message.dart';
@@ -243,9 +244,40 @@ class _LettersPageState extends State<LettersPage> {
     });
   }
 
+  /// The Now playing bar's title opened a letter (component-kit §45,
+  /// 5.102.0): open it, its card showing the app's player where it is — not
+  /// pressed again, so it opens without [_listenOnOpen]. Asked once the
+  /// archive has answered; taken once.
+  bool _openIntentWaiting = true;
+
+  void _onOpenIntent() {
+    if (mounted) setState(() => _openIntentWaiting = true);
+  }
+
+  void _spendOpenIntent() {
+    final letters = context.read<NewsletterNotifier>();
+    // Not answered yet: the list watches the archive, and its answer calls
+    // this again from there.
+    if (!letters.loaded) return;
+    _openIntentWaiting = false;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final id = NowPlaying.instance.takeOpenIntent('letter:');
+      if (id == null) return;
+      Newsletter? n;
+      for (final l in letters.history) {
+        if (l.id == id) n = l;
+      }
+      if (n == null) return;
+      setState(() => _dayIssue = null);
+      _openLetter(n);
+    });
+  }
+
   @override
   void initState() {
     super.initState();
+    NowPlaying.instance.openIntents.addListener(_onOpenIntent);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<NewsletterNotifier>().load(limit: lettersArchiveLimit);
@@ -276,6 +308,7 @@ class _LettersPageState extends State<LettersPage> {
 
   @override
   void dispose() {
+    NowPlaying.instance.openIntents.removeListener(_onOpenIntent);
     _ager?.cancel();
     _sec.dispose();
     super.dispose();
@@ -390,6 +423,7 @@ class _LettersPageState extends State<LettersPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (_openIntentWaiting) _spendOpenIntent();
     final day = _dayIssue;
     if (day != null) {
       return ScriptureDayView(
@@ -429,6 +463,7 @@ class _LettersPageState extends State<LettersPage> {
     final rl = context.watch<ScriptureLetterNotifier>();
     _syncAger(letters);
     _spendLatestLink(letters);
+    if (_openIntentWaiting) _spendOpenIntent();
     final cfg = settings.newsletter;
 
     final daily = letters.history;

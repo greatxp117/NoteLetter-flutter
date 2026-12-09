@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -7,6 +9,7 @@ import 'services/api_service.dart';
 import 'services/share_config_channel.dart';
 import 'services/share_intake.dart';
 import 'services/analytics.dart';
+import 'services/now_playing.dart';
 import 'package:provider/provider.dart';
 import 'firebase_options.dart';
 import 'app.dart';
@@ -33,6 +36,11 @@ void main() async {
   final authNotifier = AuthNotifier();
   final router = createRouter(authNotifier);
   attachAnalytics(router);
+  // The app's player and the system's (component-kit §45, 5.102.0): iOS's
+  // Now Playing and Android's media notification. Not awaited — a platform
+  // that will not connect leaves Listen playing with no system entry, never
+  // a launch that waits on it.
+  unawaited(NowPlaying.connectSystem());
   // Android's share target (F-123): the share that launched the app, if any,
   // then each one that arrives while it runs.
   ShareIntake.instance.start(router);

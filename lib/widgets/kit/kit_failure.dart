@@ -138,13 +138,21 @@ class KitFailureInline extends StatelessWidget {
   /// a composer dock.
   final bool dense;
 
-  const KitFailureInline(this.message, {super.key, this.dense = false});
+  /// One line, cut with an ellipsis: the Now playing bar says its failure in
+  /// the title's place, on its one line (§45).
+  final bool oneLine;
+
+  const KitFailureInline(this.message,
+      {super.key, this.dense = false, this.oneLine = false});
 
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     return Text(
       message,
+      maxLines: oneLine ? 1 : null,
+      overflow: oneLine ? TextOverflow.ellipsis : null,
+      softWrap: oneLine ? false : null,
       style: TextStyle(
         fontFamily: AppTheme.fontSans,
         fontSize: dense ? 11 : 13,

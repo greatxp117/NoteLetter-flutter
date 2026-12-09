@@ -53,6 +53,7 @@ export 'kit_keyboard.dart';
 export 'kit_letter.dart';
 export 'kit_markers.dart';
 export 'kit_notice.dart';
+export 'kit_now_playing.dart';
 export 'kit_overlay.dart';
 export 'kit_pdf_stage.dart';
 export 'kit_provider_logo.dart';

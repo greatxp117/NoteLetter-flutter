@@ -512,7 +512,10 @@ class Api {
               data: {'docId': docId, if (force) 'force': true}));
 
   /// Signed GET URL for the original uploaded file (Reader → Original panel).
-  /// Response: `{ signed_url, mime_type, doc_type, display_html }`.
+  /// Response: `{ signed_url, mime_type, doc_type, display_html, audio_url }`
+  /// — `audio_url` (5.102.0, ADR-295) is the document's own audio where we
+  /// hold it (an upload's object; a short video's kept track), what Listen
+  /// plays and asks for again when it lapses; null otherwise.
   Future<Map<String, dynamic>> getRawDocumentUrl(String docId) =>
       _http.post('/fn_get_raw_document_url', data: {'docId': docId});
 

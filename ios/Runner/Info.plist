@@ -58,7 +58,10 @@
 	<array>
 		<!-- 5.100.0 (ADR-293): Listen keeps playing with the screen locked or
 		     the app in the background — the letter read aloud is listened to
-		     as a podcast is, and the reader's Listen gains the same. -->
+		     as a podcast is, and the reader's Listen gains the same. Since
+		     5.102.0 (ADR-295) the app's player tells Now Playing what plays
+		     (audio_service), so the lock screen and Control Center name it
+		     and drive it. -->
 		<string>audio</string>
 		<string>processing</string>
 	</array>

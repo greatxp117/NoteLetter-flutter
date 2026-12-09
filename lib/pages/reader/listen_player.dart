@@ -1,6 +1,6 @@
-import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 
+import '../../services/now_playing.dart';
 import '../../theme/app_radius.dart';
 import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
@@ -8,135 +8,71 @@ import '../../widgets/kit/kit.dart';
 import 'reader_prefs.dart';
 import 'reader_ui.dart';
 
+export '../../services/now_playing.dart' show listenLoadFailed;
+
 /// The player a source's Listen panel and a letter's Listen both draw
 /// (screens/reader.md §Listen follow-along; screens/letters.md §Listen,
 /// 5.100.0, ADR-293; web `pages/reader/Player.jsx`). One card and one clock in
 /// one place, so the two cannot drift: the letter's copy would otherwise have
 /// been the panel's transport written out a second time.
+///
+/// The audio is the app's player's (component-kit §45, 5.102.0, ADR-295;
+/// `services/now_playing.dart`): until then each card made its own
+/// `AudioPlayer`, so leaving the source or the letter stopped it. A card
+/// draws a [ListenView] of the player — web's `usePlayerView`.
 
-/// One sentence for every way a recording fails to reach the ear — web's own,
-/// word for word. Before it, `setSourceUrl` ran unawaited, so a dead or
-/// expired URL drew 0:00 under a Play button that did nothing; and a load that
-/// failed after a successful generation was reported as the GENERATION failing
-/// (TODO D, 2026-09-22).
-const listenLoadFailed = 'This recording could not be loaded.';
+/// What a card draws: the app's player when it holds the card's item, else a
+/// waiting card whose Play and seek start the item ([current] false).
+class ListenView {
+  const ListenView({
+    required this.current,
+    required this.time,
+    required this.duration,
+    required this.playing,
+    required this.seek,
+    required this.toggle,
+  });
 
-/// The audio a Listen player plays and its clock: one [AudioPlayer], where it
-/// is, how long it is, whether it plays, and the reader's Speed applied on
-/// every change and every load. [onChanged] repaints the owner; [onFailed]
-/// hears a source the platform cannot play.
-class ListenAudio {
-  ListenAudio({required this.onChanged, required this.onFailed}) {
-    ReaderPrefs.current.addListener(_onPrefs);
-    _applyRate();
-    ReaderPrefs.ensureLoaded().then((_) => _onPrefs());
-    // The player reports a source it cannot play as an ERROR on these
-    // streams. With no `onError` that error was uncaught — a zone error on a
-    // device, and no word on the screen.
-    void failed(Object _) {
-      if (!_disposed) onFailed();
+  /// The app's player holds this card's item.
+  final bool current;
+  final Duration time;
+  final Duration duration;
+  final bool playing;
+
+  /// Seconds. On a waiting card it starts the item there.
+  final void Function(double seconds) seek;
+  final VoidCallback toggle;
+
+  /// The card's view of [np] for [key]: the player's state when it holds
+  /// [key]; else this card's waiting state — [knownDuration] (a stored or
+  /// probed length, zero when none is measured) and [begin] for Play and a
+  /// seek (reader.md §The app's player).
+  factory ListenView.of(NowPlaying np, String key,
+      {required void Function(double at) begin,
+      Duration knownDuration = Duration.zero}) {
+    if (np.isCurrent(key)) {
+      return ListenView(
+        current: true,
+        time: np.time,
+        duration: np.duration > Duration.zero ? np.duration : knownDuration,
+        playing: np.playing,
+        seek: (s) => np.seek(s),
+        toggle: () => np.toggle(),
+      );
     }
-
-    player.onPositionChanged.listen((p) {
-      if (_disposed) return;
-      pos = p;
-      onChanged();
-    }, onError: failed);
-    player.onDurationChanged.listen((d) {
-      if (_disposed) return;
-      dur = d;
-      onChanged();
-      onDuration?.call();
-    }, onError: failed);
-    player.onPlayerStateChanged.listen((s) {
-      if (_disposed) return;
-      playing = s == PlayerState.playing;
-      onChanged();
-    }, onError: failed);
-  }
-
-  final VoidCallback onChanged;
-  final VoidCallback onFailed;
-
-  /// Called once the duration is known (a seek waiting for it, a play the
-  /// letter's card asked for).
-  VoidCallback? onDuration;
-
-  final AudioPlayer player = AudioPlayer();
-  Duration pos = Duration.zero;
-  Duration dur = Duration.zero;
-  bool playing = false;
-  bool _disposed = false;
-
-  /// Listen's playback speed (reader.md §Playback speed) — the reader
-  /// preference, read live: a choice made on another document, a letter, or
-  /// before this audio loaded, is the one that plays.
-  double get rate => ReaderPrefs.current.value.rate;
-  double? _appliedRate;
-
-  void _onPrefs() {
-    if (_disposed) return;
-    if (rate != _appliedRate) _applyRate();
-    onChanged();
-  }
-
-  /// Sets the player's rate and nothing else: pitch stays the platform's,
-  /// the times beside the bar stay media time, so speed never changes where a
-  /// seek lands. Applied on every change AND on every load — the plugin holds
-  /// a rate set before its source and applies it when it plays, and a rate it
-  /// refuses (an Android before M) leaves the audio at 1× rather than failing.
-  Future<void> _applyRate() async {
-    final r = rate;
-    _appliedRate = r;
-    try {
-      await player.setPlaybackRate(r);
-    } catch (_) {}
-  }
-
-  /// Awaits the player's own answer: `setSourceUrl` completes when the source
-  /// is prepared and throws when it cannot be. False when it could not.
-  Future<bool> load(String url) async {
-    try {
-      await player.setSourceUrl(url);
-    } catch (_) {
-      if (!_disposed) onFailed();
-      return false;
-    }
-    // A new source may reset the rate; it is applied again on every load.
-    if (!_disposed) _applyRate();
-    return true;
-  }
-
-  Future<void> play() async {
-    try {
-      await player.resume();
-    } catch (_) {
-      if (!_disposed) onFailed();
-    }
-  }
-
-  Future<void> toggle() async {
-    if (playing) {
-      await player.pause();
-      return;
-    }
-    await play();
-  }
-
-  Future<void> seek(double seconds) async {
-    final clamped = seconds.clamp(0, dur.inSeconds.toDouble());
-    await player.seek(Duration(milliseconds: (clamped * 1000).round()));
-  }
-
-  void dispose() {
-    _disposed = true;
-    ReaderPrefs.current.removeListener(_onPrefs);
-    player.dispose();
+    return ListenView(
+      current: false,
+      time: Duration.zero,
+      duration: knownDuration,
+      playing: false,
+      seek: (s) => begin(s < 0 ? 0 : s),
+      toggle: () => begin(0),
+    );
   }
 }
 
 String listenTime(Duration d) {
-  final s = d.inSeconds;
+  final s = d.inSeconds < 0 ? 0 : d.inSeconds;
   return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
 }
 
@@ -150,23 +86,25 @@ class ListenPlayerCard extends StatelessWidget {
     required this.seal,
     required this.eyebrow,
     required this.title,
-    required this.audio,
+    required this.view,
     this.error,
   });
 
   final Widget seal;
   final String eyebrow;
   final String title;
-  final ListenAudio audio;
+  final ListenView view;
   final String? error;
 
   @override
   Widget build(BuildContext context) {
     final ui = ReaderUi(context);
     final t = ui.tokens;
-    final total = audio.dur.inMilliseconds / 1000.0;
-    final progress =
-        total == 0 ? 0.0 : (audio.pos.inMilliseconds / 1000.0) / total;
+    final audio = view;
+    final total = audio.duration.inMilliseconds / 1000.0;
+    final progress = total == 0
+        ? 0.0
+        : ((audio.time.inMilliseconds / 1000.0) / total).clamp(0.0, 1.0);
     return Container(
       width: double.infinity,
       // `.player { padding: 22px 18px }` under 680: the Speed track needs
@@ -215,9 +153,9 @@ class ListenPlayerCard extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(listenTime(audio.pos),
+            Text(listenTime(audio.time),
                 style: KitText.monoMeta(context, letterSpacing: 0)),
-            Text('-${listenTime(audio.dur - audio.pos)}',
+            Text('-${listenTime(audio.duration - audio.time)}',
                 style: KitText.monoMeta(context, letterSpacing: 0)),
           ],
         ),
@@ -307,8 +245,8 @@ class ListenPlayerCard extends StatelessWidget {
     final glyph = Icon(Icons.replay, size: 26, color: ui.muted);
     return IconButton(
       tooltip: back ? 'Back 15s' : 'Forward 15s',
-      onPressed: () =>
-          audio.seek(audio.pos.inSeconds + (back ? -15 : 15).toDouble()),
+      onPressed: () => view
+          .seek(view.time.inMilliseconds / 1000 + (back ? -15 : 15)),
       icon: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
         back ? glyph : Transform.flip(flipX: true, child: glyph),
         Positioned(

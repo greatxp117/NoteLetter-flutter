@@ -10,20 +10,27 @@ import '../../models/document.dart';
 import 'dwell.dart' show readingWpm;
 
 /// Does this document have REAL audio, as opposed to a synthesized TTS
-/// narration? **Type OR field**, and both halves are load-bearing (ADR-046
-/// §Rationale, ADR-049): `source_audio_url` is set for a podcast, while an
-/// uploaded recording and an uploaded video carry null by design and mint
-/// their URL per request. (This said "and an Instagram/TikTok video" until
-/// 4.108.0; no extractor stores one for a short video.)
+/// narration? **Type OR field**, and every half is load-bearing (ADR-046
+/// §Rationale, ADR-049, ADR-295): `source_audio_url` is set for a podcast;
+/// `source_audio_path` for a short video whose reading kept its own track
+/// (5.102.0); an uploaded recording and an uploaded video carry neither by
+/// design and mint their URL per request. A short video read before 5.102.0
+/// has none until it is re-processed.
 ///
 /// **One predicate for the byline, the stats and the Listen section**
 /// (ADR-143): Listen is drawn, and "min read" dropped, exactly when this is
 /// true. A YouTube document does not have its own audio here — nothing plays
-/// its track — so it keeps its reading time, whatever its duration.
+/// its track, and Xavier ruled it stays narrated (2026-12-07) — so it keeps
+/// its reading time, whatever its duration.
 bool hasOwnAudio(Document doc) =>
     (doc.sourceAudioUrl?.isNotEmpty ?? false) ||
-    doc.type == 'audio' ||
-    doc.type == 'video';
+    (doc.sourceAudioPath?.isNotEmpty ?? false) ||
+    isUploadedMedia(doc);
+
+/// An uploaded recording (`audio`, ADR-046) or video (`video`, ADR-049): its
+/// own audio is the uploaded object (web `isUploadedMedia`).
+bool isUploadedMedia(Document doc) =>
+    doc.type == 'audio' || doc.type == 'video';
 
 /// The byline's reading time, `max(1, ceil(word_count / 220))` minutes from
 /// the STORED count — or null: when the document has its own audio (its

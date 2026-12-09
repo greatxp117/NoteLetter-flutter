@@ -40,6 +40,7 @@ import '../widgets/kit/kit.dart';
 import '../widgets/sidebar.dart' show shellAiOn, shellAiUnread;
 import '../services/analytics.dart';
 import '../services/error_text.dart';
+import '../services/now_playing.dart';
 
 /// The source page (the Reader) — one-shot doc + chunks (`chunk_index` asc),
 /// fires `logReadEvent` on open (INV-03). See `screens/reader.md`.
@@ -233,16 +234,28 @@ class _ReaderPageState extends State<ReaderPage> {
     ], eager: _eager);
   }
 
+  /// The Now playing bar's title opened a source (component-kit §45,
+  /// 5.102.0): this reader, if it is that source, lands on its Listen
+  /// section, whose card shows the app's player where it is. Asked once the
+  /// page has its sections; taken once, so a later visit opens at the top.
+  bool _openIntentWaiting = true;
+
+  void _onOpenIntent() {
+    if (mounted) setState(() => _openIntentWaiting = true);
+  }
+
   @override
   void initState() {
     super.initState();
     _load();
     ReaderPrefs.current.addListener(_onReaderPrefs);
     ReaderPrefs.ensureLoaded();
+    NowPlaying.instance.openIntents.addListener(_onOpenIntent);
   }
 
   @override
   void dispose() {
+    NowPlaying.instance.openIntents.removeListener(_onOpenIntent);
     ReaderPrefs.current.removeListener(_onReaderPrefs);
     _sections?.dispose();
     _passageJumps.dispose();
@@ -546,6 +559,17 @@ class _ReaderPageState extends State<ReaderPage> {
     final shelvesRefused = shelvesRead.read == ShelvesRead.failed;
     final aiOn = shellAiOn(context);
     final sections = _sectionsFor(aiOn);
+    // §45: taken once the section list is settled (the AI switch read), so
+    // the jump lands in the sections the page keeps.
+    if (_openIntentWaiting && !shellAiUnread(context)) {
+      _openIntentWaiting = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (NowPlaying.instance.takeOpenIntent('doc:${widget.docId}') != null) {
+          _sections?.jump('listen');
+        }
+      });
+    }
     final items = readerContentsItems(doc, aiOn: aiOn);
     final complete = doc.status == DocumentStatus.complete;
     final total = _chunks.length;

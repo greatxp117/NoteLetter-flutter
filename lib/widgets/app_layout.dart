@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../services/now_playing.dart';
 import '../shared/search_focus.dart';
 import '../state/review_inbox.dart';
 import '../theme/tokens.dart';
@@ -40,7 +41,14 @@ class AppLayout extends StatelessWidget {
     final shelled = KitDShell(
       openSearch: () => SearchFocus.open(context),
       openAdd: () => QuickAdd.show(context),
-      child: child,
+      // §45 (5.102.0, ADR-295): the Now playing bar at the foot of the pane,
+      // after the routed view, so it covers nothing — above the tab bar on a
+      // phone. Every screen in the app, the reader included, is drawn in
+      // this shell, so every screen has it.
+      child: KitNowPlayingFoot(
+        onOpen: (item) => openNowPlaying(context, item),
+        child: child,
+      ),
     );
     final wide = MediaQuery.sizeOf(context).width > KitD.chromeMax;
     if (wide) {
@@ -102,4 +110,21 @@ class _HeaderState extends State<_Header> {
       onSearch: () => SearchFocus.open(context),
     );
   }
+}
+
+/// The Now playing bar's title (component-kit §45): opens the item, and tells
+/// the screen it lands on to show its card — a source's reader at its Listen
+/// section (pushed, so Back returns here), a letter on Letters with the
+/// letter open (`NowPlaying.takeOpenIntent`). A reader already showing the
+/// source takes the intent where it is.
+void openNowPlaying(BuildContext context, NowPlayingItem item) {
+  NowPlaying.instance.markOpenIntent();
+  final router = GoRouter.of(context);
+  if (item.kind == NowPlayingKind.letter) {
+    router.go('/letters');
+    return;
+  }
+  final href = '/reader/${item.id}';
+  if (router.state.uri.path == href) return;
+  router.push(href);
 }

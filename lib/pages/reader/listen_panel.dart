@@ -3,17 +3,28 @@ import '../../models/document.dart';
 import '../../services/api.dart';
 import '../../services/api_service.dart';
 import '../../services/error_text.dart';
+import '../../services/now_playing.dart';
+import '../../shared/source_host.dart';
 import '../../widgets/kit/kit.dart';
 import 'listen_player.dart';
 import 'reader_ui.dart';
-import 'reading_cost.dart' show hasOwnAudio;
+import 'reading_cost.dart' show hasOwnAudio, isUploadedMedia;
 import '../../theme/app_radius.dart';
 
-/// Reader → Listen panel. A podcast/video carries its real source audio
-/// (`source_audio_url`, 2.7.0/ADR-016) + real per-line transcript timestamps
-/// (`lineStarts`) — prefer those. Otherwise TTS via `fn_generate_audio` with
-/// line starts estimated proportionally to word counts (mirrors the web
-/// ListenPanel). Handles 413 (too long) / 422 (no text). Per reader.md.
+/// Reader → Listen panel (reader.md §Sections, Listen; §The app's player;
+/// web `pages/reader/ListenPanel.jsx`).
+///
+/// Real audio first: a podcast's enclosure (`source_audio_url`, a durable
+/// public URL), or any other own audio (`hasOwnAudio`: an uploaded recording
+/// or video, a short video's kept track) from `fn_get_raw_document_url`'s
+/// `audio_url`, asked for at the press. Only a document with none is
+/// narrated (`fn_generate_audio`, or `doc.audio_url` once generated). Handles
+/// 413 (too long) / 422 (no text).
+///
+/// It plays through the app's player ([NowPlaying], component-kit §45), which
+/// outlives this panel: the card is a VIEW of it while it holds this
+/// document, and waits on Play otherwise — opening Listen never interrupts
+/// what is playing.
 class ListenPanel extends StatefulWidget {
   final String docId;
   final Document doc;
@@ -25,11 +36,14 @@ class ListenPanel extends StatefulWidget {
   final List<double?> lineStarts;
 
   /// Where a recipe step's time chip asked playback to start
-  /// (`screens/reader.md` §Step jump, branch 1). Applied **once**, when the
-  /// player knows its duration — seeking a source that has not loaded clamps
-  /// to zero, which lands the reader at the top of the recording and looks
-  /// exactly like a chip that did nothing.
+  /// (`screens/reader.md` §Step jump, branch 1). It starts this document
+  /// there when the app's player holds another, and the player seeks once its
+  /// source has loaded — seeking a source that has not loaded clamps to zero,
+  /// which looks exactly like a chip that did nothing.
   final double? seekTo;
+
+  /// The player; the app's by default.
+  final NowPlaying? player;
 
   const ListenPanel(
       {super.key,
@@ -37,118 +51,172 @@ class ListenPanel extends StatefulWidget {
       required this.doc,
       required this.paras,
       this.lineStarts = const [],
-      this.seekTo});
+      this.seekTo,
+      this.player});
 
   @override
   State<ListenPanel> createState() => _ListenPanelState();
 }
 
-/// The shared player's sentence (listen_player.dart), web's word for word.
-const _loadFailed = listenLoadFailed;
-
 class _ListenPanelState extends State<ListenPanel> {
-  /// The player, its clock and the reader's Speed: the shared player's
-  /// (listen_player.dart), which the letter's Listen draws too (5.100.0).
-  late final ListenAudio _audio = ListenAudio(
-    onChanged: () {
-      if (mounted) setState(() {});
-    },
-    onFailed: () {
-      if (mounted) setState(() => _error = _loadFailed);
-    },
-  );
-  String? _audioUrl;
-  bool _generating = false;
-  String? _error;
-  Duration get _pos => _audio.pos;
-  Duration get _dur => _audio.dur;
+  NowPlaying get _np => widget.player ?? NowPlaying.instance;
 
-  /// The real episode audio (podcast/video), when present — played directly
-  /// instead of TTS narration.
+  String get _key => 'doc:${widget.docId}';
+
+  /// The narration generated for this document, if any. Never set for a
+  /// document with its own audio.
+  late String? _narration = hasOwnAudio(widget.doc)
+      ? null
+      : ((widget.doc.audioUrl?.isNotEmpty ?? false) ? widget.doc.audioUrl : null);
+  bool _generating = false;
+  bool _starting = false;
+  String? _error;
+
+  /// The length a URL already in hand reports (a narration made before, a
+  /// podcast's enclosure), read from its metadata alone.
+  Duration _probed = Duration.zero;
+
+  /// The podcast's enclosure: played directly, never signed.
   String? get _sourceAudio =>
       (widget.doc.sourceAudioUrl?.isNotEmpty ?? false) ? widget.doc.sourceAudioUrl : null;
 
-  /// An uploaded recording (`audio`, ADR-046) or video (`video`, ADR-049):
-  /// its `source_audio_url` is null BY DESIGN — a stored signed URL would be
-  /// dead an hour after ingest — so its URL is minted per request by
-  /// `fn_get_raw_document_url` (F-184; web `isUploadedMedia`).
-  bool get _uploadedMedia =>
-      widget.doc.type == 'audio' || widget.doc.type == 'video';
-
-  /// Mints the recording's URL and plays it. Not cached across the hour it is
-  /// valid for: a remount asks again, as web's does.
-  Future<void> _fetchRecording() async {
-    try {
-      final res = await Api.instance.getRawDocumentUrl(widget.docId);
-      final url = (res['signed_url'] ?? res['signedUrl']) as String?;
-      if (!mounted) return;
-      if (url == null || url.isEmpty) {
-        setState(() => _error = _loadFailed);
-        return;
-      }
-      setState(() => _audioUrl = url);
-      await _load(url);
-    } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    } catch (e) {
-      if (mounted) setState(() => _error = describeSdkError(e));
-    }
-  }
-
-  /// Real transcript timestamps are usable only when every para has one.
-  bool get _hasRealStarts =>
-      widget.lineStarts.length == widget.paras.length &&
-      widget.paras.isNotEmpty &&
-      widget.lineStarts.every((s) => s != null && s.isFinite);
-
-  /// The step jump waiting for the player to be ready, if any.
-  double? _pendingSeek;
+  bool get _own => hasOwnAudio(widget.doc);
 
   @override
   void initState() {
     super.initState();
-    _audio.onDuration = _applyPendingSeek;
-    _pendingSeek = widget.seekTo;
-    // Podcast/video: the real episode is already available — load it directly,
-    // no "Generate audio" step. Otherwise a narration generated before is
-    // played, as web does (`sourceAudio || doc.audio_url`); asking to generate
-    // one that exists would pay for the same audio twice.
-    final src = _sourceAudio ??
-        ((widget.doc.audioUrl?.isNotEmpty ?? false) ? widget.doc.audioUrl : null);
-    if (src != null) {
-      _audioUrl = src;
-      _load(src);
-    } else if (_uploadedMedia) {
-      _fetchRecording();
+    _np.addListener(_onPlayer);
+    _probe();
+    final seek = widget.seekTo;
+    if (seek != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _seekRequest(seek);
+      });
     }
   }
 
   @override
   void didUpdateWidget(ListenPanel old) {
     super.didUpdateWidget(old);
-    // A second chip tapped while this panel is already open.
-    if (widget.seekTo != null && widget.seekTo != old.seekTo) {
-      _pendingSeek = widget.seekTo;
-      _applyPendingSeek();
+    if (old.player != widget.player) {
+      (old.player ?? NowPlaying.instance).removeListener(_onPlayer);
+      _np.addListener(_onPlayer);
     }
-  }
-
-  void _applyPendingSeek() {
-    final target = _pendingSeek;
-    if (target == null || _dur.inMilliseconds == 0) return;
-    _pendingSeek = null;
-    _seek(target);
+    // A second chip tapped while this panel is already open.
+    final seek = widget.seekTo;
+    if (seek != null && seek != old.seekTo) _seekRequest(seek);
   }
 
   @override
   void dispose() {
-    _audio.dispose();
+    _np.removeListener(_onPlayer);
     super.dispose();
   }
 
-  /// Awaits the player's own answer (ListenAudio.load): a source that cannot
-  /// be prepared says so in the player.
-  Future<void> _load(String url) => _audio.load(url);
+  void _onPlayer() {
+    if (mounted) setState(() {});
+  }
+
+  /// The length on the card before Play: a stored one for our own audio, else
+  /// the metadata of a URL already in hand. Without it an unplayed card said
+  /// "-0:00", a length nothing measured. A URL still to be signed is never
+  /// asked for until Play.
+  Future<void> _probe() async {
+    if (_stored > Duration.zero) return;
+    final url = _sourceAudio ?? (_own ? null : _narration);
+    if (url == null) return;
+    final d = await _np.probe(url);
+    if (mounted && d != null && d > Duration.zero) setState(() => _probed = d);
+  }
+
+  Duration get _stored {
+    if (!_own) return Duration.zero;
+    final s = widget.doc.durationSeconds;
+    return s != null && s > 0
+        ? Duration(milliseconds: (s * 1000).round())
+        : Duration.zero;
+  }
+
+  /// The document's own audio where we hold it, signed for the hour as
+  /// `audio_url` (5.102.0, ADR-295). `signed_url` is the same URL for
+  /// `audio`/`video` and answers a backend that predates the key.
+  Future<String?> _ownAudioUrl() async {
+    final res = await Api.instance.getRawDocumentUrl(widget.docId);
+    final url = (res['audio_url'] as String?) ??
+        (isUploadedMedia(widget.doc)
+            ? (res['signed_url'] ?? res['signedUrl']) as String?
+            : null);
+    return url == null || url.isEmpty ? null : url;
+  }
+
+  Future<String?> _narrationUrl() async {
+    final res = await Api.instance.generateAudio(widget.docId);
+    final url = (res['audio_url'] ?? res['audioUrl'] ?? res['url']) as String?;
+    return url == null || url.isEmpty ? null : url;
+  }
+
+  NowPlayingItem _item(String url) {
+    final d = widget.doc;
+    final author = d.author?.trim();
+    return NowPlayingItem(
+      kind: NowPlayingKind.source,
+      id: widget.docId,
+      url: url,
+      title: d.title.isEmpty ? 'Untitled' : d.title,
+      artist: (author != null && author.isNotEmpty)
+          ? author
+          : sourceHost(d.sourceUrl),
+      artwork: (d.thumbnailUrl?.isNotEmpty ?? false) ? d.thumbnailUrl : null,
+      // A lapsed URL is asked for again, once (§45 rule 2). A podcast's
+      // enclosure is public and never lapses.
+      refresh: _sourceAudio != null
+          ? null
+          : _own
+              ? _ownAudioUrl
+              : _narrationUrl,
+    );
+  }
+
+  /// Starts this document in the app's player at [at], replacing what it
+  /// held. Its URL is asked for at this press and never before.
+  Future<void> _begin([double at = 0]) async {
+    if (_starting) return;
+    setState(() => _error = null);
+    var url = _sourceAudio ?? (_own ? null : _narration);
+    if (url == null && _own) {
+      setState(() => _starting = true);
+      try {
+        url = await _ownAudioUrl();
+      } on ApiException catch (e) {
+        if (mounted) setState(() => _error = e.message);
+        return;
+      } catch (e) {
+        if (mounted) setState(() => _error = describeSdkError(e));
+        return;
+      } finally {
+        if (mounted) setState(() => _starting = false);
+      }
+      if (!mounted) return;
+      if (url == null) {
+        setState(() => _error = listenLoadFailed);
+        return;
+      }
+    }
+    if (url != null) await _np.start(_item(url), at: at, play: true);
+  }
+
+  /// A recipe step's time chip: it starts this document there when the app's
+  /// player holds another (reader.md §The app's player).
+  void _seekRequest(double t) {
+    final playable = _sourceAudio != null || _own || _narration != null;
+    if (!playable) return;
+    if (_np.isCurrent(_key)) {
+      _np.seek(t);
+      if (!_np.playing) _np.resume();
+    } else {
+      _begin(t);
+    }
+  }
 
   Future<void> _generate() async {
     setState(() {
@@ -156,12 +224,11 @@ class _ListenPanelState extends State<ListenPanel> {
       _error = null;
     });
     try {
-      final res = await Api.instance.generateAudio(widget.docId);
-      final url = (res['audio_url'] ?? res['audioUrl'] ?? res['url']) as String?;
-      if (url != null && url.isNotEmpty) {
-        setState(() => _audioUrl = url);
-        // Its own failure, not this call's: the narration WAS generated.
-        await _load(url);
+      final url = await _narrationUrl();
+      if (url != null) {
+        setState(() => _narration = url);
+        // The card now waits on Play, with the length the file reports.
+        _probe();
       } else {
         // `fn_generate_audio` is synchronous: a 200 always carries `audio_url`
         // (api/audio.md). A 200 without one is a failure, not a queue — the
@@ -189,7 +256,13 @@ class _ListenPanelState extends State<ListenPanel> {
     }
   }
 
-  List<double> get _starts {
+  /// Real transcript timestamps are usable only when every para has one.
+  bool get _hasRealStarts =>
+      widget.lineStarts.length == widget.paras.length &&
+      widget.paras.isNotEmpty &&
+      widget.lineStarts.every((s) => s != null && s.isFinite);
+
+  List<double> _starts(Duration duration) {
     // Real transcript timestamps (podcast/video) when every line has one; else a
     // word-count-proportional approximation over the narration duration (TTS).
     if (_hasRealStarts) {
@@ -199,7 +272,7 @@ class _ListenPanelState extends State<ListenPanel> {
         .map((p) => p.trim().split(RegExp(r'\s+')).where((s) => s.isNotEmpty).length)
         .toList();
     final sum = w.fold<int>(0, (a, b) => a + b);
-    final total = _dur.inMilliseconds / 1000.0;
+    final total = duration.inMilliseconds / 1000.0;
     var acc = 0;
     return w.map((x) {
       final s = sum == 0 ? 0.0 : (acc / sum) * total;
@@ -208,105 +281,104 @@ class _ListenPanelState extends State<ListenPanel> {
     }).toList();
   }
 
-  int get _activeLine {
-    final starts = _starts;
-    final t = _pos.inMilliseconds / 1000.0;
-    var idx = 0;
-    for (var i = 0; i < starts.length; i++) {
-      if (t >= starts[i]) idx = i;
-    }
-    return idx;
-  }
-
-  String _fmt(Duration d) => listenTime(d);
-
-  Future<void> _seek(double seconds) => _audio.seek(seconds);
-
   /// The panel note, as the reference words it for each source of sound —
   /// keyed to WHOSE audio it is (F-199, web eca03fc): a podcast's episode, the
-  /// reader's own uploaded recording (`source_audio_url` null by design), or
-  /// a narration of the text.
+  /// reader's own recording or a reel's own track, or a narration of the text.
   String get _note => _sourceAudio != null
       ? 'The original episode, at your pace. The transcript follows along — tap any line to jump there.'
-      : hasOwnAudio(widget.doc)
+      : _own
           ? 'The recording itself, at your pace. The transcript follows along — tap any line to jump there.'
           : 'Hear the source read aloud, at your pace. The transcript follows along — tap any line to jump there.';
 
   @override
   Widget build(BuildContext context) {
     final ui = ReaderUi(context);
+    final view = ListenView.of(_np, _key,
+        begin: _begin, knownDuration: _stored > Duration.zero ? _stored : _probed);
+    final shownError = _error ?? (view.current ? _np.error : null);
+    final playable =
+        _sourceAudio != null || _own || _narration != null || view.current;
 
-    if (_audioUrl == null) {
+    if (!playable) {
       // A document that HAS its own audio is never offered TTS — paying to
       // synthesize a voice reading a transcript of the user's own recording
       // is the wrong result, not a slower one (reader.md §Listen; F-184).
-      final own = hasOwnAudio(widget.doc);
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         ui.intro('Listen', _note),
-        own
-            ? ui.empty(KitQuill.icon, 'Loading the recording…', '')
-            : ui.empty(
-                KitQuill.icon,
-                'No narration yet.',
-                'Generate an audio reading of this source.',
-                action: KitButton.primary(
-                  _generating ? 'Generating…' : 'Generate audio',
-                  icon: Icons.auto_awesome,
-                  busy: _generating,
-                  onPressed: _generating ? null : _generate,
-                ),
-              ),
-        if (_error != null)
+        ui.empty(
+          KitQuill.icon,
+          'No narration yet.',
+          'Generate an audio reading of this source.',
+          action: KitButton.primary(
+            _generating ? 'Generating…' : 'Generate audio',
+            icon: Icons.auto_awesome,
+            busy: _generating,
+            onPressed: _generating ? null : _generate,
+          ),
+        ),
+        if (shownError != null)
           Padding(
             padding: const EdgeInsets.only(top: 12),
             // §14.2 — the inline rejection at the control that asked, in the
-            // kit's widget. This composed its own TextStyle until F-36, which
-            // is inline composition by definition (ADR-041) and drew the
-            // sentence a step off the pattern; the PLAN_LIMIT refusal (4.79.0)
-            // is the case that made it visible, since that sentence is the
-            // server's and is meant to read exactly as it does everywhere else.
-            child: Center(child: KitFailureInline(_error!)),
+            // kit's widget (F-36); the PLAN_LIMIT refusal (4.79.0) is the
+            // server's sentence and reads exactly as it does everywhere else.
+            child: Center(child: KitFailureInline(shownError)),
           ),
       ]);
     }
 
-    final total = _dur.inMilliseconds / 1000.0;
-    final active = _activeLine;
-    final starts = _starts;
+    final duration = view.duration;
+    final total = duration.inMilliseconds / 1000.0;
+    final starts = _starts(duration);
+    // Nothing is lit until this document is the one playing.
+    var active = -1;
+    if (view.current) {
+      final t = view.time.inMilliseconds / 1000.0;
+      active = 0;
+      for (var i = 0; i < starts.length; i++) {
+        if (t >= starts[i]) active = i;
+      }
+    }
     final t = ui.tokens;
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      // The note stays under the eyebrow once there is something to play —
-      // the reference keeps it in both states; this client dropped it here.
+      // The note stays under the eyebrow in both states, as the reference
+      // keeps it.
       ui.intro(
-          _dur == Duration.zero
+          duration == Duration.zero
               ? 'Listen'
               // ' narration' only for a voice reading the text: never the
               // reader's own recording (F-199).
-              : 'Listen · ${_fmt(_dur)}${hasOwnAudio(widget.doc) ? '' : ' narration'}',
+              : 'Listen · ${listenTime(duration)}${_own ? '' : ' narration'}',
           _note),
-      // `.player` — the card the transport sits on (F-43: this was a flat
-      // `--r-md` box with a Material slider and a waveform glyph). The shared
-      // player's card (listen_player.dart).
-      ListenPlayerCard(
-        seal: KitQuill(size: 24, color: t.seal),
-        eyebrow: 'NOW READING',
-        title: widget.doc.title.isEmpty ? 'Untitled' : widget.doc.title,
-        audio: _audio,
-        error: _error,
+      // `.player` — the card the transport sits on; the shared player's card
+      // (listen_player.dart), and the one §45's bar stands down for.
+      KitNowPlayingCard(
+        itemKey: _key,
+        player: widget.player,
+        child: ListenPlayerCard(
+          seal: KitQuill(size: 24, color: t.seal),
+          eyebrow: 'NOW READING',
+          title: widget.doc.title.isEmpty ? 'Untitled' : widget.doc.title,
+          view: view,
+          error: shownError,
+        ),
       ),
       const SizedBox(height: 30),
       ui.eyebrow('Transcript'),
       const SizedBox(height: 12),
       // `.lt-line` — the reading serif at 18/30 in `--fg-muted`, `--fg-lede`
       // once spoken, and `--fg` on `--accent-chip-bg` with an accent rule at
-      // its left edge while it is the line playing. F-43: these were serif 16
-      // with the active line BOLDED, a weight the reference never sets.
+      // its left edge while it is the line playing. A tapped line starts this
+      // document there when the player holds another.
       ...List.generate(widget.paras.length, (i) {
         final isActive = i == active;
-        final spoken = i < active;
+        final spoken = active >= 0 && i < active;
+        final canSeek = view.current ? total > 0 : true;
         return InkWell(
-          onTap: total == 0 ? null : () => _seek(starts[i] + 0.1),
+          onTap: canSeek
+              ? () => view.seek((i < starts.length ? starts[i] : 0) + 0.1)
+              : null,
           borderRadius: AppRadius.smR,
           child: Container(
             width: double.infinity,

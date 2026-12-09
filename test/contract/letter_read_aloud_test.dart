@@ -10,11 +10,11 @@ library;
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:audioplayers/audioplayers.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter/services.dart' show Uint8List;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:visibility_detector/visibility_detector.dart';
 
 import 'package:flutter_app/models/newsletter.dart';
 import 'package:flutter_app/models/newsletter_settings.dart';
@@ -23,9 +23,11 @@ import 'package:flutter_app/router.dart';
 import 'package:flutter_app/services/analytics.dart';
 import 'package:flutter_app/services/api_service.dart';
 import 'package:flutter_app/services/firestore_service.dart';
+import 'package:flutter_app/services/now_playing.dart';
 import 'package:flutter_app/state/settings_notifier.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 
+import '../kit/now_playing_fake.dart';
 import 'letters_harness.dart';
 
 /// Answers every request as the test says, after [gate], and keeps what was
@@ -81,41 +83,14 @@ Newsletter _letter([Map<String, dynamic> extra = const {}]) =>
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  final messenger =
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-  final loaded = <String>[];
-
-  // The audio plugin's platform side, as listen_load_test fakes it: the
-  // global scope initialised once in the real zone, and every source accepted.
-  setUpAll(() async {
-    messenger.setMockMethodCallHandler(
-        const MethodChannel('xyz.luan/audioplayers.global'), (_) async => null);
-    messenger.setMockStreamHandler(
-        const EventChannel('xyz.luan/audioplayers.global/events'),
-        MockStreamHandler.inline(onListen: (_, _) {}));
-    await AudioPlayer.global.ensureInitialized();
-  });
+  // The letter plays in the app's player (component-kit §45, 5.102.0),
+  // whose engine is faked: a fresh player per test, every source accepted.
+  late FakeEngine engine;
   setUp(() {
-    loaded.clear();
     ApiService.instance.tokenProvider = () async => 'test-token';
-    MockStreamHandlerEventSink? events;
-    messenger.setMockMethodCallHandler(
-        const MethodChannel('xyz.luan/audioplayers'), (call) async {
-      final id = (call.arguments as Map)['playerId'] as String;
-      if (call.method == 'create') {
-        messenger.setMockStreamHandler(
-            EventChannel('xyz.luan/audioplayers/events/$id'),
-            MockStreamHandler.inline(onListen: (_, sink) {
-              events = sink;
-            }));
-      }
-      if (call.method == 'setSourceUrl') {
-        loaded.add((call.arguments as Map)['url'] as String);
-        // A source the device prepared: what ends the plugin's wait.
-        events?.success({'event': 'audio.onPrepared', 'value': true});
-      }
-      return null;
-    });
+    VisibilityDetectorController.instance.updateInterval = Duration.zero;
+    engine = FakeEngine();
+    installFakePlayer(engine);
   });
   tearDown(() => ApiService.instance.resetTestSeams());
 
@@ -216,13 +191,11 @@ void main() {
       expect(find.text('Preparing the narration…'), findsOneWidget);
 
       release.complete();
-      for (var i = 0; i < 40 && loaded.isEmpty; i++) {
+      for (var i = 0; i < 8; i++) {
         await tester.pump(const Duration(milliseconds: 10));
-        await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 20)));
       }
-      await tester.pump();
-      expect(loaded, ['https://x.test/l.mp3']);
+      expect(engine.loaded, ['https://x.test/l.mp3']);
+      expect(engine.playing, isTrue, reason: 'pressed, it plays');
       expect(find.text('THE LETTER, READ ALOUD'), findsOneWidget);
       expect(find.text('On braising'), findsOneWidget);
     });
@@ -379,6 +352,30 @@ void main() {
       });
       await letters(tester, readAloud: true, letter: older);
       expect(find.byKey(const ValueKey('d-letters-listen')), findsNothing);
+    });
+
+    // §45: the Now playing bar's title opens the letter it plays — its card
+    // showing the app's player where it is, never pressed again.
+    testWidgets('the bar\'s title opens the letter that plays, its card '
+        'showing the player', (tester) async {
+      final np = installFakePlayer(engine);
+      await np.start(NowPlayingItem(
+        kind: NowPlayingKind.letter,
+        id: 'nl-1',
+        url: 'https://x.test/l.mp3',
+        title: 'On braising',
+        artist: letterReadAloud,
+      ));
+      np.markOpenIntent();
+      await letters(tester, readAloud: true);
+      await lettersFrames(tester);
+      expect(find.byType(LetterListen), findsOneWidget);
+      expect(find.text('THE LETTER, READ ALOUD'), findsOneWidget);
+      expect(find.text('Listen to this letter'), findsNothing);
+      expect(find.text('Preparing the narration…'), findsNothing,
+          reason: 'held already: nothing is asked again');
+      expect(engine.loaded, ['https://x.test/l.mp3']);
+      expect(np.takeOpenIntent('letter:'), isNull, reason: 'taken once');
     });
 
     testWidgets('Read the letter opens it waiting for its own press',

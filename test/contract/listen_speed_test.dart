@@ -3,22 +3,24 @@
 /// listen-speed.test.js`: a kit §34 switch named "Speed", six rates, one
 /// chosen, 1× by default; it sets the player's rate on a change AND on every
 /// load; the choice is a reader preference stored on the device, and an
-/// unknown stored value reads as 1×.
+/// unknown stored value reads as 1×. Since 5.102.0 it is the APP's player's
+/// rate (component-kit §45 rule 3), whose engine is faked here.
 library;
 
 import 'dart:convert';
 
-import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:visibility_detector/visibility_detector.dart';
 
 import 'package:flutter_app/models/document.dart';
 import 'package:flutter_app/pages/reader/listen_panel.dart';
 import 'package:flutter_app/pages/reader/reader_prefs.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+
+import '../kit/now_playing_fake.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -66,51 +68,14 @@ void main() {
   });
 
   group('the Speed row', () {
-    final messenger =
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    late List<String> calls;
-    late List<double> rates;
-
-    // The plugin initialises its global scope ONCE per isolate and awaits
-    // that future for every player after. Started inside one test's fake
-    // clock, it is bound to that test's zone, and every later test's player
-    // waits on it for ever; started here, in the real zone, it serves all.
-    setUpAll(() async {
-      messenger.setMockMethodCallHandler(
-          const MethodChannel('xyz.luan/audioplayers.global'),
-          (_) async => null);
-      messenger.setMockStreamHandler(
-          const EventChannel('xyz.luan/audioplayers.global/events'),
-          MockStreamHandler.inline(onListen: (_, _) {}));
-      await AudioPlayer.global.ensureInitialized();
-    });
+    late FakeEngine engine;
 
     setUp(() {
       SharedPreferences.setMockInitialValues({});
-      calls = [];
-      rates = [];
-      MockStreamHandlerEventSink? events;
-      messenger.setMockMethodCallHandler(
-          const MethodChannel('xyz.luan/audioplayers'), (call) async {
-        final args = call.arguments as Map;
-        final id = args['playerId'] as String;
-        calls.add(call.method);
-        if (call.method == 'create') {
-          messenger.setMockStreamHandler(
-              EventChannel('xyz.luan/audioplayers/events/$id'),
-              MockStreamHandler.inline(onListen: (_, sink) {
-                events = sink;
-              }));
-        }
-        if (call.method == 'setPlaybackRate') {
-          rates.add((args['playbackRate'] as num).toDouble());
-        }
-        if (call.method == 'setSourceUrl') {
-          // A source the device prepared: what ends the plugin's wait.
-          events?.success({'event': 'audio.onPrepared', 'value': true});
-        }
-        return null;
-      });
+      // The card's visibility (§45) is reported at once, with no timer left.
+      VisibilityDetectorController.instance.updateInterval = Duration.zero;
+      engine = FakeEngine();
+      installFakePlayer(engine);
     });
 
     Future<void> pump(WidgetTester tester) async {
@@ -131,12 +96,16 @@ void main() {
           ),
         ),
       ));
-      // The plugin's handshake crosses real platform-message futures.
-      for (var i = 0; i < 10 && !calls.contains('setSourceUrl'); i++) {
-        await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 100)));
-        await tester.pump();
+      await tester.pump();
+    }
+
+    /// Play: the narration loads in the app's player (nothing loads before).
+    Future<void> play(WidgetTester tester) async {
+      await tester.tap(find.byTooltip('Play'));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
       }
+      expect(engine.loaded, ['https://example.test/a.mp3']);
     }
 
     testWidgets('is a §34 switch of six rates, 1× chosen by default, under the '
@@ -158,17 +127,17 @@ void main() {
     testWidgets('sets the rate on load, and again on a change, which is stored',
         (tester) async {
       await pump(tester);
-      final loaded = calls.indexOf('setSourceUrl');
+      await play(tester);
+      final loaded = engine.calls.indexOf('load');
       expect(loaded, greaterThan(-1));
-      expect(calls.lastIndexOf('setPlaybackRate'), greaterThan(loaded),
-          reason: 'applied again once the source loads');
-      expect(rates.last, 1);
+      expect(engine.rates, isNotEmpty, reason: 'applied once the source loads');
+      expect(engine.rates.last, 1);
 
       await tester.tap(find.text('1.5×'));
       await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 100)));
       await tester.pump();
-      expect(rates.last, 1.5);
+      expect(engine.rates.last, 1.5);
       expect(ReaderPrefs.current.value.rate, 1.5);
       expect(
           tester
@@ -187,9 +156,9 @@ void main() {
         (tester) async {
       await ReaderPrefs.set(const ReaderPrefs(rate: 1.75));
       await pump(tester);
-      final loaded = calls.indexOf('setSourceUrl');
-      expect(calls.lastIndexOf('setPlaybackRate'), greaterThan(loaded));
-      expect(rates.last, 1.75);
+      expect(engine.rates, isEmpty, reason: 'nothing loaded yet');
+      await play(tester);
+      expect(engine.rates.last, 1.75);
     });
   });
 }

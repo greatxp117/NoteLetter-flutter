@@ -8,10 +8,12 @@ Storage emulator and writes its download URL to `seed-doc-pdf-complete`'s
 shot (`theme-shots.mjs` `reader-listen`) stages the same thing.
 
 `--remove` takes the field off again. Run it after the shot: every other reader
-frame reads the same document.
+frame reads the same document. `--seconds N` makes it N seconds long: the
+`now-playing` frame (component-kit §45) holds it paused at 30 s of 90, as the
+reference's shot does.
 
     FIRESTORE_EMULATOR_HOST=localhost:8580 STORAGE_EMULATOR_HOST=http://localhost:9699 \\
-      python3 tool/seed_listen_audio.py [--remove]
+      python3 tool/seed_listen_audio.py [--seconds N] [--remove]
 
 Writes with `Bearer owner`, which bypasses rules — a client cannot write
 /documents (INV-04).
@@ -53,7 +55,8 @@ if "--remove" in sys.argv:
 
 base = f"{ST}/v0/b/{BUCKET}/o"
 enc = urllib.parse.quote(OBJ, safe="")
-call(f"{base}?name={enc}&uploadType=media", "POST", silent_wav(12), "audio/wav")
+seconds = int(sys.argv[sys.argv.index("--seconds") + 1]) if "--seconds" in sys.argv else 12
+call(f"{base}?name={enc}&uploadType=media", "POST", silent_wav(seconds), "audio/wav")
 meta = call(f"{base}/{enc}", "PATCH", json.dumps({"contentType": "audio/wav"}).encode())
 url = f"{base}/{enc}?alt=media&token={meta['downloadTokens']}"
 patch({"audio_url": {"stringValue": url}})

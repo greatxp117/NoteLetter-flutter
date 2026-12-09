@@ -1,30 +1,36 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:audioplayers/audioplayers.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:visibility_detector/visibility_detector.dart';
 
 import 'package:flutter_app/models/document.dart';
 import 'package:flutter_app/pages/reader/listen_panel.dart';
+import 'package:flutter_app/pages/reader/reader_prefs.dart';
 import 'package:flutter_app/services/api_service.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 
-/// Answers `fn_get_raw_document_url` as the test says, after [gate].
-class _Raw implements HttpClientAdapter {
-  _Raw(this.status, this.body, {this.gate});
-  final int status;
-  final Object body;
+import '../kit/now_playing_fake.dart';
+
+/// Answers each endpoint as the test says, after [gate], and keeps what was
+/// asked.
+class _Api implements HttpClientAdapter {
+  _Api(this.answers, {this.gate});
+  final Map<String, (int, Object)> answers;
   final Future<void>? gate;
   final sent = <String>[];
 
   @override
   Future<ResponseBody> fetch(RequestOptions options,
       Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
-    sent.add(options.path);
+    final name = options.path.split('/').last;
+    sent.add(name);
     if (gate != null) await gate;
+    final (status, body) = answers[name] ?? (500, {'error': 'unreachable'});
     return ResponseBody.fromString(jsonEncode(body), status, headers: {
       Headers.contentTypeHeader: [Headers.jsonContentType]
     });
@@ -34,66 +40,34 @@ class _Raw implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-/// The Listen panel's narration (TODO D, 2026-09-22).
+/// The Listen panel's narration and recordings (TODO D, 2026-09-22; F-184;
+/// F-199; 5.102.0, ADR-295, F-219).
 ///
-/// Two defects, one panel. The model never read `audio_url`, so a narration
-/// that already existed was never loaded and the reader was offered "Generate
-/// audio" — a paid call — over audio web and iOS play. And `setSourceUrl` ran
-/// unawaited, so a URL that could not be loaded drew 0:00 and nothing else.
+/// Two defects, one panel, before 5.102.0. The model never read `audio_url`,
+/// so a narration that already existed was never loaded and the reader was
+/// offered "Generate audio" — a paid call — over audio web and iOS play. And
+/// `setSourceUrl` ran unawaited, so a URL that could not be loaded drew 0:00
+/// and nothing else.
 ///
-/// The plugin's platform side is faked the way a device answers a URL it
-/// cannot load: the player is created, and setting the source is refused. With
-/// no platform at all the call does not fail, it WAITS — which is the other
-/// half of why an unawaited call looked fine: nothing ever came back to it.
+/// Since 5.102.0 the panel is a VIEW of the app's player (component-kit §45):
+/// it waits on Play, a URL to be signed is asked for at the press and never
+/// before (reader.md §The app's player), and a URL that will not load is asked
+/// for again once before the sentence is said (§45 rule 2). The player's
+/// engine is faked (`test/kit/now_playing_fake.dart`).
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  final messenger =
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-  final loaded = <String>[];
-  tearDown(() => ApiService.instance.resetTestSeams());
+  late FakeEngine engine;
 
-  // The plugin initialises its global scope ONCE per isolate and every later
-  // player awaits that future: started inside the first widget test's fake
-  // clock it is bound to that zone, and a later test's player waits for ever
-  // (listen_speed_test records the same). Started here, in the real zone.
-  setUpAll(() async {
-    messenger.setMockMethodCallHandler(
-        const MethodChannel('xyz.luan/audioplayers.global'), (_) async => null);
-    messenger.setMockStreamHandler(
-        const EventChannel('xyz.luan/audioplayers.global/events'),
-        MockStreamHandler.inline(onListen: (_, _) {}));
-    await AudioPlayer.global.ensureInitialized();
-  });
   setUp(() {
-    loaded.clear();
+    SharedPreferences.setMockInitialValues({});
+    // The card's visibility (§45) is reported at once, with no timer left.
+    VisibilityDetectorController.instance.updateInterval = Duration.zero;
+    ReaderPrefs.resetForTest();
     ApiService.instance.tokenProvider = () async => 'test-token';
-    MockStreamHandlerEventSink? events;
-    messenger.setMockMethodCallHandler(
-        const MethodChannel('xyz.luan/audioplayers.global'), (_) async => null);
-    messenger.setMockStreamHandler(
-        const EventChannel('xyz.luan/audioplayers.global/events'),
-        MockStreamHandler.inline(onListen: (_, __) {}));
-    messenger.setMockMethodCallHandler(
-        const MethodChannel('xyz.luan/audioplayers'), (call) async {
-      final id = (call.arguments as Map)['playerId'] as String;
-      if (call.method == 'create') {
-        messenger.setMockStreamHandler(
-            EventChannel('xyz.luan/audioplayers/events/$id'),
-            MockStreamHandler.inline(onListen: (_, sink) {
-              events = sink;
-            }));
-      }
-      if (call.method == 'setSourceUrl') {
-        loaded.add((call.arguments as Map)['url'] as String);
-        // How the native side reports a source it cannot load: an error on the
-        // player's event stream, which is what ends the plugin's wait for
-        // "prepared". Throwing from the method alone leaves that wait to run
-        // out its 30-second timeout.
-        events?.error(code: 'DarwinAudioError', message: 'HTTP 404');
-      }
-      return null;
-    });
+    engine = FakeEngine(length: const Duration(seconds: 192));
+    installFakePlayer(engine);
   });
+  tearDown(() => ApiService.instance.resetTestSeams());
 
   Document doc(Map<String, dynamic> extra) => Document.fromJson('d1', {
         'title': 'A narrated source',
@@ -117,17 +91,28 @@ void main() {
         ),
       ),
     ));
-    // The plugin's handshake crosses real platform-message futures, which a
-    // fake-async pump does not drain; give it real time, then paint.
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
-    await tester.pump();
+    await settle(tester);
   }
 
-  testWidgets('an existing narration is loaded, not offered for generation',
+  Finder play() => find.byTooltip('Play');
+
+  testWidgets('an existing narration waits on Play, not offered for '
+      'generation; one that will not load is asked for once, then said',
       (tester) async {
+    engine.refuse.add('https://x.test/dead.mp3');
+    final api = _Api({'fn_generate_audio': (503, {'error': 'Busy'})});
+    ApiService.instance.httpClientAdapter = api;
     await pump(tester, doc({'audio_url': 'https://x.test/dead.mp3'}));
     expect(find.text('Generate audio'), findsNothing);
     expect(find.text('No narration yet.'), findsNothing);
+    expect(engine.loaded, isEmpty, reason: 'nothing loads until Play');
+    expect(find.text('This recording could not be loaded.'), findsNothing);
+
+    await tester.tap(play());
+    await settle(tester);
+    expect(engine.loaded, ['https://x.test/dead.mp3']);
+    expect(api.sent, ['fn_generate_audio'],
+        reason: 'the narration\'s endpoint, asked again once (§45 rule 2)');
     // …and a source that cannot be loaded says so in the player.
     expect(find.text('This recording could not be loaded.'), findsOneWidget);
   });
@@ -141,50 +126,70 @@ void main() {
   // F-184 (reader.md §Listen: "never offer TTS for a document that has its own
   // audio"; web ListenPanel / docAudio.js). An uploaded recording (`audio`,
   // ADR-046) or video (`video`, ADR-049) has `source_audio_url` null BY
-  // DESIGN; its URL is minted per request by fn_get_raw_document_url. Testing
-  // the field alone offered a synthesized voice reading the transcript of the
-  // user's own recording.
+  // DESIGN; its URL is minted per request by fn_get_raw_document_url, and
+  // since 5.102.0 read from its `audio_url` (`signed_url` answers a backend
+  // that predates the key).
   for (final type in ['audio', 'video']) {
-    testWidgets('an uploaded $type plays itself and is never offered narration',
-        (tester) async {
-      final release = Completer<void>();
-      final api = _Raw(200, {'signed_url': 'https://x.test/memo.m4a'},
-          gate: release.future);
-      ApiService.instance.httpClientAdapter = api;
-      await pump(tester, doc({'type': type}));
-      for (var i = 0; i < 5; i++) {
-        await tester.pump(const Duration(milliseconds: 10));
-      }
-      expect(api.sent.single, endsWith('/fn_get_raw_document_url'));
-      expect(find.text('Loading the recording…'), findsOneWidget);
-      expect(find.text('Generate audio'), findsNothing);
-      expect(find.text('No narration yet.'), findsNothing);
+    for (final (key, label) in [
+      ('audio_url', 'audio_url'),
+      ('signed_url', 'a backend before audio_url'),
+    ]) {
+      testWidgets('an uploaded $type plays itself ($label) and is never '
+          'offered narration', (tester) async {
+        final release = Completer<void>();
+        final api = _Api({
+          'fn_get_raw_document_url': (200, {key: 'https://x.test/memo.m4a'}),
+        }, gate: release.future);
+        ApiService.instance.httpClientAdapter = api;
+        await pump(tester, doc({'type': type}));
+        expect(api.sent, isEmpty, reason: 'nothing signed by opening Listen');
+        expect(find.text('Generate audio'), findsNothing);
+        expect(find.text('No narration yet.'), findsNothing);
 
-      release.complete();
-      // The answer, then the plugin's handshake (real platform-message
-      // futures a fake-async pump does not drain), in turns — until the
-      // player is handed a source, or a bounded number of turns.
-      for (var i = 0; i < 40 && loaded.isEmpty; i++) {
-        await tester.pump(const Duration(milliseconds: 10));
-        await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 50)));
-      }
-      await tester.pump();
-      expect(loaded, ['https://x.test/memo.m4a'],
-          reason: 'the recording itself is what plays');
-      expect(find.text('Generate audio'), findsNothing);
-    });
+        await tester.tap(play());
+        await settle(tester);
+        expect(api.sent.single, 'fn_get_raw_document_url');
+        expect(engine.loaded, isEmpty, reason: 'its URL is still out');
+        release.complete();
+        await settle(tester);
+        expect(engine.loaded, ['https://x.test/memo.m4a'],
+            reason: 'the recording itself is what plays');
+        expect(engine.playing, isTrue);
+        expect(find.text('Generate audio'), findsNothing);
+      });
+    }
   }
+
+  // ADR-295: a short video whose reading kept its track plays it from
+  // `audio_url` — never `signed_url`, which is no original of its own.
+  testWidgets('a short video plays its kept track from audio_url',
+      (tester) async {
+    final api = _Api({
+      'fn_get_raw_document_url': (200, {
+        'signed_url': 'https://x.test/not-an-original.mp4',
+        'audio_url': 'https://x.test/audio/sources/d1.mp3',
+      }),
+    });
+    ApiService.instance.httpClientAdapter = api;
+    await pump(tester,
+        doc({'type': 'tiktok', 'source_audio_path': 'audio/sources/d1.mp3'}));
+    expect(find.text('Generate audio'), findsNothing);
+    await tester.tap(play());
+    await settle(tester);
+    expect(engine.loaded, ['https://x.test/audio/sources/d1.mp3']);
+  });
 
   testWidgets('a recording whose URL does not come back says so, and still '
       'offers no narration', (tester) async {
-    ApiService.instance.httpClientAdapter = _Raw(200, {'signed_url': null});
+    ApiService.instance.httpClientAdapter = _Api({
+      'fn_get_raw_document_url': (200, {'signed_url': null, 'audio_url': null}),
+    });
     await pump(tester, doc({'type': 'audio'}));
-    for (var i = 0; i < 5; i++) {
-      await tester.pump(const Duration(milliseconds: 10));
-    }
+    await tester.tap(play());
+    await settle(tester);
     expect(find.text('This recording could not be loaded.'), findsOneWidget);
     expect(find.text('Generate audio'), findsNothing);
+    expect(engine.loaded, isEmpty);
   });
 
   // F-199 (web eca03fc; reader.md §Listen follow-along): the eyebrow and the
@@ -200,59 +205,22 @@ void main() {
     const narration = 'Hear the source read aloud, at your pace. The '
         'transcript follows along — tap any line to jump there.';
 
-    /// A source the player can load: prepared, 3:12 long.
-    void playable() {
-      MockStreamHandlerEventSink? events;
-      messenger.setMockMethodCallHandler(
-          const MethodChannel('xyz.luan/audioplayers'), (call) async {
-        final id = (call.arguments as Map)['playerId'] as String;
-        if (call.method == 'create') {
-          messenger.setMockStreamHandler(
-              EventChannel('xyz.luan/audioplayers/events/$id'),
-              MockStreamHandler.inline(onListen: (_, sink) {
-                events = sink;
-              }));
-        }
-        if (call.method == 'setSourceUrl') {
-          loaded.add((call.arguments as Map)['url'] as String);
-          events?.success({'event': 'audio.onPrepared', 'value': true});
-          events?.success({'event': 'audio.onDuration', 'value': 192000});
-        }
-        if (call.method == 'getDuration') return 192000;
-        return null;
-      });
-    }
-
-    Future<void> settle(WidgetTester tester) async {
-      for (var i = 0; i < 40 && loaded.isEmpty; i++) {
-        await tester.pump(const Duration(milliseconds: 10));
-        await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 50)));
-      }
-      for (var i = 0; i < 4; i++) {
-        await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 50)));
-        await tester.pump(const Duration(milliseconds: 10));
-      }
-    }
-
     for (final type in ['audio', 'video']) {
       testWidgets('an uploaded $type: the recording itself, never narration',
           (tester) async {
-        playable();
-        final release = Completer<void>();
-        ApiService.instance.httpClientAdapter = _Raw(
-            200, {'signed_url': 'https://x.test/memo.m4a'},
-            gate: release.future);
-        await pump(tester, doc({'type': type}));
-        await tester.pump(const Duration(milliseconds: 10));
-        expect(find.text(recording), findsOneWidget,
-            reason: 'while its URL is out');
+        ApiService.instance.httpClientAdapter = _Api({
+          'fn_get_raw_document_url': (200, {'audio_url': 'https://x.test/memo.m4a'}),
+        });
+        // Its stored length is the card's before Play (reader.md §The app's
+        // player): nothing is signed to measure it.
+        await pump(tester, doc({'type': type, 'duration_seconds': 192}));
+        expect(find.text(recording), findsOneWidget);
+        expect(find.text('LISTEN · 3:12'), findsOneWidget);
         expect(find.text(narration), findsNothing);
 
-        release.complete();
+        await tester.tap(play());
         await settle(tester);
-        expect(loaded, ['https://x.test/memo.m4a']);
+        expect(engine.loaded, ['https://x.test/memo.m4a']);
         expect(find.text('LISTEN · 3:12'), findsOneWidget);
         expect(find.textContaining('NARRATION'), findsNothing);
         expect(find.text(recording), findsOneWidget);
@@ -260,20 +228,25 @@ void main() {
     }
 
     testWidgets('a podcast: the original episode', (tester) async {
-      playable();
+      engine.probes['https://x.test/ep.mp3'] = const Duration(seconds: 192);
       await pump(tester,
           doc({'type': 'podcast', 'source_audio_url': 'https://x.test/ep.mp3'}));
-      await settle(tester);
       expect(find.text('LISTEN · 3:12'), findsOneWidget);
       expect(find.text(episode), findsOneWidget);
     });
 
     testWidgets('a narrated source: narration, read aloud', (tester) async {
-      playable();
+      engine.probes['https://x.test/n.mp3'] = const Duration(seconds: 192);
       await pump(tester, doc({'audio_url': 'https://x.test/n.mp3'}));
-      await settle(tester);
       expect(find.text('LISTEN · 3:12 NARRATION'), findsOneWidget);
       expect(find.text(narration), findsOneWidget);
     });
   });
+}
+
+/// Bounded pumps: the answers and the player's handshake are microtasks.
+Future<void> settle(WidgetTester tester) async {
+  for (var i = 0; i < 8; i++) {
+    await tester.pump(const Duration(milliseconds: 20));
+  }
 }

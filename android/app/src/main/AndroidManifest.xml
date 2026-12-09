@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- The camera-roll sweep (F-125 S5a; features/camera-roll-sweep.md §1,
          5.26.0): asked for only when the reader turns the sweep on, never at
          launch. READ_MEDIA_VISUAL_USER_SELECTED is declared so Android 14's
@@ -8,6 +9,12 @@
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED"/>
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32"/>
+    <!-- The app's player (5.102.0, ADR-295; component-kit §45): Listen plays
+         on in a media-playback foreground service, with its notification and
+         the lock screen's controls (audio_service). -->
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
     <application
         android:label="NoteLetter"
         android:name="${applicationName}"
@@ -88,6 +95,22 @@
              organization grant started with `return: "app"` comes back as
              noteletter://cloud-connect?… to the in-app auth session
              (flutter_web_auth_2), which catches the scheme here. -->
+        <!-- The app's player's media session and its buttons (5.102.0,
+             ADR-295): audio_service's service, and the receiver a headset's
+             or the notification's buttons reach. -->
+        <service android:name="com.ryanheise.audioservice.AudioService"
+            android:foregroundServiceType="mediaPlayback"
+            android:exported="true" tools:ignore="Instantiatable">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
+        <receiver android:name="com.ryanheise.audioservice.MediaButtonReceiver"
+            android:exported="true" tools:ignore="Instantiatable">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
         <!-- 5.100.0 (ADR-293): the home-screen widget. Written to the spec and
              never built or run (screens/widget.md §Clients). -->
         <receiver

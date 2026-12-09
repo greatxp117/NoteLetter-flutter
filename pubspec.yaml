@@ -37,6 +37,10 @@ dependencies:
   mime: ^2.0.0
   flutter_html: ^3.0.0
   audioplayers: ^6.1.0
+  # The system's player (5.102.0, ADR-295; component-kit §45): iOS's Now
+  # Playing and remote commands, Android's media session and notification,
+  # over the one audioplayers player the app holds (lib/services/now_playing.dart).
+  audio_service: ^0.18.19
   shared_preferences: ^2.3.2
   # The camera-roll sweep's ledger lives in this app's App Group suite
   # (F-125 S2); 2.5.2 fixed getAll under a suite name.
@@ -98,6 +102,8 @@ flutter:
     - assets/hero-knowledge.png
     - assets/favicon.png
     - assets/paper/grain.png
+    # The system player's artwork for an item with no thumbnail (§45).
+    - assets/now-playing/app-icon.png
   # All three token fonts are BUNDLED as OFL assets (assets/fonts/, licenses in
   # Geist-OFL.txt and SourceSerif4-OFL.txt): sans Geist, mono Geist Mono, serif
   # Source Serif 4 (design-tokens.md).

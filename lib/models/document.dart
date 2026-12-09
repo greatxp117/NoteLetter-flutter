@@ -97,6 +97,14 @@ class Document {
   /// timestamps. Null for every other type and every pre-2.7.0 doc.
   final String? sourceAudioUrl;
 
+  /// `source_audio_path` (5.102.0, ADR-295): the Storage path of a short
+  /// video's OWN audio, kept by its reading (`audio/sources/{docId}.mp3`).
+  /// Not a URL — Listen plays it from `fn_get_raw_document_url`'s
+  /// `audio_url`, signed per request. Absent on every other document and on
+  /// a short video read before 5.102.0 until it is re-processed. One of the
+  /// three ways a document has its own audio (reader.md §Header).
+  final String? sourceAudioPath;
+
   /// `duration_seconds` (data-model.md, documented 4.108.0, ADR-143; written
   /// since 2.7.0): the length of the media the document was made from, as its
   /// source reports it — a podcast's `itunes:duration`, `ffprobe` of an
@@ -316,6 +324,7 @@ class Document {
     this.tagIds = const [],
     this.thumbnailUrl,
     this.sourceAudioUrl,
+    this.sourceAudioPath,
     this.durationSeconds,
     this.audioUrl,
     this.sourceImageUrl,
@@ -377,6 +386,7 @@ class Document {
       tagIds: tagIds,
       thumbnailUrl: thumbnailUrl,
       sourceAudioUrl: sourceAudioUrl,
+      sourceAudioPath: sourceAudioPath,
       durationSeconds: durationSeconds,
       audioUrl: audioUrl,
       sourceImageUrl: sourceImageUrl,
@@ -439,6 +449,7 @@ class Document {
       tagIds: tagIds,
       thumbnailUrl: thumbnailUrl,
       sourceAudioUrl: sourceAudioUrl,
+      sourceAudioPath: sourceAudioPath,
       durationSeconds: durationSeconds,
       audioUrl: audioUrl,
       sourceImageUrl: sourceImageUrl,
@@ -500,6 +511,7 @@ class Document {
       tagIds: List.unmodifiable(next),
       thumbnailUrl: thumbnailUrl,
       sourceAudioUrl: sourceAudioUrl,
+      sourceAudioPath: sourceAudioPath,
       durationSeconds: durationSeconds,
       audioUrl: audioUrl,
       sourceImageUrl: sourceImageUrl,
@@ -562,6 +574,7 @@ class Document {
       tagIds: tagIds,
       thumbnailUrl: thumbnailUrl,
       sourceAudioUrl: sourceAudioUrl,
+      sourceAudioPath: sourceAudioPath,
       durationSeconds: durationSeconds,
       audioUrl: audioUrl,
       sourceImageUrl: sourceImageUrl,
@@ -622,6 +635,7 @@ class Document {
       tagIds: (json['tag_ids'] as List?)?.cast<String>() ?? [],
       thumbnailUrl: json['thumbnail_url'] as String?,
       sourceAudioUrl: json['source_audio_url'] as String?,
+      sourceAudioPath: json['source_audio_path'] as String?,
       durationSeconds: json['duration_seconds'] as num?,
       audioUrl: json['audio_url'] as String?,
       sourceImageUrl: json['source_image_url'] as String?,

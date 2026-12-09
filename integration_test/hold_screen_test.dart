@@ -29,6 +29,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'package:flutter_app/app.dart';
@@ -40,6 +41,7 @@ import 'package:flutter_app/pages/sources/sync_folder_picker.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 import 'package:flutter_app/services/api.dart';
 import 'package:flutter_app/services/api_service.dart';
+import 'package:flutter_app/services/now_playing.dart';
 import 'package:flutter_app/shared/cloud_return.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_app/models/ask_thread.dart' show AskRole;
@@ -294,6 +296,8 @@ const int _dragPointer = 9142;
 /// every later hold's name — the `reader` frame after `reader-priority` would
 /// show High lit.
 Future<void> leaveState(WidgetTester tester, String holdState) async {
+  // The player closed: no later hold in a batch draws the bar.
+  if (holdState == 'now-playing') await NowPlaying.instance.stop();
   // Generative AI back on: every later hold in the batch is of an account
   // that never switched it off.
   if (holdState.startsWith('ai-off')) {
@@ -520,6 +524,42 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
 
   switch (holdState) {
     case '':
+      return;
+    // Now playing (component-kit §45, 5.102.0; F-219), web's theme-shots
+    // `now-playing`: the app's player keeps a source playing after the
+    // reader leaves it, and the bar stands in for its card at the foot of the
+    // pane — above the tab bar on a phone. Started from the reader's Listen
+    // (the PDF's narration, put there by `tool/seed_listen_audio.py
+    // --seconds 90` — run it with `--remove` after), then the Library opened
+    // INSIDE the app. Paused at 30 s of 90, so the rule's fill is the same on
+    // every run.
+    case 'now-playing':
+      final router = GoRouter.of(tester.element(find.byType(Scaffold).first));
+      router.go('/reader/seed-doc-pdf-complete');
+      await settle();
+      await _readerJump(tester, 'Listen');
+      await settle();
+      final play = find.descendant(
+          of: find.byType(ListenPanel), matching: find.byTooltip('Play'));
+      expect(play, findsOneWidget,
+          reason: 'run tool/seed_listen_audio.py --seconds 90 first — the '
+              'PDF has no narration to play');
+      await tester.tap(play);
+      final np = NowPlaying.instance;
+      for (var i = 0;
+          i < 80 && !(np.playing && np.time > Duration.zero);
+          i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(np.playing, isTrue,
+          reason: 'the narration did not play: ${np.error}');
+      router.go('/sources');
+      await settle();
+      await np.pause();
+      await np.seek(30);
+      await settle();
+      expect(find.byKey(const ValueKey('np-bar')), findsOneWidget,
+          reason: 'the bar did not stand in for the card');
       return;
     // F-141: the empty Library, scrolled to its catalogue's drop zone as
     // web's phone frame is (`inEmptyAccount` scrolls `.lx .lx-dz` into view).
