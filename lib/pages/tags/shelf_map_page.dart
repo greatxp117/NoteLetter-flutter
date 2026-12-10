@@ -6,18 +6,23 @@ import 'package:provider/provider.dart';
 
 import '../../models/document.dart';
 import '../../models/tag.dart';
-import '../../shared/relmap_layout.dart';
+import '../../services/api_service.dart' show ApiException;
+import '../../shared/relmap_graph.dart';
 import '../../shared/shelf_tree.dart';
+import '../../state/auth_notifier.dart';
 import '../../state/documents_notifier.dart';
+import '../../state/shelf_meaning.dart';
 import '../../state/tags_notifier.dart';
 import '../../widgets/kit/kit.dart';
 import 'shelf_parts.dart';
 import '../../shared/shelf_pick.dart' show libraryReadSentence;
 
-/// **The shelf map** (`screens/library.md` §The shelf map, 5.25.0, ADR-177),
-/// in direction D — web `pages/map/MapView.jsx`. Drawn over the two
-/// subscriptions the shell already holds (INV-02): it reads nothing of its own
-/// and writes nothing.
+/// **The shelf map** (`screens/library.md` §The shelf map, 5.25.0, ADR-177;
+/// shelves as places from 5.107.0, ADR-300; arranged by meaning from 5.108.0,
+/// ADR-301), in direction D — web `pages/map/MapView.jsx`. Drawn over the two
+/// subscriptions the shell already holds (INV-02); its one call of its own is
+/// `fn_shelf_map`'s points, once per session per set of shelves
+/// ([ShelfMeaning]), and it writes nothing.
 ///
 /// Composition, every part from the kit:
 ///
@@ -26,12 +31,15 @@ import '../../shared/shelf_pick.dart' show libraryReadSentence;
 ///   no settings.
 /// * **Sheet** *The shelf map*: *Go to a shelf* (every shelf in tree order;
 ///   choosing one selects and centres it on the map already drawn, and never
-///   leaves the page), then Figures *On the map* (the graph's own counts), then
-///   *Also*: *All shelves* (5.60.0, ADR-214: what picks leads). On a phone it
-///   is the running head (the map glyph, the chosen shelf's title, `{N}
-///   shelves`), and choosing a shelf folds it.
-/// * **Column** one §24 [KitRelationshipMap] filling it: at least 560 tall or
-///   the window less 120 (a phone: 70% of the window, at least 440).
+///   leaves the page), then Figures *On the map* (the graph's own counts:
+///   *Shared* where *Links* stood until 5.107.0), then *Also*: *All shelves*
+///   (5.60.0, ADR-214: what picks leads). On a phone it is the running head
+///   (the map glyph, the chosen shelf's title, `{N} shelves`), and choosing a
+///   shelf folds it.
+/// * **Column** a §31 head *On the shelves* with the shelves' toggle, *Map*
+///   on (§32), then one §24 [KitRelationshipMap] filling it: at least 560
+///   tall or the window less 120 (a phone: 70% of the window, at least 440).
+///   A refused `fn_shelf_map` keeps the map by size under a §14.1 block.
 ///
 /// [focusShelfId] is the shelf a shelf page's *See on map* hands over. It
 /// rides go_router's `extra`, never the address: a shelf id in the URL would
@@ -52,9 +60,25 @@ class _ShelfMapPageState extends State<ShelfMapPage> {
   late String? _pick = widget.focusShelfId;
   int _n = 0;
 
+  // Arranged by meaning (5.108.0, ADR-301): the map draws by size until the
+  // points arrive, and stays by size if the call is refused.
+  final ShelfMeaning _meaning = ShelfMeaning();
+
+  @override
+  void dispose() {
+    _meaning.removeListener(_changed);
+    _meaning.dispose();
+    super.dispose();
+  }
+
+  void _changed() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
+    _meaning.addListener(_changed);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<TagsNotifier>().start();
@@ -92,6 +116,14 @@ class _ShelfMapPageState extends State<ShelfMapPage> {
       [for (final d in docs.documents) _doc(d)],
       parentOf: (s) => tree.parent[s.id],
     );
+    _meaning.want(
+      shelfSetKey(context.watch<AuthNotifier?>()?.user?.uid, [
+        for (final s in shelves) (id: s.id, parent: tree.parent[s.id]),
+      ]),
+      enabled: known,
+      shelves: shelves.length,
+    );
+    final meaningError = _meaning.status == 'failed' ? _meaning.error : null;
     final size = MediaQuery.sizeOf(context);
     final mapHeight = KitD.phone(context)
         ? math.max(440.0, size.height * 0.7)
@@ -106,7 +138,10 @@ class _ShelfMapPageState extends State<ShelfMapPage> {
       // shelves.
       body = KitFailureBlock(
         sentence: libraryReadSentence(
-            docs.error, tags.error, 'Your sources could not be read.')!,
+          docs.error,
+          tags.error,
+          'Your sources could not be read.',
+        )!,
         detail: error,
         // Retry re-subscribes the documents; the tags subscription has
         // nothing to re-issue, so a Retry offered for it would do nothing.
@@ -136,14 +171,36 @@ class _ShelfMapPageState extends State<ShelfMapPage> {
         ],
       );
     } else {
-      body = SizedBox(
-        height: mapHeight,
-        child: KitRelationshipMap(
-          graph: graph,
-          focusKey: _pick == null ? null : nodeKey('shelf', _pick!),
-          focusN: _n,
-          onOpen: _open,
-        ),
+      body = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (meaningError != null) ...[
+            KitFailureBlock(
+              sentence:
+                  'The shelves are drawn by size — their meaning could not '
+                  'be read.',
+              detail: meaningError is ApiException
+                  ? meaningError.message
+                  : 'That request could not be completed.',
+              requestId: meaningError is ApiException
+                  ? meaningError.requestId
+                  : null,
+              onRetry: _meaning.retry,
+            ),
+            const SizedBox(height: 12),
+          ],
+          SizedBox(
+            height: mapHeight,
+            child: KitRelationshipMap(
+              graph: graph,
+              meaning: _meaning.meaning,
+              arranging: _meaning.status,
+              focusKey: _pick == null ? null : nodeKey('shelf', _pick!),
+              focusN: _n,
+              onOpen: _open,
+            ),
+          ),
+        ],
       );
     }
 
@@ -193,10 +250,10 @@ class _ShelfMapPageState extends State<ShelfMapPage> {
               ? [
                   ('Shelves', kitThousands(c.shelves)),
                   ('Volumes', kitThousands(c.volumes)),
-                  ('Links', kitThousands(c.links)),
+                  ('Shared', kitThousands(c.shared)),
                   if (c.unshelved > 0) ('Unshelved', kitThousands(c.unshelved)),
                 ]
-              : const [('Shelves', '—'), ('Volumes', '—'), ('Links', '—')],
+              : const [('Shelves', '—'), ('Volumes', '—'), ('Shared', '—')],
         ),
         KitSheetAlso(
           children: [
@@ -225,8 +282,9 @@ class _ShelfMapPageState extends State<ShelfMapPage> {
           '${known ? kitCounted(shelves.length, 'shelf', 'shelves') : '— shelves'}',
       title: 'The Shelf Map',
       stand:
-          'Every shelf and the volumes on it. Arrows point from a volume to '
-          'its shelf. Select anything to trace its path.',
+          'Every shelf as a place, its volumes the dots inside it. A volume '
+          'on two shelves sits between them. Hover a shelf to see what is on '
+          'it.',
       search: true,
       sheet: KitDSheet(
         label: 'The shelf map',
@@ -241,7 +299,25 @@ class _ShelfMapPageState extends State<ShelfMapPage> {
         ),
         body: sheet,
       ),
-      child: body,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          KitSectionHead(
+            'On the shelves',
+            flushTop: true,
+            meta: known ? kitCounted(c.volumes, 'volume') : null,
+            actions: [
+              if (known && shelves.isNotEmpty)
+                KitShelvesViewToggle(
+                  map: true,
+                  onMap: () {},
+                  onLeave: () => context.go('/shelves'),
+                ),
+            ],
+          ),
+          body,
+        ],
+      ),
     );
   }
 

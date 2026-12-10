@@ -368,6 +368,9 @@ final Map<String, Future<dynamic> Function(Map<String, dynamic> b)> adapters = {
   // fixture's 400 is the server's answer to the request it describes.
   'fn_set_passage_favorite': (b) => Api.instance
       .setPassageFavorite(b['chunkId'] as String, b['favorite'] as bool),
+  // 5.108.0 (ADR-301) — the shelf map by meaning (F-222). It takes no fields;
+  // the fixture's 400 is the server's answer to a body no builder can send.
+  'fn_shelf_map': (b) => Api.instance.shelfMap(),
 };
 
 const _suites = [

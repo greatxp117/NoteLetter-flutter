@@ -439,6 +439,12 @@ class Api {
       _http.post('/fn_set_passage_favorite',
           data: {'chunkId': chunkId, 'favorite': favorite});
 
+  /// The shelf map's points by meaning (5.108.0, ADR-301; library.md §The
+  /// shelf map): `{positions: [{tagId, x, y}], shelves, placed, passages}`,
+  /// each point in [-1, 1]. The request takes no fields.
+  Future<Map<String, dynamic>> shelfMap() =>
+      _http.post('/fn_shelf_map', data: const <String, dynamic>{});
+
   Future<Map<String, dynamic>> deleteDocument(String docId) =>
       _http.post('/fn_delete_document', data: {'docId': docId});
 

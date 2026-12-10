@@ -16,7 +16,7 @@ import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_d_covers.dart' show kitTagCloth;
-import 'kit_shell.dart' show KitGlyph;
+import 'kit_shell.dart' show KitGlyph, KitMapGlyph;
 import 'kit_source_link.dart';
 import 'kit_busy_mark.dart';
 import 'kit_shelf_chips.dart' show KitShelvesRead;
@@ -869,6 +869,52 @@ class KitViewToggle extends StatelessWidget {
         options: const [
           KitSlideOption('list', 'List', icon: Icons.view_agenda_outlined),
           KitSlideOption('grid', 'Grid', icon: Icons.grid_view),
+        ],
+      ),
+    );
+  }
+}
+
+/// §32 — the shelves' toggle (5.107.0, ADR-300): on the Shelves index and
+/// the shelf map only, the same Switch with a third option, *Map* (the map
+/// glyph), named *Show the shelves as*. *Map* is a PAGE, never a value of
+/// `nl-source-view`: [onMap] opens it. On the map ([map] true) *Map* is on,
+/// and *List* or *Grid* sets the choice — written before it moves — then
+/// [onLeave] returns to the index.
+class KitShelvesViewToggle extends StatelessWidget {
+  final bool map;
+  final VoidCallback onMap;
+  final VoidCallback? onLeave;
+
+  const KitShelvesViewToggle({
+    super.key,
+    this.map = false,
+    required this.onMap,
+    this.onLeave,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final phone = KitD.phone(context);
+    return KitSourceView(
+      builder: (context, view) => KitSlideSwitch<String>(
+        key: const Key('shelves-view-toggle'),
+        variant: KitSlideVariant.view,
+        label: 'Show the shelves as',
+        height: phone ? 32 : 26,
+        value: map ? 'map' : view,
+        onChanged: (v) async {
+          if (v == 'map') {
+            if (!map) onMap();
+            return;
+          }
+          await LocalFlags.setSourceView(v);
+          if (map) onLeave?.call();
+        },
+        options: const [
+          KitSlideOption('list', 'List', icon: Icons.view_agenda_outlined),
+          KitSlideOption('grid', 'Grid', icon: Icons.grid_view),
+          KitSlideOption('map', 'Map', icon: KitMapGlyph.icon),
         ],
       ),
     );

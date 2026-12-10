@@ -141,12 +141,6 @@ class _ShelvesPageState extends State<ShelvesPage> {
                 icon: KitSparkle.icon,
                 onTap: suggest,
               ),
-            if (known && shelves.isNotEmpty)
-              _FoldingAlso(
-                'The shelf map',
-                icon: KitMapGlyph.icon,
-                onTap: () => go('/shelves/map'),
-              ),
           ],
         ),
       ],
@@ -187,6 +181,16 @@ class _ShelvesPageState extends State<ShelvesPage> {
       stand:
           'Group your volumes by subject, project, or year — each shelf can '
           'feed your letter on its own.$volsShelved',
+      // §27 item 2 (5.107.0, ADR-300): the way to the map, quieter than the
+      // action; from 1024 down the column's toggle is the way.
+      actions: [
+        if (known && shelves.isNotEmpty)
+          KitToolButton(
+            'Shelf map',
+            icon: KitMapGlyph.icon,
+            onTap: () => go('/shelves/map'),
+          ),
+      ],
       action: KitPageAction(
         label: 'New shelf',
         short: 'New shelf',
@@ -245,7 +249,8 @@ class _ShelvesPageState extends State<ShelvesPage> {
                     flushTop: true,
                     meta: known ? kitCounted(totalVols, 'volume') : null,
                     actions: [
-                      if (known && totalVols > 0) const KitViewToggle(),
+                      if (known && shelves.isNotEmpty)
+                        KitShelvesViewToggle(onMap: () => go('/shelves/map')),
                     ],
                   ),
                   KitShelfListing(

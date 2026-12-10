@@ -706,6 +706,26 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
       expect(find.byKey(const ValueKey('ob-use-ai')), findsOneWidget,
           reason: 'setup did not reach its Librarian step');
       return;
+    // The shelf map with a shelf selected (component-kit §24, 5.107.0,
+    // ADR-300) — web theme-shots' `shelf-map-selected`: the first shelf's
+    // label pressed, the inspector holding it and the field lighting its path.
+    // A coarse pointer has no hover, so web's `shelf-map-hover` has no pair.
+    case 'shelf-map-selected':
+      final label = find.byWidgetPredicate((w) =>
+          w.key is ValueKey<String> &&
+          (w.key as ValueKey<String>).value.startsWith('relmap-node-shelf:'));
+      expect(label, findsWidgets, reason: 'the map drew no shelf label');
+      // The reference's frame: the inspector at the top of the window, the
+      // map under it.
+      await Scrollable.ensureVisible(
+          tester.element(find.byKey(const Key('relmap-help'))),
+          alignment: 0.02);
+      await settle();
+      await tester.tap(label.first, warnIfMissed: false);
+      await settle();
+      expect(find.text('Open shelf'), findsOneWidget,
+          reason: 'the press selected no shelf');
+      return;
     // ask.md — a recorded turn (4.53.0, ADR-090), in direction D (F-143):
     // the conversation is the page, the conversations its running head.
     // `/ask` alone is the §37 empty state. This drives a REAL turn

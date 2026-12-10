@@ -9,6 +9,10 @@
 // and *Go to a shelf* re-centring the map already drawn.
 library;
 
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -22,11 +26,13 @@ import 'package:flutter_app/models/tag.dart';
 import 'package:flutter_app/pages/tags/shelf_map_page.dart';
 import 'package:flutter_app/pages/tags/shelf_page.dart';
 import 'package:flutter_app/pages/tags_page.dart';
+import 'package:flutter_app/services/api_service.dart';
 import 'package:flutter_app/services/firestore_service.dart';
 import 'package:flutter_app/shared/local_flags.dart';
 import 'package:flutter_app/state/documents_notifier.dart';
 import 'package:flutter_app/state/newsletter_notifier.dart';
 import 'package:flutter_app/state/settings_notifier.dart';
+import 'package:flutter_app/state/shelf_meaning.dart';
 import 'package:flutter_app/state/tags_notifier.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
@@ -161,12 +167,60 @@ Future<void> _pump(
 
 Finder _rich(String text) => find.text(text, findRichText: true);
 
+/// `fn_shelf_map` (5.108.0, ADR-301), answered by [reply]; every request
+/// kept.
+class _MapServer implements HttpClientAdapter {
+  (int, Object) Function() reply;
+  final List<(RequestOptions, Object?)> sent = [];
+
+  _MapServer(this.reply);
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options,
+      Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    Object? body;
+    if (requestStream != null) {
+      final bytes = <int>[];
+      await for (final part in requestStream) {
+        bytes.addAll(part);
+      }
+      final text = utf8.decode(bytes);
+      body = text.isEmpty ? null : jsonDecode(text);
+    }
+    sent.add((options, body));
+    final (status, out) = reply();
+    return ResponseBody.fromString(jsonEncode(out), status, headers: {
+      Headers.contentTypeHeader: [Headers.jsonContentType]
+    });
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+const _placed = {
+  'positions': [
+    {'tagId': 'cook', 'x': -0.7, 'y': 0.2},
+    {'tagId': 'bake', 'x': -0.6, 'y': 0.3},
+    {'tagId': 'story', 'x': 0.8, 'y': -0.5},
+  ],
+  'shelves': 3,
+  'placed': 3,
+  'passages': 4,
+};
+
 void main() {
+  late _MapServer server;
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     LocalFlags.sourceView.value = 'list';
+    ShelfMeaning.clearSession();
+    ApiService.instance.tokenProvider = () async => 'test-token';
+    server = _MapServer(() => (200, _placed));
+    ApiService.instance.httpClientAdapter = server;
   });
   tearDown(FirestoreService.resetInstance);
+  tearDown(ApiService.instance.resetTestSeams);
 
   group('Shelves (/shelves)', () {
     for (final dark in [false, true]) {
@@ -191,10 +245,17 @@ void main() {
         }
         expect(find.byKey(const ValueKey('shelves-sheet-bake')), findsNothing);
         expect(find.text('Suggest shelves'), findsOneWidget);
-        expect(find.text('The shelf map'), findsOneWidget);
-        // The column: On the shelves with its toggle, then §42's catalogue.
+        // 5.107.0 (ADR-300): the map left the sheet's Also for the rail
+        // action and the column's toggle.
+        expect(find.text('The shelf map'), findsNothing);
+        expect(find.byType(KitToolButton), findsOneWidget);
+        expect(find.text('Shelf map'), findsOneWidget);
+        // The column: On the shelves with the shelves' toggle, then §42's
+        // catalogue.
         expect(find.text('On the shelves'), findsOneWidget);
-        expect(find.byType(KitViewToggle), findsOneWidget);
+        expect(find.byType(KitShelvesViewToggle), findsOneWidget);
+        expect(find.byType(KitViewToggle), findsNothing);
+        expect(find.text('Map'), findsOneWidget);
         expect(find.byType(KitShelfCatalogue), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
@@ -269,7 +330,9 @@ void main() {
           findsOneWidget,
           reason: 'only with complete volumes — there are four');
       expect(find.text('None yet.'), findsOneWidget);
-      expect(find.text('The shelf map'), findsNothing,
+      expect(find.text('Shelf map'), findsNothing,
+          reason: 'only with shelves');
+      expect(find.byType(KitShelvesViewToggle), findsNothing,
           reason: 'only with shelves');
     });
   });
@@ -448,6 +511,7 @@ void main() {
       double y(String t) => tester.getTopLeft(find.text(t)).dy;
       expect(y('GO TO A SHELF'), lessThan(y('ON THE MAP')));
       expect(y('ON THE MAP'), lessThan(y('ALSO')));
+      await tester.pump(const Duration(milliseconds: 50)); // the call lands
     });
 
     testWidgets('with nothing read yet there is no list, and the figures draw '
@@ -470,6 +534,21 @@ void main() {
       expect(KitPageTools.instance.settings, isNull);
       expect(find.text('ON THE MAP'), findsOneWidget);
       expect(find.text('GO TO A SHELF'), findsOneWidget);
+      // Figures: Shared where Links stood until 5.107.0 (ADR-300).
+      expect(find.text('SHARED'), findsOneWidget);
+      expect(find.text('LINKS'), findsNothing);
+      expect(
+          find.text('Every shelf as a place, its volumes the dots inside it. '
+              'A volume on two shelves sits between them. Hover a shelf to '
+              'see what is on it.'),
+          findsOneWidget);
+      // The column: On the shelves, the shelves' toggle with Map on.
+      expect(find.text('On the shelves'), findsOneWidget);
+      expect(
+          tester
+              .widget<KitShelvesViewToggle>(find.byType(KitShelvesViewToggle))
+              .map,
+          isTrue);
       // Tree order: Recipes, then Baking under it, then Stories.
       double y(String id) =>
           tester.getTopLeft(find.byKey(ValueKey('map-go-$id'))).dy;
@@ -491,7 +570,154 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('map-go-story')));
       await tester.pump();
       expect(n(), 2);
+      await tester.pump(const Duration(milliseconds: 50)); // the call lands
       expect(tester.takeException(), isNull);
+    });
+
+    // 5.108.0 (ADR-301; web shelfMeaning.js): fn_shelf_map's points seed the
+    // field, asked once per session per set of shelves.
+    Future<void> settle(WidgetTester tester) async {
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    KitRelationshipMap map(WidgetTester tester) =>
+        tester.widget<KitRelationshipMap>(find.byType(KitRelationshipMap));
+
+    testWidgets('by meaning: asked once with no fields, the points handed to '
+        'the map, the legend says so; coming back asks nothing', (
+      tester,
+    ) async {
+      await _pump(tester, const ShelfMapPage(), height: 1600);
+      await settle(tester);
+      expect(server.sent, hasLength(1));
+      expect(server.sent.single.$1.path, endsWith('/fn_shelf_map'));
+      expect(server.sent.single.$1.method, 'POST');
+      expect(server.sent.single.$2, <String, dynamic>{});
+      expect(map(tester).arranging, 'ok');
+      expect(map(tester).meaning, {
+        'cook': (-0.7, 0.2),
+        'bake': (-0.6, 0.3),
+        'story': (0.8, -0.5),
+      });
+      expect(find.text('Placed by meaning'), findsOneWidget);
+      expect(find.textContaining('could not be read'), findsNothing);
+
+      // The same set again — the map left and opened anew — is the session's.
+      await tester.pumpWidget(const SizedBox());
+      await _pump(tester, const ShelfMapPage(), height: 1600);
+      await settle(tester);
+      expect(server.sent, hasLength(1));
+      expect(map(tester).arranging, 'ok');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('refused: the map stays by size under the §14.1 block, whose '
+        'Try again asks again', (tester) async {
+      server.reply = () => (
+            500,
+            {
+              'error': 'The shelf map could not be computed.',
+              'error_code': 'INTERNAL',
+              'request_id': 'req-123',
+            },
+          );
+      await _pump(tester, const ShelfMapPage(), height: 1600);
+      await settle(tester);
+      expect(
+          find.text('The shelves are drawn by size — their meaning could not '
+              'be read.'),
+          findsOneWidget);
+      expect(find.text('The shelf map could not be computed.'),
+          findsOneWidget);
+      expect(map(tester).meaning, isNull);
+      expect(map(tester).arranging, 'failed');
+      // The block stands between the section head and the map.
+      double y(Finder f) => tester.getTopLeft(f).dy;
+      expect(y(find.text('On the shelves')),
+          lessThan(y(find.byType(KitFailureBlock))));
+      expect(y(find.byType(KitFailureBlock)),
+          lessThan(y(find.byType(KitRelationshipMap))));
+
+      server.reply = () => (200, _placed);
+      await tester.ensureVisible(find.text('Try again'));
+      await tester.tap(find.text('Try again'));
+      await settle(tester);
+      expect(server.sent, hasLength(2));
+      expect(find.byType(KitFailureBlock), findsNothing);
+      expect(map(tester).arranging, 'ok');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('one shelf: nothing to arrange, no call, no legend entry', (
+      tester,
+    ) async {
+      await _pump(tester, const ShelfMapPage(),
+          height: 1600, reads: _Reads(shelves: [_shelves.last]));
+      await settle(tester);
+      expect(server.sent, isEmpty);
+      expect(map(tester).arranging, 'none');
+      expect(find.text('Placing by meaning…'), findsNothing);
+      expect(find.text('Placed by meaning'), findsNothing);
+    });
+  });
+
+  group("kit §32: the shelves' toggle (5.107.0, ADR-300)", () {
+    Future<void> pumpToggle(WidgetTester tester, Widget toggle) async {
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(body: Center(child: toggle)),
+      ));
+      await tester.pump();
+    }
+
+    testWidgets('on the index: Map opens the map and stores nothing; Grid '
+        'is the stored choice', (tester) async {
+      var opened = 0;
+      await pumpToggle(
+          tester, KitShelvesViewToggle(onMap: () => opened++));
+      await tester.tap(find.text('Map'));
+      await tester.pump();
+      expect(opened, 1);
+      expect(LocalFlags.sourceView.value, 'list',
+          reason: 'Map is a page, never a value of nl-source-view');
+      await tester.tap(find.text('Grid'));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(LocalFlags.sourceView.value, 'grid');
+      expect(opened, 1);
+    });
+
+    testWidgets('on the map: Map is on; Grid writes the choice, then returns '
+        'to the index', (tester) async {
+      var left = 0;
+      final order = <String>[];
+      LocalFlags.sourceView.addListener(() => order.add('stored'));
+      await pumpToggle(
+          tester,
+          KitShelvesViewToggle(
+            map: true,
+            onMap: () {},
+            onLeave: () {
+              left++;
+              order.add('left');
+            },
+          ));
+      expect(
+          tester
+              .widget<KitSlideSwitch<String>>(
+                  find.byType(KitSlideSwitch<String>))
+              .value,
+          'map');
+      await tester.tap(find.text('Grid'));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(LocalFlags.sourceView.value, 'grid');
+      expect(left, 1);
+      expect(order, ['stored', 'left'], reason: 'write before you move');
     });
   });
 
@@ -590,6 +816,7 @@ void main() {
       expect(find.text('Your shelves could not be read.'), findsOneWidget);
       expect(find.text('Your sources could not be read.'), findsNothing);
     });
+
   });
 
   group('kit: the shelf row and the mark', () {

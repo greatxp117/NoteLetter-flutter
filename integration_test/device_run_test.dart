@@ -33,6 +33,9 @@ import 'package:flutter_app/state/documents_notifier.dart';
 import 'package:flutter_app/state/tags_notifier.dart';
 import 'package:flutter_app/state/chat_notifier.dart';
 import 'package:flutter_app/shared/local_flags.dart';
+import 'package:flutter_app/pages/tags/shelf_sheet.dart' show ShelfFormFields;
+import 'package:flutter_app/shared/relmap_graph.dart' show nodeKey;
+import 'package:flutter_app/shared/shelf_field.dart' show layoutField;
 import 'package:flutter_app/state/search_notifier.dart';
 import 'package:flutter_app/pages/onboarding/wizard.dart';
 import 'package:flutter_app/pages/reader/echoes_panel.dart';
@@ -2256,14 +2259,20 @@ void main() {
     }
   });
 
-  testWidgets('shelf map composes from the kit, opens fitted, pans, pinches, '
-      'selects', (tester) async {
-    // QUEUE F-126 (5.25.0, ADR-177, kit §24). The seed holds four shelves —
-    // Baking inside Recipes since 5.28.0 (INV-33), so the map draws a
-    // Sub-shelves column — and four shelved, complete volumes (Recipes 2,
-    // Finance 1, Stories 1). Every
-    // gesture below is a REAL pointer sequence: a programmatic transform moves
-    // even a viewer that cannot be dragged, so it would prove nothing.
+  testWidgets(
+      'on the iPhone: Shelves → Map in the switch opens the map; a shelf is a '
+      'disc with its volumes as dots and its sub-shelves inside; a tap on a '
+      'shelf selects it and the inspector lists its volumes; a drag that '
+      'starts on a dot pans; a pinch zooms and more labels appear; Grid on '
+      'the map returns to the index in Grid', (tester) async {
+    // QUEUE F-222 (kit §24 §32; 5.107.0 ADR-300 + addendum 1, 5.108.0
+    // ADR-301). The seed holds four shelves — Baking inside Recipes (INV-33)
+    // — and four shelved, complete volumes (Recipes 2, Finance 1, Stories 1).
+    // Every gesture is a REAL pointer sequence: only a real gesture proves a
+    // pan or a pinch. Where a disc or a dot lands on screen is computed from
+    // the pure field both clients share (`layoutField` for this canvas's
+    // room, then the fit), so a press there proves drawing, hit test and
+    // geometry agree on the device.
     final router = await pumpApp(tester);
     router.go('/shelves');
     for (var i = 0; i < 40; i++) {
@@ -2271,110 +2280,151 @@ void main() {
       if (find.byType(KitShelfCatalogue).evaluate().isNotEmpty) break;
     }
     await pumpFor(tester, total: const Duration(milliseconds: 600));
-    // library.md §The shelf map (direction D) — the entry point is the
-    // Shelves sheet's *Also*, which on a phone is in the running head: not an
-    // address a reader has to know. Choosing it folds the head first.
-    await _dropHead(tester);
-    final entry = find.widgetWithText(KitAlsoButton, 'The shelf map');
-    expect(entry, findsOneWidget);
-    await tester.tap(entry);
-    final viewer = find.byKey(const Key('relmap-viewer'));
-    for (var i = 0; i < 40 && viewer.evaluate().isEmpty; i++) {
+    if (LocalFlags.sourceView.value != 'list') {
+      await LocalFlags.setSourceView('list');
+      await pumpFor(tester, total: const Duration(milliseconds: 600));
+    }
+
+    // ── Shelves → Map: the switch's third option is a PAGE ────────────────
+    final toggle = find.byType(KitShelvesViewToggle);
+    expect(toggle, findsOneWidget);
+    await tester.ensureVisible(toggle);
+    await pumpFor(tester, total: const Duration(milliseconds: 400));
+    await tester.tap(find.descendant(of: toggle, matching: find.text('Map')));
+    final canvas = find.byKey(const Key('relmap-canvas'));
+    for (var i = 0; i < 40 && canvas.evaluate().isEmpty; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }
-    await pumpFor(tester, total: const Duration(seconds: 1));
     expect(router.state.matchedLocation, '/shelves/map');
+    expect(LocalFlags.sourceView.value, 'list',
+        reason: 'Map is never a value of nl-source-view');
+    // By meaning (ADR-301): fn_shelf_map through the shim, then the drift
+    // (800 ms) and the re-fit.
+    for (var i = 0; i < 50; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+      if (find.text('Placed by meaning').evaluate().isNotEmpty ||
+          find.byType(KitFailureBlock).evaluate().isNotEmpty) {
+        break;
+      }
+    }
+    expect(find.byType(KitFailureBlock), findsNothing,
+        reason: "fn_shelf_map was refused — the map stayed by size");
+    expect(find.text('Placed by meaning'), findsOneWidget);
+    await pumpFor(tester, total: const Duration(milliseconds: 1500));
 
-    // Composition (direction D): the D frame, the crumb, one §24 map; the
-    // sheet is the running head, the map glyph and `{N} shelves`.
+    // Composition: the D frame, the crumb, the §31 head with the switch on
+    // Map, one §24 map.
     expect(find.byType(KitDPage), findsOneWidget);
-    expect(find.text('ALL SHELVES'), findsOneWidget);
-    expect(find.text('SHELF MAP\u00a0· 4 SHELVES'), findsOneWidget);
     expect(find.text('The Shelf Map'), findsOneWidget);
     expect(_peekText(tester), contains('4 shelves'));
+    expect(find.text('On the shelves'), findsOneWidget);
+    expect(tester.widget<KitShelvesViewToggle>(toggle).map, isTrue);
     expect(find.byType(KitRelationshipMap), findsOneWidget);
-    expect(find.text('INSPECTOR'), findsOneWidget);
-    expect(find.text('Find a shelf or volume…'), findsOneWidget);
-    // The column headers, inside the canvas.
-    expect(find.descendant(of: viewer, matching: find.text('VOLUMES')),
-        findsOneWidget);
-    expect(find.descendant(of: viewer, matching: find.text('SUB-SHELVES')),
-        findsOneWidget);
-    expect(find.descendant(of: viewer, matching: find.text('SHELVES')),
-        findsOneWidget);
+    expect(find.text('Tap a shelf to see what is on it.'), findsOneWidget,
+        reason: 'a phone has no hover; the hint names the tap');
 
-    // Every chip, or one kind's (`relmap-node-{kind}:{id}`).
-    Finder nodes([String kind = '']) => find.byWidgetPredicate((w) =>
-        w.key is ValueKey<String> &&
-        (w.key! as ValueKey<String>)
-            .value
-            .startsWith(kind.isEmpty ? 'relmap-node-' : 'relmap-node-$kind:'));
-    expect(nodes('shelf'), findsNWidgets(4));
-    // Shelved, complete volumes only; an unshelved one is counted, not drawn.
-    expect(nodes('volume').evaluate().length, greaterThanOrEqualTo(4));
-    final recipes =
-        find.byKey(const Key('relmap-node-shelf:seed-tag-recipes'));
-    expect(recipes, findsOneWidget);
-
-    await Scrollable.ensureVisible(tester.element(viewer), alignment: 0.0);
+    await Scrollable.ensureVisible(tester.element(canvas), alignment: 0.0);
     await pumpFor(tester, total: const Duration(milliseconds: 600));
-    final tc = tester
-        .widget<InteractiveViewer>(viewer)
-        .transformationController!;
-    double zoom() => tc.value.getMaxScaleOnAxis();
-    Offset shift() {
-      final t = tc.value.getTranslation();
-      return Offset(t.x, t.y);
-    }
 
-    // ── opens fitted: the whole graph in the box, never above 100% ────────
-    final box = tester.getRect(viewer);
-    final fitted = zoom();
-    expect(fitted, lessThanOrEqualTo(1.0001));
-    for (final e in nodes().evaluate()) {
-      final r = tester.getRect(find.byElementPredicate((x) => x == e));
-      expect(box.inflate(1).contains(r.topLeft) &&
-              box.inflate(1).contains(r.bottomRight), isTrue,
-          reason: 'a fitted map shows every chip; $r is outside $box');
-    }
-    expect(find.text('${(fitted * 100).round()}%'), findsOneWidget);
+    // ── a shelf is a disc, its volumes dots, its sub-shelves inside ───────
+    final map = tester.widget<KitRelationshipMap>(find.byType(KitRelationshipMap));
+    final box = tester.getRect(canvas);
+    final field = layoutField(map.graph,
+        meaning: map.meaning,
+        room: (w: box.width, h: math.max(0.0, box.height - 64)));
+    final z = math.max(0.2, math.min(1.0,
+        math.min(box.width / field.width, (box.height - 64) / field.height)));
+    final origin = box.topLeft +
+        Offset((box.width - field.width * z) / 2,
+            64 + (box.height - 64 - field.height * z) / 2);
+    Offset at(double x, double y) => origin + Offset(x * z, y * z);
+    final recipesKey = nodeKey('shelf', 'seed-tag-recipes');
+    final bakingKey = nodeKey('shelf', 'seed-tag-baking');
+    final recipes = field.discs[recipesKey]!, baking = field.discs[bakingKey]!;
+    final apart = math.sqrt(math.pow(recipes.x - baking.x, 2) +
+        math.pow(recipes.y - baking.y, 2));
+    expect(apart + baking.r, lessThanOrEqualTo(recipes.r + 0.5),
+        reason: 'Baking is a disc inside Recipes');
+    final recipeDots = [
+      for (final d in field.dots.entries)
+        if (d.value.home == recipesKey) d,
+    ];
+    expect(recipeDots, hasLength(2), reason: "Recipes' two volumes are dots");
+    debugPrint('DEVICE-RUN F-222 canvas $box zoom ${(z * 100).round()}% '
+        'field ${field.width.round()}×${field.height.round()}');
+    expect(find.text('${(z * 100).round()}%'), findsOneWidget,
+        reason: 'the map opened fitted, as the shared geometry says');
 
-    // A point on the empty canvas: below the view controls, on no chip.
-    Offset emptyPoint() {
-      final b = tester.getRect(viewer);
-      final chips = [
-        for (final e in nodes().evaluate())
-          tester.getRect(find.byElementPredicate((x) => x == e)).inflate(16),
-      ];
-      for (var y = b.bottom - 24; y > b.top + 80; y -= 24) {
-        for (var x = b.left + 24; x < b.right - 24; x += 24) {
-          final p = Offset(x, y);
-          if (chips.every((c) => !c.contains(p))) return p;
+    Finder labels() => find.byWidgetPredicate((w) =>
+        w.key is ValueKey<String> &&
+        (w.key! as ValueKey<String>).value.startsWith('relmap-label-'));
+    final shown = labels().evaluate().length;
+
+    // ── a tap inside the disc, off its dots and its sub-shelf, selects ─────
+    Offset? inRecipes;
+    for (var a = 0.0; a < 2 * math.pi && inRecipes == null; a += 0.3) {
+      for (final f in const [0.75, 0.6, 0.45]) {
+        final x = recipes.x + math.cos(a) * recipes.r * f;
+        final y = recipes.y + math.sin(a) * recipes.r * f;
+        final inBaking = math.sqrt(math.pow(x - baking.x, 2) +
+                math.pow(y - baking.y, 2)) <
+            baking.r + 6;
+        final onDot = field.dots.values.any((d) =>
+            math.sqrt(math.pow(x - d.x, 2) + math.pow(y - d.y, 2)) < 12);
+        final p = at(x, y);
+        final onLabel = labels().evaluate().any((e) => tester
+            .getRect(find.byElementPredicate((x) => x == e))
+            .inflate(6)
+            .contains(p));
+        if (!inBaking && !onDot && !onLabel && box.deflate(8).contains(p)) {
+          inRecipes = p;
+          break;
         }
       }
-      fail('no empty point on the canvas');
     }
+    expect(inRecipes, isNotNull, reason: 'no open point inside Recipes');
+    await tester.tapAt(inRecipes!);
+    await pumpFor(tester, total: const Duration(milliseconds: 800));
+    expect(find.text('SHELF'), findsOneWidget);
+    expect(find.text('INSIDE · 0'), findsOneWidget);
+    expect(find.text('SUB-SHELVES · 1'), findsOneWidget);
+    expect(find.text('VOLUMES · 2'), findsOneWidget);
+    expect(find.text('Pasta Fundamentals'), findsWidgets,
+        reason: 'the inspector lists its volumes');
+    expect(find.widgetWithText(KitButton, 'Open shelf'), findsOneWidget);
+    // Again clears.
+    await tester.tapAt(inRecipes);
+    await pumpFor(tester, total: const Duration(milliseconds: 800));
+    expect(find.text('Tap a shelf to see what is on it.'), findsOneWidget);
+    // Its label selects it too.
+    await tester.tap(find.byKey(Key('relmap-node-$bakingKey')));
+    await pumpFor(tester, total: const Duration(milliseconds: 800));
+    expect(find.text('INSIDE · 1'), findsOneWidget,
+        reason: 'Baking sits inside Recipes');
+    await tester.tap(find.byKey(Key('relmap-node-$bakingKey')));
+    await pumpFor(tester, total: const Duration(milliseconds: 800));
 
-    // ── pans: a one-finger drag moves the graph, not the page ─────────────
-    final before = shift();
-    final recipesAt = tester.getCenter(recipes);
-    await tester.timedDragFrom(emptyPoint(), const Offset(-70, -50),
-        const Duration(milliseconds: 500));
+    // ── a drag that starts on a dot pans, and never selects ───────────────
+    final dot = at(recipeDots.first.value.x, recipeDots.first.value.y);
+    final label = find.byKey(ValueKey('relmap-label-$recipesKey'));
+    final labelAt = tester.getCenter(label);
+    await tester.timedDragFrom(
+        dot, const Offset(-70, -50), const Duration(milliseconds: 500));
     await pumpFor(tester, total: const Duration(milliseconds: 600));
-    final moved = shift() - before;
+    final moved = tester.getCenter(label) - labelAt;
+    debugPrint('DEVICE-RUN F-222 pan moved $moved');
     expect(moved.distance, greaterThan(40),
-        reason: 'a drag on the canvas pans it (it moved $moved)');
-    expect(zoom(), closeTo(fitted, 1e-6), reason: 'a pan never zooms');
-    expect(tester.getRect(viewer), box,
-        reason: 'the page scrolled instead: the viewer must win the drag');
-    expect((tester.getCenter(recipes) - recipesAt - moved).distance,
-        lessThan(1.5),
-        reason: 'the chips move with the transform');
+        reason: 'a drag from a dot pans the field (it moved $moved)');
+    expect(tester.getRect(canvas), box,
+        reason: 'the page scrolled instead: the map must win the drag');
+    expect(find.text('${(z * 100).round()}%'), findsOneWidget,
+        reason: 'a pan never zooms');
     expect(find.text('Open shelf'), findsNothing,
         reason: 'a drag that moved is a pan, never a selection');
+    expect(find.text('Open in reader'), findsNothing);
 
-    // ── pinches: two fingers spreading zoom in ────────────────────────────
-    final c = tester.getRect(viewer).center;
+    // ── a pinch zooms, and more labels appear (never fewer) ───────────────
+    final c = box.center;
     final f1 = await tester.startGesture(c - const Offset(30, 0), pointer: 41);
     final f2 = await tester.startGesture(c + const Offset(30, 0), pointer: 42);
     await tester.pump(const Duration(milliseconds: 16));
@@ -2386,78 +2436,64 @@ void main() {
     await f1.up();
     await f2.up();
     await pumpFor(tester, total: const Duration(milliseconds: 600));
-    final pinched = zoom();
-    expect(pinched, greaterThan(fitted * 1.5),
-        reason: 'a pinch zooms ($fitted → $pinched)');
-    expect(pinched, lessThanOrEqualTo(4.0001), reason: 'zoom clamps at 4×');
-    expect(find.text('${(pinched * 100).round()}%'), findsOneWidget);
-
-    // Activating the zoom figure re-fits.
-    await tester.tap(find.text('${(pinched * 100).round()}%'));
+    final pct = tester
+        .widgetList<Text>(find.descendant(
+            of: find.byKey(const Key('relmap-zoom')),
+            matching: find.byType(Text)))
+        .map((t) => t.data ?? '')
+        .firstWhere((s) => s.endsWith('%'));
+    final pinched = int.parse(pct.replaceAll('%', ''));
+    debugPrint('DEVICE-RUN F-222 pinch ${(z * 100).round()}% → $pinched%, '
+        'labels $shown → ${labels().evaluate().length}');
+    expect(pinched, greaterThan((z * 100 * 1.5).round()),
+        reason: 'a pinch zooms');
+    expect(labels().evaluate().length, greaterThanOrEqualTo(shown));
+    expect(find.text('Open shelf'), findsNothing,
+        reason: 'a pinch selects nothing');
+    // The figure re-fits.
+    await tester.tap(find.byKey(const Key('relmap-zoom')));
     await pumpFor(tester, total: const Duration(milliseconds: 600));
-    expect(zoom(), closeTo(fitted, 1e-6));
+    expect(find.text('${(z * 100).round()}%'), findsOneWidget);
+    expect((tester.getCenter(label) - labelAt).distance, lessThan(1.5),
+        reason: 'the fit is where the map opened');
 
-    // ── selects: a chip lights its path and fills the inspector ───────────
-    await tester.tap(recipes);
+    // ── Open shelf, and See on map brings the focus back ──────────────────
+    // The label's own press target: the Positioned's box is laid out before
+    // its centring translation, so its centre is the label's corner.
+    await tester.tap(find.byKey(Key('relmap-node-$recipesKey')));
     await pumpFor(tester, total: const Duration(milliseconds: 800));
-    expect(find.text('SHELF'), findsOneWidget);
-    // Read the way the arrows read: Inside, Sub-shelves, then Volumes.
-    expect(find.text('INSIDE · 0'), findsOneWidget);
-    expect(find.text('SUB-SHELVES · 1'), findsOneWidget);
-    expect(find.text('VOLUMES · 2'), findsOneWidget);
-    expect(find.widgetWithText(KitButton, 'Open shelf'), findsOneWidget);
-    expect(find.text('INSPECTOR'), findsNothing);
-
-    // A relation chip moves the selection (and centres it).
-    final pasta = find.text('Pasta Fundamentals');
-    final onCanvas =
-        find.descendant(of: viewer, matching: pasta).evaluate().toSet();
-    final relation = pasta.evaluate().where((e) => !onCanvas.contains(e));
-    expect(relation, hasLength(1), reason: 'the inspector lists Pasta');
-    // The relation row scrolls sideways (§1.4); Volumes is its third section.
-    final relationChip = find.byElementPredicate((x) => x == relation.first);
-    await tester.ensureVisible(relationChip);
-    await pumpFor(tester, total: const Duration(milliseconds: 400));
-    await tester.tap(relationChip);
-    await pumpFor(tester, total: const Duration(milliseconds: 800));
-    expect(find.text('VOLUME'), findsOneWidget);
-    expect(find.text('ON SHELVES · 1'), findsOneWidget);
-    expect(find.widgetWithText(KitButton, 'Open in reader'), findsOneWidget);
-
-    // Activating the empty canvas clears.
-    await tester.tapAt(emptyPoint());
-    await pumpFor(tester, total: const Duration(milliseconds: 800));
-    expect(find.text('INSPECTOR'), findsOneWidget);
-    expect(find.widgetWithText(KitButton, 'Open in reader'), findsNothing);
-
-    // ── leaving, and focus on arrival ─────────────────────────────────────
-    // Re-fit first: the relation chip centred Pasta, and Recipes sits a
-    // column to its right, past a phone's canvas.
-    await tester.tap(find.textContaining(RegExp(r'^\d+%$')));
-    await pumpFor(tester, total: const Duration(milliseconds: 600));
-    await tester.tap(recipes);
-    await pumpFor(tester, total: const Duration(milliseconds: 800));
-    // Direction D: the inspector stands above the canvas in the page's own
-    // scroll, which the gestures above left at the canvas — bring it on.
     final openShelf = find.widgetWithText(KitButton, 'Open shelf');
     await tester.ensureVisible(openShelf);
     await pumpFor(tester, total: const Duration(milliseconds: 400));
     await tester.tap(openShelf);
     await pumpFor(tester, total: const Duration(seconds: 2));
     expect(router.state.matchedLocation, '/shelves/seed-tag-recipes');
-    // *See on map* is the shelf sheet's first *Also*: in the running head.
     await _dropHead(tester);
     final seeOnMap = find.widgetWithText(KitAlsoButton, 'See on map');
     expect(seeOnMap, findsOneWidget);
     await tester.tap(seeOnMap);
     await pumpFor(tester, total: const Duration(seconds: 2));
     expect(router.state.matchedLocation, '/shelves/map');
-    // The focus rode navigation state, never the address (INV-25b).
     expect(router.routerDelegate.currentConfiguration.uri.toString(),
-        '/shelves/map');
+        '/shelves/map', reason: 'the focus rode navigation state (INV-25b)');
     expect(find.text('SHELF'), findsOneWidget);
     expect(find.text('VOLUMES · 2'), findsOneWidget);
-    expect(find.widgetWithText(KitButton, 'Open shelf'), findsOneWidget);
+
+    // ── Grid on the map: the choice written, then the index in Grid ───────
+    final onMap = find.byType(KitShelvesViewToggle);
+    await tester.ensureVisible(onMap);
+    await pumpFor(tester, total: const Duration(milliseconds: 400));
+    await tester.tap(find.descendant(of: onMap, matching: find.text('Grid')));
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+      if (find.byType(KitShelfCovers).evaluate().isNotEmpty) break;
+    }
+    expect(router.state.matchedLocation, '/shelves');
+    expect(LocalFlags.sourceView.value, 'grid');
+    expect(find.byType(KitShelfCovers), findsOneWidget);
+    // Back as found.
+    await LocalFlags.setSourceView('list');
+    await pumpFor(tester, total: const Duration(milliseconds: 600));
   });
 
   testWidgets("shelves List/Grid, a shelf's sheet, Search's filters sheet, "
@@ -2489,7 +2525,8 @@ void main() {
         reason: 'three shelves and Unshelved');
 
     // List → Grid → List: one app-wide choice, written before it moves.
-    final toggle = find.byType(KitViewToggle);
+    // The shelves' switch (kit §32, 5.107.0): List · Grid · Map.
+    final toggle = find.byType(KitShelvesViewToggle);
     await tester.ensureVisible(toggle);
     await pumpFor(tester, total: const Duration(milliseconds: 400));
     await tester.tap(find.descendant(of: toggle, matching: find.text('Grid')));
@@ -2566,7 +2603,12 @@ void main() {
     // FOUND 1: a sheet under the head took no taps), with Inside set.
     await tester.tap(find.text('New sub-shelf').hitTestable());
     await pumpFor(tester, total: const Duration(seconds: 1));
-    final nameField = find.byType(TextField).hitTestable();
+    // The form's own fields: since F-220 the shelf page has a note
+    // composer of its own, a TextField the form never owned.
+    final nameField = find
+        .descendant(
+            of: find.byType(ShelfFormFields), matching: find.byType(TextField))
+        .hitTestable();
     expect(nameField, findsWidgets,
         reason: "the create form's field is on top and takes a tap");
     expect(find.textContaining('Recipes').hitTestable(), findsWidgets,

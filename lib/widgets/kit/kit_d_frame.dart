@@ -716,6 +716,62 @@ class KitActionButton extends StatelessWidget {
   }
 }
 
+/// §27 item 2 — an extra rail action, drawn quieter than the page's one
+/// action: the settings control's ring on `--surface` (`.btn.dp-map-act`,
+/// the Shelves index's *Shelf map*, 5.107.0): `--border-strong` inset 1px,
+/// `--fg-muted` and `--shadow-1` on hover.
+class KitToolButton extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  const KitToolButton(
+    this.label, {
+    super.key,
+    required this.icon,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    return KitDTap(
+      onTap: onTap,
+      label: label,
+      builder: (context, hover, focus) => Container(
+        height: 44,
+        padding: const EdgeInsets.fromLTRB(14, 0, 16, 0),
+        decoration: BoxDecoration(
+          color: t.surface,
+          borderRadius: AppRadius.controlR(44),
+          border: Border.all(
+            color: focus ? t.accent : (hover ? t.fgMuted : t.borderStrong),
+            width: focus ? 2 : 1,
+          ),
+          boxShadow: hover ? AppShadows.s1 : null,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            KitGlyph(icon, size: 15, color: t.fg),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              maxLines: 1,
+              style: TextStyle(
+                fontFamily: AppTheme.fontSans,
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: t.fg,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// §27's page settings: a gear named by the settings' label. It never
 /// navigates — it opens the page's §28 panel. Open: the glyph and its ring go
 /// accent. Held: the whole control at `--held-opacity`, no pointer events.

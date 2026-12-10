@@ -521,9 +521,11 @@ class _CardsPainter extends CustomPainter {
   bool shouldRepaint(_CardsPainter old) => old.color != color;
 }
 
-/// The reference's `IcoMap` — a box over two, joined by a forked line: the
-/// shelf map's glyph (*Shelf map*, *See on map*). Material's `map` is a
-/// folded paper map, which says geography, not a graph (F-126).
+/// The reference's `IcoMap` (5.107.0, ADR-300) — three discs, two of them
+/// holding a dot: the shelf map's glyph (*Shelf map*, *See on map*, the
+/// shelves' toggle's *Map*). Until 5.107.0 a box over two, joined by a forked
+/// line — the layered map it drew is retired. Material's `map` is a folded
+/// paper map, which says geography, not shelves (F-126).
 class KitMapGlyph extends StatelessWidget {
   final double size;
   final Color color;
@@ -549,33 +551,20 @@ class _MapPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.scale(size.width / 24, size.height / 24);
-    final paint = Paint()
+    final ring = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.75
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    // rect x16 y16 w6 h6 rx1 · rect x2 y16 w6 h6 rx1 · rect x9 y2 w6 h6 rx1
-    for (final r in const [
-      Rect.fromLTWH(16, 16, 6, 6),
-      Rect.fromLTWH(2, 16, 6, 6),
-      Rect.fromLTWH(9, 2, 6, 6),
-    ]) {
-      canvas.drawRRect(
-          RRect.fromRectAndRadius(r, const Radius.circular(1)), paint);
+      ..strokeWidth = 1.75;
+    // circle 8.5,9.5 r5.5 · circle 17,16.5 r4 · circle 18,5.5 r2
+    canvas.drawCircle(const Offset(8.5, 9.5), 5.5, ring);
+    canvas.drawCircle(const Offset(17, 16.5), 4, ring);
+    canvas.drawCircle(const Offset(18, 5.5), 2, ring);
+    // the dots, filled and stroked: circle 7.5,9 r1 · circle 17,17 r1
+    final dot = Paint()..color = color;
+    for (final c in const [Offset(7.5, 9), Offset(17, 17)]) {
+      canvas.drawCircle(c, 1, dot);
+      canvas.drawCircle(c, 1, ring);
     }
-    // M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3  M12 12V8
-    canvas.drawPath(
-        Path()
-          ..moveTo(5, 16)
-          ..lineTo(5, 13)
-          ..arcToPoint(const Offset(6, 12), radius: const Radius.circular(1))
-          ..lineTo(18, 12)
-          ..arcToPoint(const Offset(19, 13), radius: const Radius.circular(1))
-          ..lineTo(19, 16)
-          ..moveTo(12, 12)
-          ..lineTo(12, 8),
-        paint);
     canvas.restore();
   }
 

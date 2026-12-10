@@ -17,7 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_app/models/document.dart';
 import 'package:flutter_app/pages/reader/reader_prefs.dart';
 import 'package:flutter_app/shared/document_window.dart';
-import 'package:flutter_app/shared/relmap_layout.dart' as relmap;
+import 'package:flutter_app/shared/relmap_graph.dart' as relmap;
 import 'package:flutter_app/widgets/kit/kit.dart';
 import 'package:flutter_test/flutter_test.dart';
 
