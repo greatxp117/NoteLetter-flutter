@@ -352,6 +352,17 @@ final Map<String, Future<dynamic> Function(Map<String, dynamic> b)> adapters = {
       .findEchoes(b['docId'] as String, limit: b['limit'] as int?),
   'fn_execute_reorganization': (b) => Api.instance
       .executeReorganization(b['plan_id'], b['operations'] as List),
+  // 5.105.0 (ADR-297) — quick notes (F-220). `tagIds` reaches the builder
+  // only as a list; `add-tagids-type-mismatch-400` pins the server's 400 for
+  // a string and is skipped as a negative fixture. An unknown key (`shelf`)
+  // cannot be typed through the builder: it sends `{text}` alone and the
+  // fixture's 400 is the server's answer to the request it describes.
+  'fn_add_note': (b) => Api.instance.addNote(b['text'] as String,
+      tagIds: (b['tagIds'] as List?)?.cast<String>()),
+  'fn_update_note': (b) => Api.instance.updateNote(b['noteId'] as String,
+      text: b['text'] as String?,
+      tagIds: (b['tagIds'] as List?)?.cast<String>()),
+  'fn_delete_note': (b) => Api.instance.deleteNote(b['noteId'] as String),
 };
 
 const _suites = [
@@ -399,6 +410,8 @@ const _suites = [
   'api/echoes',
   // 5.100.0 (ADR-293) — the letter read aloud (F-215).
   'api/letter-audio',
+  // 5.105.0 (ADR-297) — quick notes (F-220).
+  'api/notes',
 ];
 
 // ── What this client does NOT drive, declared ───────────────────────────────

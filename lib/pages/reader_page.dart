@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:html/parser.dart' as html_parser;
 import 'package:go_router/go_router.dart';
@@ -14,6 +15,7 @@ import '../services/firestore_service.dart';
 import '../shared/extraction_markers.dart';
 import '../state/documents_notifier.dart';
 import '../state/tags_notifier.dart';
+import 'reader/notes_panel.dart';
 import 'reader/content_form_action.dart';
 import 'reader/delete_source.dart';
 import 'reader/echoes_panel.dart';
@@ -106,7 +108,29 @@ const List<(String, String)> readerSections = [
 /// page, and the manuscript because `?p=` (ADR-051) and `[data-shared]`
 /// (ADR-095) scroll to elements inside it. The five below mount on approach —
 /// Echoes among them, so opening the reader costs no `fn_find_echoes` call.
-const List<String> _eager = ['summary', 'manuscript'];
+const List<String> _eager = ['summary', 'manuscript', 'notes'];
+
+/// A Notes volume (5.105.0, ADR-297; reader.md §A Notes volume) has no
+/// summary, no manuscript to edit and no original to open: its Notes stand
+/// first, where the Manuscript would, and the sections that read any
+/// passages follow.
+const List<(String, String)> notesSections = [
+  ('notes', 'Notes'),
+  ('echoes', 'Echoes'),
+  ('speedread', 'Speed read'),
+  ('listen', 'Listen'),
+  ('history', 'History'),
+];
+
+/// The section list a document HAS: a Notes volume's, or the reader's with
+/// the Summary only while generative AI is on.
+List<String> readerSectionIds(Document doc, {bool aiOn = true}) =>
+    doc.type == 'notes'
+        ? [for (final (id, _) in notesSections) id]
+        : [
+            for (final (id, _) in readerSections)
+              if (aiOn || id != 'summary') id,
+          ];
 
 /// The sheet's Contents: one row per section this source HAS (kit §29) — the
 /// Summary is absent while generative AI is off (5.29.0, ADR-186, INV-34),
@@ -117,14 +141,51 @@ const List<String> _eager = ['summary', 'manuscript'];
 /// section that disappears with no error (the `KIND_ORDER` shape).
 @visibleForTesting
 List<KitContentsItem> readerContentsItems(Document doc, {bool aiOn = true}) => [
-  for (final (id, label) in readerSections)
-    if (aiOn || id != 'summary')
+  for (final (id, label) in doc.type == 'notes' ? notesSections : readerSections)
+    if (doc.type == 'notes' || aiOn || id != 'summary')
       KitContentsItem(
         id,
         label,
         count: id == 'original' ? kitKindLabel(doc.type) : null,
       ),
 ];
+
+/// `toLocaleString()` — 1,234.
+String _grouped(int n) =>
+    '$n'.replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]},');
+
+/// A Notes volume's catalogue card (ADR-297): its notes' figures — no
+/// reading coverage, since its entries are the reader's own and nothing marks
+/// one read.
+@visibleForTesting
+List<KitFigureRow> notesLedger(Document doc, List<Chunk> chunks) => [
+      KitFigureRow('Notes', '${chunks.length}'),
+      KitFigureRow('Words',
+          doc.wordCount == null ? '—' : _grouped(doc.wordCount!)),
+      KitFigureRow(
+          'First',
+          chunks.isEmpty || chunks.first.createdAt == null
+              ? '—'
+              : readerDate(chunks.first.createdAt!)),
+      KitFigureRow(
+          'Latest',
+          chunks.isEmpty || chunks.last.createdAt == null
+              ? '—'
+              : readerDate(chunks.last.createdAt!)),
+      KitFigureRow('Views', '${doc.viewCount}'),
+    ];
+
+/// Source details' Filing for a Notes volume: its shelf, fixed.
+@visibleForTesting
+String notesVolumeShelfSentence(Document doc, List<Tag> shelves) {
+  final id = doc.notesVolumeTagId;
+  if (id == null) {
+    return 'None — these notes are on no shelf. A note moves from its own '
+        'Shelves, above.';
+  }
+  final title = shelves.where((s) => s.id == id).firstOrNull?.title;
+  return '${title ?? 'Its shelf'}. A note moves from its own Shelves, above.';
+}
 
 /// The masthead's folio: `{shelf} · {kind} · Added {Mon D, YYYY}` — the first
 /// of the shelves the document is on (*Unshelved* without), the kind as §33's
@@ -217,21 +278,19 @@ class _ReaderPageState extends State<ReaderPage> {
   /// tap), which have mounted, and the way to one (kit §29, web
   /// `useSectionRail`). Rebuilt when the section list changes (AI on/off).
   KitSections? _sections;
-  bool? _sectionsAiOn;
+  List<String>? _sectionIds;
 
   /// Echoes' passage head asks the Manuscript for one of this source's own
   /// passages: scrolled to and flashed on the `?p=` anchor, never navigated.
   final PassageJumps _passageJumps = PassageJumps();
 
-  KitSections _sectionsFor(bool aiOn) {
+  KitSections _sectionsFor(Document doc, bool aiOn) {
+    final ids = readerSectionIds(doc, aiOn: aiOn);
     final have = _sections;
-    if (have != null && _sectionsAiOn == aiOn) return have;
+    if (have != null && listEquals(_sectionIds, ids)) return have;
     have?.dispose();
-    _sectionsAiOn = aiOn;
-    return _sections = KitSections([
-      for (final (id, _) in readerSections)
-        if (aiOn || id != 'summary') id,
-    ], eager: _eager);
+    _sectionIds = ids;
+    return _sections = KitSections(ids, eager: _eager);
   }
 
   /// The Now playing bar's title opened a source (component-kit §45,
@@ -558,7 +617,8 @@ class _ReaderPageState extends State<ReaderPage> {
     final shelvesRead = KitShelvesRead.of(context);
     final shelvesRefused = shelvesRead.read == ShelvesRead.failed;
     final aiOn = shellAiOn(context);
-    final sections = _sectionsFor(aiOn);
+    final sections = _sectionsFor(doc, aiOn);
+    final isNotes = doc.type == 'notes';
     // §45: taken once the section list is settled (the AI switch read), so
     // the jump lands in the sections the page keeps.
     if (_openIntentWaiting && !shellAiUnread(context)) {
@@ -612,10 +672,15 @@ class _ReaderPageState extends State<ReaderPage> {
                 // section, 28 (`.d-pnl .set-section + .d-l`).
                 if (filing) ...[
                   const KitDLabel('Filing', top: 18),
-                  _documentShelves(
-                    shelves,
-                    shelvesRefused ? shelvesRead.error : null,
-                  ),
+                  // A volume's shelf is fixed (ADR-297 §7): its notes move,
+                  // one by one, from each entry's Shelves.
+                  if (isNotes)
+                    KitFixedShelfRow(notesVolumeShelfSentence(doc, shelves))
+                  else
+                    _documentShelves(
+                      shelves,
+                      shelvesRefused ? shelvesRead.error : null,
+                    ),
                   const SizedBox(height: 14),
                   SourcePriorityRow(
                     docId: widget.docId,
@@ -639,7 +704,7 @@ class _ReaderPageState extends State<ReaderPage> {
     // Also: the quieter actions, destructive last (kit §29). Each carries its
     // own §18 confirm where it re-derives or deletes. Only what this source
     // can do is listed, so the label never stands over nothing.
-    final canReorganize = complete && total >= 2;
+    final canReorganize = !isNotes && complete && total >= 2;
     // *Study this* (5.49.0, F-154; reader.md §Study this): only for a source a
     // program may hold — complete, with a counted passage — and whether
     // generative AI is on or off (study runs without a model, ADR-186). The
@@ -672,7 +737,7 @@ class _ReaderPageState extends State<ReaderPage> {
           onTap: _reorganizing ? null : () => _requestReorganize(doc),
         ),
       // reader.md §Supersession confirm (4.6.0, ADR-042).
-      if (ContentFormAction.offeredFor(doc))
+      if (!isNotes && ContentFormAction.offeredFor(doc))
         ContentFormAction(
           docId: widget.docId,
           doc: doc,
@@ -681,7 +746,7 @@ class _ReaderPageState extends State<ReaderPage> {
         ),
       // reader.md §Re-process (5.27.0, ADR-183): after the content-form
       // action, before Delete.
-      if (ReprocessAction.offeredFor(doc))
+      if (!isNotes && ReprocessAction.offeredFor(doc))
         ReprocessAction(
           docId: widget.docId,
           doc: doc,
@@ -689,7 +754,7 @@ class _ReaderPageState extends State<ReaderPage> {
           onQueued: () => _reload(),
         ),
       // reader.md §Deleting a source (4.105.0, ADR-138).
-      if (DeleteSourceAction.offeredFor(doc))
+      if (!isNotes && DeleteSourceAction.offeredFor(doc))
         DeleteSourceAction(
           docId: widget.docId,
           doc: doc,
@@ -730,7 +795,9 @@ class _ReaderPageState extends State<ReaderPage> {
         // count over the total — never a share of the overlapping ways.
         KitFigures.ledger(
           label: 'The catalogue card',
-          ledger: [
+          ledger: isNotes
+              ? notesLedger(doc, _chunks)
+              : [
             KitFigureRow('Passages', '$total'),
             KitFigureRow(
               'Words',
@@ -757,10 +824,13 @@ class _ReaderPageState extends State<ReaderPage> {
             ),
           ],
         ),
-        if (_showStats) _breakdown(),
+        if (_showStats && !isNotes) _breakdown(),
         // Finish / un-finish (3.1.0, ADR-039): the control says which it will
         // do, and says what "finished" is worth. Quiet on the sheet: the
         // page's one brick button is its action.
+        // A Notes volume is never finished (ADR-297): it is a journal that
+        // grows, and nothing marks its entries read.
+        if (!isNotes)
         KitReaderFinish(
           label: _finishBusy
               ? (finished ? 'Un-finishing…' : 'Marking…')
@@ -979,6 +1049,16 @@ class _ReaderPageState extends State<ReaderPage> {
 
   Widget _section(String id) {
     switch (id) {
+      case 'notes':
+        return NotesPanel(
+          docId: widget.docId,
+          doc: _document!,
+          chunks: _chunks,
+          shelves: context.read<TagsNotifier>().tags,
+          anchorChunkId: widget.passageId,
+          onChanged: _reload,
+          onEmptied: _goBack,
+        );
       case 'manuscript':
         return ManuscriptPanel(
           docId: widget.docId,
@@ -1088,9 +1168,6 @@ class _ReaderPageState extends State<ReaderPage> {
     return '${int.parse(m.group(3)!)} ${months[mo - 1]} ${m.group(1)}';
   }
 
-  /// `toLocaleString()` — 1,234.
-  static String _grouped(int n) =>
-      '$n'.replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]},');
 
   /// Detailed reading stats (4.1.0) — every figure a filter over chunks
   /// already in memory, so the whole breakdown costs **zero extra reads**.

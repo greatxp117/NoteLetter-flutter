@@ -99,6 +99,26 @@ class KitSettingsHandle {
   });
 }
 
+/// True when [context]'s route is the top of its navigator AND of every
+/// navigator around it. A shell page sits in the inner navigator, where its
+/// route still reads as current while the outer one pushes the Reader over
+/// it; asked only of the inner route, a covered shelf page that rebuilt (its
+/// documents changed under a note just written) re-registered on top and the
+/// Reader's tab bar drew *Ask shelf* (F-220's quick-notes frame).
+bool kitRouteIsCurrent(BuildContext context) {
+  BuildContext at = context;
+  ModalRoute<Object?>? inner;
+  while (true) {
+    final r = ModalRoute.of(at);
+    if (r == null || identical(r, inner)) return true;
+    if (!r.isCurrent) return false;
+    inner = r;
+    final nav = r.navigator;
+    if (nav == null || !nav.mounted) return true;
+    at = nav.context;
+  }
+}
+
 /// §27's app-level store: the mounted page writes its action and its
 /// settings here, and the app header and tab bar — outside the page — read
 /// them. The chrome draws the most recent registrant's (the current route's
@@ -2514,7 +2534,7 @@ class _KitDPageState extends State<KitDPage> {
   @override
   Widget build(BuildContext context) {
     final handle = _handle();
-    if (ModalRoute.of(context)?.isCurrent ?? true) {
+    if (kitRouteIsCurrent(context)) {
       KitPageTools.instance.register(this, widget.action, handle);
     }
     final shell = KitDShell.maybeOf(context);

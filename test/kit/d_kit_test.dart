@@ -194,6 +194,36 @@ void main() {
       expect(tools.action, isNull);
     });
 
+    // F-220's quick-notes frame: the Reader is pushed on the OUTER
+    // navigator over a shell page in the inner one, whose own route still
+    // reads as current — so a covered page that rebuilt took the chrome.
+    testWidgets('a page under an outer push is not current', (tester) async {
+      final outer = GlobalKey<NavigatorState>();
+      late BuildContext shellPage;
+      await tester.pumpWidget(MaterialApp(
+        navigatorKey: outer,
+        home: Navigator(
+          onGenerateRoute: (_) => MaterialPageRoute<void>(
+            builder: (context) {
+              shellPage = context;
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      ));
+      expect(kitRouteIsCurrent(shellPage), isTrue);
+      outer.currentState!.push(MaterialPageRoute<void>(
+          builder: (_) => const SizedBox.shrink()));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(kitRouteIsCurrent(shellPage), isFalse,
+          reason: 'the inner route is current only inside its navigator');
+      outer.currentState!.pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(kitRouteIsCurrent(shellPage), isTrue);
+    });
+
     testWidgets('wide: Search, the action, the gear in the masthead rail', (
       tester,
     ) async {

@@ -186,6 +186,141 @@ class KitQaLinkRow extends StatelessWidget {
   }
 }
 
+/// `.qa-noterow` (5.105.0, ADR-297; sources.md §Quick add · Write a note) —
+/// the link row's frame around kit §46's field: the edit glyph, a sans field
+/// (14/20, `--fg`) that starts one line tall and grows to about seven (172)
+/// before it scrolls, and *Save note* (`.btn-secondary`), held while the
+/// field is empty, over the cap or out — then *Saving…* beside its ring.
+/// Enter is a new line: a note is often more than one.
+class KitQaNoteRow extends StatelessWidget {
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final VoidCallback onSave;
+  final bool busy;
+  final int maxChars;
+
+  const KitQaNoteRow({
+    super.key,
+    required this.controller,
+    required this.focusNode,
+    required this.onSave,
+    this.busy = false,
+    required this.maxChars,
+  });
+
+  static const placeholder =
+      'Or write a note — it is filed on the shelves it is about…';
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    final style = TextStyle(
+      fontFamily: AppTheme.fontSans,
+      fontSize: 14,
+      height: 20 / 14,
+      color: t.fg,
+    );
+    return ListenableBuilder(
+      listenable: Listenable.merge([focusNode, controller]),
+      builder: (context, _) {
+        final v = controller.text.trim();
+        final held = busy || v.isEmpty || v.length > maxChars;
+        return AnimatedContainer(
+          duration: KitD.dur(context, AppMotion.durFast),
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+          decoration: BoxDecoration(
+            color: t.surface,
+            borderRadius: AppRadius.smR,
+            border: Border.all(color: focusNode.hasFocus ? t.accent : t.border),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(bottom: 11),
+                child: KitGlyph(Icons.edit_outlined, size: 16, color: t.fgSubtle),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 172),
+                  child: Semantics(
+                    label: 'Write a note',
+                    child: TextField(
+                      controller: controller,
+                      focusNode: focusNode,
+                      minLines: 1,
+                      maxLines: null,
+                      textInputAction: TextInputAction.newline,
+                      style: style,
+                      cursorColor: t.accent,
+                      decoration: InputDecoration(
+                        isCollapsed: true,
+                        contentPadding: const EdgeInsets.symmetric(vertical: 11),
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        filled: false,
+                        hintText: placeholder,
+                        hintMaxLines: 1,
+                        hintStyle: style.copyWith(color: t.fgSubtle),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 9),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 7),
+                child: Opacity(
+                  opacity: held && !busy ? AppSpacing.heldOpacity : 1,
+                  child: KitDTap(
+                    label: 'Save note',
+                    enabled: !held,
+                    onTap: held ? null : onSave,
+                    builder: (context, hover, focus) => AnimatedContainer(
+                      duration: KitD.dur(context, AppMotion.durFast),
+                      height: 30,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: hover ? t.secondaryHover : t.secondary,
+                        borderRadius: AppRadius.controlR(30),
+                        border: focus
+                            ? Border.all(color: t.accent, width: 2)
+                            : null,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (busy) ...[
+                            KitBusyMark(size: 12, color: t.secondaryFg),
+                            const SizedBox(width: 6),
+                          ],
+                          Text(
+                            busy ? 'Saving…' : 'Save note',
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontFamily: AppTheme.fontSans,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: t.secondaryFg,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
 /// `.qa-added` — *Going to your library* (mono 10, 0.13em caps,
 /// `--fg-subtle`) over the rows this opening made, `{ready} of {n} filed`
 /// (mono 10.5 `--fg-muted`) at its trailing edge; rows 7 apart.
@@ -252,6 +387,10 @@ class KitQaRow extends StatelessWidget {
   /// moved (the session being made, a link being read).
   final int? pct;
 
+  /// A note's row (5.105.0): *Filing* where a file says *Uploading*, and no
+  /// bar — a note sends no bytes to measure.
+  final bool note;
+
   const KitQaRow({
     super.key,
     required this.kind,
@@ -259,14 +398,16 @@ class KitQaRow extends StatelessWidget {
     required this.line,
     required this.state,
     this.pct,
+    this.note = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    final uploading = state == KitQaState.uploading;
+    final uploading = state == KitQaState.uploading && !note;
     final (label, bg, fg) = switch (state) {
-      KitQaState.uploading => ('UPLOADING', t.accentSoft, t.accentChipFg),
+      KitQaState.uploading =>
+        (note ? 'FILING' : 'UPLOADING', t.accentSoft, t.accentChipFg),
       KitQaState.filed => ('FILED', t.positiveChipBg, t.positiveChipFg),
       KitQaState.error => ('ERROR', t.surfaceSunken, t.criticalText),
     };

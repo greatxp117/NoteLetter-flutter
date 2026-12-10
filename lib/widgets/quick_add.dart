@@ -9,13 +9,17 @@ import 'package:provider/provider.dart';
 
 import '../models/upload_file.dart';
 import '../pages/sources/sources_info_sheet.dart';
+import '../services/api.dart';
+import '../services/api_service.dart' show ApiException;
 import '../services/resumable_upload.dart';
 import '../shared/chosen_shelves.dart';
 import '../shared/cloud_return.dart';
+import '../shared/notes.dart';
 import '../shared/playlist.dart';
 import '../shared/priority.dart';
 import '../shared/upload_types.dart';
 import '../state/cloud_notifier.dart';
+import '../state/tags_notifier.dart';
 import '../state/upload_notifier.dart';
 import 'add_shelves.dart';
 import 'kit/kit.dart';
@@ -137,17 +141,29 @@ class QuickAdd extends StatefulWidget {
 /// One source this opening is sending. [rowId] is the notifier's row once it
 /// exists; [refusal] is a refusal at the door, which makes no row.
 class _Item {
-  _Item(this.name, this.kind, {this.playlist = false});
+  _Item(this.name, this.kind, {this.playlist = false, this.note = false});
   final String name;
   final String kind;
   final bool playlist;
+
+  /// A note (5.105.0): filed in the request, so its row stands on its own
+  /// answer — [filed], the sentence of where it went — never on an upload.
+  final bool note;
   String? rowId;
   String? refusal;
+  String? filed;
 }
 
 class _QuickAddState extends State<QuickAdd> {
   final _link = TextEditingController();
   final _linkFocus = FocusNode();
+
+  /// Write a note (5.105.0, ADR-297; sources.md §Quick add). Its words stay
+  /// in the field until `fn_add_note` answers 201: a refused note is still
+  /// there to send again.
+  final _note = TextEditingController();
+  final _noteFocus = FocusNode();
+  bool _noteSaving = false;
 
   /// Newest first, as web prepends.
   final List<_Item> _items = [];
@@ -182,6 +198,8 @@ class _QuickAddState extends State<QuickAdd> {
   void dispose() {
     _link.dispose();
     _linkFocus.dispose();
+    _note.dispose();
+    _noteFocus.dispose();
     _chosen.dispose();
     _weighed.dispose();
     super.dispose();
@@ -316,6 +334,41 @@ class _QuickAddState extends State<QuickAdd> {
     }
   }
 
+  /// A note is filed in the request (ADR-297 §Rationale): its row says where
+  /// it went, in the server's terms ([noteFiledSentence]), on this opening's
+  /// §20.3 shelves.
+  Future<void> _saveNote() async {
+    final v = _note.text.trim();
+    if (v.isEmpty || v.length > noteMaxChars || _noteSaving) return;
+    final collapsed = v.replaceAll(RegExp(r'\s+'), ' ');
+    final item = _Item(
+        collapsed.length <= 44 ? collapsed : collapsed.substring(0, 44), 'note',
+        note: true);
+    setState(() {
+      _noteSaving = true;
+      _items.insert(0, item);
+    });
+    final shelves = context.read<TagsNotifier>().tags;
+    try {
+      final res = NoteAnswer.fromJson(
+          await Api.instance.addNote(v, tagIds: _chosen.ids));
+      if (!mounted) return;
+      setState(() {
+        item.filed = noteFiledSentence(res, shelves);
+        // Only the words that were sent leave: a reader who typed on while it
+        // was out keeps what they typed.
+        if (_note.text.trim() == v) _note.clear();
+      });
+    } catch (e) {
+      if (mounted) {
+        setState(() => item.refusal =
+            e is ApiException ? e.message : 'This note could not be saved.');
+      }
+    } finally {
+      if (mounted) setState(() => _noteSaving = false);
+    }
+  }
+
   Future<void> _connect(String id) async {
     setState(() {
       _connectBusy = id;
@@ -344,6 +397,24 @@ class _QuickAddState extends State<QuickAdd> {
 
   KitQaRow _row(
       _Item it, Map<String, UploadFile> byId, Map<String, double> put) {
+    if (it.note) {
+      final state = it.refusal != null
+          ? KitQaState.error
+          : it.filed != null
+              ? KitQaState.filed
+              : KitQaState.uploading;
+      return KitQaRow(
+        kind: it.kind,
+        name: it.name,
+        line: switch (state) {
+          KitQaState.uploading => 'filing…',
+          KitQaState.error => it.refusal!,
+          KitQaState.filed => it.filed!,
+        },
+        state: state,
+        note: true,
+      );
+    }
     final f = it.rowId == null ? null : byId[it.rowId];
     final KitQaState state;
     if (f == null) {
@@ -421,6 +492,23 @@ class _QuickAddState extends State<QuickAdd> {
           focusNode: _linkFocus,
           autofocus: focusOnOpen,
           onSubmit: _addLink,
+        ),
+      ),
+      // Over the cap is said as it is typed, before anything is sent.
+      ListenableBuilder(
+        listenable: _note,
+        builder: (context, _) => KitQaHang(
+          gap: 4,
+          below: _note.text.trim().length > noteMaxChars
+              ? const KitFailureInline(noteOverSentence, dense: true)
+              : null,
+          child: KitQaNoteRow(
+            controller: _note,
+            focusNode: _noteFocus,
+            onSave: _saveNote,
+            busy: _noteSaving,
+            maxChars: noteMaxChars,
+          ),
         ),
       ),
       AddShelves(chosen: _chosen),

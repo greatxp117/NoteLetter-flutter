@@ -329,6 +329,19 @@ Future<void> leaveState(WidgetTester tester, String holdState) async {
       ApiService.instance.resetTestSeams();
     case 'service-drive-picked':
       await _configDrive(null);
+    // Every note the account holds, deleted through the endpoint (its volume
+    // goes with its last note): no later hold draws a Notes volume.
+    case 'quick-notes':
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid != null) {
+        final notes = await FirebaseFirestore.instance
+            .collection('notes')
+            .where('user_id', isEqualTo: uid)
+            .get();
+        for (final n in notes.docs) {
+          await Api.instance.deleteNote(n.id);
+        }
+      }
     case 'letter-cards':
       // Grid is the reader's stored choice; give List back, or every later
       // Home and Library frame draws covers.
@@ -572,7 +585,16 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
         fail('the empty Library drew no drop zone — this frame would be '
             'another state under sources-empty');
       }
-      await tester.ensureVisible(dz.first);
+      // Sources opens on its catalogue's head, the drop zone under it, as
+      // web's phone frame does (F-218); a route with no catalogue (Home), on
+      // the drop zone.
+      final head = find.text('The catalogue');
+      if (head.evaluate().isNotEmpty) {
+        await Scrollable.ensureVisible(tester.element(head.first),
+            duration: Duration.zero);
+      } else {
+        await tester.ensureVisible(dz.first);
+      }
       await settle();
       return;
     // F-145: For your review in an account with nothing waiting — web's
@@ -1194,9 +1216,13 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
         // document the seed stamps — and its own row's Retry: another failed
         // row's Retry is ACCEPTED (2026-10-14, the first run pressed the
         // overlay's scan and retried it).
+        // D's Being catalogued draws the row as KitLibProcRow; the card is
+        // the pre-D host's (F-207: the hold found no row on D's page).
         final row = find.ancestor(
             of: find.text('corrupt.docx', skipOffstage: false),
-            matching: find.byType(KitProcCard, skipOffstage: false));
+            matching: find.byWidgetPredicate(
+                (w) => w is KitProcCard || w is KitLibProcRow,
+                skipOffstage: false));
         for (var i = 0; i < 60 && row.evaluate().isEmpty; i++) {
           await tester.pump(const Duration(milliseconds: 200));
         }
@@ -1214,14 +1240,28 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
           alignment: 0.45, duration: Duration.zero);
       await settle();
       await tester.tap(control.first);
-      final waiting = find.textContaining(RegExp('^$label · \\d+:\\d\\d\$'));
-      for (var i = 0; i < 75 && waiting.evaluate().isEmpty; i++) {
+      final counting =
+          find.textContaining(RegExp('^$label · \\d+:\\d\\d\$'));
+      // On a phone Send now is the tab bar's action, whose short label
+      // carries no clock (the wait is in its accessible name): there the
+      // refusal shows as the server's sentence under the masthead, as web's
+      // phone frame does (F-207).
+      final said = holdState == 'letter-send-wait'
+          ? find.textContaining('before sending another')
+          : null;
+      Finder? waiting;
+      for (var i = 0; i < 75 && waiting == null; i++) {
         await tester.pump(const Duration(milliseconds: 200));
+        if (counting.evaluate().isNotEmpty) {
+          waiting = counting;
+        } else if (said != null && said.evaluate().isNotEmpty) {
+          waiting = said;
+        }
       }
-      expect(waiting, findsOneWidget,
+      expect(waiting, isNotNull,
           reason: '$label is not waiting — run tool/seed_wait_states.py '
               'first; this frame would be the control at rest');
-      await Scrollable.ensureVisible(tester.element(waiting.first),
+      await Scrollable.ensureVisible(tester.element(waiting!.first),
           alignment: 0.45, duration: Duration.zero);
       await settle();
       return;
@@ -1456,6 +1496,54 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
     // original and its copy word for word (run it with `--remove` after).
     // The frame opens on Being catalogued with the copy on top, its line
     // read from the original's own record — so the hold waits for that line.
+    // F-220 (5.105.0, ADR-297) — web theme-shots `quick-notes`: two notes
+    // written on Baking's page through its composer (kit §46) — the real
+    // fn_add_note through the shim — then Read the notes opens the shelf's
+    // Notes volume, whose entries (kit §47) are the frame. leaveState deletes
+    // them through fn_delete_note.
+    case 'quick-notes':
+      const written = [
+        'Rest the dough overnight before shaping; the crumb opens up.',
+        'Try the rye starter with a longer proof. The last loaf was dense.',
+      ];
+      final field = find.descendant(
+          of: find.byType(KitNoteComposer, skipOffstage: false),
+          matching: find.byType(TextField, skipOffstage: false));
+      for (var i = 0; i < 100 && field.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(field, findsOneWidget, reason: 'no note composer on the shelf');
+      for (final text in written) {
+        await tester.ensureVisible(field);
+        await tester.enterText(field, text);
+        await tester.pump();
+        await tester.tap(find.descendant(
+            of: find.byType(KitNoteComposer), matching: find.text('Save note')));
+        final ctl = tester.widget<TextField>(field).controller!;
+        for (var i = 0; i < 150 && ctl.text.isNotEmpty; i++) {
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+        expect(ctl.text, isEmpty,
+            reason: 'a saved note clears the field; a refused one keeps it');
+      }
+      final read = find.text('Read the notes', skipOffstage: false);
+      for (var i = 0; i < 150 && read.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(read, findsOneWidget,
+          reason: 'the volume never reached the documents read');
+      await tester.ensureVisible(read);
+      await tester.pump();
+      await tester.tap(read);
+      final entries = find.byType(KitNoteEntry, skipOffstage: false);
+      for (var i = 0;
+          i < 150 && entries.evaluate().length != written.length;
+          i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(entries, findsNWidgets(written.length));
+      await settle();
+      return;
     case 'sources-copy-row':
       final since = find.textContaining('In your library since');
       for (var i = 0; i < 100 && since.evaluate().isEmpty; i++) {
@@ -2065,6 +2153,14 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
       await Scrollable.ensureVisible(tester.element(unpin),
           alignment: 0.4, duration: Duration.zero);
       await settle();
+      // A scroll still settling holds its content's IgnorePointer, and the
+      // tap lands on the scroll view (F-207's batch: no Unpinning…).
+      final moving = Scrollable.of(tester.element(unpin))
+          .position
+          .isScrollingNotifier;
+      for (var i = 0; i < 50 && moving.value; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
       ApiService.instance.httpClientAdapter = _NeverAnswers('/fn_update_document');
       await tester.tap(unpin);
       for (var i = 0; i < 20; i++) {

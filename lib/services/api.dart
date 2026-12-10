@@ -547,6 +547,32 @@ class Api {
         if (limit != null) 'limit': limit,
       });
 
+  // ── Quick notes (5.105.0, ADR-297, INV-46) ────────────────────────────────
+
+  /// A note, filed on the shelves it is about. `tagIds` is sent only when
+  /// some were chosen (the host's shelf, or §20.3's): the key set is closed,
+  /// and an empty list would say "none" where nothing was said.
+  Future<Map<String, dynamic>> addNote(String text, {List<String>? tagIds}) =>
+      _http.post('/fn_add_note', data: {
+        'text': text,
+        if (tagIds != null && tagIds.isNotEmpty) 'tagIds': tagIds,
+      });
+
+  /// `{text}`, `{tagIds}` or both. `tagIds` is the note's WHOLE shelf list,
+  /// sent even when empty — `[]` files the note in Unshelved notes.
+  Future<Map<String, dynamic>> updateNote(String noteId,
+          {String? text, List<String>? tagIds}) =>
+      _http.post('/fn_update_note', data: {
+        'noteId': noteId,
+        if (text != null) 'text': text,
+        if (tagIds != null) 'tagIds': tagIds,
+      });
+
+  /// A note off every shelf it is on, out of search, Ask and the next
+  /// letters (§18 confirms first).
+  Future<Map<String, dynamic>> deleteNote(String noteId) =>
+      _http.post('/fn_delete_note', data: {'noteId': noteId});
+
   // ── Content editing (INV-04 / INV-10 / INV-11) ────────────────────────────
 
   /// Edit chunk content. Each `chunks` entry carries exactly one of `html`

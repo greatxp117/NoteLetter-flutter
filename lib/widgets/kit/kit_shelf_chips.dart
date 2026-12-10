@@ -773,6 +773,38 @@ class _KitShelfSelectState extends State<KitShelfSelect>
   }
 }
 
+/// A Notes volume's Filing row (5.105.0, ADR-297 §7; web `.doc-shelves` with
+/// `.doc-shelves-fixed`): the editor's *Shelf* label, then the sentence that
+/// says which shelf — fixed, so no chips and no add control (sans 13/19
+/// `--fg-muted`).
+class KitFixedShelfRow extends StatelessWidget {
+  final String sentence;
+  const KitFixedShelfRow(this.sentence, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    final d = KitDScope.of(context);
+    return Wrap(
+      spacing: 10,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text('SHELF', style: d ? _labelStyleD(t) : _labelStyle(t)),
+        Text(
+          sentence,
+          style: TextStyle(
+            fontFamily: AppTheme.fontSans,
+            fontSize: 13,
+            height: 19 / 13,
+            color: t.fgMuted,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 TextStyle _labelStyle(Tokens t) => AppTheme.mono(
     fontSize: 10, letterSpacing: 1, color: t.fgSubtle);
 

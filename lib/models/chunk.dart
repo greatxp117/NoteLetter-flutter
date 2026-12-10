@@ -38,6 +38,11 @@ class Chunk {
   /// shelves change. Dangling ids are inert, never an error.
   final Map<String, dynamic>? tagOverrides;
 
+  /// 5.105.0 (ADR-297, INV-46) — the `notes/{noteId}` this passage is a copy
+  /// of; null unless it is a note's. A Notes volume's entry changes its note
+  /// through this id (kit §47), never through the document endpoints.
+  final String? noteId;
+
   const Chunk({
     required this.chunkId,
     required this.documentId,
@@ -53,6 +58,7 @@ class Chunk {
     this.searchViewCount = 0,
     this.lastIncludedInNewsletter,
     this.tagOverrides,
+    this.noteId,
   });
 
   /// This chunk once a `chunk_read` the write CONFIRMED has landed: 0 → 1,
@@ -76,6 +82,7 @@ class Chunk {
           searchViewCount: searchViewCount,
           lastIncludedInNewsletter: lastIncludedInNewsletter,
           tagOverrides: tagOverrides,
+          noteId: noteId,
         );
 
   factory Chunk.fromJson(Map<String, dynamic> json) {
@@ -96,6 +103,7 @@ class Chunk {
       lastIncludedInNewsletter: tsMs(json['last_included_in_newsletter']),
       tagOverrides:
           (json['tag_overrides'] as Map?)?.cast<String, dynamic>(),
+      noteId: json['note_id'] as String?,
     );
   }
 }

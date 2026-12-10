@@ -22,6 +22,7 @@
 /// That is INV-26/ADR-102 read from the other end — there the rule is that an
 /// upstream call must be bounded BELOW the deadline hosting it.
 const Map<String, int> kEndpointDeadlineSeconds = {
+  'fn_add_note': 120,
   'fn_ai_settings': 60,
   'fn_analyze_reorganization': 300,
   'fn_apply_syllabus_plan': 120,
@@ -37,6 +38,7 @@ const Map<String, int> kEndpointDeadlineSeconds = {
   'fn_create_tag': 60,
   'fn_create_upload_session': 60,
   'fn_delete_document': 60,
+  'fn_delete_note': 60,
   'fn_disconnect_cloud_storage': 60,
   'fn_enable_organization': 60,
   'fn_execute_reorganization': 300,
@@ -87,6 +89,7 @@ const Map<String, int> kEndpointDeadlineSeconds = {
   'fn_update_document': 60,
   'fn_update_folder_charter': 120,
   'fn_update_from_source': 300,
+  'fn_update_note': 60,
   'fn_update_tag': 60,
 };
 

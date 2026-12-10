@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/document.dart';
+import '../../shared/notes.dart';
 import '../../shared/trim_text.dart';
 import '../../models/tag.dart';
 import '../../services/api.dart';
@@ -385,6 +386,10 @@ class _ShelfPageState extends State<ShelfPage> {
     final tree = ShelfTree(all);
     final model = kitShelfModel(all, docs.documents);
     final vols = shelfVolumes(shelf, docs.complete, tree);
+    // This shelf's Notes volume (ADR-297), once its first note made it.
+    final notesVol = docs.documents
+        .where((d) => d.isNotesVolume && d.notesVolumeTagId == shelf.id)
+        .firstOrNull;
     final direct = shelfVolumes(shelf, docs.complete);
     final passages = shelfPassages(vols);
     final crumbs = tree.ancestors(shelf.id).reversed.toList();
@@ -541,9 +546,35 @@ class _ShelfPageState extends State<ShelfPage> {
         builder: (context, view) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // Notes (5.105.0, ADR-297; library.md §A shelf): kit §46, filing
+            // on this shelf; the classifier may add others, and says so.
+            KitSectionHead(
+              'Notes',
+              flushTop: true,
+              meta: notesVol == null
+                  ? null
+                  : kitCounted(notesVol.chunkCount ?? 0, 'note'),
+              actions: [
+                if (notesVol != null)
+                  KitHxLink('Read the notes',
+                      // `?from=` names this shelf, so the volume's
+                      // back control says it (§The way back, ADR-101).
+                      onTap: () => context.push(KitSourceLink.readerHref(
+                          notesVol.id,
+                          'from=${Uri.encodeComponent('/shelves/${shelf.id}')}'))),
+              ],
+            ),
+            const SizedBox(height: 14),
+            KitNoteComposer(
+              onSave: (v) async => NoteAnswer.fromJson(
+                  await Api.instance.addNote(v, tagIds: [shelf.id])),
+              shelves: all,
+              placeholder: 'Write a note on ${shelf.title}…',
+            ),
+            // web's `.dp-notes` 28 below collapses into the next head's own
+            // margin, which is the larger.
             KitSectionHead(
               'The volumes',
-              flushTop: true,
               meta: unread ? null : kitCounted(vols.length, 'volume'),
               actions: [if (!unread && vols.isNotEmpty) const KitViewToggle()],
             ),

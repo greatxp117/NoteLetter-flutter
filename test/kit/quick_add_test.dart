@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+import 'package:flutter_app/shared/notes.dart';
 import 'package:flutter_app/services/api_service.dart';
 import 'package:flutter_app/shared/cloud_return.dart';
 import 'package:flutter_app/shared/upload_types.dart';
@@ -440,7 +441,7 @@ void main() {
 
   testWidgets('a link: a row that files, and the field clears', (tester) async {
     await pumpBody(tester);
-    await tester.enterText(find.byType(TextField), 'https://example.com/essay');
+    await tester.enterText(_linkField, 'https://example.com/essay');
     await tester.pump();
     await tester.tap(find.text('Add'));
     await tester.pump();
@@ -450,14 +451,14 @@ void main() {
     expect(find.text('added — indexing will begin shortly'), findsOneWidget);
     expect(find.text('FILED'), findsOneWidget);
     expect(find.text('1 of 1 filed'), findsOneWidget);
-    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
+    expect(tester.widget<TextField>(_linkField).controller!.text,
         isEmpty);
   });
 
   testWidgets('a link refused at the door says why, and sends nothing',
       (tester) async {
     await pumpBody(tester);
-    await tester.enterText(find.byType(TextField), 'not a link');
+    await tester.enterText(_linkField, 'not a link');
     await tester.pump();
     await tester.tap(find.text('Add'));
     await tester.pump();
@@ -465,6 +466,65 @@ void main() {
     expect(find.textContaining('That doesn’t look like a link NoteLetter can read'),
         findsOneWidget);
     expect(find.text('ERROR'), findsOneWidget);
+  });
+
+  group('Write a note (5.105.0, ADR-297, F-220)', () {
+    Finder noteField() => find.descendant(
+        of: find.byType(KitQaNoteRow), matching: find.byType(TextField));
+
+    testWidgets('a note files in the request: its row says where it went, '
+        'in the answer\'s terms, and the field clears', (tester) async {
+      wire = _Wire(body: const {
+        'noteId': 'note-1',
+        'tagIds': ['b'],
+        'chosenTagIds': <String>[],
+        'classifiedTagIds': ['b'],
+        'classification': 'classified',
+        'volumes': [
+          {'documentId': 'notes_b', 'tagId': 'b', 'created': true}
+        ],
+      });
+      ApiService.instance.httpClientAdapter = wire;
+      await pumpBody(tester);
+      expect(find.text('Save note'), findsOneWidget);
+      await tester.enterText(noteField(), 'Herons stand still to fish.');
+      await tester.pump();
+      await tester.tap(find.text('Save note'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      final sent = wire.sent.single;
+      expect(sent.path, endsWith('fn_add_note'));
+      expect(sent.data, {'text': 'Herons stand still to fish.'},
+          reason: 'no shelves chosen: no tagIds key at all');
+      expect(find.text('Filed on Birds.'), findsOneWidget);
+      expect(find.text('FILED'), findsOneWidget);
+      expect(tester.widget<TextField>(noteField()).controller!.text, isEmpty);
+    });
+
+    testWidgets('a refused note keeps its words, and its row is the '
+        'server\'s sentence', (tester) async {
+      wire = _Wire(status: 400, body: {'error': 'A note needs words.'});
+      ApiService.instance.httpClientAdapter = wire;
+      await pumpBody(tester);
+      await tester.enterText(noteField(), 'x');
+      await tester.pump();
+      await tester.tap(find.text('Save note'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('A note needs words.'), findsOneWidget);
+      expect(find.text('ERROR'), findsOneWidget);
+      expect(tester.widget<TextField>(noteField()).controller!.text, 'x');
+    });
+
+    testWidgets('over the cap it says so and sends nothing', (tester) async {
+      await pumpBody(tester);
+      await tester.enterText(noteField(), 'a' * (noteMaxChars + 1));
+      await tester.pump();
+      expect(find.text(noteOverSentence), findsOneWidget);
+      await tester.tap(find.text('Save note'), warnIfMissed: false);
+      await tester.pump();
+      expect(wire.sent, isEmpty);
+    });
   });
 
   group('Connect, through the one entry point', () {
@@ -540,7 +600,7 @@ void main() {
     }
 
     Future<void> addLink(WidgetTester tester, String url) async {
-      await tester.enterText(find.byType(TextField), url);
+      await tester.enterText(_linkField, url);
       await tester.pump();
       await tester.tap(find.text('Add'));
       await tester.pump();
@@ -813,7 +873,7 @@ void main() {
         ];
 
     Future<void> addLink(WidgetTester tester, String url) async {
-      await tester.enterText(find.byType(TextField), url);
+      await tester.enterText(_linkField, url);
       await tester.pump();
       await tester.tap(find.text('Add'));
       await tester.pump();
@@ -890,3 +950,7 @@ void main() {
     });
   });
 }
+
+/// The link row's field: quick add also holds the note row's (5.105.0).
+final _linkField = find.descendant(
+    of: find.byType(KitQaLinkRow), matching: find.byType(TextField));

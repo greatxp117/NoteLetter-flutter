@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
+import '../shared/notes.dart';
 import '../models/activity_item.dart';
 import '../models/background_task.dart';
 import '../models/ask_thread.dart';
@@ -762,6 +763,24 @@ class FirestoreService {
     final data = Map<String, dynamic>.from(snap.data()!);
     data.remove('embedding');
     return Document.fromJson(snap.id, data);
+  }
+
+  /// One-shot read of a note (5.105.0, ADR-297; data-model §/notes): its
+  /// words as written and the shelves it is on, which no copy carries. Null
+  /// when it is gone; a deleted note's get is refused by the owner rule, and
+  /// that refusal throws for the caller to say.
+  Future<NoteRecord?> getNote(String noteId) async {
+    final snap = await _db.collection('notes').doc(noteId).get();
+    if (!snap.exists) return null;
+    final d = snap.data()!;
+    final ids = d['tag_ids'];
+    return NoteRecord(
+      id: snap.id,
+      text: d['text'] as String? ?? '',
+      tagIds: ids is List ? [for (final e in ids) if (e is String) e] : const [],
+      createdAt: tsMs(d['created_at']),
+      editedAt: tsMs(d['edited_at']),
+    );
   }
 
   /// The caller's own document [docId], or null when the caller has none by

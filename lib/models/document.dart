@@ -232,6 +232,15 @@ class Document {
   /// (`features/picture-dedupe.md` §Add anyway). Opaque, never parsed.
   final String? captureAssetKey;
 
+  /// 5.105.0 (ADR-297) — a Notes volume's shelf: `notes_volume.tag_id`, the
+  /// shelf whose quick notes this volume holds, or null for Unshelved notes
+  /// (and for every document that is no volume — [isNotesVolume] tells the
+  /// two apart). Fixed at creation.
+  final String? notesVolumeTagId;
+
+  /// `notes_volume` is present: this row is a Notes volume.
+  final bool isNotesVolume;
+
   /// How this document came in, as a copy's Compare says it (5.51.0, ADR-202
   /// addendum 1; `shared/picture_copy.dart` [howPhrase]) — read for that one
   /// sentence and nothing else:
@@ -340,6 +349,8 @@ class Document {
     this.skipReason,
     this.duplicateOf,
     this.captureAssetKey,
+    this.notesVolumeTagId,
+    this.isNotesVolume = false,
     this.fromCameraRoll = false,
     this.cloudProvider,
     this.uploadOrigin,
@@ -402,6 +413,8 @@ class Document {
       skipReason: skipReason,
       duplicateOf: duplicateOf,
       captureAssetKey: captureAssetKey,
+      notesVolumeTagId: notesVolumeTagId,
+      isNotesVolume: isNotesVolume,
       fromCameraRoll: fromCameraRoll,
       cloudProvider: cloudProvider,
       uploadOrigin: uploadOrigin,
@@ -465,6 +478,8 @@ class Document {
       skipReason: skipReason,
       duplicateOf: duplicateOf,
       captureAssetKey: captureAssetKey,
+      notesVolumeTagId: notesVolumeTagId,
+      isNotesVolume: isNotesVolume,
       fromCameraRoll: fromCameraRoll,
       cloudProvider: cloudProvider,
       uploadOrigin: uploadOrigin,
@@ -527,6 +542,8 @@ class Document {
       skipReason: skipReason,
       duplicateOf: duplicateOf,
       captureAssetKey: captureAssetKey,
+      notesVolumeTagId: notesVolumeTagId,
+      isNotesVolume: isNotesVolume,
       fromCameraRoll: fromCameraRoll,
       cloudProvider: cloudProvider,
       uploadOrigin: uploadOrigin,
@@ -590,6 +607,8 @@ class Document {
       skipReason: skipReason,
       duplicateOf: duplicateOf,
       captureAssetKey: captureAssetKey,
+      notesVolumeTagId: notesVolumeTagId,
+      isNotesVolume: isNotesVolume,
       fromCameraRoll: fromCameraRoll,
       cloudProvider: cloudProvider,
       uploadOrigin: uploadOrigin,
@@ -654,6 +673,10 @@ class Document {
       captureAssetKey: json['source_capture'] is Map
           ? (json['source_capture'] as Map)['asset_key'] as String?
           : null,
+      notesVolumeTagId: json['notes_volume'] is Map
+          ? (json['notes_volume'] as Map)['tag_id'] as String?
+          : null,
+      isNotesVolume: json['notes_volume'] is Map,
       fromCameraRoll: json['source_capture'] is Map,
       cloudProvider: json['cloud_placement'] is Map
           ? (json['cloud_placement'] as Map)['provider'] as String?
