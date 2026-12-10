@@ -270,7 +270,7 @@ class _CohesivePassageCardState extends State<_CohesivePassageCard> {
                     margin: Margins.zero,
                     fontFamily: AppTheme.fontSerif,
                     fontSize: FontSize(18),
-                    lineHeight: LineHeight.number(30 / 18),
+                    lineHeight: LineHeight(30 / 18),
                     color: t.fg,
                   ),
                 ),

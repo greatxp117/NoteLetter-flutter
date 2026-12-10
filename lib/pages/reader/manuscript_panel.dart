@@ -1020,7 +1020,12 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
       for (var j = 0; j < blocks.length; j++)
         KeyedSubtree(
           key: keys[j],
-          child: _html(_markShared(markSanitizedHtml(blocks[j].trim())), ui),
+          child: _html(
+              j == blocks.length - 1
+                  ? _lastBlockFlush(
+                      _markShared(markSanitizedHtml(blocks[j].trim())))
+                  : _markShared(markSanitizedHtml(blocks[j].trim())),
+              ui),
         ),
     ]);
   }
@@ -2143,7 +2148,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
       ]);
     }
     final (lead, rest) = dropCap ? _htmlLead(html) : (null, html);
-    final body = _html(rest, ui);
+    final body = _html(_lastBlockFlush(rest), ui);
     if (lead == null) return body;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       KitDropCap(lead, style: type),
@@ -2171,16 +2176,27 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
               KitLightbox.show(context, url: url, caption: alt),
         ),
       ],
-      style: _tableAt15(AppTheme.htmlStyles(
-        ui.tokens,
-        body: Style(
-          margin: Margins.zero,
-          fontFamily: p.sans ? AppTheme.fontSans : AppTheme.fontSerif,
-          fontSize: FontSize(p.px),
-          lineHeight: LineHeight.number(p.leading),
-          color: ui.fg,
+      style: _tableAt15({
+        ...AppTheme.htmlStyles(
+          ui.tokens,
+          body: Style(
+            margin: Margins.zero,
+            fontFamily: p.sans ? AppTheme.fontSans : AppTheme.fontSerif,
+            fontSize: FontSize(p.px),
+            // `LineHeight(n)`, never `LineHeight.number(n)`: flutter_html
+            // stores `.number`, `.em` and `.rem` as n × 1.2, so 1.68 drew
+            // 2.02 and every passage ran a fifth looser than web's (F-224).
+            lineHeight: LineHeight(p.leading),
+            color: ui.fg,
+          ),
         ),
-      )),
+        // `.ms-body p, li, blockquote { margin: 0 0 14px }` — this ran on
+        // flutter_html's default `1em 0` (19 above AND below), which opened
+        // every seam between passages by a paragraph's worth (F-224).
+        for (final tag in const ['p', 'li', 'blockquote'])
+          tag: Style(margin: Margins.only(top: 0, bottom: 14)),
+        '.$_lastBlock': Style(margin: Margins.only(bottom: 0)),
+      }),
     ));
   }
 
@@ -2218,6 +2234,20 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
     if (text.isEmpty) return (null, html);
     first.remove();
     return (text, frag.outerHtml);
+  }
+
+  /// `.ms-body > :last-child { margin-bottom: 0 }` — the passage ends at its
+  /// last line, so the foot under it sits 6 below as web's does (its 14
+  /// with the foot's −8 borrowed). flutter_html has no `:last-child`, so the
+  /// last top-level block carries [_lastBlock]; a negative margin on the body
+  /// is not collapsed the way CSS collapses it (F-224 measured 12.7 of 14).
+  static const _lastBlock = 'ms-last';
+  static String _lastBlockFlush(String html) {
+    final frag = html_parser.parseFragment(html);
+    final last = frag.nodes.whereType<dom.Element>().lastOrNull;
+    if (last == null) return html;
+    last.classes.add(_lastBlock);
+    return frag.outerHtml;
   }
 
   /// The plain-text form, when it carries no marker. The reference renders

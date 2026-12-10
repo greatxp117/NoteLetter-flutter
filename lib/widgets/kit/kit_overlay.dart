@@ -1029,7 +1029,7 @@ class KitExtractionPreview extends StatelessWidget {
                               margin: Margins.zero,
                               fontFamily: AppTheme.fontSerif,
                               fontSize: FontSize(16),
-                              lineHeight: LineHeight.number(27 / 16),
+                              lineHeight: LineHeight(27 / 16),
                               color: t.fg,
                             ),
                           ),
@@ -1069,7 +1069,7 @@ class KitExtractionPreview extends StatelessWidget {
   static Style _head(Tokens t, double size) => Style(
         fontFamily: AppTheme.fontSerif,
         fontSize: FontSize(size),
-        lineHeight: LineHeight.number(1.25),
+        lineHeight: LineHeight(1.25),
         margin: Margins.only(top: 28, bottom: 10),
         color: t.fg,
       );

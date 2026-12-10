@@ -3277,15 +3277,15 @@ a new obligation on a finished screen is a new item.
 - notes: Web is the reference (ManuscriptPanel.jsx toggleFavorite). (1) The control: at the START of every passage's foot at rest, read or not, never while editing; label Favorite with a 13px star; pressed state from the chunk's stored favorited_at (aria-pressed / Semantics toggled). Hidden until the passage is hovered or focused on a pointer device, always shown on touch, always shown when on or when its failure is showing. (2) A press sends the WANTED state, never a toggle: {chunkId, favorite: !current}. Write before you move: Saving… and held while out; the star fills (accent, filled) only from the answer's favoritedAt (non-null on) or null (off). A refusal draws the server's sentence as §14.2 dense beside the control and nothing turns. (3) Search: SearchResult and the cohesive passage parse `favorite` (bool, default false); the explainer's source-weight row draws the bar (never default · 0.80) when favorite is true even with source_priority_set false, with the hint You favorited this passage, so it counts at least as High. The api/passage-favorite fixtures and the re-captured api/search + api/search-cohesive (favorite: false) are the Tier-1 half.
 
 ## F-224 · The passage foot sits about 20 points looser than web's on a phone: above it and below it, in every Manuscript passage at rest
-- status: open
+- status: done 2026-12-10
 - screen: reader
 - route: /reader/{docId}
 - spec: spec/screens/reader.md §Reading state; spec/screens/reader.md §Favorite a passage
 - web: src/styles/app-source.css (.ms-readfoot, .ms-chunk)
-- flutter: lib/pages/reader/manuscript_panel.dart
+- flutter: lib/pages/reader/manuscript_panel.dart; lib/pages/search/cohesive_column.dart; lib/widgets/kit/kit_overlay.dart; test/contract/passage_rhythm_test.dart (new)
 - folds: none
 - device_test: none
-- shots: reader-mark-as-read; reader-favorite
+- shots: reader-mark-as-read; reader-favorite; reader-manuscript; reader-type; reader-edit-drag
 - extra_gates: none
 - notes: Seen at F-223 (2026-12-10) beside web's reader-favorite.web.phone.png; HEAD's reader-mark-as-read frame (ec8ab39, 2026-11-06) has the same gap, so it predates the Favorite control. Web's foot borrows 8 of the last paragraph's 14 (`.ms-readfoot` margin: calc(var(--s-2) * -1) 0 var(--s-1)): about 36 CSS px from the last line's baseline to the foot and 34 from the foot to the next passage at 390 wide. Flutter measures about 57 on each side at the same width. Find where the extra comes from (the paragraph's own bottom margin in _html, the foot's 6 top, or the passage margin) and match web's numbers; the slot must still keep its height when a passage turns read.
 - placed: after F-223
