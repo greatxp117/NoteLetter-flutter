@@ -70,4 +70,66 @@ void main() {
     await tester.pumpAndSettle();
     expect(_rule(tester), isNot(t.accent));
   });
+
+  // The on-screen channel's card (F-213): the same status tokens, and
+  // warning is --warning — the level AppToast never draws, and the one the
+  // reference's toast drew in the accent from 2.5.0 to 4.30.0.
+  for (final dark in [false, true]) {
+    final theme = dark ? AppTheme.dark : AppTheme.light;
+    final name = dark ? 'dark' : 'light';
+    testWidgets('the activity toast draws each level in its token ($name)',
+        (tester) async {
+      final ctx = await _host(tester, theme);
+      final t = Tokens.of(ctx);
+      final cases = {
+        'error': t.criticalText,
+        'warning': t.warning,
+        'success': t.positive,
+        'info': t.fgMuted,
+        'unknown': t.fgMuted,
+      };
+      for (final e in cases.entries) {
+        var dismissed = false;
+        await tester.pumpWidget(MaterialApp(
+          theme: theme,
+          home: Scaffold(
+            body: ActivityToastCard(
+              level: e.key,
+              title: 'Could not read scan.pdf',
+              text: 'The page could not be read.',
+              onDismiss: () => dismissed = true,
+            ),
+          ),
+        ));
+        final card = find.byType(ActivityToastCard);
+        expect(
+            tester
+                .widget<ColoredBox>(
+                    find.descendant(of: card, matching: find.byType(ColoredBox)))
+                .color,
+            e.value,
+            reason: '${e.key} rule');
+        expect(
+            tester
+                .widget<Icon>(find.descendant(of: card, matching: find.byType(Icon)).first)
+                .color,
+            e.value,
+            reason: '${e.key} glyph');
+        // Error's --critical-text IS the accent's hue in light; the other
+        // three are never the accent (ADR-067).
+        if (e.key != 'error') {
+          expect(e.value, isNot(t.accent), reason: 'the accent is no status');
+        }
+        final deco = tester
+            .widget<Container>(
+                find.descendant(of: card, matching: find.byType(Container)).first)
+            .decoration! as BoxDecoration;
+        expect(deco.color, t.surface);
+        expect(tester.widget<Text>(find.text('Could not read scan.pdf')).style!.color, t.fg);
+        expect(find.text('The page could not be read.'), findsOneWidget);
+        await tester.tap(find.descendant(of: card, matching: find.byIcon(Icons.close)));
+        expect(dismissed, isTrue);
+      }
+    });
+  }
 }

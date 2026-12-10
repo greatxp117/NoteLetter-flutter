@@ -2649,7 +2649,7 @@ a new obligation on a finished screen is a new item.
 - placed: after F-172
 
 ## F-218 · The empty Library's pair shows what it draws now: re-shoot sources-empty on both sides (5.73.0, 5.101.0)
-- status: open
+- status: in-progress
 - screen: sources-empty
 - route: /sources
 - spec: spec/component-kit.md §20.3; spec/component-kit.md §20.4; spec/screens/sources.md
@@ -3172,7 +3172,7 @@ a new obligation on a finished screen is a new item.
 - notes: Link (not a playlist): mint crypto-random lowercase v4 UUID; write captures/{id} = {user_id, status:'pending', created_at: request time, kind:'link', url (normalized), type (detected), tag_ids? (only when chosen), include_in_next_letter? } — iOS extension: Firestore REST POST .../documents:commit with the ID token, writes:[{update:{name,fields}, currentDocument:{exists:false}, updateTransforms:[{fieldPath:'created_at', setToServerValue:'REQUEST_TIME'}]}] (the extension's commitCaptures is the byte-for-byte reference); Android: FirebaseFirestore set with FieldValue.serverTimestamp() inside a transaction that asserts absence (or plain set: the id is fresh). Success line after the write lands, unchanged sentence. A REST 403 is the rules refusing it, which carries no sentence: send the same link to fn_ingest_url and render ITS answer (5.99.1, ADR-292 addendum 1; the extension's written() in background.js is the reference); offline/5xx → the sheet's existing retry path. Playlist keeps fn_ingest_url (its count is the answer). Waking: when the sheet opens with images or a file, fire-and-forget OPTIONS to fn_create_multi_image_session / fn_signal_uploads_complete or fn_create_upload_session. capture_refused is already mapped in lib/pages/activity_page.dart (landed with the contract, 5.99.0) — its toast and push need nothing new. Booked 2026-12-03 with no SDK reachable (/Volumes/DevCache unmounted).
 
 ## F-213 · On-screen channel toasts: a newly-arriving event whose level an enabled onscreen channel subscribes to raises a toast (2.5.0, ADR-014; never ported)
-- status: open
+- status: done 2026-12-10
 - screen: shell
 - route: /
 - spec: spec/screens/activity.md §Toasts and unread; spec/screens/notifications.md; spec/decisions/ADR-014-notification-channels.md

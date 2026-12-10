@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'state/theme_notifier.dart';
 import 'theme/app_theme.dart';
+import 'widgets/app_toast.dart';
 import 'widgets/kit/kit_keyboard.dart';
 import 'widgets/shelves_read_scope.dart';
 
@@ -19,9 +20,12 @@ class NoteLetterApp extends StatelessWidget {
       routerConfig: router,
       // INV-24 for the shelves every §20 host lists (F-196): the tags read's
       // state, above every route and overlay. Kit §44 (F-210): the on-screen
-      // keyboard goes down on a tap on nothing and on a drag, app-wide.
+      // keyboard goes down on a tap on nothing and on a drag, app-wide. The
+      // on-screen channel's toasts (F-213, ADR-014) stand above every route.
       builder: (context, child) => KitKeyboardDismissal(
-        child: ShelvesReadScope(child: child ?? const SizedBox.shrink()),
+        child: ShelvesReadScope(
+          child: ActivityToastHost(child: child ?? const SizedBox.shrink()),
+        ),
       ),
       // The themes are built from the semantic tokens in `theme/app_theme.dart`.
       // They used to be declared inline here with

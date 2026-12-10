@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../models/activity_item.dart';
+import '../models/notification_channel.dart';
 import '../services/api.dart';
 import '../services/api_service.dart';
 import '../services/firestore_service.dart';
@@ -26,6 +27,67 @@ import '../services/error_text.dart';
 int activityUnread(List<ActivityItem> items, int lastSeenMs) => items
     .where((i) => i.kind == 'event' && (i.createdAt ?? 0) > lastSeenMs)
     .length;
+
+/// The sentence a feed row draws under its title — the reference's
+/// `detailFor` (`shared/activityKinds.jsx`), and what an on-screen toast says
+/// under its title (ADR-057): a document row's `error_message`; an event's
+/// `metadata.note` (the pipeline note, the skip reason, the support answer),
+/// else `metadata.error` (every pipeline failure's sentence). An empty string
+/// is no sentence, as it is to the reference's `||`.
+String? activityDetail(ActivityItem item) {
+  String? said(Object? v) => v is String && v.isNotEmpty ? v : null;
+  if (item.kind == 'document') return said(item.errorMessage);
+  final meta = item.metadata ?? const <String, dynamic>{};
+  return said(meta['note']) ?? said(meta['error']);
+}
+
+/// The levels the reader's ENABLED `onscreen` channels subscribe to, together
+/// (`spec/screens/activity.md` §Toasts and unread, ADR-014). A disabled
+/// channel is kept and receives nothing; an email or push channel never
+/// raises a toast.
+Set<String> onscreenLevels(Iterable<NotificationChannel> channels) => {
+      for (final c in channels)
+        if (c.type == 'onscreen' && c.enabled) ...c.levels,
+    };
+
+/// Which arriving feed items raise an on-screen toast — the reference's
+/// `ToastHost` (`shell/notify.jsx`), as a rule nothing needs a live
+/// subscription to assert.
+///
+/// The FIRST answer primes: every item in it is backlog and none toasts, or a
+/// launch would fire a burst of the whole feed. This client's merge answers
+/// only once both halves have (`mergeActivityStreams`), which is the
+/// reference's `meta.complete`, so one answer is enough. After that, an item
+/// toasts once, the first time it is seen, and only when its level is one an
+/// enabled onscreen channel subscribes to — read at arrival, so a channel
+/// turned on later routes the next event, never the ones already seen.
+class ToastFeed {
+  final Set<String> _seen = {};
+  bool _primed = false;
+
+  bool get primed => _primed;
+
+  List<ActivityItem> arrive(List<ActivityItem> items, Set<String> levels) {
+    if (!_primed) {
+      _primed = true;
+      _seen.addAll(items.map((i) => i.id));
+      return const [];
+    }
+    final fresh = [
+      for (final i in items)
+        if (!_seen.contains(i.id) && levels.contains(i.level)) i,
+    ];
+    _seen.addAll(items.map((i) => i.id));
+    return fresh;
+  }
+
+  /// A different reader (sign-out, an account switch): nothing of the last
+  /// one's is seen, and the next answer primes again.
+  void reset() {
+    _seen.clear();
+    _primed = false;
+  }
+}
 
 /// Backs the Activity/Library screens with the canonical merge
 /// (activity_events + documents, see spec/screens/activity.md) — realtime

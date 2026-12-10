@@ -46,6 +46,7 @@ import 'package:flutter_app/pages/reader/summary_panel.dart';
 import 'package:flutter_app/pages/reader/update_from_source_bar.dart';
 import 'package:flutter_app/pages/search/result_d.dart';
 import 'package:flutter_app/widgets/app_layout.dart';
+import 'package:flutter_app/widgets/app_toast.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 import 'package:flutter_app/widgets/support_shell.dart';
 import 'package:flutter_app/site/signin_page.dart';
@@ -6530,6 +6531,115 @@ void main() {
         await rest.delete('/captures/$id');
         await rest.delete('/documents/$id');
       }
+    }
+  });
+
+  // F-213 (2.5.0, ADR-014; spec/screens/activity.md §Toasts and unread): the
+  // on-screen channel. The seed's onscreen channel subscribes to all four
+  // levels; the run narrows it to `error` through the emulator REST and puts
+  // it back after, so one event at `error` and one at `info` tell routing
+  // from no routing. Every event the seed holds is present at launch and
+  // must raise nothing — the backlog is primed, never a burst.
+  testWidgets('an event arriving at a level an onscreen channel subscribes to '
+      'raises one toast with the feed row\'s sentence; one at another level, '
+      'and every event present at launch, raise none (F-213)', (tester) async {
+    Future<void> waitFor(Finder f, String what, {int seconds = 20}) async {
+      for (var i = 0; i < seconds * 4 && f.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(f, findsWidgets, reason: 'never drew $what');
+    }
+
+    const port = String.fromEnvironment('EMULATOR_FIRESTORE_PORT',
+        defaultValue: '8080');
+    final rest = Dio(BaseOptions(
+      baseUrl: 'http://127.0.0.1:$port/v1/projects/noteletter-7a111'
+          '/databases/(default)/documents',
+      headers: {'Authorization': 'Bearer owner'},
+      validateStatus: (_) => true,
+    ));
+    Map<String, dynamic> str(String v) => {'stringValue': v};
+    Map<String, dynamic> levels(List<String> ls) => {
+          'fields': {
+            'levels': {
+              'arrayValue': {'values': [for (final l in ls) str(l)]},
+            },
+          },
+        };
+    final uid = FirebaseAuth.instance.currentUser!.uid;
+    final channel = '/users/$uid/notification_channels/seed-channel-onscreen';
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    final infoId = 'f213-info-$stamp';
+    final errorId = 'f213-error-$stamp';
+    Future<void> event(String id, String level, String title,
+        Map<String, dynamic> meta) async {
+      final r = await rest.patch('/activity_events/$id', data: {
+        'fields': {
+          'user_id': str(uid),
+          'type': str(level == 'error' ? 'doc_processing_failed' : 'doc_processed'),
+          'status': str(level == 'error' ? 'error' : 'complete'),
+          'level': str(level),
+          'title': str(title),
+          'created_at': {
+            'timestampValue': DateTime.now().toUtc().toIso8601String(),
+          },
+          'metadata': {
+            'mapValue': {
+              'fields': {for (final e in meta.entries) e.key: str(e.value as String)},
+            },
+          },
+        },
+      });
+      expect(r.statusCode, 200, reason: 'the $level event: ${r.data}');
+    }
+
+    final narrowed = await rest.patch(channel,
+        queryParameters: {'updateMask.fieldPaths': 'levels'},
+        data: levels(['error']));
+    expect(narrowed.statusCode, 200,
+        reason: 'the onscreen channel is the seed\'s: ${narrowed.data}');
+    try {
+      await pumpApp(tester);
+      // The whole seeded feed is present at launch: none of it toasts.
+      await pumpFor(tester, total: const Duration(seconds: 3));
+      expect(find.byType(ActivityToastCard), findsNothing,
+          reason: 'the backlog raised a toast');
+
+      // At a level the channel does not subscribe to: nothing.
+      await event(infoId, 'info', 'F-213 — finished reading', {
+        'note': 'This one is not routed to the screen.',
+      });
+      await pumpFor(tester, total: const Duration(seconds: 3));
+      expect(find.byType(ActivityToastCard), findsNothing,
+          reason: 'an info event raised a toast on an error-only channel');
+
+      // At `error`: one toast, the feed row's title and sentence.
+      await event(errorId, 'error', 'F-213 — could not read scan.pdf', {
+        'error': 'The page could not be read.',
+      });
+      await waitFor(find.byType(ActivityToastCard), 'the error toast');
+      final toast = find.byType(ActivityToastCard);
+      expect(toast, findsOneWidget);
+      expect(
+          find.descendant(
+              of: toast, matching: find.text('F-213 — could not read scan.pdf')),
+          findsOneWidget);
+      expect(
+          find.descendant(
+              of: toast, matching: find.text('The page could not be read.')),
+          findsOneWidget);
+
+      // Its × takes it away.
+      await tester.tap(
+          find.descendant(of: toast, matching: find.byIcon(Icons.close)));
+      await pumpFor(tester, total: const Duration(seconds: 1));
+      expect(find.byType(ActivityToastCard), findsNothing);
+    } finally {
+      await rest.patch(channel,
+          queryParameters: {'updateMask.fieldPaths': 'levels'},
+          data: levels(['error', 'warning', 'success', 'info']));
+      await rest.delete('/activity_events/$infoId');
+      await rest.delete('/activity_events/$errorId');
     }
   });
 }
