@@ -412,9 +412,9 @@ class LetterStep extends StatelessWidget {
             'A letter is from someone, to someone. Set when yours '
             'arrives and how much it carries.',
       ),
-      KitFieldGroup(
+      // `.ob-cfg`: a column of `.ob-cfg-group`s 22 apart, no rules.
+      KitObField(
         label: 'How often',
-        first: true,
         child: KitSegmented(
           groupLabel: 'How often',
           segments: [for (final f in frequencies) KitSegment(f.$2)],
@@ -422,22 +422,21 @@ class LetterStep extends StatelessWidget {
           onChanged: (i) => onFrequency(frequencies[i].$1),
         ),
       ),
-      KitFieldGroup(
+      const SizedBox(height: 22),
+      KitObField(
         label: 'Arrives at',
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 200),
           child: KitTextField(controller: time, icon: Icons.schedule),
         ),
       ),
-      KitFieldGroup(
-        label: 'Passages per letter',
-        child: KitStepper(
-          value: count,
-          min: 1,
-          max: 5,
-          onChanged: onCount,
-          unit: count == 1 ? 'passage each time' : 'passages each time',
-        ),
+      const SizedBox(height: 22),
+      // §48 (5.106.0, ADR-299): the length as a reading time, which the build
+      // fills by words (5.109.0, ADR-302). A draft until Finish; it was a
+      // stepper of passages, 1 to 5.
+      KitObField(
+        label: 'Letter length',
+        child: KitLetterLength(value: count, onSlide: onCount),
       ),
       // A second letter, not a mode of the one above (ADR-029) — and
       // offered only to someone who said they read scripture on the
@@ -632,8 +631,7 @@ class DoneStep extends StatelessWidget {
               icon: Icons.mail_outline,
               title: 'Your letter',
               description:
-                  '$freq, $time · $count '
-                  '${count == 1 ? 'passage' : 'passages'}',
+                  '$freq, $time · about $count min',
               trailing: [
                 KitSettingLink('Adjust', icon: null, onTap: () => goTo(4)),
               ],

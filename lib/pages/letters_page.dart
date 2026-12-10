@@ -812,7 +812,8 @@ class _LettersPageState extends State<LettersPage> {
       title: letterTitle(n),
       lede: lede,
       figures: count > 0
-          ? '$count ${count == 1 ? 'passage' : 'passages'} · ~${count + 1} min'
+          ? '$count ${count == 1 ? 'passage' : 'passages'} · '
+                '~${letterMinutes(n, count)} min'
           : null,
       date: shortDate(n.generatedAt),
       badge: badge.text,

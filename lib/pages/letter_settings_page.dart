@@ -64,12 +64,6 @@ const _emailRe = r'^[^@\s]+@[^@\s]+\.[^@\s]+$';
 /// The readings letter's fields that draw their own refusal (`.rl-ferr`).
 const _rlFields = {'deliveryTime', 'timezone', 'emailEnabled', 'emailAddress'};
 
-/// The passages stepper's top: the settings panel's largest choice
-/// (LetterQuick: 3 · 5 · 7), so a count set there is one this page shows and
-/// keeps. The endpoint takes up to 20; a stored count above this is shown,
-/// and `+` never lowers it (web `MAX_PASSAGES`).
-const _maxPassages = 7;
-
 /// What a field shows before the read answers, and for a key the stored
 /// document does not carry: what the BUILD uses (area_letter.py — `daily`,
 /// `07:00`, 5, 7). One source: the model's own defaults. It read *weekdays*
@@ -703,17 +697,15 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
 
   List<Widget> _composition(List<Tag> shelves) => [
     KitFieldGroup(
-      label: 'Passages per letter',
+      label: 'Letter length',
       first: true,
-      // 1 to 7; a stored count above 7 is shown, and `+` (held at the top)
-      // never lowers it.
-      child: KitStepper(
-        key: const ValueKey('lset-passages'),
+      // §48 (5.106.0, ADR-299): the length as a reading time, which the build
+      // fills by words (5.109.0, ADR-302). A draft until Save, like every
+      // field on this form; a stored value above 10 is shown and kept.
+      child: KitLetterLength(
+        key: const ValueKey('lset-length'),
         value: _itemsPerLetter,
-        min: 1,
-        max: _maxPassages,
-        unit: '${_itemsPerLetter == 1 ? 'passage' : 'passages'} each morning',
-        onChanged: (v) => _edit(() => _itemsPerLetter = v),
+        onSlide: (v) => _edit(() => _itemsPerLetter = v),
       ),
     ),
     KitFieldGroup(

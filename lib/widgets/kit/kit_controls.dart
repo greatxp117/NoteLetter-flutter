@@ -2416,6 +2416,39 @@ class KitFieldGroup extends StatelessWidget {
   }
 }
 
+/// Onboarding's own field group (`.ob-cfg-group`): the label in sans 13/600
+/// `--fg` (`.ob-clabel .l`), 10 above its control, with no rule. The host
+/// stacks groups 22 apart (`.ob-cfg { gap: 22px }`). Its control keeps its
+/// own width: `.ob-timefield` is at most 200 wide, and a stretching column
+/// would run it the full measure (F-207's onboarding-letter pair).
+class KitObField extends StatelessWidget {
+  final String label;
+  final Widget child;
+
+  const KitObField({super.key, required this.label, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontFamily: AppTheme.fontSans,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: t.fg,
+          ),
+        ),
+        const SizedBox(height: 10),
+        child,
+      ],
+    );
+  }
+}
+
 /// The mono caps label that names a trailing control in a [KitControlBar]
 /// ("Order by"). Sits beside the control, not above it.
 class KitControlLabel extends StatelessWidget {

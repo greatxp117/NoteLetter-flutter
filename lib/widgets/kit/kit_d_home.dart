@@ -576,7 +576,7 @@ class KitEditionLetter extends StatelessWidget {
         n == null
             ? null
             : '${kitCap(kitSay(n))} ${n == 1 ? 'passage' : 'passages'} · '
-                  '${kitMinutes(n)} min read',
+                  '${p.minutes ?? n} min read',
       ),
       _Headline(p.title, inner: inner),
       if (p.lede.isNotEmpty) _Deck(p.lede),

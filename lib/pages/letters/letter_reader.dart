@@ -265,7 +265,8 @@ class _LetterReaderViewState extends State<LetterReaderView> {
               rows: [
                 ('Sent', date.isEmpty ? '—' : date),
                 if (count != null) ('Passages', '$count'),
-                if (count != null) ('Reading time', '~${count + 1} min'),
+                if (count != null)
+                  ('Reading time', '~${letterMinutes(n, count)} min'),
                 // The delivery axis has the last word about the mail
                 // (INV-23), and `sent` is never rendered as "Delivered".
                 ('Delivery', badge.text),

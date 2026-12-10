@@ -55,8 +55,9 @@ final class WidgetLetterReadTests: XCTestCase {
         XCTAssertEqual(l.lede, "Three passages found each other today.")
         XCTAssertTrue(l.hasScript)
         XCTAssertNotNil(l.generatedAt, "a fractional-second timestamp is read")
-        // `contents` counts before `chunk_ids` (ADR-109's figure).
-        XCTAssertEqual(l.figure, "2 passages · ~3 min")
+        // `contents` counts before `chunk_ids` (ADR-109's figure), and with
+        // no `reading_minutes` a minute a passage (ADR-299).
+        XCTAssertEqual(l.figure, "2 passages · ~2 min")
     }
 
     func testAKindlessRecordIsADailyLetter() throws {
@@ -70,7 +71,19 @@ final class WidgetLetterReadTests: XCTestCase {
         XCTAssertEqual(l.kicker, "The letter", "no number, no `No.`")
         XCTAssertNil(l.lede, "an older letter has no lede, and the body is never parsed for one")
         XCTAssertFalse(l.hasScript)
-        XCTAssertEqual(l.figure, "2 passages · ~3 min", "falls back to chunk_ids")
+        XCTAssertEqual(l.figure, "2 passages · ~2 min", "falls back to chunk_ids, a minute a passage")
+    }
+
+    func testTheFigureSaysTheLettersOwnReadingTime() throws {
+        var measured = built
+        measured["reading_minutes"] = ["integerValue": "7"]
+        let l = try XCTUnwrap(LetterRead.featured(try XCTUnwrap(LetterRead.rows(from: [doc("m", measured)]))))
+        XCTAssertEqual(l.figure, "2 passages · ~7 min", "reading_minutes, 5.109.0 (ADR-302)")
+        XCTAssertTrue(LetterRead.projection.contains("reading_minutes"))
+        var zero = built
+        zero["reading_minutes"] = ["integerValue": "0"]
+        let z = try XCTUnwrap(LetterRead.featured(try XCTUnwrap(LetterRead.rows(from: [doc("z", zero)]))))
+        XCTAssertEqual(z.figure, "2 passages · ~2 min", "0 is not a reading time")
     }
 
     func testAFailedReadIsNeverAnEmptyOne() {

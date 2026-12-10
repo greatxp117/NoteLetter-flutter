@@ -373,7 +373,7 @@ void main() {
       expect(_folio('Letters · 3 letters · Daily at 8:00 AM'), findsOneWidget);
       // The latest letter under its kicker, with ALL its passages.
       expect(find.text('THE LETTER · NO. 3'), findsOneWidget);
-      expect(find.text('3 PASSAGES · ~4 MIN READ'), findsOneWidget);
+      expect(find.text('3 PASSAGES · ~3 MIN READ'), findsOneWidget);
       expect(find.text('On Quiet Rooms'), findsWidgets);
       expect(find.text('The crowded pan'), findsOneWidget);
       expect(find.text('Love the questions'), findsOneWidget);
@@ -634,11 +634,11 @@ void main() {
         }
         // ≤700 the row keeps the number, the text, the date and the badge —
         // no figures.
-        expect(find.text('3 passages · ~4 min'), findsNothing);
+        expect(find.text('3 passages · ~3 min'), findsNothing);
         expect(find.text('DELIVERED'), findsOneWidget);
         // The kicker's figures drop to their own line on a phone, trailing.
         final kick = find.text('THE LETTER · NO. 3');
-        final figs = find.text('3 PASSAGES · ~4 MIN READ');
+        final figs = find.text('3 PASSAGES · ~3 MIN READ');
         expect(
           tester.getTopLeft(figs).dy,
           greaterThan(tester.getTopLeft(kick).dy),

@@ -92,6 +92,11 @@ class Newsletter {
   /// *not offered*, never empty ([offersListen]).
   final String? narrationText;
 
+  /// The time this letter takes to read, in whole minutes, as the build
+  /// counted it on the letter itself (5.109.0, ADR-302): an int ≥ 1, or null
+  /// on a letter built before 5.109.0. Read it through [letterMinutes].
+  final int? readingMinutes;
+
   const Newsletter({
     required this.id,
     required this.userId,
@@ -115,6 +120,7 @@ class Newsletter {
     this.passagesSent,
     this.passagesFound,
     this.narrationText,
+    this.readingMinutes,
   });
 
   factory Newsletter.fromJson(String id, Map<String, dynamic> json) {
@@ -152,6 +158,7 @@ class Newsletter {
       passagesSent: json['passages_sent'] as int?,
       passagesFound: json['passages_found'] as int?,
       narrationText: json['narration_text'] as String?,
+      readingMinutes: _wholeMinutes(json['reading_minutes']),
     );
   }
 
@@ -220,13 +227,29 @@ Newsletter? pickLatestLetter(Iterable<Newsletter> newestFirst) {
   return null;
 }
 
-/// `{n} passages · ~{n+1} min read` from the record's `chunk_ids` — the
-/// Letters card's own arithmetic (web `letterFigures`, letterActions.js). A
-/// record with no `chunk_ids` draws NO figure rather than a `0` (ADR-109).
+/// `reading_minutes` as web reads it (`Number.isInteger(m) && m > 0`): a
+/// whole number above 0, or nothing.
+int? _wholeMinutes(Object? v) =>
+    v is num && v.isFinite && v > 0 && v == v.truncateToDouble()
+        ? v.toInt()
+        : null;
+
+/// A letter's reading time as the reader is told it (web `letterMinutes`,
+/// kit/d/format.js; 5.109.0, ADR-302): the record's `reading_minutes`, which
+/// the build counts on the letter itself, so a letter a long passage made run
+/// over says so. A letter built before 5.109.0 carries none and falls back to
+/// a minute a passage, of [count] (5.106.0, ADR-299; it was `n + 1` until
+/// then). Every letter figure reads this; none computes its own.
+int letterMinutes(Newsletter? n, int count) => n?.readingMinutes ?? count;
+
+/// `{n} passages · ~{m} min read`: the count from the record's `chunk_ids`,
+/// the minutes from [letterMinutes] (web `letterFigures`, letterActions.js).
+/// A record with no `chunk_ids` draws NO figure rather than a `0` (ADR-109).
 String? letterFigures(Newsletter n, {String suffix = ' read'}) {
   if (!n.chunkIdsKnown) return null;
   final c = n.chunkIds.length;
-  return '$c ${c == 1 ? 'passage' : 'passages'} · ~${c + 1} min$suffix';
+  return '$c ${c == 1 ? 'passage' : 'passages'} · '
+      '~${letterMinutes(n, c)} min$suffix';
 }
 
 /// The `delivery` map (4.22.0, ADR-059, INV-23).

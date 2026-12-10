@@ -305,9 +305,6 @@ Newsletter _built() => Newsletter.fromJson('n1', {
   'generated_at': DateTime(2026, 9, 10, 7).millisecondsSinceEpoch,
 });
 
-Finder _stepperGlyph(String key, String glyph) =>
-    find.descendant(of: find.byKey(ValueKey(key)), matching: find.text(glyph));
-
 int _stepper(WidgetTester tester, String key) =>
     tester.widget<KitStepper>(find.byKey(ValueKey(key))).value;
 
@@ -388,7 +385,14 @@ void main() {
               ?.text,
           '07:00',
         );
-        expect(_stepper(tester, 'lset-passages'), 5);
+        expect(
+          tester
+              .widget<KitLetterLength>(
+                find.byKey(const ValueKey('lset-length')),
+              )
+              .value,
+          5,
+        );
         expect(_stepper(tester, 'lset-rest'), 7);
         await _unmount(tester);
       });
@@ -531,7 +535,7 @@ void main() {
       );
       expect(find.text('Could not load newsletter settings.'), findsNothing);
       expect(find.byKey(const ValueKey('lset-schedule')), findsNothing);
-      expect(find.byKey(const ValueKey('lset-passages')), findsNothing);
+      expect(find.byKey(const ValueKey('lset-length')), findsNothing);
       expect(find.byKey(const ValueKey('lset-save')), findsNothing);
       expect(_contents(tester), isNot(contains('Composition')));
       await _unmount(tester);
@@ -729,37 +733,32 @@ void main() {
   });
 
   group('Letter settings: Composition', () {
-    testWidgets('the passages stepper reaches 7 and holds its +', (
-      tester,
-    ) async {
+    testWidgets('Letter length opens Composition: §48 over the stored '
+        'minutes, a draft until Save', (tester) async {
       await _letterSettings(
         tester,
         _Fs(settings: const {'itemsPerNewsletter': 6}),
       );
-      await tester.ensureVisible(find.byKey(const ValueKey('lset-passages')));
-      await tester.tap(_stepperGlyph('lset-passages', '+'));
-      await tester.pump();
-      expect(_stepper(tester, 'lset-passages'), 7);
-      await tester.tap(_stepperGlyph('lset-passages', '+'));
-      await tester.pump();
-      expect(_stepper(tester, 'lset-passages'), 7);
+      final len = find.byKey(const ValueKey('lset-length'));
+      await tester.ensureVisible(len);
+      expect(tester.widget<KitLetterLength>(len).value, 6);
+      expect(tester.widget<KitLetterLength>(len).onCommit, isNull,
+          reason: 'a draft host writes nothing of its own');
+      expect(find.text('About 6 min'), findsOneWidget);
+      expect(find.text('Passages per letter'.toUpperCase()), findsNothing);
       await _unmount(tester);
     });
 
-    testWidgets('a stored 12 shows 12, and + never lowers it', (tester) async {
+    testWidgets('a stored 12 shows 12, and the end moves to it', (
+      tester,
+    ) async {
       await _letterSettings(
         tester,
         _Fs(settings: const {'itemsPerNewsletter': 12}),
       );
-      await tester.ensureVisible(find.byKey(const ValueKey('lset-passages')));
-      expect(_stepper(tester, 'lset-passages'), 12);
-      expect(_stepperGlyph('lset-passages', '12'), findsOneWidget);
-      await tester.tap(_stepperGlyph('lset-passages', '+'));
-      await tester.pump();
-      expect(_stepper(tester, 'lset-passages'), 12);
-      await tester.tap(_stepperGlyph('lset-passages', '−'));
-      await tester.pump();
-      expect(_stepper(tester, 'lset-passages'), 11);
+      await tester.ensureVisible(find.byKey(const ValueKey('lset-length')));
+      expect(find.text('About 12 min'), findsOneWidget);
+      expect(find.text('12 min'), findsOneWidget);
       await _unmount(tester);
     });
 

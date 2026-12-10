@@ -322,7 +322,7 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         final lead = find.text('THE LETTER · NO. 3');
-        final figs = find.text('3 PASSAGES · ~4 MIN READ');
+        final figs = find.text('3 PASSAGES · ~3 MIN READ');
         expect(cut(tester, figs), isFalse);
         expect(tester.getTopLeft(figs).dy,
             greaterThan(tester.getTopLeft(lead).dy),

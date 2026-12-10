@@ -130,6 +130,3 @@ String? kitNextAt(String? hhmm, {String frequency = 'daily', DateTime? now}) {
   return null;
 }
 
-/// Reading time for a letter of [n] passages — the Letters card's own
-/// arithmetic: about a minute a passage, plus one (web `minutes`).
-int kitMinutes(int n) => n + 1;

@@ -65,11 +65,19 @@ void main() {
       expect(letterFigures(_n('a', {'html_body': _body})), isNull);
     });
     test('present is counted', () {
-      expect(letterFigures(_n('a', {'chunk_ids': []})), '0 passages · ~1 min read');
+      // A minute a passage without `reading_minutes` (ADR-299), and the
+      // letter's own reading time with it (5.109.0, ADR-302).
+      expect(letterFigures(_n('a', {'chunk_ids': []})), '0 passages · ~0 min read');
       expect(letterFigures(_n('a', {'chunk_ids': ['c1']})),
-          '1 passage · ~2 min read');
+          '1 passage · ~1 min read');
       expect(letterFigures(_n('a', {'chunk_ids': ['c1', 'c2', 'c3']})),
-          '3 passages · ~4 min read');
+          '3 passages · ~3 min read');
+      expect(
+          letterFigures(_n('a', {
+            'chunk_ids': ['c1', 'c2', 'c3'],
+            'reading_minutes': 6,
+          })),
+          '3 passages · ~6 min read');
     });
   });
 
@@ -93,7 +101,7 @@ void main() {
               sending: false,
               onSend: () {}));
       expect(find.byType(LetterHost), findsOneWidget);
-      expect(find.text('3 PASSAGES · ~4 MIN READ'), findsOneWidget);
+      expect(find.text('3 PASSAGES · ~3 MIN READ'), findsOneWidget);
       expect(find.text('No letter has been built yet.'), findsNothing);
     });
 

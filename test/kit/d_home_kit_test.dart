@@ -348,7 +348,7 @@ void main() {
         check: (b) async {
           expect(
             find.text(
-              'VOL. I · NO. 12 · TUESDAY, SEPTEMBER 22 · TWO PASSAGES · 3 MIN '
+              'VOL. I · NO. 12 · TUESDAY, SEPTEMBER 22 · TWO PASSAGES · 2 MIN '
               'READ',
             ),
             findsOneWidget,

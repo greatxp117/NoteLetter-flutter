@@ -40,6 +40,9 @@ struct WidgetLetter: Codable, Equatable {
     let contents: [WidgetPassage]?
     let chunkCount: Int?
     let hasScript: Bool
+    /// `reading_minutes` (5.109.0, ADR-302): the time the build counted on the
+    /// letter, a whole number above 0; nil on a letter built before it.
+    var readingMinutes: Int? = nil
 
     /// `letterTitle` (web, Flutter): the subject after *Your NoteLetter —*,
     /// else the whole subject.
@@ -49,11 +52,13 @@ struct WidgetLetter: Codable, Equatable {
         return rest.isEmpty ? subject : rest
     }
 
-    /// `{n} passages · ~{n+1} min`, `n` counting `contents`, else `chunk_ids`;
-    /// none with neither (ADR-109).
+    /// `{n} passages · ~{m} min`, `n` counting `contents`, else `chunk_ids`;
+    /// none with neither (ADR-109). `m` is `letterMinutes`: the record's
+    /// `reading_minutes`, else a minute a passage (ADR-299; `n + 1` until
+    /// 5.106.0).
     var figure: String? {
         guard let n = contents?.count ?? chunkCount else { return nil }
-        return "\(n) \(n == 1 ? "passage" : "passages") · ~\(n + 1) min"
+        return "\(n) \(n == 1 ? "passage" : "passages") · ~\(readingMinutes ?? n) min"
     }
 
     /// `The letter · No. {n}` — `No.` absent when the number is.
@@ -86,7 +91,7 @@ enum LetterRead {
     /// The fields the widget reads — never `html_body`.
     static let projection = [
         "subject", "generated_at", "status", "kind", "chunk_ids",
-        "letter_no", "lede", "contents", "narration_text",
+        "letter_no", "lede", "contents", "narration_text", "reading_minutes",
     ]
 
     /// The `:runQuery` body: the reader's newest ten (INV-09's index).
@@ -185,7 +190,8 @@ enum LetterRead {
                 lede: lede,
                 contents: contents,
                 chunkCount: (f["chunk_ids"] as? [Any])?.count,
-                hasScript: !script.isEmpty
+                hasScript: !script.isEmpty,
+                readingMinutes: (f["reading_minutes"] as? Int).flatMap { $0 > 0 ? $0 : nil }
             )
         }
         return nil

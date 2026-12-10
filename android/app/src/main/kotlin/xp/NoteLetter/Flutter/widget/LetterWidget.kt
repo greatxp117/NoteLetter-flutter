@@ -145,7 +145,7 @@ class LetterWidget : AppWidgetProvider() {
 
         private val projection = listOf(
             "subject", "generated_at", "status", "kind", "chunk_ids",
-            "letter_no", "lede", "contents", "narration_text",
+            "letter_no", "lede", "contents", "narration_text", "reading_minutes",
         )
 
         private fun query(uid: String): String = JSONObject().put(
@@ -232,6 +232,9 @@ class LetterWidget : AppWidgetProvider() {
                     .put("passages", if (contents != null) passages else null)
                     .put("chunks", chunks?.length() ?: if (f.has("chunk_ids")) 0 else null)
                     .put("script", !str(f, "narration_text").isNullOrBlank())
+                    // `reading_minutes` (5.109.0, ADR-302): a whole number above 0.
+                    .put("minutes", f.optJSONObject("reading_minutes")?.optString("integerValue")
+                        ?.toIntOrNull()?.takeIf { it > 0 })
             }
             return null
         }
@@ -261,7 +264,10 @@ class LetterWidget : AppWidgetProvider() {
             val n = l.optJSONArray("passages")?.length()
                 ?: (if (l.isNull("chunks")) null else l.optInt("chunks"))
                 ?: return null
-            return "$n ${if (n == 1) "passage" else "passages"} · ~${n + 1} min"
+            // `letterMinutes`: the record's `reading_minutes`, else a minute a
+            // passage (ADR-299; `n + 1` until 5.106.0).
+            val m = if (l.isNull("minutes")) n else l.optInt("minutes")
+            return "$n ${if (n == 1) "passage" else "passages"} · ~$m min"
         }
 
         private fun day(at: String?): String? {

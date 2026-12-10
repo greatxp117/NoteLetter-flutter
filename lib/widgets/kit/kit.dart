@@ -34,6 +34,7 @@ export 'kit_d_frame.dart';
 export 'kit_d_home.dart';
 export 'kit_d_letter.dart';
 export 'kit_d_letters.dart';
+export 'kit_letter_length.dart';
 export 'kit_d_library.dart';
 export 'kit_d_pages.dart';
 export 'kit_d_parts.dart';

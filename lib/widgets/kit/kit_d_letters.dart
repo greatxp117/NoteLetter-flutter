@@ -178,7 +178,8 @@ class KitLatestLetter extends StatelessWidget {
   final KitLatestState state;
   final KitLetterParts? parts;
 
-  /// `{n} passages · ~{n+1} min read`, or null without `chunk_ids` (ADR-109).
+  /// `{n} passages · ~{m} min read` ([letterFigures]), or null without
+  /// `chunk_ids` (ADR-109).
   final String? figures;
   final VoidCallback? onRead;
 

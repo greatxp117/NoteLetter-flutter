@@ -1997,6 +1997,29 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
       await Scrollable.ensureVisible(tester.element(aloud), alignment: 0.15);
       await settle();
       return;
+    // F-221: Composition opens on §48 Letter length (web's
+    // letter-settings-composition frame).
+    case 'letter-settings-composition':
+      await settle();
+      final length = find.byKey(const ValueKey('lset-length'));
+      for (var i = 0; i < 40 && length.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(length, findsOneWidget, reason: 'no Letter length');
+      await Scrollable.ensureVisible(tester.element(length), alignment: 0.3);
+      await settle();
+      return;
+    // F-221: the Letters page's settings panel (kit §28), its Letter length
+    // a §48 slider (web's letters-settings frame).
+    case 'letters-settings':
+      await _openPageSettings(tester, 'Letter settings');
+      final quick = find.byKey(const ValueKey('d-lq-length'));
+      for (var i = 0; i < 40 && quick.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(quick, findsOneWidget, reason: 'the panel drew no Letter length');
+      await settle();
+      return;
     case 'letter-settings-librarian':
       await settle();
       final mission = find.byKey(const ValueKey('lset-purpose'));

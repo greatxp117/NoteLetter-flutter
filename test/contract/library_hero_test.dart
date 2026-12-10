@@ -180,7 +180,7 @@ void main() {
       ]);
       expect(_inCard(find.text('The long view')), findsOneWidget);
       expect(
-        _inCard(find.textContaining('THREE PASSAGES · 4 MIN READ')),
+        _inCard(find.textContaining('THREE PASSAGES · 3 MIN READ')),
         findsOneWidget,
       );
       expect(

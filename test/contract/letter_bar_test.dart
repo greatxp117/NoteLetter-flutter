@@ -155,7 +155,8 @@ void main() {
       find.descendant(of: contents, matching: find.text('Love the questions')),
       findsOneWidget,
     );
-    expect(find.text('~4 min'), findsOneWidget);
+    // A minute a passage: the record carries no reading_minutes (ADR-299).
+    expect(find.text('~3 min'), findsOneWidget);
     expect(find.text('Delivered'), findsOneWidget);
     // Lifted as a sheet on a desk: a border and the --r-xl radius.
     final sheet = tester.widget<Container>(

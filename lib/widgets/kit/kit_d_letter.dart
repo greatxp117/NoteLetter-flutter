@@ -23,6 +23,7 @@ import 'kit_controls.dart' show KitSwitch;
 import 'kit_d_format.dart';
 import 'kit_d_parts.dart';
 import 'kit_failure.dart' show KitFailureInline;
+import 'kit_letter_length.dart';
 import 'kit_d_home.dart' show KitDNone, KitHxLink;
 import 'kit_d_shelf.dart' show KitDNote;
 
@@ -182,6 +183,10 @@ class KitLetterParts {
   /// never 0 (ADR-109).
   final int? count;
 
+  /// The letter's reading time ([letterMinutes]: its `reading_minutes`, else a
+  /// minute a passage), or null with [count].
+  final int? minutes;
+
   /// `generated_at`.
   final int? at;
 
@@ -192,6 +197,7 @@ class KitLetterParts {
     required this.sections,
     required this.lede,
     this.count,
+    this.minutes,
     this.at,
   });
 }
@@ -207,6 +213,9 @@ KitLetterParts? kitLetterParts(Newsletter? letter) {
     sections: kitLetterSections(letter),
     lede: letter.ledeOf(240),
     count: letter.chunkIdsKnown ? letter.chunkIds.length : null,
+    minutes: letter.chunkIdsKnown
+        ? letterMinutes(letter, letter.chunkIds.length)
+        : null,
     at: letter.generatedAt,
   );
 }
@@ -438,18 +447,8 @@ const String _defTime = '07:00';
 const String _defFreq = 'daily';
 const int _defItems = 5;
 
-/// The panel offers 3 · 5 · 7, but Letter settings' stepper stores 1–7 and the
-/// endpoint takes 1–20: a stored count outside the set joins the switch in its
-/// place, so the panel always draws the count the next letter will use (a
-/// switch with nothing chosen says nothing, and reads as the default). Web
-/// `passageOptions` (QA de29288).
-List<int> kitPassageOptions(int items) {
-  const set = [3, 5, 7];
-  return set.contains(items) ? set : ([...set, items]..sort());
-}
-
 /// §28 — the letter's own settings: Scheduled delivery, Arrives at, How often,
-/// Passages in each letter, and the way to every letter setting.
+/// Letter length (§48, 5.106.0, ADR-299), and the way to every letter setting.
 ///
 /// **Write before you move** (umbrella trap): every control awaits [write] and
 /// moves only on success; a refusal is drawn under it (§14.2) and the control
@@ -498,6 +497,12 @@ class KitLetterQuick extends StatefulWidget {
 class _KitLetterQuickState extends State<KitLetterQuick> {
   bool _busy = false;
   String? _err;
+
+  /// Letter length (§48) is a DRAFT while the thumb is dragged and writes when
+  /// it is let go: a write per step stored every value on the way. A refused
+  /// write returns it to what the last read stored, because the draft is
+  /// dropped (web `lenDraft`).
+  int? _lenDraft;
   String? _said;
 
   /// What this panel wrote and the server accepted, over the last read —
@@ -602,6 +607,7 @@ class _KitLetterQuickState extends State<KitLetterQuick> {
         if (patch['enabled'] == true) _said = activationMessage(r.response);
       }
       _busy = false;
+      _lenDraft = null;
       // The field shows what is stored now: the write, or — refused — the
       // last read (memory: text-field revert).
       if (!_focus.hasFocus) _time.text = _timeValue;
@@ -677,16 +683,19 @@ class _KitLetterQuickState extends State<KitLetterQuick> {
           onChanged: (v) => _put({'frequency': v}),
           options: [for (final f in _freq) KitSlideOption(f.$1, f.$2)],
         ),
-        const KitDLabel('Passages in each letter'),
-        KitSlideSwitch<int>(
-          label: 'Passages in each letter',
-          expand: true,
+        const KitDLabel('Letter length'),
+        KitLetterLength(
+          key: const ValueKey('d-lq-length'),
+          value: _lenDraft ?? _items,
           held: _busy,
-          value: _items,
-          onChanged: (v) => _put({'itemsPerNewsletter': v}),
-          options: [
-            for (final n in kitPassageOptions(_items)) KitSlideOption(n, '$n'),
-          ],
+          onSlide: (v) => setState(() => _lenDraft = v),
+          onCommit: (v) {
+            if (v != _items) {
+              _put({'itemsPerNewsletter': v});
+            } else {
+              setState(() => _lenDraft = null);
+            }
+          },
         ),
         if (_err != null)
           Padding(
