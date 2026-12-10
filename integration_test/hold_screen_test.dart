@@ -1451,6 +1451,28 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
     // file), a queued article (`link` — Open the link) and an uploading image,
     // so every §6.4.2 branch the tray can draw is in one picture. Scrolled to
     // the section, because at rest it sits under the header and the drop zone.
+    // A picture already in the library (5.50.0/5.51.0, ADR-202; F-155), web's
+    // theme-shots `sources-copy-row`: `tool/seed_picture_copy.py` writes the
+    // original and its copy word for word (run it with `--remove` after).
+    // The frame opens on Being catalogued with the copy on top, its line
+    // read from the original's own record — so the hold waits for that line.
+    case 'sources-copy-row':
+      final since = find.textContaining('In your library since');
+      for (var i = 0; i < 100 && since.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(since, findsOneWidget,
+          reason: "the copy row never read its original — run "
+              "tool/seed_picture_copy.py first, or the frame is the tray "
+              "without the row it is a frame OF");
+      final copyHead = find.textContaining(
+          RegExp(r'^Being (catalogued|processed)', caseSensitive: false));
+      await Scrollable.ensureVisible(
+          tester.element(copyHead.evaluate().isEmpty ? since : copyHead.first),
+          alignment: copyHead.evaluate().isEmpty ? 0.3 : 0.0,
+          duration: Duration.zero);
+      await settle();
+      return;
     case 'proc-affordances':
       await settle();
       expect(find.text('View file'), findsWidgets,
