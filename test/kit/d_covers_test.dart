@@ -46,7 +46,7 @@ void main() {
             reason: '$t is a cover for a type the kind map does not know');
       }
       expect(kitKnownTypes.toSet(), kKindByType.keys.toSet());
-      expect(kitKnownTypes, hasLength(16));
+      expect(kitKnownTypes, hasLength(17)); // notes joined at 5.105.0 (ADR-297), as web COVERS
     });
 
     test('social_video takes the film strip and reads Video', () {
