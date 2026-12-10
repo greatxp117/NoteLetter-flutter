@@ -96,7 +96,10 @@ class KitNotice extends StatelessWidget {
     final action = actionLabel == null
         ? null
         : KitButton(actionLabel!,
-            variant: KitButtonVariant.ghost, onPressed: onAction);
+            variant: KitButtonVariant.ghost,
+            onPressed: onAction,
+            // `.kit-notice .btn { color: var(--accent-chip-fg) }`.
+            ink: t.accentChipFg);
 
     // On a phone the action DROPS UNDER the copy instead of squeezing it to a
     // word a line — the reference's own rule, in its own words. Beside a

@@ -1683,6 +1683,14 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Open settings'), findsOneWidget);
+      // The action is in the notice's ink (web `.kit-notice .btn`), not a
+      // ghost's muted grey (F-207's settings-plan and study-wait pairs).
+      final ctx = tester.element(find.text('Open settings'));
+      expect(
+        tester.widget<Text>(find.text('Open settings')).style?.color ??
+            DefaultTextStyle.of(ctx).style.color,
+        Tokens.of(ctx).accentChipFg,
+      );
       // Its lifecycle belongs to the condition: it leaves when the backend
       // says so. A close control would hide a live state and put the surface
       // in disagreement with the notification already sent.

@@ -288,9 +288,18 @@ void main() {
       expect(find.textContaining('Import from'), findsNothing,
           reason: 'no title row — Cancel is the way out');
       expect(find.byTooltip('Close'), findsNothing);
-      final button = find.widgetWithText(KitButton, 'Import 0 items');
-      expect(tester.widget<KitButton>(button).onPressed, isNull,
+      // On a service's page (web `.lx-cloud`) the confirm and Cancel are
+      // words, not buttons (F-207's folder-contents pair).
+      final button = find.widgetWithText(KitProcLink, 'Import 0 items');
+      expect(tester.widget<KitProcLink>(button).onTap, isNull,
           reason: 'disabled at zero — `!canConfirm`');
+      expect(tester.widget<KitProcLink>(button).strong, isTrue);
+      expect(find.widgetWithText(KitButton, 'Import 0 items'), findsNothing);
+      // One line, Cancel after the confirm (web's phone frame).
+      expect(tester.getTopLeft(find.text('Cancel')).dy,
+          tester.getTopLeft(find.text('Import 0 items')).dy);
+      expect(tester.getTopLeft(find.text('Cancel')).dx,
+          greaterThan(tester.getTopRight(find.text('Import 0 items')).dx));
 
       await tester.ensureVisible(find.byType(KitCheckbox));
       await tester.tap(find.byType(KitCheckbox));
@@ -298,8 +307,9 @@ void main() {
       expect(find.text('0/20 folders · 1 file'), findsOneWidget);
       expect(
           tester
-              .widget<KitButton>(find.widgetWithText(KitButton, 'Import 1 item'))
-              .onPressed,
+              .widget<KitProcLink>(
+                  find.widgetWithText(KitProcLink, 'Import 1 item'))
+              .onTap,
           isNotNull);
 
       await tester.ensureVisible(find.text('Cancel'));

@@ -466,14 +466,21 @@ class KitFolderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
+    // `.lx-cloud .proc-row`: inside a connected service's scope the card is a
+    // flat row on a `--rule` edge, 12 above and below, as [KitProcCard]'s.
+    final flat = KitCloudScope.maybeOf(context) != null;
     return Container(
-      decoration: BoxDecoration(
-        color: t.surface,
-        border: Border.all(color: t.border),
-        borderRadius: AppRadius.mdR,
-        boxShadow: AppShadows.s1,
-      ),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 13),
+      decoration: flat
+          ? BoxDecoration(border: Border(bottom: BorderSide(color: t.rule)))
+          : BoxDecoration(
+              color: t.surface,
+              border: Border.all(color: t.border),
+              borderRadius: AppRadius.mdR,
+              boxShadow: AppShadows.s1,
+            ),
+      padding: flat
+          ? const EdgeInsets.symmetric(vertical: 12)
+          : const EdgeInsets.fromLTRB(16, 14, 16, 13),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -487,10 +494,17 @@ class KitFolderCard extends StatelessWidget {
                     Text(title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTheme.serif(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w500,
-                            color: t.fg)),
+                        // `.lx-cloud .proc-title`: serif 16/21.
+                        style: flat
+                            ? AppTheme.serif(
+                                fontSize: 16,
+                                height: 21 / 16,
+                                fontWeight: FontWeight.w500,
+                                color: t.fg)
+                            : AppTheme.serif(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w500,
+                                color: t.fg)),
                     if (subtitle != null) ...[
                       const SizedBox(height: 2),
                       Text(subtitle!,

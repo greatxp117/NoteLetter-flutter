@@ -85,6 +85,44 @@ void main() {
 
   double right(WidgetTester tester, Finder f) => tester.getTopRight(f).dx;
 
+  // F-207 (settings-plan pair): the Plan row's limit notice is web's
+  // `.set-row-notice` — the row's full width from the plate's edge, under the
+  // row; a [KitSettingRow.below] strip stays in the text column.
+  testWidgets('a row notice spans the row; a below strip keeps the column',
+      (tester) async {
+    await pumpPhone(
+      tester,
+      390,
+      KitDSetScope(
+        child: KitRowList(rows: [
+          KitSettingRow(
+            icon: Icons.menu_book_outlined,
+            title: 'Free plan',
+            description: '13 of 13 sources',
+            notice: KitNotice(
+              text: "Your library is at the free plan's 13 sources.",
+              actionLabel: 'Ask about upgrading',
+              onAction: () {},
+            ),
+          ),
+          KitSettingRow(
+            icon: Icons.edit_outlined,
+            title: 'Summary style',
+            below: const Text('strip'),
+          ),
+        ]),
+      ),
+    );
+    final plate = tester.getTopLeft(find.byType(KitGlyph).first).dx;
+    final notice = tester.getRect(find.byType(KitNotice));
+    final title = tester.getTopLeft(find.text('Free plan'));
+    expect(notice.left, lessThan(plate),
+        reason: 'from the plate\'s edge, not the text column');
+    expect(notice.top, greaterThan(tester.getBottomLeft(find.text('13 of 13 sources')).dy));
+    expect(tester.getTopLeft(find.text('strip')).dx, title.dx,
+        reason: 'a below strip is aligned with the title');
+  });
+
   // F-144 (direction D, settings.md §Composition): the Summary style's three
   // dimensions are §34 Switches that fill their row and, on a narrow phone,
   // wrap to a second line rather than run past the page (`.set-sw`) — in

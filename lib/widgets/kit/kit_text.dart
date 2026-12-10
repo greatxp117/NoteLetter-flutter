@@ -3,6 +3,7 @@ import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_controls.dart' show KitCloudScope;
 
 /// The named type roles (`spec/design-tokens.md` §Type, `component-kit.md`).
 ///
@@ -164,6 +165,14 @@ class KitText {
         fontFamily: AppTheme.fontSans,
         fontSize: 16,
         height: 24 / 16,
+        color: Tokens.of(context).fg,
+      );
+
+  /// `.src-toggle .nm` — a switch's name, sans 14 in `--fg`; the switch
+  /// follows it, 10 after, rather than standing at the row's end.
+  static TextStyle toggleName(BuildContext context) => TextStyle(
+        fontFamily: AppTheme.fontSans,
+        fontSize: 14,
         color: Tokens.of(context).fg,
       );
 
@@ -411,8 +420,15 @@ class Eyebrow extends StatelessWidget {
   const Eyebrow(this.text, {super.key, this.color});
 
   @override
-  Widget build(BuildContext context) =>
-      Text(text.toUpperCase(), style: KitText.eyebrow(context, color: color));
+  Widget build(BuildContext context) => Text(
+        text.toUpperCase(),
+        // `.lx-cloud .eyebrow` (web `app-library.css`): inside a connected
+        // service's scope every eyebrow is mono 11/500 at .16em in `--fg`.
+        style: KitCloudScope.maybeOf(context) != null
+            ? KitText.capsLabel(context,
+                letterSpacing: 0.16, color: color ?? Tokens.of(context).fg)
+            : KitText.eyebrow(context, color: color),
+      );
 }
 
 /// The italic serif standfirst under a page title, capped at the 56ch the

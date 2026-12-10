@@ -1162,12 +1162,17 @@ class KitStageBar extends StatefulWidget {
   final double? value;
   final bool done;
   final Color? fill;
+
+  /// The width it is given rather than 32 — a register row's `.lx-bar`, a
+  /// block that fills its grid cell (F-207's retry-wait pair).
+  final bool stretch;
   const KitStageBar({
     super.key,
     this.live = false,
     this.value,
     this.done = false,
     this.fill,
+    this.stretch = false,
   });
 
   @override
@@ -1210,11 +1215,19 @@ class _KitStageBarState extends State<KitStageBar>
 
   @override
   Widget build(BuildContext context) {
+    if (!widget.stretch) return _bar(context, 32);
+    return LayoutBuilder(
+      builder: (context, c) =>
+          _bar(context, c.maxWidth.isFinite ? c.maxWidth : 32),
+    );
+  }
+
+  Widget _bar(BuildContext context, double w) {
     final t = Tokens.of(context);
     return ClipRRect(
       borderRadius: BorderRadius.circular(2),
       child: Container(
-        width: 32,
+        width: w,
         height: 3,
         color: t.surfaceSunken,
         alignment: Alignment.centerLeft,
@@ -1222,7 +1235,7 @@ class _KitStageBarState extends State<KitStageBar>
             ? AnimatedContainer(
                 duration: KitD.dur(context, AppMotion.durSlow),
                 curve: AppMotion.easeQuill,
-                width: 32 * (widget.done ? 1 : widget.value!.clamp(0.0, 1.0)),
+                width: w * (widget.done ? 1 : widget.value!.clamp(0.0, 1.0)),
                 color: widget.done ? t.positive : (widget.fill ?? t.accent),
               )
             : widget.live
@@ -1231,11 +1244,11 @@ class _KitStageBarState extends State<KitStageBar>
                 builder: (context, _) {
                   final p = AppMotion.easeInOut.transform(_c.value);
                   // translateX(-100%) → translateX(360%) of a 28% fill.
-                  final x = (-1 + 4.6 * p) * 32 * 0.28;
+                  final x = (-1 + 4.6 * p) * w * 0.28;
                   return Transform.translate(
                     offset: Offset(x, 0),
                     child: Container(
-                      width: 32 * 0.28,
+                      width: w * 0.28,
                       color: widget.fill ?? t.accent,
                     ),
                   );

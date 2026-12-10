@@ -214,23 +214,34 @@ class CloudPickerFoot extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) {
+    // Inside a connected service's scope (web `.lx-cloud`, the D Library):
+    // words, not buttons, 16 apart.
+    final cloud = KitCloudScope.maybeOf(context) != null;
+    return Container(
     // The full width, so the trailing alignment has an edge to reach.
     width: double.infinity,
     padding: const EdgeInsets.only(top: 10),
     child: Wrap(
-      spacing: 8,
-      runSpacing: 8,
+      spacing: cloud ? 16 : 8,
+      runSpacing: cloud ? 6 : 8,
       // `.proc-error-actions { justify-content: flex-end }` on a phone: the
       // confirm and Cancel sit at the trailing edge (F-79 (4)).
       alignment: MediaQuery.sizeOf(context).width < AppSpacing.compactWidth
           ? WrapAlignment.end
           : WrapAlignment.start,
-      children: [
-        KitButton.primary(confirmLabel,
-            busy: busy, onPressed: busy ? null : onConfirm),
-        KitButton.ghost('Cancel', onPressed: busy ? null : onCancel),
-      ],
+      children: cloud
+          ? [
+              KitProcLink(confirmLabel,
+                  strong: true, busy: busy, onTap: busy ? null : onConfirm),
+              KitProcLink('Cancel', onTap: busy ? null : onCancel),
+            ]
+          : [
+              KitButton.primary(confirmLabel,
+                  busy: busy, onPressed: busy ? null : onConfirm),
+              KitButton.ghost('Cancel', onPressed: busy ? null : onCancel),
+            ],
     ),
   );
+  }
 }

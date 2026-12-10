@@ -94,6 +94,11 @@ class KitButton extends StatefulWidget {
   /// glyph's place. A sibling held by the same request stays false.
   final bool busy;
 
+  /// A ghost's ink when its host sets one — §12's action is
+  /// `--accent-chip-fg` at rest and on hover, over `--surface` (web
+  /// `.kit-notice .btn`). Null: the ghost's own `--fg-muted` / `--fg`.
+  final Color? ink;
+
   const KitButton(
     this.label, {
     super.key,
@@ -105,6 +110,7 @@ class KitButton extends StatefulWidget {
     this.autofocus = false,
     this.wait = 0,
     this.busy = false,
+    this.ink,
   });
 
   const KitButton.primary(this.label,
@@ -116,7 +122,8 @@ class KitButton extends StatefulWidget {
       this.wait = 0,
       this.busy = false})
       : variant = KitButtonVariant.primary,
-        center = false;
+        center = false,
+        ink = null;
   const KitButton.secondary(this.label,
       {super.key,
       this.icon,
@@ -126,7 +133,8 @@ class KitButton extends StatefulWidget {
       this.busy = false})
       : variant = KitButtonVariant.secondary,
         iconTrailing = false,
-        center = false;
+        center = false,
+        ink = null;
   const KitButton.danger(this.label,
       {super.key,
       this.icon,
@@ -136,20 +144,23 @@ class KitButton extends StatefulWidget {
       this.busy = false})
       : variant = KitButtonVariant.danger,
         iconTrailing = false,
-        center = false;
+        center = false,
+        ink = null;
   const KitButton.dangerText(this.label,
       {super.key, this.icon, this.onPressed, this.autofocus = false, this.busy = false})
       : variant = KitButtonVariant.dangerText,
         iconTrailing = false,
         center = false,
-        wait = 0;
+        wait = 0,
+        ink = null;
   const KitButton.ghost(this.label,
       {super.key,
       this.icon,
       this.onPressed,
       this.autofocus = false,
       this.wait = 0,
-      this.busy = false})
+      this.busy = false,
+      this.ink})
       : variant = KitButtonVariant.ghost,
         iconTrailing = false,
         center = false;
@@ -194,8 +205,11 @@ class _KitButtonState extends State<KitButton> {
         fg = t.criticalFg;
         shadow = AppShadows.s1;
       case KitButtonVariant.ghost:
-        bg = _hover ? t.hover : const Color(0x00000000);
-        fg = _hover ? t.fg : t.fgMuted;
+        final ink = widget.ink;
+        bg = _hover
+            ? (ink == null ? t.hover : t.surface)
+            : const Color(0x00000000);
+        fg = ink ?? (_hover ? t.fg : t.fgMuted);
       case KitButtonVariant.dangerText:
         bg = const Color(0x00000000);
         fg = t.criticalText;

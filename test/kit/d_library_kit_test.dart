@@ -365,6 +365,24 @@ void main() {
             expect(find.text('UPLOADING · 42%'), findsOneWidget);
             expect(find.byType(KitStageBar), findsNWidgets(2),
                 reason: 'an attention row draws no bar');
+            if (width < 720) {
+              // F-207's retry-wait pair (web's phone frame): the stage ends
+              // the first line, the actions share one line, and a working
+              // row's bar takes the line before its actions.
+              expect(tester.getTopRight(find.text('ERROR')).dx,
+                  closeTo(width, 1));
+              final tops = {
+                for (final l in ['Retry', 'Remove', 'View file'])
+                  tester.getTopLeft(find.text(l)).dy,
+              };
+              expect(tops, hasLength(1), reason: 'the actions stacked');
+              final bar = tester.getRect(find.byType(KitStageBar).first);
+              final acts = tester.getRect(find.byType(KitLibActs).first);
+              expect(bar.left, closeTo(0, 1));
+              expect(acts.left - bar.right, closeTo(18, 1),
+                  reason: '`.lx-bar` fills its cell up to the actions');
+              expect(acts.right, closeTo(width, 1));
+            }
           },
         );
       });

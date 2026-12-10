@@ -209,7 +209,10 @@ class _FolderList extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (var i = 0; i < folders.length; i++) ...[
-              if (i > 0) const SizedBox(height: 10),
+              // `.lx-cloud .proc-list { gap: 0 }`: in a service's scope the
+              // rows are ruled flat, edge to edge.
+              if (i > 0 && KitCloudScope.maybeOf(context) == null)
+                const SizedBox(height: 10),
               _FolderRow(
                   folder: folders[i],
                   scanning: scanning,

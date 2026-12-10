@@ -670,6 +670,11 @@ class KitSettingRow extends StatelessWidget {
   /// second `.set-row-desc`): the generative-AI switch's caption while off.
   final String? caption;
   final Widget? below;
+
+  /// A §12 notice about the whole row (web `.set-row-notice`, the Plan row's
+  /// limit): the row's full width, from the plate's edge, 18 under the row —
+  /// never in the text column, where [below]'s strips sit.
+  final Widget? notice;
   final List<Widget> trailing;
 
   /// A trailing control too wide to share a phone's row with the text — a
@@ -693,6 +698,7 @@ class KitSettingRow extends StatelessWidget {
     this.description,
     this.caption,
     this.below,
+    this.notice,
     this.trailing = const [],
     this.wideControl = false,
     this.alignTop,
@@ -846,6 +852,12 @@ class KitSettingRow extends StatelessWidget {
           if (stackTrailing) ...[
             const SizedBox(height: AppSpacing.s3),
             Align(alignment: Alignment.centerRight, child: controls),
+          ],
+          // `.set-row-notice`: the row's own 18 below, then the notice, then
+          // the row's bottom inset as its margin.
+          if (notice != null) ...[
+            const SizedBox(height: 18),
+            notice!,
           ],
         ],
       ),

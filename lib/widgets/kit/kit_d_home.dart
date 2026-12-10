@@ -114,6 +114,73 @@ class KitHxLink extends StatelessWidget {
   }
 }
 
+/// `.lx-cloud .proc-retry` / `.proc-remove` (web `app-library.css`, the D
+/// Library 094eb18) — inside a connected service's scope ([KitCloudScope]) a
+/// picker's confirm and Cancel are words, not buttons: sans 13 on the 32 tall
+/// hit row, underlined; [strong] (the confirm) in `--fg` 500 over
+/// `--link-decor`, else `--fg-muted` over `--border-strong`, `--fg` on hover.
+/// Held at the token, with its busy mark while its own request runs.
+class KitProcLink extends StatelessWidget {
+  final String label;
+  final bool strong;
+  final VoidCallback? onTap;
+  final bool busy;
+
+  const KitProcLink(this.label,
+      {super.key, this.strong = false, this.onTap, this.busy = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    final held = onTap == null || busy;
+    return Opacity(
+      opacity: held && !busy ? AppSpacing.heldOpacity : 1,
+      child: KitDTap(
+        label: label,
+        enabled: !held,
+        onTap: held ? null : onTap,
+        builder: (context, hover, focus) {
+          final fg = strong || hover ? t.fg : t.fgMuted;
+          // Its own width, never the line's: a Container with an alignment
+          // fills what it is given, and in a Wrap each link took a whole
+          // line (F-207's folder-contents pair stacked Import and Cancel).
+          return Container(
+            height: 32,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(3),
+              border: focus ? Border.all(color: t.accent, width: 2) : null,
+            ),
+            child: Align(
+              widthFactor: 1,
+              child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (busy) ...[
+                  KitBusyMark(size: 13, color: fg),
+                  const SizedBox(width: 7),
+                ],
+                Text(
+                  label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontFamily: AppTheme.fontSans,
+                    fontSize: 13,
+                    fontWeight: strong ? FontWeight.w500 : FontWeight.w400,
+                    color: fg,
+                    decoration: TextDecoration.underline,
+                    decorationColor: strong ? t.linkDecor : t.borderStrong,
+                  ),
+                ),
+              ],
+            ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
 /// `.hx-none` — a listing's own quiet sentence: serif italic 16 `--fg-lede`,
 /// [top] and [bottom] around it (the Library's `.lx-none`: 24 each), and an
 /// optional [link] after it (*No volumes match.* · *Show every volume*).

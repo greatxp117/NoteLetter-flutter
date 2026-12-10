@@ -276,9 +276,10 @@ class _SyncSettingsPanelState extends State<SyncSettingsPanel> {
                 Text('AUTO-SYNC', style: KitText.cfgLabel(context)),
                 const SizedBox(width: 12),
                 Expanded(
+                  // `.cfg-label .v`: mono 11 in the accent text role.
                   child: Text(lastSyncedLine(i.lastSyncAt),
                       textAlign: TextAlign.right,
-                      style: KitText.meta(context)),
+                      style: KitText.cfgValue(context)),
                 ),
               ],
             )
@@ -334,9 +335,11 @@ class _SyncSettingsPanelState extends State<SyncSettingsPanel> {
                           border: Border(top: BorderSide(color: t.rule))),
                       child: Row(
                         children: [
-                          Expanded(
+                          // `.src-toggle .nm` does not grow: the switch
+                          // follows the name.
+                          Flexible(
                             child: Text('Sync new files automatically',
-                                style: KitText.body(context)),
+                                style: KitText.toggleName(context)),
                           ),
                           const SizedBox(width: 10),
                           KitSwitch(
@@ -370,9 +373,11 @@ class _SyncSettingsPanelState extends State<SyncSettingsPanel> {
                           border: Border(top: BorderSide(color: t.rule))),
                       child: Row(
                         children: [
-                          Expanded(
+                          // `.src-toggle .nm` does not grow: the switch
+                          // follows the name.
+                          Flexible(
                             child: Text('Update changed files automatically',
-                                style: KitText.body(context)),
+                                style: KitText.toggleName(context)),
                           ),
                           const SizedBox(width: 10),
                           KitSwitch(

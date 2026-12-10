@@ -26,6 +26,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart' show HitTestResult;
 import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -2153,12 +2154,16 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
       await Scrollable.ensureVisible(tester.element(unpin),
           alignment: 0.4, duration: Duration.zero);
       await settle();
-      // A scroll still settling holds its content's IgnorePointer, and the
-      // tap lands on the scroll view (F-207's batch: no Unpinning…).
-      final moving = Scrollable.of(tester.element(unpin))
-          .position
-          .isScrollingNotifier;
-      for (var i = 0; i < 50 && moving.value; i++) {
+      // F-207's batches: the tap at Unpin's centre landed on the page's
+      // scroll view twice (its hit path ends at the Scrollable's gesture
+      // detector), with no scroll in motion. Wait until a tap there would
+      // reach the control itself — not yet re-run (F-207 is blocked on it).
+      final target = tester.renderObject(unpin);
+      for (var i = 0; i < 100; i++) {
+        final r = HitTestResult();
+        tester.binding.hitTestInView(r, tester.getCenter(unpin),
+            tester.view.viewId);
+        if (r.path.any((e) => identical(e.target, target))) break;
         await tester.pump(const Duration(milliseconds: 100));
       }
       ApiService.instance.httpClientAdapter = _NeverAnswers('/fn_update_document');

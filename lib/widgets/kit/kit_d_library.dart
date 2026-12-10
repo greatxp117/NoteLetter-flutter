@@ -193,9 +193,12 @@ class KitLibAct extends StatelessWidget {
         builder: (context, hover, focus) {
           final fg = strong || hover ? t.fg : t.fgMuted;
           final line = strong || hover ? t.linkDecor : t.borderStrong;
+          // Its own width, never the line's: a Container with an alignment
+          // fills what it is given, so in a phone's KitLibActs (a Wrap) each
+          // action took a whole line and the row stacked them (F-207's
+          // retry-wait pair; web runs them in one row).
           return Container(
             constraints: const BoxConstraints(minHeight: 24),
-            alignment: Alignment.centerLeft,
             decoration: focus
                 ? BoxDecoration(
                     border: Border.all(color: t.accent, width: 2),
@@ -222,7 +225,10 @@ class KitLibAct extends StatelessWidget {
                     decorationColor: line,
                   ),
                 );
-                return Row(
+                return Align(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: 1,
+                  child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (busy) ...[
@@ -234,6 +240,7 @@ class KitLibAct extends StatelessWidget {
                       ],
                     c.maxWidth.isFinite ? Flexible(child: text) : text,
                   ],
+                  ),
                 );
               },
             ),
@@ -608,7 +615,7 @@ class _KitLibStageState extends State<KitLibStage>
   }
 }
 
-/// `.lx-bar` — a row's 32px bar: [live] while a document is actually being
+/// `.lx-bar` — a row's bar, as wide as its cell: [live] while a document is actually being
 /// read, [value] while its bytes leave this device (the measured fraction),
 /// [done] in `--positive` as it joins the catalogue; the fill `--fg-muted`.
 class KitLibBar extends StatelessWidget {
@@ -623,6 +630,7 @@ class KitLibBar extends StatelessWidget {
     value: value,
     done: done,
     fill: Tokens.of(context).fgMuted,
+    stretch: true,
   );
 }
 
@@ -715,11 +723,17 @@ class KitLibProcRow extends StatelessWidget {
         final List<Widget> lines;
         if (!wide) {
           lines = [
+            // The stage at the line's end (`.lx-proc` below 720: the word,
+            // then the stage pushed right) — Flexible beside an Expanded
+            // split the line in half and started it mid-row.
             Row(
               children: [
                 Expanded(child: wordText),
                 const SizedBox(width: 18),
-                Flexible(child: stage),
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: c.maxWidth * 0.6),
+                  child: stage,
+                ),
               ],
             ),
             const SizedBox(height: 4),
@@ -733,20 +747,22 @@ class KitLibProcRow extends StatelessWidget {
             ] else ...[
               if (bar != null || actions != null) ...[
                 const SizedBox(height: 4),
+                // The bar takes the line and the actions follow it at the
+                // end, as web's phone row draws them.
                 Row(
                   children: [
-                    if (bar != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: bar!,
-                      ),
-                    const SizedBox(width: 18),
                     Expanded(
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: actions ?? const SizedBox.shrink(),
-                      ),
+                      child: bar == null
+                          ? const SizedBox.shrink()
+                          : Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: bar!,
+                            ),
                     ),
+                    if (actions != null) ...[
+                      const SizedBox(width: 18),
+                      actions!,
+                    ],
                   ],
                 ),
               ],
@@ -967,8 +983,10 @@ class KitArrivalSlip extends StatelessWidget {
                     ),
                   )
                 else if (bar != null)
+                  // `.lx-arr-c .lx-bar{left:13%;right:11%}`.
                   Positioned(
                     left: 0.13 * w,
+                    right: 0.11 * w,
                     bottom: 0.1 * w * 10 / 7,
                     child: bar!,
                   ),

@@ -561,11 +561,12 @@ class _PlanRowState extends State<_PlanRow> {
           ),
       ],
       wideControl: err != null,
-      // §12 under the row, inside the row's own width: the condition the
-      // backend measured, with ONE action. There is no checkout, so the
-      // honest action is the support thread (§13). No dismiss — the notice
-      // leaves when the endpoint says the condition ended.
-      below: summary.notice == null
+      // §12 under the row, across the row's full width (web
+      // `.set-row-notice`): the condition the backend measured, with ONE
+      // action. There is no checkout, so the honest action is the support
+      // thread (§13). No dismiss — the notice leaves when the endpoint says
+      // the condition ended.
+      notice: summary.notice == null
           ? null
           : KitNotice(
               // The glyph is the pattern's own (kit_notice.dart).

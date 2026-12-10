@@ -2649,7 +2649,7 @@ a new obligation on a finished screen is a new item.
 - placed: after F-172
 
 ## F-218 · The empty Library's pair shows what it draws now: re-shoot sources-empty on both sides (5.73.0, 5.101.0)
-- status: in-progress
+- status: done 2026-12-10
 - screen: sources-empty
 - route: /sources
 - spec: spec/component-kit.md §20.3; spec/component-kit.md §20.4; spec/screens/sources.md
@@ -3094,7 +3094,7 @@ a new obligation on a finished screen is a new item.
 - notes: ADR-270 picks JavaScript's whitespace (the web reference's trim() and \s) for every text value a client checks before sending: U+0009-U+000D, U+0020, U+00A0, U+1680, U+2000-U+200A, U+2028, U+2029, U+202F, U+205F, U+3000, U+FEFF. Dart's String.trim() also strips U+0085 (Unicode White_Space), so Flutter refuses or trims a value web and the server accept. Add one trimText() (lib/shared) with exactly that set and use it at the checked fields: summary style (summary_prompt.dart:33/:107), channel address and label (notification_settings_page.dart:176/:192/:193), support message (support_notifier.dart:109, support_page.dart:200), letter address and purpose (letter_settings_page.dart:270/:283/:371/:886, settings_notifier.dart:146, onboarding/wizard.dart:270), study program title and address (program_editor.dart:207/:212/:282/:288), suggest-shelves purpose (suggest_shelves.dart:111), Ask question (chat_notifier.dart:345, chat_page.dart:119). Dart RegExp \s already agrees with JS (the email regex needs no change). Sign-in email fields are Firebase Auth's, not ours: leave them. Done (lane flutter3, 2026-11-11): lib/shared/trim_text.dart — isJsSpace (the ADR's set, written out) and trimText (ECMAScript trim, byte for byte). Every listed field now trims with it, plus the fields ADR-270's Flutter row adds that the list did not name: a shelf's title and description (shelf_sheet.dart create, its parent create and the create row's prefill; split_shelf_sheet.dart; shelf_page.dart's rename), suggest-shelves' proposals as parsed for approval, the summary style's dirty check and parse (summaries_section.dart), Study this's seeded title, and a conversation's rename (chat_notifier.dart; its \s+ squash already agrees). Delivery times and server-returned text keep trim(). test/contract/trim_text_test.dart: the set both ways (25 whitespace units, U+001C-U+001F, U+0085, U+200B and U+180E are text); sendablePrompt('\u0085') and SupportNotifier.send(' \u0085 ') (its body read off the wire) red on the old code, green after; a source guard that no listed field keeps Dart's trim(). Not seen on a device.
 
 ## F-207 · Re-shoot 18 Flutter frames whose web reference moved: 15 pre-D frames and 3 later details (STALE-WEB-FRAME look, 2026-11-11)
-- status: open
+- status: blocked: hold letters-unpin-held: twice the tap at Unpin landed on the letters page's scroll view (the hit path ends at its gesture detector) with no scroll in motion, so no Unpinning… — the hold now waits until a tap at Unpin's centre reaches the control, not yet re-run; the other 17 pairs are refreshed and looked at, and the drift they found is fixed (picker foot, cloud-scope folder rows and eyebrow, Last synced and the toggles, plan notice, notice action ink, the Being catalogued row) or booked (onboarding-letter → F-221 notes (6))
 - screen: library
 - route: /
 - spec: spec/component-kit.md; spec/design-tokens.md
