@@ -23,7 +23,7 @@ const kSourceFacets = <SourceFacet>[
   SourceFacet('epub', 'Books', types: ['epub']),
   SourceFacet('pdf', 'Documents', types: ['pdf', 'docx', 'pptx']),
   SourceFacet('web', 'Web clips', types: ['article', 'url']),
-  SourceFacet('note', 'Notes', types: ['plain']),
+  SourceFacet('note', 'Notes', types: ['plain', 'notes']),
   SourceFacet('image', 'Images', types: ['image', 'image_set']),
   SourceFacet('youtube', 'YouTube', types: ['youtube']),
   SourceFacet('podcast', 'Audio', types: ['podcast', 'audio']),

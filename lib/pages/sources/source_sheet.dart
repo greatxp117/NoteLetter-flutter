@@ -37,8 +37,19 @@ class SourceSheet {
       )) {
         'link' => 'Open the link',
         'set' => 'View images',
+        // §6.4.2 `none` (5.105.0, ADR-297): said in the control's place; the
+        // row draws it held, because there is nothing to open.
+        'none' => 'Its notes are the source',
         _ => 'View file',
       };
+
+  /// Whether this document has a source a control can open — false only for
+  /// the `none` shape (a Notes volume), whose row says so instead.
+  static bool opens(Document doc) => kitSourceShape(
+        type: doc.type,
+        gcsPath: doc.gcsPath,
+        sourceUrl: doc.sourceUrl,
+      ) != 'none';
 
   /// The row's glyph for this document's shape — web `SourceAffordance`'s
   /// `IcoExternal` / `IcoLayers` / `IcoFile`. The label says what opens; the
@@ -50,6 +61,7 @@ class SourceSheet {
       )) {
         'link' => Icons.open_in_new,
         'set' => Icons.layers_outlined,
+        'none' => Icons.notes,
         _ => Icons.insert_drive_file_outlined,
       };
 
@@ -61,6 +73,7 @@ class SourceSheet {
       gcsPath: doc.gcsPath,
       sourceUrl: doc.sourceUrl,
     );
+    if (shape == 'none') return;
     if (shape == 'link') {
       final url = doc.sourceUrl;
       if (url == null || url.isEmpty) return;

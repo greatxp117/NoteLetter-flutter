@@ -42,6 +42,7 @@ const Map<String, (String, String)> kCovers = {
   'article': ('web', 'Web clip'),
   'url': ('web', 'Web clip'),
   'plain': ('note', 'Note'),
+  'notes': ('note', 'Notes'),
   'docx': ('type', 'Typescript'),
   'pptx': ('slides', 'Slides'),
   'image': ('photo', 'Image'),

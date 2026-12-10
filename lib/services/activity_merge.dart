@@ -23,7 +23,9 @@ List<ActivityItem> mergeActivity(
       .toSet();
   final combined = [
     ...events,
-    ...docs.where((d) => !coveredDocIds.contains(d.id)),
+    // A Notes volume (5.105.0, ADR-297) is no ingest: the pipeline never ran
+    // on it, and the note's own sentence already said where it was filed.
+    ...docs.where((d) => !coveredDocIds.contains(d.id) && d.type != 'notes'),
   ]..sort((a, b) => (b.createdAt ?? 0).compareTo(a.createdAt ?? 0));
   return combined.take(maxItems).toList();
 }

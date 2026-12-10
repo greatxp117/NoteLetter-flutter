@@ -2444,6 +2444,9 @@ const Map<String, String> kKindByType = <String, String>{
   'pptx': 'note',
   'image': 'note',
   'image_set': 'note',
+  // A Notes volume (5.105.0, ADR-297): a shelf's quick notes, one passage per
+  // note — the reader's own writing, so it files beside `plain`.
+  'notes': 'note',
 
   // A web page shares one plate with its legacy alias.
   'article': 'web',
@@ -2508,6 +2511,10 @@ const Map<String, String> kShapeByType = <String, String>{
   // one `gcs_path`, so it answers `signed_url: null` here by construction and
   // carries the pages in `members` instead.
   'image_set': 'set',
+
+  // `none` (5.105.0, ADR-297) — no object and no link: a Notes volume's
+  // passages ARE the source, so no control opens one.
+  'notes': 'none',
 };
 
 /// A document's source shape, from its `type`.

@@ -564,7 +564,9 @@ class _ProcessingRowState extends State<ProcessingRow> {
             icon: Icons.layers_outlined, onPressed: () => _compare(doc, primary))
         : KitButton.ghost(SourceSheet.labelFor(doc),
             icon: SourceSheet.iconFor(doc),
-            onPressed: () => SourceSheet.open(context, doc));
+            onPressed: SourceSheet.opens(doc)
+                ? () => SourceSheet.open(context, doc)
+                : null);
 
     return KitProcCard(
       kind: kitDocKind(doc.type),
@@ -652,7 +654,9 @@ extension on _ProcessingRowState {
             icon: Icons.layers_outlined, onTap: () => _compare(doc, primary))
         : KitLibAct(SourceSheet.labelFor(doc),
             icon: SourceSheet.iconFor(doc),
-            onTap: () => SourceSheet.open(context, doc));
+            onTap: SourceSheet.opens(doc)
+                ? () => SourceSheet.open(context, doc)
+                : null);
     final arrival = widget.look == ProcessingLook.arrival;
     Widget? actions;
     if (done) {
