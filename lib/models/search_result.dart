@@ -100,6 +100,12 @@ class SearchResult {
   /// inferred from [sourcePriority]. Null on a response from before it.
   final bool? sourcePrioritySet;
 
+  /// Whether this passage is a favorite (5.110.0, ADR-303): the server's,
+  /// always present on a current answer, false on one from before it. A
+  /// favorite's [sourcePriority] is at least 0.8, the favorite's and not the
+  /// source's, so the explainer says so (search.md).
+  final bool favorite;
+
   const SearchResult({
     required this.chunk,
     required this.document,
@@ -107,6 +113,7 @@ class SearchResult {
     this.cosine,
     this.sourcePriority,
     this.sourcePrioritySet,
+    this.favorite = false,
   });
 
   factory SearchResult.fromJson(Map<String, dynamic> json) {
@@ -118,6 +125,7 @@ class SearchResult {
       cosine: (json['cosine'] as num?)?.toDouble(),
       sourcePriority: (json['source_priority'] as num?)?.toDouble(),
       sourcePrioritySet: json['source_priority_set'] as bool?,
+      favorite: json['favorite'] == true,
     );
   }
 }

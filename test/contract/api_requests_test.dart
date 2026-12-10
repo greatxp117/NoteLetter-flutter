@@ -363,6 +363,11 @@ final Map<String, Future<dynamic> Function(Map<String, dynamic> b)> adapters = {
       text: b['text'] as String?,
       tagIds: (b['tagIds'] as List?)?.cast<String>()),
   'fn_delete_note': (b) => Api.instance.deleteNote(b['noteId'] as String),
+  // 5.110.0 (ADR-303) — favorite a passage (F-223). A wrong type or a missing
+  // key cannot be typed through the builder: the cast refuses locally, and the
+  // fixture's 400 is the server's answer to the request it describes.
+  'fn_set_passage_favorite': (b) => Api.instance
+      .setPassageFavorite(b['chunkId'] as String, b['favorite'] as bool),
 };
 
 const _suites = [
@@ -412,6 +417,8 @@ const _suites = [
   'api/letter-audio',
   // 5.105.0 (ADR-297) — quick notes (F-220).
   'api/notes',
+  // 5.110.0 (ADR-303) — favorite a passage (F-223).
+  'api/passage-favorite',
 ];
 
 // ── What this client does NOT drive, declared ───────────────────────────────

@@ -240,6 +240,7 @@ class _CohesivePassageCardState extends State<_CohesivePassageCard> {
                   cosine: p.cosine,
                   sourcePriority: p.sourcePriority,
                   sourcePrioritySet: p.sourcePrioritySet,
+                  favorite: p.favorite,
                   child: Text(p.score.toStringAsFixed(2),
                       style: KitText.monoFigure(context,
                           fontSize: 10, color: t.fgMuted)),

@@ -12,6 +12,7 @@ import '../../models/chunk.dart';
 import '../../models/document.dart';
 import '../../services/api.dart';
 import '../../services/api_service.dart';
+import '../../services/error_text.dart' show describeSdkError;
 import '../../shared/extraction_markers.dart';
 import '../../shared/leave_guard.dart';
 import '../../shared/notion_links.dart';
@@ -537,6 +538,11 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
       widget.passageJumps?.addListener(_onPassageJump);
     }
     _lookUpNotionLinks();
+    if (old.docId != widget.docId) {
+      _favAnswered.clear();
+      _faving.clear();
+      _favFailed.clear();
+    }
     if (_pendingResync) {
       _pendingResync = false;
       _rebuildControllers();
@@ -1029,12 +1035,49 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
   /// The control — a quiet end-aligned caption at `--fg-subtle` — is always
   /// shown here: a finger has no hover to reveal it (`@media (hover: none)`).
   /// Never on a read passage; there is no mark unread.
+  ///
+  /// **Favorite** (5.110.0, ADR-303) holds the foot's START, so it stays put
+  /// when Mark as read goes: web's `.ms-favgroup` with `margin-right: auto`.
   Widget _readFoot(ReaderUi ui, _EditChunk c, {required bool last}) {
     final t = ui.tokens;
     final id = c.chunkId;
     final read = _isRead(c);
     final marking = id != null && _marking.contains(id);
     final failed = id != null && !read && _markFailed.contains(id);
+    final favorite = id != null && !c.isNew ? _favGroup(ui, id) : null;
+    final mark = Wrap(
+      alignment: WrapAlignment.end,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: AppSpacing.s3,
+      children: [
+        if (failed) const KitFailureInline(_markFailedSentence, dense: true),
+        if (!read && id != null)
+          Semantics(
+            key: ValueKey('ms-readmark-$id'),
+            button: true,
+            enabled: !marking,
+            child: Opacity(
+              opacity: marking ? AppSpacing.heldOpacity : 1,
+              child: InkWell(
+                onTap: marking ? null : () => _markRead(id),
+                borderRadius: AppRadius.smR,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (marking) ...[
+                      KitBusyMark(size: 12, color: t.fgSubtle),
+                      const SizedBox(width: 6),
+                    ],
+                    Text(marking ? 'Marking…' : 'Mark as read',
+                        style: KitText.small(context,
+                            color: t.fgSubtle, height: 16)),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
     return Padding(
       // Into the last paragraph's own seam, so the foot costs one caption
       // line; the last passage has none to borrow from.
@@ -1042,43 +1085,66 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
       child: ConstrainedBox(
         // The control's own line: its 6 top and bottom, and `--lh-xs` 16.
         constraints: const BoxConstraints(minHeight: 16 + 12),
-        child: Align(
-          alignment: AlignmentDirectional.topEnd,
-          child: Wrap(
-            alignment: WrapAlignment.end,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: AppSpacing.s3,
-            children: [
-              if (failed) const KitFailureInline(_markFailedSentence, dense: true),
-              if (!read && id != null)
-                Semantics(
-                  key: ValueKey('ms-readmark-$id'),
-                  button: true,
-                  enabled: !marking,
-                  child: Opacity(
-                    opacity: marking ? AppSpacing.heldOpacity : 1,
-                    child: InkWell(
-                      onTap: marking ? null : () => _markRead(id),
-                      borderRadius: AppRadius.smR,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          if (marking) ...[
-                            KitBusyMark(size: 12, color: t.fgSubtle),
-                            const SizedBox(width: 6),
-                          ],
-                          Text(marking ? 'Marking…' : 'Mark as read',
-                              style: KitText.small(context,
-                                  color: t.fgSubtle, height: 16)),
-                        ]),
-                      ),
-                    ),
-                  ),
+        child: favorite == null
+            ? Align(alignment: AlignmentDirectional.topEnd, child: mark)
+            // The full width, so `spaceBetween` puts Favorite at the start
+            // and Mark as read at the end of one line.
+            : SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpacing.s3,
+                  children: [favorite, mark],
                 ),
-            ],
+              ),
+      ),
+    );
+  }
+
+  /// The Favorite control and its §14.2 slot (reader.md §Favorite a
+  /// passage): a star and the word, Mark as read's quiet caption. A favorite
+  /// fills its star in `--accent` and its word goes `--fg-muted`; on touch
+  /// the offer is always shown, as Mark as read is. *Saving…* with the busy
+  /// mark, held, while the call is out.
+  Widget _favGroup(ReaderUi ui, String id) {
+    final t = ui.tokens;
+    final on = _isFavorite(id);
+    final saving = _faving.contains(id);
+    final fail = _favFailed[id];
+    final fg = on ? t.fgMuted : t.fgSubtle;
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: AppSpacing.s3,
+      children: [
+        Semantics(
+          key: ValueKey('ms-fav-$id'),
+          button: true,
+          toggled: on,
+          enabled: !saving,
+          child: Opacity(
+            opacity: saving ? AppSpacing.heldOpacity : 1,
+            child: InkWell(
+              onTap: saving ? null : () => _toggleFavorite(id),
+              borderRadius: AppRadius.smR,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  if (saving)
+                    KitBusyMark(size: 12, color: fg)
+                  else
+                    Icon(on ? Icons.star_rounded : Icons.star_border_rounded,
+                        size: 13, color: on ? t.accent : fg),
+                  const SizedBox(width: AppSpacing.s1),
+                  Text(saving ? 'Saving…' : 'Favorite',
+                      style: KitText.small(context, color: fg, height: 16)),
+                ]),
+              ),
+            ),
           ),
         ),
-      ),
+        if (fail != null) KitFailureInline(fail, dense: true),
+      ],
     );
   }
 
@@ -1173,6 +1239,61 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
 
   static const _markFailedSentence =
       "This passage couldn't be marked read. Try again.";
+
+  /// Favorites (5.110.0, ADR-303; reader.md §Favorite a passage). What is
+  /// drawn is the STORED state: the chunk's `favoritedAt` as read, overlaid by
+  /// every `fn_set_passage_favorite` answer confirmed since this document
+  /// opened ([_favAnswered], chunk id → ms or null) — never by the press
+  /// (write before you move). The overlay outlives a new `chunks` prop: the
+  /// dwell rule's fold-in hands down fresh chunks whenever a passage turns
+  /// read, still carrying the `favorited_at` read at open. [_faving] holds
+  /// the passages whose call is out; [_favFailed] the sentence for one that
+  /// was refused.
+  final Map<String, int?> _favAnswered = {};
+  final Set<String> _faving = {};
+  final Map<String, String> _favFailed = {};
+  List<Chunk>? _favReadFrom;
+  Set<String> _favStoredIds = const {};
+
+  bool _isFavorite(String id) {
+    if (_favAnswered.containsKey(id)) return _favAnswered[id] != null;
+    if (!identical(_favReadFrom, widget.chunks)) {
+      _favReadFrom = widget.chunks;
+      _favStoredIds = {
+        for (final c in widget.chunks)
+          if (c.favoritedAt != null) c.chunkId,
+      };
+    }
+    return _favStoredIds.contains(id);
+  }
+
+  /// The state wanted is the opposite of what is drawn — never a toggle on
+  /// the server — and the answer's `favoritedAt` is what lands. An answer
+  /// for a document the reader has since left is dropped.
+  Future<void> _toggleFavorite(String id) async {
+    final want = !_isFavorite(id);
+    final forDoc = widget.docId;
+    setState(() {
+      _faving.add(id);
+      _favFailed.remove(id);
+    });
+    try {
+      final res = await Api.instance.setPassageFavorite(id, want);
+      if (!mounted || widget.docId != forDoc) return;
+      final at = res['favoritedAt'];
+      setState(() => _favAnswered[id] = at is num ? at.toInt() : null);
+    } catch (e) {
+      if (!mounted || widget.docId != forDoc) return;
+      setState(() => _favFailed[id] = switch (e) {
+            ApiException(:final message) => message,
+            _ => describeSdkError(e),
+          });
+    } finally {
+      if (mounted && widget.docId == forDoc) {
+        setState(() => _faving.remove(id));
+      }
+    }
+  }
 
   bool _isRead(_EditChunk c) {
     final id = c.chunkId;

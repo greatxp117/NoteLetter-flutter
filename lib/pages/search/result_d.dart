@@ -176,6 +176,7 @@ class SearchResultD extends StatelessWidget {
           cosine: r.cosine,
           sourcePriority: r.sourcePriority,
           sourcePrioritySet: r.sourcePrioritySet,
+          favorite: r.favorite,
           leading: narrow,
         );
 
@@ -374,6 +375,7 @@ class _ScoreMeter extends StatelessWidget {
   final double? cosine;
   final double? sourcePriority;
   final bool? sourcePrioritySet;
+  final bool favorite;
   final bool leading;
 
   const _ScoreMeter({
@@ -381,6 +383,7 @@ class _ScoreMeter extends StatelessWidget {
     required this.cosine,
     required this.sourcePriority,
     this.sourcePrioritySet,
+    this.favorite = false,
     this.leading = false,
   });
 
@@ -421,6 +424,7 @@ class _ScoreMeter extends StatelessWidget {
       cosine: cosine,
       sourcePriority: sourcePriority,
       sourcePrioritySet: sourcePrioritySet,
+      favorite: favorite,
       child: leading
           ? SizedBox(
               width: KitAnchoredPopover.panelWidth,

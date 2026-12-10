@@ -431,6 +431,14 @@ class Api {
       _http.post('/fn_set_read_state',
           data: {'docId': docId, 'finished': finished});
 
+  /// Favorite one passage, or stop (5.110.0, ADR-303; reader.md §Favorite a
+  /// passage). [favorite] is the state WANTED, never a toggle; the answer's
+  /// `favoritedAt` (epoch ms, or null) is the stored state the reader draws.
+  Future<Map<String, dynamic>> setPassageFavorite(
+          String chunkId, bool favorite) =>
+      _http.post('/fn_set_passage_favorite',
+          data: {'chunkId': chunkId, 'favorite': favorite});
+
   Future<Map<String, dynamic>> deleteDocument(String docId) =>
       _http.post('/fn_delete_document', data: {'docId': docId});
 

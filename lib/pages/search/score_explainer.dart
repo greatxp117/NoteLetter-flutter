@@ -43,6 +43,12 @@ const String _hintPrioritySet = 'The weight you gave this source.';
 const String _hintPriorityDefault =
     'You have not weighted this source, so it counts at the default.';
 
+/// A favorite passage (5.110.0, ADR-303) weighs at least as High, whatever its
+/// source's weight, so its row draws a bar and says why — never *default*,
+/// which would name the 0.80 as the source's (web `FAVORITE_HINT`).
+const String _hintFavorite =
+    'You favorited this passage, so it counts at least as High.';
+
 class SearchScoreAnchor extends StatelessWidget {
   final double score;
 
@@ -55,6 +61,11 @@ class SearchScoreAnchor extends StatelessWidget {
   /// this a half"; null (an older response) draws as before.
   final bool? sourcePrioritySet;
 
+  /// `favorite` (5.110.0, ADR-303), the server's like [sourcePrioritySet]:
+  /// true draws the bar and the favorite's hint, even while the source is
+  /// unweighted. A surface that did not receive it passes false.
+  final bool favorite;
+
   /// The score element itself — the meter, or the cohesive column's figure.
   final Widget child;
 
@@ -64,6 +75,7 @@ class SearchScoreAnchor extends StatelessWidget {
     required this.cosine,
     required this.sourcePriority,
     this.sourcePrioritySet,
+    this.favorite = false,
     required this.child,
   });
 
@@ -85,13 +97,16 @@ class SearchScoreAnchor extends StatelessWidget {
           weight: _wSourcePriority,
           value: sourcePriority!,
           contribution: _wSourcePriority * sourcePriority!,
-          hint: switch (sourcePrioritySet) {
-            true => _hintPrioritySet,
-            false => _hintPriorityDefault,
-            null => _hintSourcePriority,
-          },
-          // `.pop-default` in place of the bar while unweighted.
-          defaultValue: sourcePrioritySet == false,
+          hint: favorite
+              ? _hintFavorite
+              : switch (sourcePrioritySet) {
+                  true => _hintPrioritySet,
+                  false => _hintPriorityDefault,
+                  null => _hintSourcePriority,
+                },
+          // `.pop-default` in place of the bar while unweighted — never on a
+          // favorite, whose 0.80 is the favorite's.
+          defaultValue: sourcePrioritySet == false && !favorite,
         ),
     ];
 

@@ -43,6 +43,12 @@ class Chunk {
   /// through this id (kit §47), never through the document endpoints.
   final String? noteId;
 
+  /// 5.110.0 (ADR-303) — when the reader favorited this passage, epoch ms;
+  /// null when it is not a favorite (the field is absent then). Written only
+  /// by `fn_set_passage_favorite`; a favorite weighs at least as High in
+  /// search and the letter (reader.md §Favorite a passage).
+  final int? favoritedAt;
+
   const Chunk({
     required this.chunkId,
     required this.documentId,
@@ -59,6 +65,7 @@ class Chunk {
     this.lastIncludedInNewsletter,
     this.tagOverrides,
     this.noteId,
+    this.favoritedAt,
   });
 
   /// This chunk once a `chunk_read` the write CONFIRMED has landed: 0 → 1,
@@ -83,6 +90,7 @@ class Chunk {
           lastIncludedInNewsletter: lastIncludedInNewsletter,
           tagOverrides: tagOverrides,
           noteId: noteId,
+          favoritedAt: favoritedAt,
         );
 
   factory Chunk.fromJson(Map<String, dynamic> json) {
@@ -104,6 +112,7 @@ class Chunk {
       tagOverrides:
           (json['tag_overrides'] as Map?)?.cast<String, dynamic>(),
       noteId: json['note_id'] as String?,
+      favoritedAt: tsMs(json['favorited_at']),
     );
   }
 }

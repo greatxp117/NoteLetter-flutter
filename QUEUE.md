@@ -3094,7 +3094,7 @@ a new obligation on a finished screen is a new item.
 - notes: ADR-270 picks JavaScript's whitespace (the web reference's trim() and \s) for every text value a client checks before sending: U+0009-U+000D, U+0020, U+00A0, U+1680, U+2000-U+200A, U+2028, U+2029, U+202F, U+205F, U+3000, U+FEFF. Dart's String.trim() also strips U+0085 (Unicode White_Space), so Flutter refuses or trims a value web and the server accept. Add one trimText() (lib/shared) with exactly that set and use it at the checked fields: summary style (summary_prompt.dart:33/:107), channel address and label (notification_settings_page.dart:176/:192/:193), support message (support_notifier.dart:109, support_page.dart:200), letter address and purpose (letter_settings_page.dart:270/:283/:371/:886, settings_notifier.dart:146, onboarding/wizard.dart:270), study program title and address (program_editor.dart:207/:212/:282/:288), suggest-shelves purpose (suggest_shelves.dart:111), Ask question (chat_notifier.dart:345, chat_page.dart:119). Dart RegExp \s already agrees with JS (the email regex needs no change). Sign-in email fields are Firebase Auth's, not ours: leave them. Done (lane flutter3, 2026-11-11): lib/shared/trim_text.dart — isJsSpace (the ADR's set, written out) and trimText (ECMAScript trim, byte for byte). Every listed field now trims with it, plus the fields ADR-270's Flutter row adds that the list did not name: a shelf's title and description (shelf_sheet.dart create, its parent create and the create row's prefill; split_shelf_sheet.dart; shelf_page.dart's rename), suggest-shelves' proposals as parsed for approval, the summary style's dirty check and parse (summaries_section.dart), Study this's seeded title, and a conversation's rename (chat_notifier.dart; its \s+ squash already agrees). Delivery times and server-returned text keep trim(). test/contract/trim_text_test.dart: the set both ways (25 whitespace units, U+001C-U+001F, U+0085, U+200B and U+180E are text); sendablePrompt('\u0085') and SupportNotifier.send(' \u0085 ') (its body read off the wire) red on the old code, green after; a source guard that no listed field keeps Dart's trim(). Not seen on a device.
 
 ## F-207 · Re-shoot 18 Flutter frames whose web reference moved: 15 pre-D frames and 3 later details (STALE-WEB-FRAME look, 2026-11-11)
-- status: blocked: hold letters-unpin-held: twice the tap at Unpin landed on the letters page's scroll view (the hit path ends at its gesture detector) with no scroll in motion, so no Unpinning… — the hold now waits until a tap at Unpin's centre reaches the control, not yet re-run; the other 17 pairs are refreshed and looked at, and the drift they found is fixed (picker foot, cloud-scope folder rows and eyebrow, Last synced and the toggles, plan notice, notice action ink, the Being catalogued row) or booked (onboarding-letter → F-221 notes (6))
+- status: done 2026-12-10
 - screen: library
 - route: /
 - spec: spec/component-kit.md; spec/design-tokens.md
@@ -3264,7 +3264,7 @@ a new obligation on a finished screen is a new item.
 - placed: after F-221
 
 ## F-223 · Favorite a passage: a Favorite control at the start of every passage's foot in the reader; a favorite weighs at least as High in search and letters, and the score explainer says so (5.110.0, ADR-303)
-- status: open
+- status: blocked: device run: needs Xavier's iPhone — everything else is green (contract+kit 3040 passed with the pin the only red, harness gates PASS, pairs reader-mark-as-read + reader-favorite light+dark refreshed and looked at)
 - screen: reader
 - route: /reader/{docId}
 - spec: spec/features/passage-favorite.md; spec/screens/reader.md §Favorite a passage; spec/screens/search.md (the explainer's favorite row); spec/api/documents.md §fn_set_passage_favorite; spec/api/search.md (favorite); spec/data-model.md (chunks.favorited_at); spec/decisions/ADR-303-a-favorite-passage-weighs-as-high.md
@@ -3275,3 +3275,17 @@ a new obligation on a finished screen is a new item.
 - shots: reader-mark-as-read; reader-favorite
 - extra_gates: busy_mark_check; failure_pattern_check
 - notes: Web is the reference (ManuscriptPanel.jsx toggleFavorite). (1) The control: at the START of every passage's foot at rest, read or not, never while editing; label Favorite with a 13px star; pressed state from the chunk's stored favorited_at (aria-pressed / Semantics toggled). Hidden until the passage is hovered or focused on a pointer device, always shown on touch, always shown when on or when its failure is showing. (2) A press sends the WANTED state, never a toggle: {chunkId, favorite: !current}. Write before you move: Saving… and held while out; the star fills (accent, filled) only from the answer's favoritedAt (non-null on) or null (off). A refusal draws the server's sentence as §14.2 dense beside the control and nothing turns. (3) Search: SearchResult and the cohesive passage parse `favorite` (bool, default false); the explainer's source-weight row draws the bar (never default · 0.80) when favorite is true even with source_priority_set false, with the hint You favorited this passage, so it counts at least as High. The api/passage-favorite fixtures and the re-captured api/search + api/search-cohesive (favorite: false) are the Tier-1 half.
+
+## F-224 · The passage foot sits about 20 points looser than web's on a phone: above it and below it, in every Manuscript passage at rest
+- status: open
+- screen: reader
+- route: /reader/{docId}
+- spec: spec/screens/reader.md §Reading state; spec/screens/reader.md §Favorite a passage
+- web: src/styles/app-source.css (.ms-readfoot, .ms-chunk)
+- flutter: lib/pages/reader/manuscript_panel.dart
+- folds: none
+- device_test: none
+- shots: reader-mark-as-read; reader-favorite
+- extra_gates: none
+- notes: Seen at F-223 (2026-12-10) beside web's reader-favorite.web.phone.png; HEAD's reader-mark-as-read frame (ec8ab39, 2026-11-06) has the same gap, so it predates the Favorite control. Web's foot borrows 8 of the last paragraph's 14 (`.ms-readfoot` margin: calc(var(--s-2) * -1) 0 var(--s-1)): about 36 CSS px from the last line's baseline to the foot and 34 from the foot to the next passage at 390 wide. Flutter measures about 57 on each side at the same width. Find where the extra comes from (the paragraph's own bottom margin in _html, the foot's 6 top, or the passage margin) and match web's numbers; the slot must still keep its height when a passage turns read.
+- placed: after F-223

@@ -26,7 +26,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/gestures.dart' show HitTestResult;
 import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -204,7 +203,9 @@ Future<void> _holdOne(WidgetTester tester, _Hold h) async {
   }
   // Mark as read's frame is of an UNREAD passage: the dwell clock is paused
   // before the reader opens, or it would count the subject read mid-hold.
-  ManuscriptPanel.debugPauseDwell = h.state == 'mark-as-read';
+  // Favorite's frame stands beside that passage's Mark as read, so the same.
+  ManuscriptPanel.debugPauseDwell =
+      h.state == 'mark-as-read' || h.state == 'favorite';
   // F-144 (folds F-133, 5.29.0 ADR-186): the AI-off frames are of an account
   // that switched generative AI off — written through the endpoint (its one
   // writer, the shim's fn_ai_settings) BEFORE the route opens, so the page's
@@ -349,7 +350,7 @@ Future<void> leaveState(WidgetTester tester, String holdState) async {
       await LocalFlags.setSourceView('list');
     case 'priority-high':
       await _pressPriority(tester, 'Default');
-    case 'mark-as-read':
+    case 'mark-as-read' || 'favorite':
       ManuscriptPanel.debugPauseDwell = false;
     case 'edit-drag':
       final held = _heldDrag;
@@ -941,6 +942,37 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
               skipOffstage: false),
           findsNothing,
           reason: 'the read passage offers Mark as read');
+      return;
+    // reader.md §Favorite a passage (5.110.0, ADR-303; F-223): Mark as
+    // read's document, its second passage favorited through the REAL
+    // endpoint — the press, then the answer — as web's `reader-favorite`
+    // frame does, so the frame shows the ON state at the start of the foot
+    // beside that passage's Mark as read. The passage above is read and not a
+    // favorite; on touch its foot shows the offer. The document goes with
+    // `tool/seed_unread_doc.py --remove`, and the favorite with it.
+    case 'favorite':
+      final fav = find.byKey(
+          const ValueKey('ms-fav-web-shot-unread-chunk-1'),
+          skipOffstage: false);
+      for (var i = 0; i < 60 && fav.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(fav, findsOneWidget,
+          reason: 'run tool/seed_unread_doc.py first — Favorite is not '
+              'drawn on the passage');
+      await Scrollable.ensureVisible(tester.element(fav),
+          alignment: 0.5, duration: Duration.zero);
+      await settle();
+      await tester.tap(fav);
+      final on = find.descendant(
+          of: fav, matching: find.byIcon(Icons.star_rounded));
+      for (var i = 0; i < 100 && on.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      // Asserted, not assumed: the star fills only on the endpoint's answer.
+      expect(on, findsOneWidget,
+          reason: 'fn_set_passage_favorite did not answer — is the shim on '
+              'a revision that serves it?');
       return;
     // reader.md §Moving a passage boundary (F-132 folded into F-142): edit
     // mode, passage 2's grip held and carried up to the top of passage 1's
@@ -2174,21 +2206,20 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
       }
       expect(unpin, findsOneWidget,
           reason: 'no pinned source — run tool/seed_followup3.py pinned first');
-      await Scrollable.ensureVisible(tester.element(unpin),
-          alignment: 0.4, duration: Duration.zero);
-      await settle();
-      // F-207's batches: the tap at Unpin's centre landed on the page's
-      // scroll view twice (its hit path ends at the Scrollable's gesture
-      // detector), with no scroll in motion. Wait until a tap there would
-      // reach the control itself — not yet re-run (F-207 is blocked on it).
-      final target = tester.renderObject(unpin);
-      for (var i = 0; i < 100; i++) {
-        final r = HitTestResult();
-        tester.binding.hitTestInView(r, tester.getCenter(unpin),
-            tester.view.viewId);
-        if (r.path.any((e) => identical(e.target, target))) break;
-        await tester.pump(const Duration(milliseconds: 100));
+      // On a phone the pinned list is in the Contents sheet, which is the
+      // folded running head (kit §30): opened first, as web's frame does
+      // (`openRunningHead`). Three F-207 batches pressed Unpin inside the
+      // FOLDED sheet — found, never on screen — so every tap fell on the page
+      // behind it, and a press of the handler photographed the top of Letters.
+      final peek = find.byKey(const ValueKey('d-peek'));
+      if (peek.evaluate().isNotEmpty) {
+        await tester.tap(peek);
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 150));
+        }
       }
+      await tester.ensureVisible(unpin);
+      await settle();
       ApiService.instance.httpClientAdapter = _NeverAnswers('/fn_update_document');
       await tester.tap(unpin);
       for (var i = 0; i < 20; i++) {

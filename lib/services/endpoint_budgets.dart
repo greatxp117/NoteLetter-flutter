@@ -74,6 +74,7 @@ const Map<String, int> kEndpointDeadlineSeconds = {
   'fn_search_notes': 60,
   'fn_send_support_message': 60,
   'fn_set_organized_folders': 60,
+  'fn_set_passage_favorite': 60,
   'fn_set_read_state': 60,
   'fn_signal_uploads_complete': 60,
   'fn_study_advance_unit': 60,

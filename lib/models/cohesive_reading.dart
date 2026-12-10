@@ -93,6 +93,9 @@ class CohesivePassage {
   /// `source_priority_set` (4.118.0, ADR-155) — as [SearchResult]'s.
   final bool? sourcePrioritySet;
 
+  /// `favorite` (5.110.0, ADR-303) — as [SearchResult]'s.
+  final bool favorite;
+
   /// `/reader/{document_id}?p={chunk_id}`, built in code from ids by the
   /// server (INV-21). Never re-derived here: a link a client assembles is a
   /// link that can disagree with the one the letter sent.
@@ -113,6 +116,7 @@ class CohesivePassage {
     required this.cosine,
     required this.sourcePriority,
     this.sourcePrioritySet,
+    this.favorite = false,
     required this.link,
     required this.pageNumber,
     required this.timestampStart,
@@ -131,6 +135,7 @@ class CohesivePassage {
         cosine: (json['cosine'] as num?)?.toDouble(),
         sourcePriority: (json['source_priority'] as num?)?.toDouble(),
         sourcePrioritySet: json['source_priority_set'] as bool?,
+        favorite: json['favorite'] == true,
         link: json['link'] as String? ?? '',
         pageNumber: (json['page_number'] as num?)?.toInt(),
         timestampStart: (json['timestamp_start'] as num?)?.toDouble(),
