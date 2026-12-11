@@ -113,7 +113,7 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('a press writes that passage at once, says "Marking…", and '
+  testWidgets('a press writes that passage at once, says "Marking", and '
       'turns it read only when the write commits', (tester) async {
     ManuscriptPanel.debugPauseDwell = true;
     await pump(tester, [
@@ -126,7 +126,7 @@ void main() {
     await tester.pump();
     expect(writes.calls.single.$1, ['c1'],
         reason: 'one id, at once, through the dwell rule\'s own write');
-    expect(find.descendant(of: mark1, matching: find.text('Marking…')),
+    expect(find.descendant(of: mark1, matching: find.text('Marking')),
         findsOneWidget);
     expect(confirmed, isEmpty, reason: 'write before you move');
 
@@ -200,7 +200,7 @@ void main() {
     await tester.tap(mark1);
     await tester.pump();
     expect(writes.calls, hasLength(1), reason: 'no second +1');
-    expect(find.descendant(of: mark1, matching: find.text('Marking…')),
+    expect(find.descendant(of: mark1, matching: find.text('Marking')),
         findsOneWidget);
 
     writes.calls.single.$2.complete(['c1']);

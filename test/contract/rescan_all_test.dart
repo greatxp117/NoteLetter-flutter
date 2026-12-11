@@ -167,7 +167,7 @@ void main() {
   });
 
   testWidgets(
-      'busy: "Scanning…" holds Rescan all AND every folder\'s rescan until the '
+      'busy: "Scanning" holds Rescan all AND every folder\'s rescan until the '
       'answer arrives, then both come back', (tester) async {
     FirestoreService.instance = _Folders(const [_papers]);
     final api = _Server((_) => (202, {'queued': true}))..held = Completer();
@@ -178,7 +178,7 @@ void main() {
     await tester.tap(_link('Rescan all'));
     await tester.pump();
     expect(_link('Rescan all'), findsNothing);
-    expect(_linkOf(tester, 'Scanning…').onTap, isNull,
+    expect(_linkOf(tester, 'Scanning').onTap, isNull,
         reason: 'held while its own request is in flight');
     expect(tester.widget<KitIconButton>(_folderRescan()).onPressed, isNull,
         reason: 'one scan at a time, as the reference\'s one `rescanning` '
@@ -343,8 +343,8 @@ void main() {
     await tester.tap(_link('Rescan all').first);
     await tester.pump();
     expect(_link('Rescan all'), findsNothing);
-    expect(_link('Scanning…'), findsNWidgets(2),
-        reason: 'the reference\'s one flag reads Scanning… on every Rescan all');
+    expect(_link('Scanning'), findsNWidgets(2),
+        reason: 'the reference\'s one flag reads Scanning on every Rescan all');
     for (final b in tester.widgetList<KitIconButton>(_folderRescan())) {
       expect(b.onPressed, isNull, reason: 'and holds every folder\'s rescan');
     }

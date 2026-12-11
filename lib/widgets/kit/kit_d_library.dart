@@ -231,14 +231,12 @@ class KitLibAct extends StatelessWidget {
                   child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (busy) ...[
-                        KitBusyMark(size: 13, color: fg),
-                        const SizedBox(width: 5),
-                      ] else if (icon != null) ...[
+                    if (icon != null) ...[
                         KitGlyph(icon!, size: 13, color: fg),
                         const SizedBox(width: 5),
                       ],
                     c.maxWidth.isFinite ? Flexible(child: text) : text,
+                    if (busy) KitBusyMark(size: 13, color: fg),
                   ],
                   ),
                 );
@@ -1556,12 +1554,8 @@ class KitLibLinkField extends StatelessWidget {
                           : null,
                     ),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      if (submitting) ...[
-                        KitBusyMark(size: 12.5, color: t.secondaryFg),
-                        const SizedBox(width: 6),
-                      ],
                       Text(
-                        submitting ? 'Adding…' : 'Add link',
+                        submitting ? 'Adding' : 'Add link',
                         maxLines: 1,
                         style: TextStyle(
                           fontFamily: AppTheme.fontSans,
@@ -1570,6 +1564,7 @@ class KitLibLinkField extends StatelessWidget {
                           color: t.secondaryFg,
                         ),
                       ),
+                      if (submitting) KitBusyMark(size: 12.5, color: t.secondaryFg),
                     ]),
                   ),
                 ),

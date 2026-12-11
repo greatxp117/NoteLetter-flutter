@@ -144,7 +144,7 @@ class _KitNoteComposerState extends State<KitNoteComposer> {
                 ),
                 const SizedBox(width: 12),
                 KitButton.primary(
-                  _busy ? 'Saving…' : 'Save note',
+                  _busy ? 'Saving' : 'Save note',
                   busy: _busy,
                   onPressed: _v.isEmpty || _busy || _over ? null : _save,
                 ),

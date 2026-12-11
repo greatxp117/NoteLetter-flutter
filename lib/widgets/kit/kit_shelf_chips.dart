@@ -185,7 +185,7 @@ class _KitShelfChipEditorState extends State<KitShelfChipEditor>
                 widget.onRemove(c.shelf.id);
               },
               child: widget.busy && _pressed == c.shelf.id
-                  ? KitBusyMark(size: 10, color: t.fgSubtle)
+                  ? KitBusyMark(size: 10, color: t.fgSubtle, solo: true)
                   : Icon(Icons.close, size: 10, color: t.fgSubtle),
             ),
           ),
@@ -217,7 +217,7 @@ class _KitShelfChipEditorState extends State<KitShelfChipEditor>
               widget.onRemove(c.shelf.id);
             },
             child: widget.busy && _pressed == c.shelf.id
-                ? KitBusyMark(size: 10, color: t.fgSubtle)
+                ? KitBusyMark(size: 10, color: t.fgSubtle, solo: true)
                 : Icon(Icons.close, size: 10, color: t.fgSubtle),
           ),
         ),
@@ -259,11 +259,11 @@ class _KitShelfChipEditorState extends State<KitShelfChipEditor>
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                widget.busy && _pressed == 'add'
-                    ? KitBusyMark(size: 11, color: d ? t.fgMuted : t.fgSubtle)
-                    : Icon(Icons.add, size: 11, color: d ? t.fgMuted : t.fgSubtle),
+                Icon(Icons.add, size: 11, color: d ? t.fgMuted : t.fgSubtle),
                 const SizedBox(width: 4),
                 Text('Shelf', style: d ? _tagStyleD(t) : _chipStyle(t.fgSubtle)),
+                if (widget.busy && _pressed == 'add')
+                  KitBusyMark(size: 11, color: d ? t.fgMuted : t.fgSubtle),
               ],
             ),
           ),

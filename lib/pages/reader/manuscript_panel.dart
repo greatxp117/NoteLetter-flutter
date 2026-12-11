@@ -1069,13 +1069,10 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    if (marking) ...[
-                      KitBusyMark(size: 12, color: t.fgSubtle),
-                      const SizedBox(width: 6),
-                    ],
-                    Text(marking ? 'Marking…' : 'Mark as read',
+                    Text(marking ? 'Marking' : 'Mark as read',
                         style: KitText.small(context,
                             color: t.fgSubtle, height: 16)),
+                    if (marking) KitBusyMark(size: 12, color: t.fgSubtle),
                   ]),
                 ),
               ),
@@ -1110,8 +1107,8 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
   /// The Favorite control and its §14.2 slot (reader.md §Favorite a
   /// passage): a star and the word, Mark as read's quiet caption. A favorite
   /// fills its star in `--accent` and its word goes `--fg-muted`; on touch
-  /// the offer is always shown, as Mark as read is. *Saving…* with the busy
-  /// mark, held, while the call is out.
+  /// the offer is always shown, as Mark as read is. *Saving* with the quill
+  /// ellipsis after it, held, while the call is out.
   Widget _favGroup(ReaderUi ui, String id) {
     final t = ui.tokens;
     final on = _isFavorite(id);
@@ -1135,14 +1132,12 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  if (saving)
-                    KitBusyMark(size: 12, color: fg)
-                  else
-                    Icon(on ? Icons.star_rounded : Icons.star_border_rounded,
-                        size: 13, color: on ? t.accent : fg),
+                  Icon(on ? Icons.star_rounded : Icons.star_border_rounded,
+                      size: 13, color: on ? t.accent : fg),
                   const SizedBox(width: AppSpacing.s1),
-                  Text(saving ? 'Saving…' : 'Favorite',
+                  Text(saving ? 'Saving' : 'Favorite',
                       style: KitText.small(context, color: fg, height: 16)),
+                  if (saving) KitBusyMark(size: 12, color: fg),
                 ]),
               ),
             ),
@@ -1382,7 +1377,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
   /// waits for THAT write rather than sending a second +1, and writes itself
   /// only if that one was refused.
   ///
-  /// Write before you move: "Marking…" while the write flies, and the passage
+  /// Write before you move: "Marking" and the mark while the write flies, and the passage
   /// turns read only when it commits. A refusal leaves it unread with §14.2
   /// beside the control, and hands it back to the dwell rule.
   Future<void> _markRead(String id) async {

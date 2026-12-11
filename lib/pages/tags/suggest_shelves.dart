@@ -222,7 +222,7 @@ class SuggestAsk extends StatelessWidget {
         ],
         const SizedBox(height: 14),
         Wrap(spacing: 8, runSpacing: 8, children: [
-          KitButton.primary(busy ? 'Suggesting…' : 'Suggest shelves',
+          KitButton.primary(busy ? 'Suggesting' : 'Suggest shelves',
               busy: busy,
               onPressed: trimText(s.field.text).isEmpty || busy ? null : s.ask),
           ...actions,
@@ -499,7 +499,7 @@ class _SuggestShelvesBodyState extends State<SuggestShelvesBody> {
             if (_s.tags.isNotEmpty)
               KitButton.primary(
                   _creating
-                      ? 'Creating…'
+                      ? 'Creating'
                       : 'Create ${_counted(n, 'shelf', 'shelves')}',
                     busy: _creating,
                   onPressed: n == 0 || _creating ? null : _create),

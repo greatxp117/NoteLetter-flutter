@@ -310,7 +310,7 @@ class _ListenPanelState extends State<ListenPanel> {
           'No narration yet.',
           'Generate an audio reading of this source.',
           action: KitButton.primary(
-            _generating ? 'Generating…' : 'Generate audio',
+            _generating ? 'Generating' : 'Generate audio',
             icon: Icons.auto_awesome,
             busy: _generating,
             onPressed: _generating ? null : _generate,

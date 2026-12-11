@@ -587,7 +587,7 @@ class _KitLetterQuickState extends State<KitLetterQuick> {
   }
 
   /// The pressed control of [_busy]'s group: the switch, Letter length (§48
-  /// says *Saving…* only for its own write), or a §34 switch, which knows its
+  /// says *Saving* only for its own write), or a §34 switch, which knows its
   /// own press.
   bool _switchPressed = false;
   bool _lengthPressed = false;

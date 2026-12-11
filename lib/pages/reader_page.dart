@@ -731,7 +731,7 @@ class _ReaderPageState extends State<ReaderPage> {
       // waits in For your review, where the sheet opens over it.
       if (canReorganize)
         KitAlsoButton(
-          _reorganizing ? 'Asking…' : 'Reorganize',
+          _reorganizing ? 'Asking' : 'Reorganize',
           icon: Icons.title,
           busy: _reorganizing,
           onTap: _reorganizing ? null : () => _requestReorganize(doc),
@@ -833,7 +833,7 @@ class _ReaderPageState extends State<ReaderPage> {
         if (!isNotes)
         KitReaderFinish(
           label: _finishBusy
-              ? (finished ? 'Un-finishing…' : 'Marking…')
+              ? (finished ? 'Un-finishing' : 'Marking')
               : (finished ? 'Mark unfinished' : 'Mark finished'),
           note: finished
               ? 'You finished this on ${readerDate(doc.finishedAt!)}.'

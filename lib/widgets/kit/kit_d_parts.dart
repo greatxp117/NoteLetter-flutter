@@ -745,10 +745,7 @@ class _KitSlideSwitchState<T> extends State<KitSlideSwitch<T>> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (widget.held && _hasPressed && _pressed == o.value) ...[
-                    KitBusyMark(size: 13, color: fg),
-                    SizedBox(width: view ? 6 : 4),
-                  ] else if (o.icon != null) ...[
+                  if (o.icon != null) ...[
                     KitGlyph(o.icon!, size: 14, color: fg),
                     SizedBox(width: view ? 6 : 4),
                   ],
@@ -756,6 +753,8 @@ class _KitSlideSwitchState<T> extends State<KitSlideSwitch<T>> {
                     Flexible(child: _label(o.label, fg, pri))
                   else
                     _label(o.label, fg, pri),
+                  if (widget.held && _hasPressed && _pressed == o.value)
+                    KitBusyMark(size: 13, color: fg),
                 ],
               ),
             ),

@@ -310,7 +310,7 @@ class _ShelfReshelveReviewState extends State<ShelfReshelveReview> {
         _actions([
           KitButton.primary(
             _applying
-                ? 'Filing…'
+                ? 'Filing'
                 : 'File $pending ${pending == 1 ? 'source' : 'sources'}',
             busy: _applying,
             onPressed: pending == 0 || _applying ? null : _file,

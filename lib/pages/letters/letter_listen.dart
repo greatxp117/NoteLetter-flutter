@@ -140,7 +140,7 @@ class _LetterListenState extends State<LetterListen> {
     if (!view.current) {
       child = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         KitButton.secondary(
-          _asking ? 'Preparing the narration…' : 'Listen to this letter',
+          _asking ? 'Preparing the narration' : 'Listen to this letter',
           key: const ValueKey('letter-listen'),
           icon: Icons.headset_outlined,
           busy: _asking,

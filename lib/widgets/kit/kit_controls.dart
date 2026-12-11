@@ -249,10 +249,7 @@ class _KitButtonState extends State<KitButton> {
                   ? MainAxisAlignment.center
                   : MainAxisAlignment.start,
               children: [
-                if (widget.busy) ...[
-                  KitBusyMark(size: quiet ? 13 : 14, color: fg),
-                  SizedBox(width: quiet ? 7 : AppSpacing.s2),
-                ] else if (glyph != null && !widget.iconTrailing) ...[
+                if (glyph != null && !widget.iconTrailing) ...[
                   glyph,
                   SizedBox(width: quiet ? 7 : AppSpacing.s2),
                 ],
@@ -279,7 +276,11 @@ class _KitButtonState extends State<KitButton> {
                     ),
                   ),
                 ),
-                if (glyph != null && widget.iconTrailing) ...[
+                // §6.1 Busy (ADR-237 addendum 1): the quill writes the ellipsis
+                // after the label, in a trailing glyph's place.
+                if (widget.busy)
+                  KitBusyMark(size: quiet ? 13 : 14, color: fg)
+                else if (glyph != null && widget.iconTrailing) ...[
                   const SizedBox(width: AppSpacing.s2),
                   glyph,
                 ],
@@ -497,7 +498,7 @@ class KitTag extends StatelessWidget {
                   behavior: HitTestBehavior.opaque,
                   onTap: onRemove,
                   child: removeBusy
-                      ? KitBusyMark(size: 12, color: fg)
+                      ? KitBusyMark(size: 12, color: fg, solo: true)
                       : Icon(Icons.close, size: 12, color: fg),
                 ),
               ),
@@ -779,7 +780,7 @@ class _KitIconButtonState extends State<KitIconButton> {
             borderRadius: AppRadius.controlR(_size),
           ),
           child: widget.busy
-              ? KitBusyMark(size: 15, color: widget.color ?? t.fgMuted)
+              ? KitBusyMark(size: 15, color: widget.color ?? t.fgMuted, solo: true)
               : Icon(
             widget.icon,
             size: 17,
@@ -1457,10 +1458,7 @@ class _DayPillBox extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                if (busy) ...[
-                KitBusyMark(size: 13, color: fg),
-                const SizedBox(width: 6),
-              ] else if (tick) ...[
+                if (tick) ...[
                 Icon(Icons.check, size: 13, color: fg),
                 const SizedBox(width: 6),
               ],
@@ -1474,6 +1472,7 @@ class _DayPillBox extends StatelessWidget {
                     color: fg,
                   ),
                 ),
+                if (busy) KitBusyMark(size: 12, color: fg),
               ],
             ),
           ),
@@ -1683,8 +1682,6 @@ class _SegMultiD extends StatelessWidget {
               ),
               child: s.busy
                   ? Row(mainAxisSize: MainAxisSize.min, children: [
-                      KitBusyMark(size: 12, color: on ? t.fg : t.fgMuted),
-                      const SizedBox(width: 6),
                       Flexible(
                         child: Text(
                           s.label,
@@ -1694,6 +1691,7 @@ class _SegMultiD extends StatelessWidget {
                 style: _style(on ? t.fg : t.fgMuted),
                         ),
                       ),
+                      KitBusyMark(size: 12, color: on ? t.fg : t.fgMuted),
                     ])
                   : Text(
                       s.label,
@@ -1746,7 +1744,7 @@ class _SegMultiD extends StatelessWidget {
               )..layout();
               final w = tp.width;
               tp.dispose();
-              return (w + (s.busy ? 12 + 6 : 0) + 2 * _padX).ceilToDouble();
+              return (w + (s.busy ? KitBusyMark.widthFor(12) : 0) + 2 * _padX).ceilToDouble();
             }(),
         ];
         final avail = c.maxWidth;
@@ -1886,10 +1884,7 @@ Widget _segTrackBody(
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (s.busy) ...[
-                KitBusyMark(size: 13, color: on ? t.fg : t.fgMuted),
-                const SizedBox(width: 7),
-              ] else if (s.icon != null) ...[
+              if (s.icon != null) ...[
                 Icon(s.icon, size: 14, color: on ? t.fg : t.fgMuted),
                 const SizedBox(width: 7),
               ],
@@ -1906,6 +1901,7 @@ Widget _segTrackBody(
                   ),
                 ),
               ),
+              if (s.busy) KitBusyMark(size: 13, color: on ? t.fg : t.fgMuted),
             ],
           ),
         ),
@@ -1993,15 +1989,13 @@ double _segNaturalWidth(KitSegment s, TextStyle base, TextScaler scaler) {
     textScaler: scaler,
     maxLines: 1,
   )..layout();
-  // What sits beside the label: a busy segment's mark (it replaces the icon,
-  // §6.1), else the icon. A busy mark left out of the measure cut the label
-  // of the segment whose write was in flight (row_width_rounding_test).
-  final lead = s.busy
-      ? 13 + 7
-      : s.icon != null
-          ? 14 + 7
-          : 0;
-  return (tp.width + lead + 2 * _segPadX).ceilToDouble();
+  // What sits beside the label: the icon before it, and a busy segment's mark
+  // after it (§6.1, ADR-237 addendum 1). A busy mark left out of the measure
+  // cut the label of the segment whose write was in flight
+  // (row_width_rounding_test).
+  final lead = s.icon != null ? 14 + 7 : 0;
+  final trail = s.busy ? KitBusyMark.widthFor(13) : 0;
+  return (tp.width + lead + trail + 2 * _segPadX).ceilToDouble();
 }
 
 /// `.seg { flex-wrap: wrap; gap: 2px }` over `button { flex: 1 }`: segments
@@ -2139,7 +2133,7 @@ class KitSwitch extends StatelessWidget {
                   // The knob is a literal white in both themes, so the mark on
                   // it is a raw dark step in both (`.switch i .busy-mark`).
                   child: busy
-                      ? const KitBusyMark(size: 11, color: AppColors.mutedForeground) // pair-ok: the knob is white in both themes
+                      ? const KitBusyMark(size: 11, color: AppColors.mutedForeground, dots: true) // pair-ok: the knob is white in both themes
                       : null,
                     ),
                   ),
@@ -2936,7 +2930,7 @@ class KitSwatch extends StatelessWidget {
                   border: Border.all(color: t.border),
                 ),
                 child: busy
-                    ? Center(child: KitBusyMark(size: 12, color: t.surface))
+                    ? Center(child: KitBusyMark(size: 12, color: t.surface, dots: true))
                     : null,
               ),
             ),

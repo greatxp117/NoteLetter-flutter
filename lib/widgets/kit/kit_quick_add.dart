@@ -190,7 +190,7 @@ class KitQaLinkRow extends StatelessWidget {
 /// the link row's frame around kit §46's field: the edit glyph, a sans field
 /// (14/20, `--fg`) that starts one line tall and grows to about seven (172)
 /// before it scrolls, and *Save note* (`.btn-secondary`), held while the
-/// field is empty, over the cap or out — then *Saving…* beside its ring.
+/// field is empty, over the cap or out — then *Saving*, the mark after it.
 /// Enter is a new line: a note is often more than one.
 class KitQaNoteRow extends StatelessWidget {
   final TextEditingController controller;
@@ -296,12 +296,8 @@ class KitQaNoteRow extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (busy) ...[
-                                KitBusyMark(size: 12, color: t.secondaryFg),
-                                const SizedBox(width: 6),
-                              ],
                               Text(
-                                busy ? 'Saving…' : 'Save note',
+                                busy ? 'Saving' : 'Save note',
                                 maxLines: 1,
                                 style: TextStyle(
                                   fontFamily: AppTheme.fontSans,
@@ -310,6 +306,7 @@ class KitQaNoteRow extends StatelessWidget {
                                   color: t.secondaryFg,
                                 ),
                               ),
+                              if (busy) KitBusyMark(size: 12, color: t.secondaryFg),
                             ],
                           ),
                         ),
@@ -567,7 +564,7 @@ class KitQaChip extends StatelessWidget {
     return Opacity(
       opacity: busy ? AppSpacing.heldOpacity : 1,
       child: KitDTap(
-        label: busy ? 'Connecting $name…' : name,
+        label: busy ? 'Connecting $name' : name,
         enabled: !busy,
         onTap: busy ? null : onTap,
         builder: (context, hover, focus) => AnimatedContainer(
@@ -598,13 +595,11 @@ class KitQaChip extends StatelessWidget {
                   borderRadius: AppRadius.xsR,
                   border: Border.all(color: t.border),
                 ),
-                child: busy
-                      ? KitBusyMark(size: 14, color: t.fgMuted)
-                      : KitProviderLogo(provider: provider, size: 15),
+                child: KitProviderLogo(provider: provider, size: 15),
               ),
               const SizedBox(width: 9),
               Text(
-                busy ? 'Connecting $name…' : name,
+                busy ? 'Connecting $name' : name,
                 maxLines: 1,
                 style: TextStyle(
                   fontFamily: AppTheme.fontSans,
@@ -613,6 +608,7 @@ class KitQaChip extends StatelessWidget {
                   color: t.fg,
                 ),
               ),
+              if (busy) KitBusyMark(size: 13, color: t.fgMuted),
             ],
           ),
         ),

@@ -798,7 +798,7 @@ class _Footer extends StatelessWidget {
           if (step == last)
             KitButton.primary(
               saving
-                  ? 'Saving…'
+                  ? 'Saving'
                   : failed
                   ? 'Try again'
                   : 'Open your library',

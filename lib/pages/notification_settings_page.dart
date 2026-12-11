@@ -549,7 +549,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
             runSpacing: AppSpacing.s2,
             children: [
               KitButton.primary(
-                _busy ? 'Adding…' : 'Add channel',
+                _busy ? 'Adding' : 'Add channel',
                 key: NotificationSettingsPage.addKey,
                 icon: _busy ? null : Icons.add,
                 busy: _busy,

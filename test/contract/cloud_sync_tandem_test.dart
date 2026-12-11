@@ -446,7 +446,7 @@ void main() {
     });
 
     testWidgets(
-        'Update from source is on the row: busy Queuing…, the request, and a '
+        'Update from source is on the row: busy Queuing, the request, and a '
         'refusal inline under the row', (tester) async {
       final held = _Held();
       ApiService.instance.httpClientAdapter = held;
@@ -480,9 +480,9 @@ void main() {
       await tester.ensureVisible(control);
       await tester.tap(control);
       await tester.pump();
-      expect(find.text('Queuing…'), findsOneWidget);
+      expect(find.text('Queuing'), findsOneWidget);
       expect(tester.widget<KitSettingLink>(
-              find.widgetWithText(KitSettingLink, 'Queuing…')).onTap,
+              find.widgetWithText(KitSettingLink, 'Queuing')).onTap,
           isNull, reason: 'busy is not tappable twice');
       // The token read and Dio's interceptors are microtask hops away.
       for (var i = 0; i < 10 && held.sent.isEmpty; i++) {

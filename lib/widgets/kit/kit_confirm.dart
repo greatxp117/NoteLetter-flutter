@@ -67,8 +67,8 @@ class KitConfirm extends StatefulWidget {
   final String? waitKey;
 
   /// The confirming control's label while [onConfirm] is in flight — web
-  /// ConfirmDialog's `busyLabel` (Re-process's *Queuing…*). Null keeps
-  /// *Working…*.
+  /// ConfirmDialog's `busyLabel` (Re-process's *Queuing*), typed with no
+  /// "…": the busy mark writes it (§6.1). Null keeps *Working*.
   final String? busyLabel;
 
   const KitConfirm({
@@ -216,11 +216,11 @@ class _KitConfirmState extends State<KitConfirm> {
           ),
           if (widget.danger)
             KitButton.danger(
-                _busy ? (widget.busyLabel ?? 'Working…') : widget.confirmLabel,
+                _busy ? (widget.busyLabel ?? 'Working') : widget.confirmLabel,
                 wait: held, busy: _busy, onPressed: _busy ? null : _run)
           else
             KitButton.primary(
-                _busy ? (widget.busyLabel ?? 'Working…') : widget.confirmLabel,
+                _busy ? (widget.busyLabel ?? 'Working') : widget.confirmLabel,
                 wait: held, busy: _busy, onPressed: _busy ? null : _run),
         ],
       ),

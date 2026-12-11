@@ -519,7 +519,7 @@ class _ProgramCard extends StatelessWidget {
       ),
       actions: [
         KitButton(
-          busy == 'study' ? 'Requesting…' : 'Study now',
+          busy == 'study' ? 'Requesting' : 'Study now',
           wait: busy == 'study' ? 0 : wait.left,
           busy: busy == 'study',
           onPressed: busy != null ? null : onStudy,

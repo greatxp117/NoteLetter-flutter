@@ -3319,7 +3319,7 @@ a new obligation on a finished screen is a new item.
 - placed: after F-225
 
 ## F-229 · The busy mark is the quill writing an ellipsis after the label: three dots one at a time, the busy label types no …, a trailing glyph is the mark's, the dots alone on a knob (kit §6.1, ADR-237 addendum 1, UI-only at 5.110.0)
-- status: open
+- status: blocked: device run: needs the Mac and Xavier's iPhone — written in a cloud lane with no simulator; everything else is green (analyze clean, contract+kit 3092 with only the 7 baseline reds, busy_mark_check --only flutter PASS, mutations 46 killed); its device test has not been run on any device
 - screen: all
 - route: /letters
 - spec: spec/component-kit.md; spec/decisions/ADR-237-a-control-says-it-is-working.md; spec/features/busy-mark.md

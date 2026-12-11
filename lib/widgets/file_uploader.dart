@@ -486,7 +486,7 @@ class _LinkRow extends StatelessWidget {
           ListenableBuilder(
             listenable: controller,
             builder: (context, _) => KitButton.secondary(
-              submitting ? 'Adding…' : 'Add link',
+              submitting ? 'Adding' : 'Add link',
                 icon: Icons.link,
                 busy: submitting,
               // Disabled on an empty field, as the reference's is.

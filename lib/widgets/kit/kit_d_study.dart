@@ -840,13 +840,15 @@ class KitStudyQuestionCard extends StatelessWidget {
                           held: g.onTap == null,
                           fill: g.busy ? t.accentSoft : t.surface,
                           edge: g.busy ? t.accentChipBorder : null,
-                          child: g.busy
-                              ? KitBusyMark(size: 16, color: t.accentText)
-                              : Row(
+                          child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text(g.label, style: sans),
-                                    if (hints) ...[
+                                    // §6.1 Busy: after the label, in the key
+                                    // hint's place.
+                                    if (g.busy)
+                                      KitBusyMark(size: 14, color: t.accentText)
+                                    else if (hints) ...[
                                       const SizedBox(width: 8),
                                       Text(g.key, style: kbd),
                                     ],

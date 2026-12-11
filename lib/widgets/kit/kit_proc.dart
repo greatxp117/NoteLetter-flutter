@@ -50,10 +50,6 @@ class KitProcPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (tone == KitProcTone.work && spin) ...[
-            KitBusyMark(size: 11, color: fg),
-            const SizedBox(width: 7),
-          ],
           if (tone == KitProcTone.fail) ...[
             Icon(Icons.warning_amber_rounded, size: 12, color: fg),
             const SizedBox(width: 7),
@@ -63,6 +59,7 @@ class KitProcPill extends StatelessWidget {
             style: KitText.capsLabel(context,
                 fontSize: 10, letterSpacing: flat ? 0.12 : 0.06, color: fg),
           ),
+          if (tone == KitProcTone.work && spin) KitBusyMark(size: 10, color: fg),
         ],
       ),
     );

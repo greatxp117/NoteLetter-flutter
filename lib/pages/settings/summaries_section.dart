@@ -259,7 +259,7 @@ class _SummariesSectionState extends State<SummariesSection> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             KitButton.primary(
-              _busy ? 'Saving…' : 'Save style',
+              _busy ? 'Saving' : 'Save style',
               busy: _busy,
               onPressed: (_busy || !dirty) ? null : () => _put(composed),
             ),
@@ -325,7 +325,7 @@ class _SummariesSectionState extends State<SummariesSection> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             KitButton.primary(
-              _busy ? 'Saving…' : 'Save style',
+              _busy ? 'Saving' : 'Save style',
               busy: _busy,
               onPressed: (_busy || !textDirty || sendable == null)
                   ? null

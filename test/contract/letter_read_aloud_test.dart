@@ -188,7 +188,7 @@ void main() {
       }
       expect(api.sent.single.$1, endsWith('/fn_letter_audio'));
       expect(api.sent.single.$2, {'newsletterId': 'nl-1'});
-      expect(find.text('Preparing the narration…'), findsOneWidget);
+      expect(find.text('Preparing the narration'), findsOneWidget);
 
       release.complete();
       for (var i = 0; i < 8; i++) {
@@ -209,7 +209,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 10));
       }
       expect(api.sent.single.$2, {'newsletterId': 'nl-1'});
-      expect(find.text('Preparing the narration…'), findsOneWidget);
+      expect(find.text('Preparing the narration'), findsOneWidget);
     });
 
     testWidgets('a refusal says the server\'s sentence and keeps the button',
@@ -303,7 +303,7 @@ void main() {
           listen: true);
       expect(find.byType(LetterListen), findsOneWidget);
       expect(find.text('On braising'), findsWidgets);
-      expect(find.text('Preparing the narration…'), findsOneWidget);
+      expect(find.text('Preparing the narration'), findsOneWidget);
     });
 
     testWidgets('the link without listen opens it waiting for a press',
@@ -329,7 +329,7 @@ void main() {
       await tester.tap(listen);
       await lettersFrames(tester);
       expect(find.byType(LetterListen), findsOneWidget);
-      expect(find.text('Preparing the narration…'), findsOneWidget);
+      expect(find.text('Preparing the narration'), findsOneWidget);
     });
 
     testWidgets('not offered with the switch off', (tester) async {
@@ -372,7 +372,7 @@ void main() {
       expect(find.byType(LetterListen), findsOneWidget);
       expect(find.text('THE LETTER, READ ALOUD'), findsOneWidget);
       expect(find.text('Listen to this letter'), findsNothing);
-      expect(find.text('Preparing the narration…'), findsNothing,
+      expect(find.text('Preparing the narration'), findsNothing,
           reason: 'held already: nothing is asked again');
       expect(engine.loaded, ['https://x.test/l.mp3']);
       expect(np.takeOpenIntent('letter:'), isNull, reason: 'taken once');

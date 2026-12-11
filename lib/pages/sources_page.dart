@@ -704,7 +704,7 @@ class _SourcesPageState extends State<SourcesPage> {
 
 // ── Correspondence: a service ───────────────────────────────────────────────
 
-/// One service row (web `Services`): *Connect* (*Connecting…* while it runs)
+/// One service row (web `Services`): *Connect* (*Connecting* while it runs)
 /// or, once connected, **Manage**, which opens the service's own page
 /// (5.59.0, ADR-213). An expired sign-in says so here too — *Sign-in expired*
 /// in `--warning` in place of the account, with **Reconnect** beside Manage —
@@ -764,14 +764,14 @@ class _ServiceRowState extends State<_ServiceRow> {
       action: connected
           ? KitLibActs(children: [
               if (expired)
-                KitLibAct(_connecting ? 'Reconnecting…' : 'Reconnect',
+                KitLibAct(_connecting ? 'Reconnecting' : 'Reconnect',
                 strong: true,
                 busy: _connecting,
                     onTap: _connecting ? null : () => _connect(again: true)),
               KitLibAct('Manage',
                   onTap: () => context.go('/sources/${widget.providerId}')),
             ])
-          : KitLibAct(_connecting ? 'Connecting…' : 'Connect',
+          : KitLibAct(_connecting ? 'Connecting' : 'Connect',
           strong: true, busy: _connecting, onTap: _connecting ? null : _connect),
       failure:
           _connectFail == null ? null : KitFailureInline(_connectFail!, dense: true),

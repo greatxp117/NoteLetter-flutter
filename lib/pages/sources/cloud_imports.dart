@@ -434,7 +434,7 @@ class _ImportJobRowState extends State<ImportJobRow> {
         if (job.canRetry)
           KitSettingLink(
               _busy
-                  ? 'Retrying…'
+                  ? 'Retrying'
                   : job.isImportAgain
                       ? 'Import again'
                       : 'Retry',
@@ -445,7 +445,7 @@ class _ImportJobRowState extends State<ImportJobRow> {
         // A kept refresh: no Retry — it would mint a second document — and
         // the sentence names this control.
         if (job.canUpdateFromSource)
-          KitSettingLink(_updating ? 'Queuing…' : 'Update from source',
+          KitSettingLink(_updating ? 'Queuing' : 'Update from source',
               icon: null,
               busy: _updating && !_asking,
               wait: _updating ? 0 : updateWait.left,

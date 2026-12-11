@@ -188,7 +188,7 @@ class CloudPickerLoadMore extends StatelessWidget {
     child: Align(
       alignment: Alignment.centerLeft,
       child: KitSettingLink(
-        loading ? 'Loading…' : 'Load more…',
+        loading ? 'Loading' : 'Load more…',
         icon: null,
         busy: loading,
         onTap: loading ? null : onTap,

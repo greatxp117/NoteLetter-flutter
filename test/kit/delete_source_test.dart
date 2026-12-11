@@ -120,7 +120,7 @@ void main() {
       await tester.tap(find.text('Delete source'));
       await tester.pump();
       expect(calls, ['doc-1']);
-      expect(find.text('Working…'), findsOneWidget);
+      expect(find.text('Working'), findsOneWidget);
       expect(back, 0);
 
       gate.complete();

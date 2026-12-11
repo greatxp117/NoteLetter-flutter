@@ -96,14 +96,12 @@ class KitHxLink extends StatelessWidget {
               builder: (context, c) => Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (busy) ...[
-                  KitBusyMark(size: iconSize, color: fg),
-                  const SizedBox(width: 6),
-                ] else if (icon != null) ...[
+                  if (icon != null) ...[
                   KitGlyph(icon!, size: iconSize, color: fg),
                   const SizedBox(width: 6),
                 ],
                   if (c.maxWidth.isFinite) Flexible(child: text) else text,
+                  if (busy) KitBusyMark(size: iconSize, color: fg),
                 ],
               ),
             ),
@@ -155,10 +153,6 @@ class KitProcLink extends StatelessWidget {
               child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (busy) ...[
-                  KitBusyMark(size: 13, color: fg),
-                  const SizedBox(width: 7),
-                ],
                 Text(
                   label,
                   maxLines: 1,
@@ -171,6 +165,7 @@ class KitProcLink extends StatelessWidget {
                     decorationColor: strong ? t.linkDecor : t.borderStrong,
                   ),
                 ),
+                if (busy) KitBusyMark(size: 13, color: fg),
               ],
             ),
             ),

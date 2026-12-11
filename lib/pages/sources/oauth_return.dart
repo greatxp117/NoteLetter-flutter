@@ -841,7 +841,7 @@ class _NoticeColumnState extends State<_NoticeColumn> {
     final buttons = <Widget>[
       if (widget.primary != null)
         KitButton(
-          _busy ? 'Connecting…' : widget.primary!,
+          _busy ? 'Connecting' : widget.primary!,
           center: !wide,
           busy: _busy,
           onPressed: _busy || widget.onPrimary == null ? null : _primary,
@@ -1253,7 +1253,7 @@ class _ManifestState extends State<_Manifest> {
             padding: const EdgeInsets.only(top: 14),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: KitHxLink(_loading ? 'Loading…' : 'Load more',
+              child: KitHxLink(_loading ? 'Loading' : 'Load more',
                     busy: _loading,
                   onTap: _loading ? null : () => _load(_pageToken)),
             ),
@@ -1317,9 +1317,9 @@ class _ManifestState extends State<_Manifest> {
               KitButton(
                 _busy
                     ? (_sent != null
-                        ? 'Bringing in… $_sent of $fileSel '
+                        ? 'Bringing in $_sent of $fileSel '
                             '${notion ? 'pages' : 'files'}'
-                        : 'Bringing in…')
+                        : 'Bringing in')
                     : following
                         ? 'Listing what Notion shared…'
                         : n > 0

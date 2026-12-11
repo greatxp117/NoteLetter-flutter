@@ -448,7 +448,7 @@ void main() {
       await tester.pumpWidget(summary());
       await tester.tap(_button('Regenerate summary'));
       await tester.pump();
-      expect(find.text('Regenerating…'), findsOneWidget);
+      expect(find.text('Regenerating'), findsOneWidget);
       expect(find.textContaining('0:4'), findsNothing,
           reason: 'in flight is the busy label, never a countdown');
       expect(Cooldowns.instance.left(WaitKey.summaryRegen('d1')), 0);

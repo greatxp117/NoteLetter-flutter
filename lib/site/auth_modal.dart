@@ -564,9 +564,7 @@ class _GoogleRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(
               children: [
-                busy
-                    ? KitBusyMark(size: 16, color: t.fg)
-                    : const GoogleMark(size: 16),
+                const GoogleMark(size: 16),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -579,7 +577,10 @@ class _GoogleRow extends StatelessWidget {
                     ),
                   ),
                 ),
-                Icon(Icons.arrow_forward, size: 13, color: t.fg),
+                // §6.1 Busy: the mark stands in for the trailing arrow.
+                busy
+                    ? KitBusyMark(size: 13.5, color: t.fg)
+                    : Icon(Icons.arrow_forward, size: 13, color: t.fg),
               ],
             ),
           ),
@@ -845,10 +846,6 @@ class _Submit extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                if (busy) ...[
-                  KitBusyMark(size: 14, color: t.bg),
-                  const SizedBox(width: 8),
-                ],
                 Text(
                   label,
                   style: TextStyle(
@@ -858,8 +855,13 @@ class _Submit extends StatelessWidget {
                     color: t.bg,
                   ),
                 ),
-                const SizedBox(width: 8),
-                Icon(Icons.arrow_forward, size: 13, color: t.bg),
+                // §6.1 Busy: the mark stands in for the trailing arrow.
+                if (busy)
+                  KitBusyMark(size: 14, color: t.bg)
+                else ...[
+                  const SizedBox(width: 8),
+                  Icon(Icons.arrow_forward, size: 13, color: t.bg),
+                ],
               ],
             ),
           ),

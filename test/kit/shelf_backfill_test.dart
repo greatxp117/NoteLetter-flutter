@@ -81,7 +81,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Create shelf'));
       await tester.pump();
-      expect(find.text('Creating…'), findsOneWidget);
+      expect(find.text('Creating'), findsOneWidget);
       expect(got, isNull);
       pending.complete({'tagId': 't1'});
       await tester.pump();

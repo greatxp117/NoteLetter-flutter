@@ -368,7 +368,7 @@ class _OptIn extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           KitButton(
-            busy ? 'Turning on…' : 'Turn on the readings letter',
+            busy ? 'Turning on' : 'Turn on the readings letter',
             busy: busy,
             onPressed: busy ? null : () => onTurnOn(),
           ),

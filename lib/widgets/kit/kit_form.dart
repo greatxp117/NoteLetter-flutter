@@ -381,16 +381,14 @@ class KitChoiceChip extends StatelessWidget {
                   color: on ? t.accentChipBorder : t.borderStrong),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (busy) ...[
-                KitBusyMark(size: 12, color: fg),
-                const SizedBox(width: 5),
-              ] else if (on) ...[
+              if (on) ...[
                 KitGlyph(Icons.check, size: 11, color: fg),
                 const SizedBox(width: 4),
               ],
               Text(label,
                   style: KitText.monoMeta(context,
                       fontSize: 11, letterSpacing: 0, color: fg)),
+              if (busy) KitBusyMark(size: 11, color: fg),
             ]),
           ),
         ),

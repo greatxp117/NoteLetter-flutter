@@ -355,7 +355,7 @@ void main() {
       expect(find.text('0/20 folders · 60 files'), findsOneWidget);
       expect(find.textContaining('limit reached'), findsNothing);
       await tap(tester, find.text('Import 60 items'));
-      expect(find.text('Queuing… 50 of 60 files'), findsOneWidget);
+      expect(find.text('Queuing 50 of 60 files'), findsOneWidget);
       release.complete();
       await settle(tester);
       expect(
