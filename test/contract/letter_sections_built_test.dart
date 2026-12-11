@@ -20,6 +20,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:html/parser.dart' as html_parser;
 
 import 'package:flutter_app/models/newsletter.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
@@ -102,6 +103,49 @@ void main() {
     test('the letter page\'s own script skips them too', () {
       final src = File('lib/widgets/kit/kit_letter.dart').readAsStringSync();
       expect(src, contains('bodies.some(function(b){ return b.contains(h); })'));
+    });
+  });
+
+  // A passage block holds blocks of its own — the fixture's first card is two
+  // <h3>s then a <p> — and `Element.text` joined them with nothing between:
+  // Home and Letters read "Chapter TwoBefore the liquidBrown the meat…" (TODO,
+  // found 2026-12-10 on F-207's frame). Each block ends a word (library.md
+  // §Built; web `letter-sections-built.test.js`, case for case). Mutant this
+  // was run against: `kitLetterBlockText(body)` back to `body?.text`.
+  group("a passage's blocks never run together", () {
+    test('each block in a card ends a word in its excerpt', () {
+      final doc = html_parser.parse(letter.htmlBody);
+      final heads = kitLetterCardHeads(doc);
+      final s = kitLetterSections(letter);
+      var pairs = 0;
+      for (var i = 0; i < heads.length; i++) {
+        final blocks = [
+          for (final b in heads[i].nextElementSibling!.children)
+            b.text.replaceAll(RegExp(r'\s+'), ' ').trim(),
+        ].where((t) => t.isNotEmpty).toList();
+        for (var k = 1; k < blocks.length; k++) {
+          final seam =
+              '${blocks[k - 1].split(' ').last}${blocks[k].split(' ').first}';
+          expect(s[i].text, isNot(contains(seam)),
+              reason: 'card ${i + 1}: "$seam"');
+          pairs += 1;
+        }
+      }
+      expect(pairs, greaterThan(0),
+          reason: 'the fixture has blocks side by side to read');
+    });
+
+    test('the first card reads its heads as words', () {
+      expect(kitLetterSections(letter).first.text,
+          startsWith('Chapter Two Before the liquid Brown the meat'));
+    });
+
+    test('a line break is a word boundary too', () {
+      final html = letter.htmlBody
+          .replaceFirst('Before the liquid</h3>', 'Before<br>the liquid</h3>');
+      final broken = Newsletter.fromJson(
+          'built-letter', {...body, 'html_body': html});
+      expect(kitLetterSections(broken).first.text, contains('Before the liquid'));
     });
   });
 }

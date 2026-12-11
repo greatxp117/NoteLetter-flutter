@@ -91,6 +91,34 @@ String kitLetterExcerpt(String? s) {
   return '${cut.substring(0, end).replaceAll(RegExp(r'[,;:.\s]+$'), '')}…';
 }
 
+/// A passage block's words, each block in it ending a word (web `blockText`,
+/// library.md §Built). `Element.text` joins a heading and the paragraph after
+/// it with nothing between them — *Chapter TwoBefore the liquidBrown the
+/// meat…* — so a block element, and a `<br>`, puts a space on each side of its
+/// text. [kitLetterExcerpt] collapses the runs.
+const Set<String> _blockTags = {
+  'address', 'article', 'aside', 'blockquote', 'br', 'dd', 'div', 'dl', 'dt',
+  'figcaption', 'figure', 'footer', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+  'header', 'hr', 'li', 'main', 'nav', 'ol', 'p', 'pre', 'section', 'table',
+  'tbody', 'td', 'tfoot', 'th', 'thead', 'tr', 'ul',
+};
+
+String kitLetterBlockText(dom.Node? node) {
+  if (node == null) return '';
+  final out = StringBuffer();
+  for (final c in node.nodes) {
+    if (c is dom.Text) {
+      out.write(c.data);
+    } else if (c is dom.Element) {
+      final block = _blockTags.contains(c.localName?.toLowerCase());
+      if (block) out.write(' ');
+      out.write(kitLetterBlockText(c));
+      if (block) out.write(' ');
+    }
+  }
+  return out.toString();
+}
+
 final RegExp _readerHref = RegExp(r'/reader/([^/?#]+)');
 final RegExp _inContext = RegExp(r'Read “(.+)” in context');
 
@@ -162,7 +190,7 @@ List<KitLetterSection> kitLetterSections(Newsletter? letter) {
       KitLetterSection(
         n: i + 1,
         title: title,
-        text: kitLetterExcerpt(body?.text),
+        text: kitLetterExcerpt(kitLetterBlockText(body)),
         source: src?.group(1),
         docId: docId,
       ),
