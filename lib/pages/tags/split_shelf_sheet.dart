@@ -59,6 +59,9 @@ class SplitShelfSheet extends StatefulWidget {
           required ApplySplit apply}) =>
       showModalBottomSheet<bool>(
         context: context,
+        // Over the whole screen, as KitOverlay's sheet is: on the shell's own
+        // navigator it sat between the app header and a live tab bar (kit §30).
+        useRootNavigator: true,
         isScrollControlled: true,
         backgroundColor: Tokens.of(context).surface,
         builder: (_) =>
