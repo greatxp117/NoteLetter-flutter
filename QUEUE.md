@@ -3344,3 +3344,29 @@ a new obligation on a finished screen is a new item.
 - shots: review-backfill; review-reshelve; review-syllabus; review-reorg
 - extra_gates: none
 - notes: Xavier 2026-12-10: 'when reviewing proposals, there should be an option to see the page of the source'. Web f81c6a7 is the reference, released (Hosting bc62300e6d1cbad6). Open source is KitLink-style quiet text with the book glyph, worded as Search's and Ask's results; held (disabled) while the review's own apply is out. Flutter needs no held state: push /reader/{id} (context.push, never go) over the sheet so Back pops to the sheet with its checks, pickers, edits and modes intact — check the sheet is on the stack below the reader, not closed by the push. reader_origin.dart gains '/review': 'For your review' (a Reader pushed from the sheet pops anyway; the label is for a cold /reader?from=/review). A split names no source and gets none.
+
+## F-229 · A cover's title hyphenates as web's .cv-t does (hyphens: auto, en-US, never a capitalized word), so an image set's title in Grid keeps web's two lines instead of climbing into its prints (kit §33)
+- status: done 2026-12-10
+- screen: sources
+- route: /sources
+- spec: spec/component-kit.md §33 (A cover's parts, Reference metrics: the title clamped, 3 in a caption)
+- web: src/styles/app-home-shelves.css (.cv-t hyphens:auto, .cv-cap .cv-t, .cv-prints .cv-t); index.html (lang=en)
+- flutter: lib/shared/hyphenate.dart (new); lib/shared/hyphenate_en_us.dart (new); lib/widgets/kit/kit_d_covers.dart (_Clamp); test/contract/cover_hyphen_test.dart (new)
+- folds: none
+- device_test: none
+- shots: sources-grid-lift
+- extra_gates: none
+- notes: Found in F-225's frames (d7cd2a7): at the same width as web (cover ~170pt), web breaks 'Kitchen note-book, three pages' into two lines and Flutter, which cannot hyphenate, into three, so the bottom-anchored caption rose into the stack of prints. Flutter's engine breaks at U+00AD but draws no hyphen (measured), so the kit breaks the lines itself with Liang's algorithm over the TeX en-US patterns (hyph-utf8, Kuiken; its notice kept). Blink never hyphenates a capitalized word, which is why web's 'Pasta Fundamental/s' breaks without one: the port keeps that. Xavier 2026-12-10: 'Do the things other than the iPhone run.'
+
+## F-230 · A stitched scroll's Original is its screenshots: View images, the §15.2 gallery of the frames as uploaded, and under it the caption with View joined picture, which reveals the joined picture in place at stage width (5.112.0, ADR-305)
+- status: open
+- screen: reader
+- route: /reader/:id
+- spec: spec/decisions/ADR-305-a-stitched-scrolls-original-is-its-screenshots.md; spec/component-kit.md §6.4.2 rule 2, §15.1 rule 4, §15.2 rule 5; spec/screens/reader.md §Original; spec/api/documents.md §fn_get_raw_document_url
+- web: src/shared/FileBadge.jsx (sourceShape: stitch → set); src/shared/SourceFile.jsx (joined → SourceSet); src/shared/SourceSet.jsx (Joined part); src/styles/app-kit.css (.srcset-joined)
+- flutter: lib/widgets/kit/kit_controls.dart (kitSourceShape: a document carrying stitch is set); lib/pages/sources/source_sheet.dart; lib/pages/reader/original_panel.dart; lib/widgets/kit/kit_overlay.dart (KitSourceSetGallery gains the joined part, and the caption leaves KitSourceFileView)
+- folds: none
+- device_test: none
+- shots: source-stitched
+- extra_gates: none
+- notes: Xavier 2026-12-10: 'if it's a stitch, the original should be the pictures that were uploaded, not the stitched pictures'; he chose to keep the joined picture as a secondary link. The backend answers a stitched scroll's frames as members beside the joined picture in signed_url (fixture documents:raw-url-stitched-png). kitSourceShape takes the document's stitch (every caller passes it): set when present, whatever the type, so the tray says View images and both surfaces draw the gallery; the kind stays image. Under the grid: 'Joined from N screenshots of one scroll.' then a quiet control 'View joined picture' that reveals signed_url in place under §15.1 rule 4 (stage width, scrolls, cacheWidth at the drawn width), then reads 'Hide joined picture'. Never in the full-size view (a 1:15 picture fitted is a sliver). No signed_url → caption stays, no control. Web reference: see the 5.112.0 web commit.

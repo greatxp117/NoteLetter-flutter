@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../models/document.dart';
+import '../../shared/hyphenate.dart';
 import '../../shared/shelf_pick.dart' show noShelfWord;
 import '../../theme/app_colors.dart';
 import '../../theme/app_theme.dart';
@@ -635,12 +636,16 @@ Widget _title(
   FontWeight weight = FontWeight.w600,
   TextAlign align = TextAlign.start,
 }) {
+  // `.cv` sets no tracking: web's title is `letter-spacing: normal`. Left
+  // null, it took the page's body tracking (0.3) — 5px wider over a caption's
+  // line, enough to push "book, three pages" to a third.
   var style = AppTheme.serif(
     fontSize: size * f.em,
     fontWeight: weight,
     height: height,
     color: color,
     fontStyle: italic ? FontStyle.italic : FontStyle.normal,
+    letterSpacing: 0,
   );
   if (shadow) {
     style = style.copyWith(
@@ -660,6 +665,7 @@ Widget _authorSerif(_F f, String s,
           fontSize: size * f.em,
           fontStyle: FontStyle.italic,
           height: 1.25,
+          letterSpacing: 0, // `.cv` sets none, as the title
           color: color),
       align: align,
     );
@@ -719,8 +725,13 @@ class _Clamp extends StatelessWidget {
       if (box.maxHeight.isFinite && line > 0) {
         n = math.max(1, math.min(lines, (box.maxHeight / line + 1e-6).floor()));
       }
+      // `.cv-t { hyphens: auto }`: the kit breaks the lines (see
+      // shared/hyphenate.dart), so the title keeps web's line count — an
+      // image set's "Kitchen note-/book, three pages" is two lines, not three
+      // climbing into its prints.
+      final merged = DefaultTextStyle.of(context).style.merge(style);
       return Text(
-        text,
+        box.maxWidth.isFinite ? _broken(merged, box.maxWidth, n) : text,
         maxLines: n,
         overflow: TextOverflow.ellipsis,
         textAlign: align,
@@ -728,6 +739,36 @@ class _Clamp extends StatelessWidget {
         style: style,
       );
     });
+  }
+
+  // Keyed by everything the layout reads: a wall rebuilds every cover on
+  // each frame of a lift, and the answer does not move.
+  static final Map<String, String> _seen = {};
+
+  String _broken(TextStyle merged, double width, int n) {
+    final key = '${merged.hashCode}|$width|$n|$text';
+    final hit = _seen[key];
+    if (hit != null) return hit;
+    final tp = TextPainter(
+      textDirection: TextDirection.ltr,
+      textScaler: TextScaler.noScaling,
+    );
+    // A line fits when the engine, at this width, keeps it on one line.
+    bool fits(String line) {
+      tp.text = TextSpan(text: line, style: merged);
+      tp.layout(maxWidth: width);
+      return tp.computeLineMetrics().length == 1;
+    }
+
+    // Only a hyphen in the lines shown changes the title: without one the
+    // engine's own greedy wrap is the same lines, and the text stays the
+    // title, byte for byte.
+    final lines = hyphenatedLines(text, fits);
+    final out =
+        lines.take(n).any((l) => l.broke) ? clampHyphenated(lines, n) : text;
+    tp.dispose();
+    if (_seen.length > 512) _seen.clear();
+    return _seen[key] = out;
   }
 }
 
