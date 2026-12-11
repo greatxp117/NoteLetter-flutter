@@ -377,22 +377,29 @@ class _ReorganizeSheetState extends State<ReorganizeSheet> {
       ],
       const SizedBox(height: 16),
       if (_confirming)
+        // §18's recorded ARMING variant (reader.md §Reorganize action), as
+        // web draws it: in the flow, on --surface-raised inside a
+        // --border-strong edge, the consequence in `.confirm-body`'s muted
+        // sans 14/1.55. A consequence is not a failure (§14: not everything
+        // red is one), so the danger control is the only red here (F-236).
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: ui.surface,
             borderRadius: AppRadius.mdR,
-            border: Border.all(color: ui.primary.withValues(alpha: 0.5)),
+            border: Border.all(color: ui.tokens.borderStrong),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
               'Split removes those sections from this document. A snapshot of the original is kept, but the document itself will change. Continue?',
-              style: KitText.ui(context, color: ui.criticalText),
+              style: KitText.meta(context)
+                  .copyWith(color: ui.muted, height: 1.55),
             ),
             const SizedBox(height: 12),
-            Row(children: [
+            // `.proc-error-actions`, as the unarmed pair below: a Row here
+            // overflowed a phone's panel by 100 (F-236's test found it).
+            Wrap(spacing: 6, runSpacing: 6, alignment: actionsAt, children: [
               KitButton.danger('Yes, reorganize', onPressed: _execute),
-              const SizedBox(width: 8),
               KitButton.ghost('Go back',
                   onPressed: () => setState(() => _confirming = false)),
             ]),

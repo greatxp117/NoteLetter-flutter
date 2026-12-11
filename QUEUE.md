@@ -3402,7 +3402,7 @@ a new obligation on a finished screen is a new item.
 - placed: after F-228
 
 ## F-236 · The reorganize sheet's split confirm draws web's §18 arming variant: the consequence on --surface-raised inside a --border-strong edge, in .confirm-body's muted sans 14/1.55, the danger control its only red (not criticalText under an accent-tinted edge) (UI-only; found in F-235)
-- status: open
+- status: done 2026-12-11
 - screen: review
 - route: /review
 - spec: spec/screens/reader.md §Reorganize; spec/component-kit.md §18

@@ -192,5 +192,34 @@ void main() {
               .map((g) => g.$1),
           ['Folders', 'Documents']);
     });
+
+    testWidgets('the split confirm is §18\'s arming variant: muted on the '
+        'raised ground, the danger control its only red (F-236)', (tester) async {
+      await open(tester);
+      await tester.tap(find.text('Reorganize 1 section'));
+      await tester.pumpAndSettle();
+      final consequence = find.textContaining('Split removes those sections');
+      expect(consequence, findsOneWidget);
+      final style = tester.widget<Text>(consequence).style!;
+      expect(style.color, Tokens.light.fgMuted,
+          reason: '`.confirm-body`: a consequence is not a failure');
+      expect(style.fontSize, 14);
+      expect(style.height, 1.55);
+      final box = tester
+          .widgetList<Container>(find.ancestor(
+              of: consequence, matching: find.byType(Container)))
+          .map((c) => c.decoration)
+          .whereType<BoxDecoration>()
+          .first;
+      expect(box.color, Tokens.light.surfaceRaised);
+      expect((box.border as Border).top.color, Tokens.light.borderStrong,
+          reason: 'the edge is --border-strong, not an accent tint');
+      final reds = tester
+          .widgetList<Text>(find.descendant(
+              of: find.byType(KitScrimPanel), matching: find.byType(Text)))
+          .where((t) => t.style?.color == Tokens.light.criticalText);
+      expect(reds, isEmpty, reason: 'no sentence on the sheet is painted critical');
+      expect(find.widgetWithText(KitButton, 'Yes, reorganize'), findsOneWidget);
+    });
   });
 }
