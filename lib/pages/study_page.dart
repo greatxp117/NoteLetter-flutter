@@ -510,7 +510,7 @@ class _ProgramCard extends StatelessWidget {
       offNote:
           'Off is a pause — the schedule and everything it has '
           'introduced are kept, and “Study now” still works.',
-      switchLabel: busy == 'toggle' ? '…' : (on ? 'ON' : 'OFF'),
+      switchLabel: on ? 'ON' : 'OFF',
       switchControl: KitSwitch(
         value: on,
         tooltip: on ? 'Pause this program' : studyActivationHint,

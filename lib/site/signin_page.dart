@@ -418,7 +418,7 @@ class _FormPanel extends StatelessWidget {
                 ],
                 const SizedBox(height: 20),
                 SiteSubmit(
-                  loading ? 'Please wait…' : 'Sign in',
+                  loading && pressed == 'email' ? 'Please wait' : 'Sign in',
                   busy: loading && pressed == 'email',
                   onPressed: loading ? null : onSignIn,
                 ),

@@ -124,7 +124,7 @@ class _OrganizedFoldersPanelState extends State<OrganizedFoldersPanel> {
                   KitWait(
                     waitKey: WaitKey.orgScan(provider),
                     builder: (context, wait) => KitSettingLink(
-                      scanning ? 'Scanning' : 'Rescan all',
+                      scanning && _scanningFolder == null ? 'Scanning' : 'Rescan all',
                       icon: null,
                       busy: scanning && _scanningFolder == null,
                       wait: scanning ? 0 : wait.left,

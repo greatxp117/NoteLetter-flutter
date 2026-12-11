@@ -297,8 +297,8 @@ class _AuthModalState extends State<AuthModal> {
               ],
               const SizedBox(height: 20),
               _Submit(
-                label: _loading
-                    ? 'Please wait…'
+                label: _loading && _pressed == 'email'
+                    ? 'Please wait'
                     : _signup
                     ? 'Create my library'
                     : 'Open the library',

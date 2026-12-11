@@ -374,9 +374,10 @@ class _ProcessingRowState extends State<ProcessingRow> {
         _Act.retry || _Act.addAnyway || _Act.addFromPhone => Icons.refresh,
       };
 
-  /// web `heldLabel`'s busy word for Add anyway, `Adding`.
+  /// web `heldLabel`'s busy word for Add anyway, `Adding`: only while the
+  /// call is out, as its mark is — never behind its own open confirm.
   String _label((String, _Act) primary) =>
-      _busy && (primary.$2 == _Act.addAnyway || primary.$2 == _Act.addFromPhone)
+      _busy && !_asking && (primary.$2 == _Act.addAnyway || primary.$2 == _Act.addFromPhone)
           ? 'Adding'
           : primary.$1;
 

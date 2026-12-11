@@ -269,7 +269,8 @@ class _SuggestionCard extends StatelessWidget {
       else
         // Pessimistic: the status transition arrives on the same
         // subscription, so nothing is rendered as done before it lands.
-        KitButton.primary(busy ? 'Working' : 'Approve',
+        KitButton.primary(
+            busy && resolving == 'approve:${s.id}' ? 'Working' : 'Approve',
             busy: busy && resolving == 'approve:${s.id}',
             onPressed: busy ? null : () => onResolve('approve')),
       KitButton.ghost('Decline',

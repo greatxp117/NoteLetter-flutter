@@ -1545,6 +1545,19 @@ class _KitSkeletonLinesState extends State<KitSkeletonLines>
     duration: const Duration(milliseconds: _cycleMs),
   );
   bool _still = false;
+  // Web's delay runs once, before the first cycle, and its `both` fill holds
+  // each line unset through it; after that the lines loop on their offsets.
+  bool _first = true;
+  double _last = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _c.addListener(() {
+      if (_c.value < _last) _first = false;
+      _last = _c.value;
+    });
+  }
 
   @override
   void didChangeDependencies() {
@@ -1567,8 +1580,12 @@ class _KitSkeletonLinesState extends State<KitSkeletonLines>
   /// its start edge over the first 30% (`--ease-quill`), held to 82%, faded
   /// out by 94%, and gone until it is set again. The keyframes, segment by
   /// segment, as web's are timed.
-  static (double, double) _lineAt(double t, int i) {
-    final p = (t - i * _staggerMs / _cycleMs) % 1.0;
+  /// On the [first] cycle a line still inside its delay is unset (scaleX 0),
+  /// as web's `both` fill draws it, not wrapped into the previous cycle's fade.
+  static (double, double) _lineAt(double t, int i, {bool first = false}) {
+    final lag = i * _staggerMs / _cycleMs;
+    if (first && t < lag) return (0, 1);
+    final p = (t - lag) % 1.0;
     if (p < 0.30) return (AppMotion.easeQuill.transform(p / 0.30), 1);
     if (p < 0.82) return (1, 1);
     if (p < 0.94) {
@@ -1592,7 +1609,7 @@ class _KitSkeletonLinesState extends State<KitSkeletonLines>
       return AnimatedBuilder(
         animation: _c,
         builder: (context, child) {
-          final (scale, opacity) = _lineAt(_c.value, i);
+          final (scale, opacity) = _lineAt(_c.value, i, first: _first);
           return Opacity(
             opacity: opacity,
             child: Transform.scale(

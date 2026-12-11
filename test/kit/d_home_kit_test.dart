@@ -1052,6 +1052,20 @@ void main() {
       expect(held, everyElement(1.0));
     });
 
+    // Web's delay holds each line at its first frame (`both`): unset, not the
+    // previous cycle's fade, which no first cycle has. A `% 1.0` wrap drew the
+    // later lines whole and fading at mount.
+    testWidgets('at mount, every later line waits unset for its turn',
+        (tester) async {
+      await lines(tester);
+      final at = scales(tester);
+      final o = tester.widgetList<Opacity>(inSkel(Opacity)).map((o) => o.opacity).toList();
+      for (var i = 1; i < at.length; i++) {
+        expect(scaleX(at[i]), 0, reason: 'line $i before its 140ms turn');
+        expect(o[i], 1.0, reason: 'line $i is not fading');
+      }
+    });
+
     testWidgets('fades in the same order, then is set again', (tester) async {
       await lines(tester);
       // 88% of the cycle: line 0 is fading, the later lines less far on.
