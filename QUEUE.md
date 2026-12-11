@@ -3332,6 +3332,20 @@ a new obligation on a finished screen is a new item.
 - notes: APPROVED on the design canvas 2026-12-11 ('After the label, go with the ellipsis'); web and the extension implemented the same day (lane upbeat-goodall), pending release. KitBusyMark draws the brand quill (the logo mark's own path, as the header draws it) 1em square, nib on the dot it is writing, and three dots of 0.15em, 0.3em apart, on the baseline: 1.7em x 1em in all. One 2s cycle: dots at 10/34/60% (growing in from 0.3), the quill stepping 0.3em to each over Cubic(0.65, 0, 0.35, 1), all three fading 80-92% while the quill glides back by 96%; MediaQuery.disableAnimations stops it at the first dot with all three drawn. It FOLLOWS the label in every kit control that takes `busy` (about 4 logical px after the word); a glyph that leads the label stays drawn, a trailing one (an arrow, a chevron) is what it stands in for, an icon-only control's icon is replaced; on a KitSwitch knob and a swatch it draws the dots alone (2px, 3.5 apart, centred). Every busy label beside it drops its typed … ('Saving…' becomes 'Saving'; about 50 files under lib/ spell one). When it lands, busy_mark_check.py's flutter() takes AFTER and DOUBLE as web_like() does, and WORKING_DART its new spelling (an in-flight condition, then an -ing word): say so in the gate's docstring, and add a Flutter mutant for each.
 - placed: after F-227
 
+## F-230 · Skeleton lines are set, not swept: each line writes itself in from its start edge, one after another, holds, fades in the same order and is set again (kit §29, UI-only at 5.110.0)
+- status: open
+- screen: all
+- route: /
+- spec: spec/component-kit.md; spec/features/skeleton-lines-set.md
+- web: src/kit/d/Skeleton.jsx; src/styles/app-redesign-d.css
+- flutter: lib/widgets/kit/kit_d_parts.dart; test/kit/d_home_kit_test.dart
+- folds: none
+- device_test: on the iPhone, a cold open of the Library (Home) shows its skeleton lines writing in one after another from the left, holding, then fading in the same order and writing again; with Reduce Motion on they stand fully drawn and still
+- shots: none
+- extra_gates: none
+- notes: APPROVED on the design canvas 2026-12-11 (option B, 'Lines set on the page': 'I like the lines on the pages better than the skeleton shimmer', then 'yes'); web implemented the same day (lane upbeat-goodall), pending release. KitSkeletonLines drops the LinearGradient sweep: each bar is t.hoverStrong, solid, and is scaled from its start edge (Transform.scale on x, alignment centerLeft). One 2800ms controller drives every line; line n reads the controller 140ms behind line n-1 (its phase offset by n*140/2800, wrapped), and per line the curve is: scaleX 0 to 1 over the first 30% on Cubic(0.16, 1, 0.3, 1), held to 82%, opacity 1 to 0 between 82% and 94%. KitD.still(context) stops the controller and draws every line whole (scale 1, opacity 1). Shapes, sizes, ground, center and the busy semantics are unchanged; the doc comment's 'shimmer' sentence is rewritten to the new motion.
+- placed: after F-229
+
 ## F-226 · A quick note's field is three lines tall while empty; Letter length says Saving… with the busy mark while its own write is out (kit §46, §48; UI-only at 5.110.0)
 - status: blocked: device run: needs Xavier's iPhone — everything else is green (the device test passes on the NL Flutter agent 17 Pro simulator: quick add's note field 82 empty → 102 at four lines, the shelf composer 86, Letter length 5 → 3 said Saving… until the write landed)
 - screen: letters
