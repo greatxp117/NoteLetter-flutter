@@ -3367,6 +3367,6 @@ a new obligation on a finished screen is a new item.
 - flutter: lib/widgets/kit/kit_controls.dart (kitSourceShape: a document carrying stitch is set); lib/pages/sources/source_sheet.dart; lib/pages/reader/original_panel.dart; lib/widgets/kit/kit_overlay.dart (KitSourceSetGallery gains the joined part, and the caption leaves KitSourceFileView)
 - folds: none
 - device_test: none
-- shots: source-stitched
+- shots: source-stitched; source-stitched-joined
 - extra_gates: none
 - notes: Xavier 2026-12-10: 'if it's a stitch, the original should be the pictures that were uploaded, not the stitched pictures'; he chose to keep the joined picture as a secondary link. The backend answers a stitched scroll's frames as members beside the joined picture in signed_url (fixture documents:raw-url-stitched-png). kitSourceShape takes the document's stitch (every caller passes it): set when present, whatever the type, so the tray says View images and both surfaces draw the gallery; the kind stays image. Under the grid: 'Joined from N screenshots of one scroll.' then a quiet control 'View joined picture' that reveals signed_url in place under §15.1 rule 4 (stage width, scrolls, cacheWidth at the drawn width), then reads 'Hide joined picture'. Never in the full-size view (a 1:15 picture fitted is a sliver). No signed_url → caption stays, no control. Web reference: see the 5.112.0 web commit.
