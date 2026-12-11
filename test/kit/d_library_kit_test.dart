@@ -363,7 +363,7 @@ void main() {
             expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget,
                 reason: 'fail carries the alert glyph');
             expect(find.text('UPLOADING · 42%'), findsOneWidget);
-            expect(find.byType(KitStageBar), findsNWidgets(2),
+            expect(find.byType(KitProgress), findsNWidgets(2),
                 reason: 'an attention row draws no bar');
             if (width < 720) {
               // F-207's retry-wait pair (web's phone frame): the stage ends
@@ -376,7 +376,7 @@ void main() {
                   tester.getTopLeft(find.text(l)).dy,
               };
               expect(tops, hasLength(1), reason: 'the actions stacked');
-              final bar = tester.getRect(find.byType(KitStageBar).first);
+              final bar = tester.getRect(find.byType(KitProgress).first);
               final acts = tester.getRect(find.byType(KitLibActs).first);
               expect(bar.left, closeTo(0, 1));
               expect(acts.left - bar.right, closeTo(18, 1),

@@ -3347,7 +3347,7 @@ a new obligation on a finished screen is a new item.
 - placed: after F-229
 
 ## F-231 · Progress is the quill on the rule (kit §50): with a measured figure a brick line and the quill riding it, done lifts the quill and lands the tick, no figure the quill crosses the rule, waiting the rule alone; every loading bar one KitProgress, plus a running background task's done of total (UI-only at 5.110.0)
-- status: open
+- status: blocked: device run: needs the Mac and Xavier's iPhone — written in a cloud lane with no simulator; everything else is green (analyze clean, contract+kit 3108 with only the 7 baseline reds, the umbrella gates PASS, the four forms rendered in a scratch test in both themes); its device test has not been run on any device
 - screen: sources
 - route: /sources
 - spec: spec/component-kit.md; spec/features/quill-progress.md; spec/screens/sources.md; spec/screens/review.md

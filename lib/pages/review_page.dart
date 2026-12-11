@@ -451,6 +451,14 @@ class _TaskReviewRowState extends State<TaskReviewRow> {
     final (tone, label) = taskPill(t, now);
     final busy = _busy != null;
     final reviewable = t.status == 'awaiting_review' && !stalled;
+    // A measured count while it runs (screens/review.md): the only figure
+    // §50 may draw here — never a guess at how far along it is.
+    final done = t.progress?['done'], total = t.progress?['total'];
+    final counting = !stalled &&
+        t.status == 'running' &&
+        done is num &&
+        total is num &&
+        total > 0;
     final failures = [
       if (t.applyError != null) KitFailureInline(t.applyError!, dense: true),
       if (_error != null) KitFailureInline(_error!, dense: true),
@@ -463,6 +471,7 @@ class _TaskReviewRowState extends State<TaskReviewRow> {
       shelfColor: t.subjectColor,
       failed: t.status == 'failed' || stalled,
       waiting: waiting,
+      progress: counting ? (done / total).clamp(0.0, 1.0) : null,
       sentence: taskSentence(t, now),
       failure: failures.isEmpty
           ? null

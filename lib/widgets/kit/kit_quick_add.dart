@@ -10,6 +10,7 @@ import 'kit_d_parts.dart' show KitD, KitDTap;
 import 'kit_provider_logo.dart';
 import 'kit_shell.dart' show KitGlyph;
 import 'kit_busy_mark.dart';
+import 'kit_progress.dart';
 
 // ── Quick add's own parts (F-152) ───────────────────────────────────────────
 //
@@ -456,17 +457,11 @@ class KitQaRow extends StatelessWidget {
                   line,
                   style: AppTheme.mono(fontSize: 10.5, color: t.fgSubtle),
                 ),
+                // `.qa-prog`: §50 — the bytes sent as its figure, the quill
+                // crossing while there is none.
                 if (uploading) ...[
-                  const SizedBox(height: 6),
-                  ClipRRect(
-                    borderRadius: AppRadius.pillR(3),
-                    child: LinearProgressIndicator(
-                      value: pct == null ? null : pct! / 100,
-                      minHeight: 3,
-                      backgroundColor: t.surfaceSunken,
-                      color: t.accent,
-                    ),
-                  ),
+                  const SizedBox(height: 4),
+                  KitProgress(value: pct == null ? null : pct! / 100),
                 ],
               ],
             ),

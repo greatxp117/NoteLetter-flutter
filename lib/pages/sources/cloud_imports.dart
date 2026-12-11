@@ -11,7 +11,6 @@ import '../../state/cloud_notifier.dart';
 import '../../state/documents_notifier.dart';
 import '../../state/tags_notifier.dart';
 import '../../theme/app_colors.dart';
-import '../../theme/app_radius.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/kit/kit.dart';
 import '../reader/supersession_confirm.dart';
@@ -81,7 +80,6 @@ class CloudImportActivity extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Tokens.of(context);
     final cloud = context.watch<CloudNotifier>();
     final lookup = ImportDocLookup.of(context);
     final jobs = [
@@ -137,14 +135,9 @@ class CloudImportActivity extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ClipRRect(
-                  borderRadius: AppRadius.pillR(4),
-                  child: LinearProgressIndicator(
-                    minHeight: 4,
-                    backgroundColor: t.surfaceSunken,
-                    color: t.accent,
-                  ),
-                ),
+                // `.sync-prog`: §50 with no figure — how many files there
+                // are is what discovery is finding out.
+                const KitProgress(),
                 const KitProcNote('Discovering files…'),
               ],
             ),

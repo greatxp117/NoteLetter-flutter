@@ -39,11 +39,13 @@ BackgroundTask _task(String id, String status,
         int? stalls,
         Map<String, dynamic>? result,
         String? applyError,
-        String? error}) =>
+        String? error,
+        Map<String, dynamic>? progress}) =>
     BackgroundTask.fromJson(id, {
       'kind': kind,
       'status': status,
       'stalls_at': stalls,
+      'progress': progress,
       'subject': {'type': 'shelf', 'id': 't', 'title': 'Misc', 'color': 'sage-500'},
       'capture': {'member_count': 4, 'sources': []},
       'result': result,
@@ -250,6 +252,34 @@ void main() {
     testWidgets('running: no strip, no actions', (tester) async {
       await row(tester, _task('t', 'running', stalls: _later));
       expect(find.byType(KitButton), findsNothing);
+      expect(find.byType(KitProgress), findsNothing,
+          reason: 'no count measured, no figure (kit §50)');
+    });
+
+    // Kit §50 (UI-only at 5.110.0): the only figure it may draw here is the
+    // task's own measured done of total, while it runs.
+    testWidgets('running with a measured count: §50 draws done of total',
+        (tester) async {
+      await row(tester, _task('t', 'running',
+          stalls: _later, progress: {'phase': 'stripping', 'done': 2, 'total': 8}));
+      final p = tester.widget<KitProgress>(find.byType(KitProgress));
+      expect(p.form, KitProgressForm.figure);
+      expect(p.value, 0.25);
+      expect(find.text('Deleting a shelf · 2 of 8 sources taken off'),
+          findsOneWidget, reason: 'the figure is said in words beside it');
+    });
+
+    testWidgets('no figure without a total, or once it stalls', (tester) async {
+      await row(tester, _task('t', 'running',
+          stalls: _later, progress: {'phase': 'stripping', 'done': 2}));
+      expect(find.byType(KitProgress), findsNothing);
+      await row(tester, _task('t', 'running',
+          stalls: _later, progress: {'done': 0, 'total': 0}));
+      expect(find.byType(KitProgress), findsNothing);
+      await row(tester, _task('t', 'running',
+          stalls: _earlier, progress: {'done': 2, 'total': 8}));
+      expect(find.byType(KitProgress), findsNothing,
+          reason: 'a stalled run is not believable progress');
     });
 
     testWidgets('an unknown kind is still a row with Dismiss', (tester) async {

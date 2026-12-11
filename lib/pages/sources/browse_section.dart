@@ -606,6 +606,11 @@ class _ProcessingRowState extends State<ProcessingRow> {
             )
           : KitProcActive(
               queued: doc.status == DocumentStatus.queued,
+              // §50's figure only while the bytes leave this device (ADR-024).
+              fraction: doc.status == DocumentStatus.pendingUpload
+                  ? widget.uploadPct
+                  : null,
+              done: widget.justDone,
               actions: [
                 source,
                 KitButton.ghost('Cancel',

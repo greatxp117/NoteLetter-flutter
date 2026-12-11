@@ -19,6 +19,7 @@ import 'kit_d_covers.dart' show kitTagCloth;
 import 'kit_shell.dart' show KitGlyph, KitMapGlyph;
 import 'kit_source_link.dart';
 import 'kit_busy_mark.dart';
+import 'kit_progress.dart';
 import 'kit_shelf_chips.dart' show KitShelvesRead;
 
 // ── Direction D's small shared parts (component-kit §31–§39) ────────────────
@@ -1194,117 +1195,6 @@ class KitUnreadDot extends StatelessWidget {
   return (label: stage[d.processingStage] ?? 'Being read', live: true);
 }
 
-/// The short progress bar of a source still being read (`.hx-bar`): 32 × 3 on
-/// `--surface-sunken`, an `--accent` fill; [live] slides a 28% fill on a 1.8s
-/// `--ease-in-out` loop, still under reduced motion. Only a document actually
-/// `processing` is live. [value] (0..1) is a MEASURED fraction — the bytes a
-/// client's own upload has committed, the one phase with a real fraction
-/// (ADR-024) — and [done] fills it in `--positive` (`.lx-bar.done`). [fill]:
-/// the fill's colour, `--accent` by default (`.reg-stage .hx-bar i`); the
-/// Library's processing rows pass `--fg-muted` (`.lx-bar`, the kit's own).
-class KitStageBar extends StatefulWidget {
-  final bool live;
-  final double? value;
-  final bool done;
-  final Color? fill;
-
-  /// The width it is given rather than 32 — a register row's `.lx-bar`, a
-  /// block that fills its grid cell (F-207's retry-wait pair).
-  final bool stretch;
-  const KitStageBar({
-    super.key,
-    this.live = false,
-    this.value,
-    this.done = false,
-    this.fill,
-    this.stretch = false,
-  });
-
-  @override
-  State<KitStageBar> createState() => _KitStageBarState();
-}
-
-class _KitStageBarState extends State<KitStageBar>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1800),
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _sync();
-  }
-
-  @override
-  void didUpdateWidget(KitStageBar old) {
-    super.didUpdateWidget(old);
-    _sync();
-  }
-
-  void _sync() {
-    final run = widget.live &&
-        widget.value == null &&
-        !widget.done &&
-        !KitD.still(context);
-    if (run && !_c.isAnimating) _c.repeat();
-    if (!run && _c.isAnimating) _c.stop();
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (!widget.stretch) return _bar(context, 32);
-    return LayoutBuilder(
-      builder: (context, c) =>
-          _bar(context, c.maxWidth.isFinite ? c.maxWidth : 32),
-    );
-  }
-
-  Widget _bar(BuildContext context, double w) {
-    final t = Tokens.of(context);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(2),
-      child: Container(
-        width: w,
-        height: 3,
-        color: t.surfaceSunken,
-        alignment: Alignment.centerLeft,
-        child: widget.done || widget.value != null
-            ? AnimatedContainer(
-                duration: KitD.dur(context, AppMotion.durSlow),
-                curve: AppMotion.easeQuill,
-                width: w * (widget.done ? 1 : widget.value!.clamp(0.0, 1.0)),
-                color: widget.done ? t.positive : (widget.fill ?? t.accent),
-              )
-            : widget.live
-            ? AnimatedBuilder(
-                animation: _c,
-                builder: (context, _) {
-                  final p = AppMotion.easeInOut.transform(_c.value);
-                  // translateX(-100%) → translateX(360%) of a 28% fill.
-                  final x = (-1 + 4.6 * p) * w * 0.28;
-                  return Transform.translate(
-                    offset: Offset(x, 0),
-                    child: Container(
-                      width: w * 0.28,
-                      color: widget.fill ?? t.accent,
-                    ),
-                  );
-                },
-              )
-            : const SizedBox.shrink(),
-      ),
-    );
-  }
-}
-
 /// §32 — the register row: a source in List, a link to it, five cells — the
 /// date it was added (mono), the title (serif, one line) led by the unread dot
 /// while it has never been opened, the author (italic), its §35 shelf tag
@@ -1410,7 +1300,11 @@ class KitRegisterRow extends StatelessWidget {
                 : Row(
                     mainAxisSize: narrow ? MainAxisSize.min : MainAxisSize.max,
                     children: [
-                      KitStageBar(live: stage.live),
+                      // `.reg-stage .hx-prog`: §50, 32 wide, its em 10.
+                      SizedBox(
+                        width: 32,
+                        child: KitProgress(waiting: !stage.live, size: 10),
+                      ),
                       const SizedBox(width: 10),
                       if (narrow) stageWord! else Flexible(child: stageWord!),
                     ],

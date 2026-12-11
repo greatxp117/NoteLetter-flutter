@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart'
     show
         Checkbox,
-        
         DropdownButton,
         DropdownButtonHideUnderline,
         DropdownMenuItem,
         Icons,
         InputBorder,
         InputDecoration,
-        LinearProgressIndicator,
         TextField,
         TextInputType,
         Tooltip;
@@ -22,6 +20,7 @@ import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_busy_mark.dart';
+import 'kit_progress.dart';
 import 'kit_d_parts.dart' show KitDScope;
 import 'kit_d_settings.dart' show KitDSetScope;
 import 'kit_shell.dart' show KitGlyph;
