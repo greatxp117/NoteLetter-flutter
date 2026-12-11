@@ -476,7 +476,7 @@ class _ShelfFormFieldsState extends State<ShelfFormFields> {
           runSpacing: 8,
           children: [
             KitButton.primary(
-              _busy ? 'Creating…' : widget.submitLabel,
+              _busy ? 'Creating' : widget.submitLabel,
               busy: _busy,
               onPressed: trimText(_name.text).isEmpty || _busy ? null : _submit,
             ),
@@ -720,7 +720,7 @@ class _ShelfBackfillReviewState extends State<ShelfBackfillReview> {
         _actions([
           KitButton.primary(
             _applying
-                ? 'Filing…'
+                ? 'Filing'
                 : 'File $n ${n == 1 ? 'source' : 'sources'}',
             busy: _applying,
             onPressed: n == 0 || _applying ? null : _file,

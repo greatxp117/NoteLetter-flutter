@@ -426,7 +426,7 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
 
     final save = KitDSaveRow(
       button: KitButton(
-        _saving ? 'Saving…' : (_saved ? 'Saved' : 'Save settings'),
+        _saving ? 'Saving' : (_saved ? 'Saved' : 'Save settings'),
         key: const ValueKey('lset-save'),
           icon: _saved && !_saving ? Icons.check : null,
           busy: _saving,

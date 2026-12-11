@@ -258,20 +258,20 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Unpin'));
       await tester.pump();
-      expect(find.text('Unpinning…'), findsOneWidget);
+      expect(find.text('Unpinning'), findsOneWidget);
       final opacity = tester.widget<Opacity>(find.ancestor(
-          of: find.text('Unpinning…'), matching: find.byType(Opacity)).first);
+          of: find.text('Unpinning'), matching: find.byType(Opacity)).first);
       expect(opacity.opacity, AppSpacing.heldOpacity);
       // Held, not disabled-and-greyed: the kit's own Unpin (direction D's
       // sheet row, F-144) at the held opacity, taking no taps.
       expect(
           find.ancestor(
-              of: find.text('Unpinning…'), matching: find.byType(TextButton)),
+              of: find.text('Unpinning'), matching: find.byType(TextButton)),
           findsNothing,
           reason: 'never Material\'s disabled grey');
       final hold = tester.widget<IgnorePointer>(find
           .ancestor(
-              of: find.text('Unpinning…'),
+              of: find.text('Unpinning'),
               matching: find.byType(IgnorePointer))
           .first);
       expect(hold.ignoring, isTrue);
@@ -280,7 +280,7 @@ void main() {
       // FadeTransitions above it.
       expect(
           find.ancestor(
-              of: find.text('Unpinning…'),
+              of: find.text('Unpinning'),
               matching: find.descendant(
                   of: find.byType(PinnedSources),
                   matching: find.byType(FadeTransition))),

@@ -386,7 +386,7 @@ class _BringInState extends State<_BringIn> {
             if (picked)
               KitSettingLink(
                 _adding
-                    ? 'Opening ${widget.name}…'
+                    ? 'Opening ${widget.name}'
                     : regrant
                         ? 'Connect for folders…'
                         : 'Add files…',
@@ -418,7 +418,7 @@ class _BringInState extends State<_BringIn> {
             text: '${widget.name} needs to be reconnected — its sign-in '
                 'has expired.${i.statusReason != null ? '\n${i.statusReason}' : ''}',
             action: KitSettingLink(
-              _reconnecting ? 'Reconnecting…' : 'Reconnect',
+              _reconnecting ? 'Reconnecting' : 'Reconnect',
               icon: null,
               busy: _reconnecting,
               onTap: _reconnecting ? null : _reconnect,
@@ -534,7 +534,7 @@ class _SyncSectionState extends State<_SyncSection> {
           title: 'Sync settings',
           actions: [
             KitSettingLink(
-              _syncing ? 'Syncing…' : 'Sync now',
+              _syncing ? 'Syncing' : 'Sync now',
                 icon: null,
                 busy: _syncing,
               wait: _syncing ? 0 : wait.left,
@@ -813,9 +813,9 @@ class _PickerPanelState extends State<_PickerPanel> {
           // a timer); one request says only that it is queuing.
           confirmLabel: _saving
               ? (cloud.importSent != null
-                  ? 'Queuing… ${cloud.importSent} of '
+                  ? 'Queuing ${cloud.importSent} of '
                       '${kitCounted(cloud.selectedFiles.length, 'file')}'
-                  : 'Queuing…')
+                  : 'Queuing')
               : 'Import $total item${total == 1 ? '' : 's'}',
           onConfirm: total == 0 ? null : () => _confirm(cloud),
           onCancel: cloud.closePicker,

@@ -112,9 +112,8 @@ class _FolderContentsState extends State<FolderContents> {
 
     if (_busy) {
       children.add(Row(mainAxisSize: MainAxisSize.min, children: [
+        Text('Counting', style: note(12)),
         KitBusyMark(size: 12, color: Tokens.of(context).fgMuted),
-        const SizedBox(width: 6),
-        Text('Counting…', style: note(12)),
       ]));
     } else if (_error != null) {
       children

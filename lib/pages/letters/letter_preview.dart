@@ -140,7 +140,7 @@ class _LetterPreviewPaneState extends State<LetterPreviewPane> {
                 onPressed: n == null ? null : () => _copy(n),
               ),
               KitButton(
-                widget.sending ? 'Sending…' : 'Send now',
+                widget.sending ? 'Sending' : 'Send now',
                 key: const ValueKey('lset-send-now'),
                 // web `IcoSend`: a right arrow, never a paper plane.
                 icon: Icons.arrow_forward,

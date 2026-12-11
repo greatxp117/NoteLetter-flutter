@@ -1054,10 +1054,7 @@ class KitFlowButton extends StatelessWidget {
             mainAxisSize: link ? MainAxisSize.min : MainAxisSize.max,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              if (busy) ...[
-                  KitBusyMark(size: primary ? 16 : 14, color: fg),
-                  const SizedBox(width: AppSpacing.s2),
-                ] else if (icon != null) ...[
+              if (icon != null) ...[
                   Icon(icon, size: primary ? 16 : 14, color: fg),
                   const SizedBox(width: AppSpacing.s2),
                 ],
@@ -1075,6 +1072,7 @@ class KitFlowButton extends StatelessWidget {
                   ),
                 ),
               ),
+              if (busy) KitBusyMark(size: primary ? 15 : 14, color: fg),
             ],
           ),
         );

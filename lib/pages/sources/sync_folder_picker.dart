@@ -274,7 +274,7 @@ class _SyncFolderPickerState extends State<SyncFolderPicker> {
           ),
         CloudPickerFoot(
           confirmLabel: _saving
-              ? 'Saving…'
+              ? 'Saving'
               : 'Sync $n folder${n == 1 ? '' : 's'}',
           onConfirm: canConfirm ? _confirm : null,
           onCancel: widget.onCancel,

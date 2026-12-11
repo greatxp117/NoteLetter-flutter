@@ -191,7 +191,7 @@ class _SourceFreshnessState extends State<SourceFreshness> {
           // The reference's `.set-link`, from the kit — a Material TextButton
           // could not carry §6.1's wait, and was a control in no token file.
           KitSettingLink(
-            _updating ? 'Queuing…' : 'Update from source',
+            _updating ? 'Queuing' : 'Update from source',
             icon: null,
             wait: _updating ? 0 : wait.left,
                   busy: _updating && !_asking,

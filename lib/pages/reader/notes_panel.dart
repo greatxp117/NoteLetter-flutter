@@ -378,7 +378,7 @@ class _NoteEntryState extends State<_NoteEntry> {
                         }),
               ),
               KitButton.primary(
-                _busy ? 'Saving…' : 'Save',
+                _busy ? 'Saving' : 'Save',
                 busy: _busy,
                 onPressed: _busy ||
                         _text.text.trim().isEmpty ||

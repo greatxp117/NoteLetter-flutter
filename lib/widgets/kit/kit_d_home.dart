@@ -31,6 +31,7 @@ import 'kit_shell.dart' show KitCardsGlyph, KitGlyph, KitQuill, KitUploadGlyph;
 import 'kit_text.dart' show KitText;
 import 'kit_source_link.dart';
 import 'kit_busy_mark.dart';
+import 'kit_progress.dart';
 import '../../shared/shelf_pick.dart' show libraryReadLine;
 
 // ── Small D type every listing uses ─────────────────────────────────────────
@@ -98,14 +99,12 @@ class KitHxLink extends StatelessWidget {
               builder: (context, c) => Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (busy) ...[
-                  KitBusyMark(size: iconSize, color: fg),
-                  const SizedBox(width: 6),
-                ] else if (icon != null) ...[
+                  if (icon != null) ...[
                   KitGlyph(icon!, size: iconSize, color: fg),
                   const SizedBox(width: 6),
                 ],
                   if (c.maxWidth.isFinite) Flexible(child: text) else text,
+                  if (busy) KitBusyMark(size: iconSize, color: fg),
                 ],
               ),
             ),
@@ -158,10 +157,6 @@ class KitProcLink extends StatelessWidget {
               child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (busy) ...[
-                  KitBusyMark(size: 13, color: fg),
-                  const SizedBox(width: 7),
-                ],
                 Text(
                   label,
                   maxLines: 1,
@@ -174,6 +169,7 @@ class KitProcLink extends StatelessWidget {
                     decorationColor: strong ? t.linkDecor : t.borderStrong,
                   ),
                 ),
+                if (busy) KitBusyMark(size: 13, color: fg),
               ],
             ),
             ),
@@ -1370,8 +1366,9 @@ class _LedgerRowView extends StatelessWidget {
 }
 
 /// `.hx-bars` — up to three volumes being read: the title, its stage (kit
-/// §32's vocabulary), a bar that runs only while processing, then *and {n in
-/// words} more in the queue*.
+/// §32's vocabulary), §50's progress (the quill crosses only while
+/// processing; queued, the rule alone), then *and {n in words} more in the
+/// queue*.
 class _IncomingBars extends StatelessWidget {
   final List<Document> docs;
   const _IncomingBars(this.docs);
@@ -1423,7 +1420,7 @@ class _IncomingBars extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 5),
-                    _LedgerBar(live: st.live),
+                    KitProgress(waiting: !st.live),
                   ],
                 );
               },
@@ -1442,82 +1439,6 @@ class _IncomingBars extends StatelessWidget {
               ),
             ),
         ],
-      ),
-    );
-  }
-}
-
-/// `.hx-bar` across the row: 3 tall on `--surface-sunken`; [live] slides a
-/// 28% `--fg-muted` fill on a 1.8s `--ease-in-out` loop, still under reduced
-/// motion. Not live, it is the empty track (`width: 0`).
-class _LedgerBar extends StatefulWidget {
-  final bool live;
-  const _LedgerBar({required this.live});
-
-  @override
-  State<_LedgerBar> createState() => _LedgerBarState();
-}
-
-class _LedgerBarState extends State<_LedgerBar>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1800),
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _sync();
-  }
-
-  @override
-  void didUpdateWidget(_LedgerBar old) {
-    super.didUpdateWidget(old);
-    _sync();
-  }
-
-  void _sync() {
-    final run = widget.live && !KitD.still(context);
-    if (run && !_c.isAnimating) _c.repeat();
-    if (!run && _c.isAnimating) _c.stop();
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Tokens.of(context);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(2),
-      child: Container(
-        height: 3,
-        color: t.surfaceSunken,
-        child: widget.live
-            ? LayoutBuilder(
-                builder: (context, c) {
-                  final w = c.maxWidth;
-                  return AnimatedBuilder(
-                    animation: _c,
-                    builder: (context, _) {
-                      final p = AppMotion.easeInOut.transform(_c.value);
-                      final x = (-1 + 4.6 * p) * w * 0.28;
-                      return Transform.translate(
-                        offset: Offset(x, 0),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Container(width: w * 0.28, color: t.fgMuted),
-                        ),
-                      );
-                    },
-                  );
-                },
-              )
-            : null,
       ),
     );
   }

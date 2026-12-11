@@ -1652,7 +1652,7 @@ void main() {
       gate = await openConfirm(tester, onRun: () => calls++);
       await tester.tap(find.text('Delete conversation'));
       await tester.pump();
-      expect(find.text('Working…'), findsOneWidget);
+      expect(find.text('Working'), findsOneWidget);
       // In flight: neither the scrim nor Esc closes it.
       await tester.tapAt(const Offset(4, 4));
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);

@@ -20,6 +20,7 @@ import 'kit_shell.dart' show KitGlyph, KitMapGlyph;
 import 'kit_source_link.dart';
 import 'kit_busy_mark.dart';
 import 'kit_lift.dart';
+import 'kit_progress.dart';
 import 'kit_shelf_chips.dart' show KitShelvesRead;
 
 // ── Direction D's small shared parts (component-kit §31–§39) ────────────────
@@ -771,10 +772,7 @@ class _KitSlideSwitchState<T> extends State<KitSlideSwitch<T>> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (widget.held && _hasPressed && _pressed == o.value) ...[
-                    KitBusyMark(size: 13, color: fg),
-                    SizedBox(width: view ? 6 : 4),
-                  ] else if (o.icon != null) ...[
+                  if (o.icon != null) ...[
                     KitGlyph(o.icon!, size: 14, color: fg),
                     SizedBox(width: view ? 6 : 4),
                   ],
@@ -782,6 +780,8 @@ class _KitSlideSwitchState<T> extends State<KitSlideSwitch<T>> {
                     Flexible(child: _label(o.label, fg, pri))
                   else
                     _label(o.label, fg, pri),
+                  if (widget.held && _hasPressed && _pressed == o.value)
+                    KitBusyMark(size: 13, color: fg),
                 ],
               ),
             ),
@@ -1248,117 +1248,6 @@ class KitUnreadDot extends StatelessWidget {
   return (label: stage[d.processingStage] ?? 'Being read', live: true);
 }
 
-/// The short progress bar of a source still being read (`.hx-bar`): 32 × 3 on
-/// `--surface-sunken`, an `--accent` fill; [live] slides a 28% fill on a 1.8s
-/// `--ease-in-out` loop, still under reduced motion. Only a document actually
-/// `processing` is live. [value] (0..1) is a MEASURED fraction — the bytes a
-/// client's own upload has committed, the one phase with a real fraction
-/// (ADR-024) — and [done] fills it in `--positive` (`.lx-bar.done`). [fill]:
-/// the fill's colour, `--accent` by default (`.reg-stage .hx-bar i`); the
-/// Library's processing rows pass `--fg-muted` (`.lx-bar`, the kit's own).
-class KitStageBar extends StatefulWidget {
-  final bool live;
-  final double? value;
-  final bool done;
-  final Color? fill;
-
-  /// The width it is given rather than 32 — a register row's `.lx-bar`, a
-  /// block that fills its grid cell (F-207's retry-wait pair).
-  final bool stretch;
-  const KitStageBar({
-    super.key,
-    this.live = false,
-    this.value,
-    this.done = false,
-    this.fill,
-    this.stretch = false,
-  });
-
-  @override
-  State<KitStageBar> createState() => _KitStageBarState();
-}
-
-class _KitStageBarState extends State<KitStageBar>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1800),
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _sync();
-  }
-
-  @override
-  void didUpdateWidget(KitStageBar old) {
-    super.didUpdateWidget(old);
-    _sync();
-  }
-
-  void _sync() {
-    final run = widget.live &&
-        widget.value == null &&
-        !widget.done &&
-        !KitD.still(context);
-    if (run && !_c.isAnimating) _c.repeat();
-    if (!run && _c.isAnimating) _c.stop();
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (!widget.stretch) return _bar(context, 32);
-    return LayoutBuilder(
-      builder: (context, c) =>
-          _bar(context, c.maxWidth.isFinite ? c.maxWidth : 32),
-    );
-  }
-
-  Widget _bar(BuildContext context, double w) {
-    final t = Tokens.of(context);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(2),
-      child: Container(
-        width: w,
-        height: 3,
-        color: t.surfaceSunken,
-        alignment: Alignment.centerLeft,
-        child: widget.done || widget.value != null
-            ? AnimatedContainer(
-                duration: KitD.dur(context, AppMotion.durSlow),
-                curve: AppMotion.easeQuill,
-                width: w * (widget.done ? 1 : widget.value!.clamp(0.0, 1.0)),
-                color: widget.done ? t.positive : (widget.fill ?? t.accent),
-              )
-            : widget.live
-            ? AnimatedBuilder(
-                animation: _c,
-                builder: (context, _) {
-                  final p = AppMotion.easeInOut.transform(_c.value);
-                  // translateX(-100%) → translateX(360%) of a 28% fill.
-                  final x = (-1 + 4.6 * p) * w * 0.28;
-                  return Transform.translate(
-                    offset: Offset(x, 0),
-                    child: Container(
-                      width: w * 0.28,
-                      color: widget.fill ?? t.accent,
-                    ),
-                  );
-                },
-              )
-            : const SizedBox.shrink(),
-      ),
-    );
-  }
-}
-
 /// §32 — the register row: a source in List, a link to it, five cells — the
 /// date it was added (mono), the title (serif, one line) led by the unread dot
 /// while it has never been opened, the author (italic), its §35 shelf tag
@@ -1464,7 +1353,11 @@ class KitRegisterRow extends StatelessWidget {
                 : Row(
                     mainAxisSize: narrow ? MainAxisSize.min : MainAxisSize.max,
                     children: [
-                      KitStageBar(live: stage.live),
+                      // `.reg-stage .hx-prog`: §50, 32 wide, its em 10.
+                      SizedBox(
+                        width: 32,
+                        child: KitProgress(waiting: !stage.live, size: 10),
+                      ),
                       const SizedBox(width: 10),
                       if (narrow) stageWord! else Flexible(child: stageWord!),
                     ],
@@ -1613,10 +1506,13 @@ class KitSkelLine {
 }
 
 /// A D page's loading lines (web `.hx-skel-set`, W2's kit request): bars 12
-/// tall (a headline's 40), radius 4 (6), 10 apart, 16 above, on the theme's
-/// own ink as an overlay — `--hover-strong` under a `--hover` shine that runs
-/// 1.6s, still under reduced motion — so they read a step off whatever they
-/// sit on (page, sheet, the letter's paper) in both themes (kit §29, W3).
+/// tall (a headline's 40), radius 4 (6), 10 apart, 16 above, solid in the
+/// theme's own ink as an overlay (`--hover-strong`), so they read a step off
+/// whatever they sit on (page, sheet, the letter's paper) in both themes
+/// (kit §29, W3). They are set, not swept (2026-12-11): each line writes
+/// itself in from its start edge, 140ms behind the one above, holds while the
+/// read is out, fades in the same order and is set again — one 2.8s cycle.
+/// Under reduced motion they stand fully drawn and still.
 /// Never `--surface-sunken`: it is darker than the dark page, and the lines
 /// drew as near-black bars. Hidden from assistive technology; the region is
 /// busy.
@@ -1639,15 +1535,22 @@ class KitSkeletonLines extends StatefulWidget {
 
 class _KitSkeletonLinesState extends State<KitSkeletonLines>
     with SingleTickerProviderStateMixin {
+  // One cycle for every line: web's `hx-skel-write`, 2.8s.
+  static const _cycleMs = 2800;
+  // Line n runs this far behind line n-1 (web's `--i * 140ms`).
+  static const _staggerMs = 140;
+
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1600),
+    duration: const Duration(milliseconds: _cycleMs),
   );
+  bool _still = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (KitD.still(context)) {
+    _still = KitD.still(context);
+    if (_still) {
       _c.stop();
     } else if (!_c.isAnimating) {
       _c.repeat();
@@ -1660,27 +1563,49 @@ class _KitSkeletonLinesState extends State<KitSkeletonLines>
     super.dispose();
   }
 
+  /// Line [i]'s (scaleX, opacity) at the controller's [t]: written in from
+  /// its start edge over the first 30% (`--ease-quill`), held to 82%, faded
+  /// out by 94%, and gone until it is set again. The keyframes, segment by
+  /// segment, as web's are timed.
+  static (double, double) _lineAt(double t, int i) {
+    final p = (t - i * _staggerMs / _cycleMs) % 1.0;
+    if (p < 0.30) return (AppMotion.easeQuill.transform(p / 0.30), 1);
+    if (p < 0.82) return (1, 1);
+    if (p < 0.94) {
+      return (1, 1 - AppMotion.easeQuill.transform((p - 0.82) / 0.12));
+    }
+    return (1, 0);
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    Widget bar(KitSkelLine l) => AnimatedBuilder(
-          animation: _c,
-          builder: (context, _) {
-            // background-size 200%: the bright middle travels one width.
-            final x = 1 - 2 * _c.value;
-            return Container(
-              height: l.tall ? 40 : 12,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(l.tall ? 6 : 4),
-                gradient: LinearGradient(
-                  begin: Alignment(x - 1, 0),
-                  end: Alignment(x + 1, 0),
-                  colors: [t.hoverStrong, t.hover, t.hoverStrong],
-                ),
-              ),
-            );
-          },
-        );
+    Widget bar(KitSkelLine l, int i) {
+      final line = Container(
+        height: l.tall ? 40 : 12,
+        decoration: BoxDecoration(
+          color: t.hoverStrong,
+          borderRadius: BorderRadius.circular(l.tall ? 6 : 4),
+        ),
+      );
+      if (_still) return line;
+      return AnimatedBuilder(
+        animation: _c,
+        builder: (context, child) {
+          final (scale, opacity) = _lineAt(_c.value, i);
+          return Opacity(
+            opacity: opacity,
+            child: Transform.scale(
+              scaleX: scale,
+              scaleY: 1,
+              alignment: AlignmentDirectional.centerStart,
+              child: child,
+            ),
+          );
+        },
+        child: line,
+      );
+    }
     return ExcludeSemantics(
       child: Padding(
         padding: EdgeInsets.only(top: widget.top),
@@ -1695,7 +1620,7 @@ class _KitSkeletonLinesState extends State<KitSkeletonLines>
                 if (i > 0) const SizedBox(height: 10),
                 SizedBox(
                   width: w * (widget.lines[i].width ?? 1),
-                  child: bar(widget.lines[i]),
+                  child: bar(widget.lines[i], i),
                 ),
               ],
             ],

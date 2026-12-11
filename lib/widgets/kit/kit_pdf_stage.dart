@@ -137,7 +137,7 @@ class _KitPdfStageState extends State<KitPdfStage> {
           height: 160,
           color: t.surfaceSunken,
           alignment: Alignment.center,
-          child: KitBusyMark(size: 22, color: Tokens.of(context).fgMuted),
+          child: KitBusyMark(size: 22, color: Tokens.of(context).fgMuted, solo: true),
         );
       }
       // Web's page is 520 wide on a desk and the full stage on a phone.

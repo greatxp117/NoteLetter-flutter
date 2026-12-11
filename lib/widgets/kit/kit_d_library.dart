@@ -33,6 +33,7 @@ import 'kit_provider_logo.dart';
 import 'kit_shell.dart' show KitGlyph;
 import 'kit_wait.dart' show kitWaitLabel;
 import 'kit_busy_mark.dart';
+import 'kit_progress.dart';
 
 // ── The cloud notices (`.lx-notices`, `.lx-notice`) ─────────────────────────
 
@@ -233,14 +234,12 @@ class KitLibAct extends StatelessWidget {
                   child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (busy) ...[
-                        KitBusyMark(size: 13, color: fg),
-                        const SizedBox(width: 5),
-                      ] else if (icon != null) ...[
+                    if (icon != null) ...[
                         KitGlyph(icon!, size: 13, color: fg),
                         const SizedBox(width: 5),
                       ],
                     c.maxWidth.isFinite ? Flexible(child: text) : text,
+                    if (busy) KitBusyMark(size: 13, color: fg),
                   ],
                   ),
                 );
@@ -617,9 +616,10 @@ class _KitLibStageState extends State<KitLibStage>
   }
 }
 
-/// `.lx-bar` — a row's bar, as wide as its cell: [live] while a document is actually being
-/// read, [value] while its bytes leave this device (the measured fraction),
-/// [done] in `--positive` as it joins the catalogue; the fill `--fg-muted`.
+/// `.lx-bar` — a row's §50 progress, as wide as its cell (web proc.jsx `Bar`):
+/// [value] while its bytes leave this device (the one measured fraction), the
+/// quill crossing while a document is [live]ly being read, [done] as it joins
+/// the catalogue, and the rule alone while it waits in the queue.
 class KitLibBar extends StatelessWidget {
   final bool live;
   final double? value;
@@ -627,12 +627,10 @@ class KitLibBar extends StatelessWidget {
   const KitLibBar({super.key, this.live = false, this.value, this.done = false});
 
   @override
-  Widget build(BuildContext context) => KitStageBar(
-    live: live,
+  Widget build(BuildContext context) => KitProgress(
     value: value,
     done: done,
-    fill: Tokens.of(context).fgMuted,
-    stretch: true,
+    waiting: !live && value == null && !done,
   );
 }
 
@@ -1560,12 +1558,8 @@ class KitLibLinkField extends StatelessWidget {
                           : null,
                     ),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      if (submitting) ...[
-                        KitBusyMark(size: 12.5, color: t.secondaryFg),
-                        const SizedBox(width: 6),
-                      ],
                       Text(
-                        submitting ? 'Adding…' : 'Add link',
+                        submitting ? 'Adding' : 'Add link',
                         maxLines: 1,
                         style: TextStyle(
                           fontFamily: AppTheme.fontSans,
@@ -1574,6 +1568,7 @@ class KitLibLinkField extends StatelessWidget {
                           color: t.secondaryFg,
                         ),
                       ),
+                      if (submitting) KitBusyMark(size: 12.5, color: t.secondaryFg),
                     ]),
                   ),
                 ),

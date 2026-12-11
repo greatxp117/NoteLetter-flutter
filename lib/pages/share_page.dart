@@ -300,7 +300,7 @@ class _SharePageState extends State<SharePage> {
     final meta = KitText.meta(context);
     final idle = !_busy && !_done;
     // §6.1 State — Busy (ADR-237, F-198): each card has ONE action, so while
-    // [_busy] it is the pressed one, and it draws the ring; the card's other
+    // [_busy] it is the pressed one, and it draws the mark; the card's other
     // controls are held plain.
     switch (content) {
       case SharedLink(:final url, :final type):

@@ -514,7 +514,7 @@ class _LettersPageState extends State<LettersPage> {
         ? KitPageAction(
             // The tab bar's accessible name carries the wait's seconds, as
             // the rail's label does (§Endpoints: one clock).
-            label: sending ? 'Sending…' : 'Send now${waitSuffix(wait.left)}',
+            label: sending ? 'Sending' : 'Send now${waitSuffix(wait.left)}',
             short: sending ? 'Sending' : 'Send now',
             // web `IcoSend` is a right arrow, never a paper plane.
             icon: Icons.arrow_forward,

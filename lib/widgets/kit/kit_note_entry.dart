@@ -107,10 +107,6 @@ class KitNoteAct extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (busy) ...[
-                  KitBusyMark(size: 11, color: fg),
-                  const SizedBox(width: 5),
-                ],
                 Text(
                   label,
                   maxLines: 1,
@@ -123,6 +119,7 @@ class KitNoteAct extends StatelessWidget {
                     decorationColor: t.borderStrong,
                   ),
                 ),
+                if (busy) KitBusyMark(size: 11, color: fg),
               ],
             ),
           );

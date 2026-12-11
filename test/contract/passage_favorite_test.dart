@@ -29,6 +29,7 @@ import 'package:flutter_app/pages/search/score_explainer.dart';
 import 'package:flutter_app/services/api_service.dart';
 import 'package:flutter_app/services/firestore_service.dart';
 import 'package:flutter_app/theme/app_theme.dart';
+import 'package:flutter_app/widgets/kit/kit_busy_mark.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fixtures.dart';
@@ -203,13 +204,23 @@ void main() {
       await flush(tester);
       expect(backend.calls.single.$1, {'chunkId': 'c1', 'favorite': true});
       // In flight: held, saying so, and NOT yet on.
-      expect(find.descendant(of: fav('c1'), matching: find.text('Saving…')),
+      expect(find.descendant(of: fav('c1'), matching: find.text('Saving')),
           findsOneWidget);
       expect(tester.getSemantics(fav('c1')).flagsCollection.isEnabled,
           Tristate.isFalse);
       expect(find.descendant(of: fav('c1'), matching: find.byType(Icon)),
-          findsNothing,
-          reason: 'the busy mark stands where the star was');
+          findsOneWidget,
+          reason: 'a leading glyph stays: the star keeps its place');
+      final busy =
+          find.descendant(of: fav('c1'), matching: find.byType(KitBusyMark));
+      expect(busy, findsOneWidget);
+      expect(
+          tester.getTopLeft(busy).dx,
+          greaterThanOrEqualTo(tester
+              .getTopRight(find.descendant(
+                  of: fav('c1'), matching: find.text('Saving')))
+              .dx),
+          reason: 'the quill ellipsis follows the label (kit §6.1)');
       await tester.tap(fav('c1'), warnIfMissed: false);
       await flush(tester);
       expect(backend.calls, hasLength(1), reason: 'held while it flies');

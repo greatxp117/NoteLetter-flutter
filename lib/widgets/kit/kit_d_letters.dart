@@ -801,7 +801,7 @@ class KitPinnedRow extends StatelessWidget {
 /// `.pinned-unpin` — the only undo a pin has, so a labelled control at a real
 /// hit target: 32 tall, `0 12 0 10`, a 1px `--border` on `--surface`, the
 /// height's radius, a 13px × and mono 11/0.04em `--fg-muted`. **Held** while
-/// its write is in flight (§6.1, ruled 2026-10-14): *Unpinning…*, steady at
+/// its write is in flight (§6.1, ruled 2026-10-14): *Unpinning*, steady at
 /// `--held-opacity`, no pointer events — never Material's disabled grey.
 class KitUnpinButton extends StatelessWidget {
   final String title;
@@ -847,18 +847,17 @@ class KitUnpinButton extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    busy
-                          ? KitBusyMark(size: 13, color: fg)
-                          : Icon(Icons.close, size: 13, color: fg),
+                    Icon(Icons.close, size: 13, color: fg),
                       const SizedBox(width: 6),
                       Text(
-                        busy ? 'Unpinning…' : 'Unpin',
+                        busy ? 'Unpinning' : 'Unpin',
                       style: AppTheme.mono(
                         fontSize: 11,
                         letterSpacing: 0.04 * 11,
                         color: fg,
                       ),
                     ),
+                      if (busy) KitBusyMark(size: 11, color: fg),
                   ],
                 ),
               );

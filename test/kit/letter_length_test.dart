@@ -244,7 +244,7 @@ void main() {
     // Xavier 2026-12-10, on his iPhone: "The letter length should show some
     // sort of animation or something showing that it's saving." The held look
     // alone dimmed the pattern and said nothing.
-    testWidgets('says Saving… with the busy mark while its own write is out, '
+    testWidgets('says Saving with the busy mark while its own write is out, '
         'the readout at full strength, and stops when it lands',
         (tester) async {
       final out = Completer<KitLetterWrite>();
@@ -261,10 +261,10 @@ void main() {
         findsOneWidget,
         reason: 'the live region is mounted before it has anything to say',
       );
-      expect(inLen(find.text('Saving…')), findsNothing);
+      expect(inLen(find.text('Saving')), findsNothing);
       await tester.drag(find.byType(Slider), const Offset(-400, 0));
       await tester.pump();
-      expect(inLen(find.text('Saving…')), findsOneWidget);
+      expect(inLen(find.text('Saving')), findsOneWidget);
       expect(inLen(find.byType(KitBusyMark)), findsOneWidget);
       expect(
         find.ancestor(
@@ -278,12 +278,12 @@ void main() {
       out.complete(const KitLetterWrite());
       await tester.pump();
       await tester.pump();
-      expect(inLen(find.text('Saving…')), findsNothing);
+      expect(inLen(find.text('Saving')), findsNothing);
       expect(inLen(find.byType(KitBusyMark)), findsNothing);
     });
 
     testWidgets('a write another control started holds the slider without '
-        'saying Saving…', (tester) async {
+        'saying Saving', (tester) async {
       final out = Completer<KitLetterWrite>();
       final sent = <Map<String, dynamic>>[];
       await _pump(
@@ -311,7 +311,7 @@ void main() {
       );
       expect(
         find.descendant(
-            of: find.byType(KitLetterLength), matching: find.text('Saving…')),
+            of: find.byType(KitLetterLength), matching: find.text('Saving')),
         findsNothing,
       );
       out.complete(const KitLetterWrite());

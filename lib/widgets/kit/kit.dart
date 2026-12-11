@@ -64,6 +64,7 @@ export 'kit_provider_logo.dart';
 export 'kit_quick_add.dart';
 export 'kit_popover.dart';
 export 'kit_program_card.dart';
+export 'kit_progress.dart';
 export 'kit_rail.dart';
 export 'kit_reading.dart';
 export 'kit_relationship_map.dart';

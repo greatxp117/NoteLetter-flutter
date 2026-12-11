@@ -467,7 +467,7 @@ class _ShelfPageState extends State<ShelfPage> {
             // absent with no complete source — there is nothing to read.
             if (canBackfill)
               _FoldingAlso(
-                _fillBusy ? 'Asking…' : 'Find sources for this shelf',
+                _fillBusy ? 'Asking' : 'Find sources for this shelf',
                 icon: Icons.search,
                 busy: _fillBusy,
                 onTap: _fillBusy ? null : () => _findSources(shelf),
@@ -711,7 +711,7 @@ class _ShelfPageState extends State<ShelfPage> {
                   )
                 else ...[
                   KitButton.secondary(
-                    _splitBusy ? 'Asking…' : 'Split this shelf',
+                    _splitBusy ? 'Asking' : 'Split this shelf',
                 icon: Icons.call_split,
                 busy: _splitBusy,
                     onPressed: _splitBusy ? null : () => _requestSplit(shelf),

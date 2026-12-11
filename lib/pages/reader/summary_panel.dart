@@ -114,7 +114,7 @@ class _RegenerateControlState extends State<_RegenerateControl> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               KitButton.secondary(
-                _busy ? 'Regenerating…' : 'Regenerate summary',
+                _busy ? 'Regenerating' : 'Regenerate summary',
                 wait: _busy ? 0 : wait.left,
                 busy: _busy,
                 onPressed: _busy ? null : _regenerate,

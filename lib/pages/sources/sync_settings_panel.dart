@@ -440,7 +440,7 @@ class _SyncSettingsPanelState extends State<SyncSettingsPanel> {
                         ),
                         if (_pressedIs('hour')) ...[
                           const SizedBox(width: 8),
-                          KitBusyMark(size: 13, color: t.fgMuted),
+                          KitBusyMark(size: 13, color: t.fgMuted, solo: true),
                         ],
                         const SizedBox(width: 10),
                         // Rendered in the reader's time, stored and sent as

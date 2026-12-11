@@ -415,7 +415,7 @@ class _CentreAction extends StatelessWidget {
                       borderRadius: AppRadius.controlR(32),
                     ),
                     child: a?.busy == true
-                        ? KitBusyMark(size: 18, color: t.accentFg)
+                        ? KitBusyMark(size: 18, color: t.accentFg, solo: true)
                         : KitGlyph(
                             a?.icon ?? Icons.add,
                             size: 20,

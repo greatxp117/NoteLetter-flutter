@@ -697,9 +697,7 @@ class KitActionButton extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              action.busy
-                  ? KitBusyMark(size: 15, color: t.accentFg)
-                  : KitGlyph(action.icon, size: 15, color: t.accentFg),
+              KitGlyph(action.icon, size: 15, color: t.accentFg),
               const SizedBox(width: 8),
               Text(
                 action.label,
@@ -711,6 +709,7 @@ class KitActionButton extends StatelessWidget {
                   color: t.accentFg,
                 ),
               ),
+              if (action.busy) KitBusyMark(size: 14, color: t.accentFg),
             ],
           ),
         ),
@@ -1883,13 +1882,7 @@ class KitAlsoButton extends StatelessWidget {
           ),
           child: Row(
             children: [
-              if (busy) ...[
-                KitBusyMark(
-                  size: 15,
-                  color: danger ? t.criticalText : t.fgMuted,
-                ),
-                const SizedBox(width: 10),
-              ] else if (icon != null) ...[
+              if (icon != null) ...[
                 KitGlyph(
                   icon!,
                   size: 15,
@@ -1898,6 +1891,8 @@ class KitAlsoButton extends StatelessWidget {
                 const SizedBox(width: 10),
               ],
               Expanded(
+                child: Row(children: [
+                Flexible(
                 child: Text(
                   label,
                   maxLines: 1,
@@ -1907,7 +1902,13 @@ class KitAlsoButton extends StatelessWidget {
                     fontSize: 13.5,
                     color: danger ? t.criticalText : t.fgMuted,
                   ),
-                ),
+                ),),
+                if (busy)
+                  KitBusyMark(
+                    size: 13.5,
+                    color: danger ? t.criticalText : t.fgMuted,
+                  ),
+                ]),
               ),
             ],
           ),

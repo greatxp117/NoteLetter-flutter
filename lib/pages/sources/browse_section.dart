@@ -374,10 +374,10 @@ class _ProcessingRowState extends State<ProcessingRow> {
         _Act.retry || _Act.addAnyway || _Act.addFromPhone => Icons.refresh,
       };
 
-  /// web `heldLabel`'s busy word for Add anyway, `Adding…`.
+  /// web `heldLabel`'s busy word for Add anyway, `Adding`.
   String _label((String, _Act) primary) =>
       _busy && (primary.$2 == _Act.addAnyway || primary.$2 == _Act.addFromPhone)
-          ? 'Adding…'
+          ? 'Adding'
           : primary.$1;
 
   /// A copy's source question is "is this the same picture?" (5.51.0,
@@ -598,7 +598,7 @@ class _ProcessingRowState extends State<ProcessingRow> {
                         ? null
                         : () => confirmRemove(context, doc)),
                 if (widget.dismissible)
-                  KitButton.ghost(_dismissing ? 'Dismissing…' : 'Dismiss',
+                  KitButton.ghost(_dismissing ? 'Dismissing' : 'Dismiss',
                       busy: _dismissing,
                       onPressed: _busy || _dismissing ? null : _dismiss),
                 source,
@@ -606,6 +606,11 @@ class _ProcessingRowState extends State<ProcessingRow> {
             )
           : KitProcActive(
               queued: doc.status == DocumentStatus.queued,
+              // §50's figure only while the bytes leave this device (ADR-024).
+              fraction: doc.status == DocumentStatus.pendingUpload
+                  ? widget.uploadPct
+                  : null,
+              done: widget.justDone,
               actions: [
                 source,
                 KitButton.ghost('Cancel',
@@ -680,7 +685,7 @@ extension on _ProcessingRowState {
         KitLibAct('Remove',
             onTap: _busy || _dismissing ? null : () => confirmRemove(context, doc)),
         if (widget.dismissible)
-          KitLibAct(_dismissing ? 'Dismissing…' : 'Dismiss',
+          KitLibAct(_dismissing ? 'Dismissing' : 'Dismiss',
               busy: _dismissing,
               onTap: _busy || _dismissing ? null : _dismiss),
         source,

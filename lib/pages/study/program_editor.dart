@@ -404,7 +404,7 @@ class _ProgramEditorPageState extends State<ProgramEditorPage> {
             leading: [
               KitButton.primary(
                 _busy
-                    ? 'Saving…'
+                    ? 'Saving'
                     : (existing ? 'Save changes' : 'Create program'),
                   busy: _busy,
                 onPressed: canSave ? _save : null,
@@ -1018,7 +1018,7 @@ class _UnitPanelState extends State<UnitPanel> {
                     top: 8,
                     leading: [
                       KitButton.primary(
-                          _busy ? 'Starting…' : 'Start unit ${unitNo + 1}',
+                          _busy ? 'Starting' : 'Start unit ${unitNo + 1}',
                           busy: _busy,
                           onPressed: _busy ? null : _advance),
                       KitButton.ghost('Cancel',
@@ -1181,7 +1181,7 @@ class _SyllabusPanelState extends State<_SyllabusPanel> {
             leading: [
               KitButton.ghost('Replace',
                   onPressed: () => setState(() => _attaching = true)),
-              KitButton.ghost(_busy == 'detach' ? 'Detaching…' : 'Detach',
+              KitButton.ghost(_busy == 'detach' ? 'Detaching' : 'Detach',
                   busy: _busy == 'detach',
                   onPressed: _busy != null ? null : _detach),
             ],
@@ -1224,7 +1224,7 @@ class _SyllabusPanelState extends State<_SyllabusPanel> {
                       top: 10,
                       leading: [
                         KitButton.primary(
-                          _busy == 'suggest' ? 'Reading it…' : 'Read the syllabus',
+                          _busy == 'suggest' ? 'Reading it' : 'Read the syllabus',
                   busy: _busy == 'suggest',
                           onPressed: (_docId == null || _busy != null)
                               ? null

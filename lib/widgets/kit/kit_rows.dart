@@ -958,10 +958,6 @@ class _KitSettingLinkState extends State<KitSettingLink> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
               children: [
-                if (widget.busy) ...[
-                  KitBusyMark(size: 13.5, color: color),
-                  const SizedBox(width: 5),
-                ],
                 kitWaitLabel(widget.label, widget.wait,
                   style: TextStyle(
                     fontFamily: AppTheme.fontSans,
@@ -970,7 +966,10 @@ class _KitSettingLinkState extends State<KitSettingLink> {
                     decoration: TextDecoration.underline,
                     decorationColor: t.linkDecor,
                   )),
-              if (widget.icon != null) ...[
+              // §6.1 Busy: after the label, in a trailing glyph's place.
+              if (widget.busy)
+                KitBusyMark(size: 13.5, color: color)
+              else if (widget.icon != null) ...[
                 const SizedBox(width: 5),
                 Icon(widget.icon, size: 14, color: color),
               ],

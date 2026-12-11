@@ -124,7 +124,7 @@ class _OrganizedFoldersPanelState extends State<OrganizedFoldersPanel> {
                   KitWait(
                     waitKey: WaitKey.orgScan(provider),
                     builder: (context, wait) => KitSettingLink(
-                      scanning ? 'Scanning…' : 'Rescan all',
+                      scanning ? 'Scanning' : 'Rescan all',
                       icon: null,
                       busy: scanning && _scanningFolder == null,
                       wait: scanning ? 0 : wait.left,
@@ -309,7 +309,7 @@ class _FolderRowState extends State<_FolderRow> {
             const SizedBox(height: 10),
             // `.proc-error-actions`: Save charter · Cancel, trailing on a phone.
             CloudPickerFoot(
-              confirmLabel: _busy ? 'Saving…' : 'Save charter',
+              confirmLabel: _busy ? 'Saving' : 'Save charter',
               onConfirm: _controller.text.trim().isEmpty || _busy
                   ? null
                   : () => _saveCharter(),

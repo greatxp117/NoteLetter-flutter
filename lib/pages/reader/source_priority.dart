@@ -21,7 +21,8 @@ export '../../shared/priority.dart';
 /// (ADR-138 §Rationale); the library rows carry no control (`sources.md`
 /// §Per-source affordances).
 ///
-/// **Write before you move.** The pressed segment reads *Saving…* and the
+/// **Write before you move.** The pressed segment reads *Saving* (§6.1's mark
+/// writing its ellipsis) and the
 /// track is held until the call resolves; the document — and with it the lit
 /// segment — changes only through [onSaved], after the server accepted the
 /// write. A refusal renders under the row (§14.2) and nothing moves. Pressing
@@ -106,7 +107,7 @@ class _SourcePriorityRowState extends State<SourcePriorityRow> {
       value: on,
       options: [
         for (final c in priorityChoices)
-          KitSlideOption(c.id, _busy == c.id ? 'Saving…' : c.label,
+          KitSlideOption(c.id, _busy == c.id ? 'Saving' : c.label,
               disabled: _busy != null),
       ],
       onChanged: (id) =>

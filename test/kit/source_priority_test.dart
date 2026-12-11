@@ -146,7 +146,7 @@ void main() {
       // In flight: nothing has moved, the pressed segment says so, and the
       // track is held.
       expect(saved, isEmpty);
-      expect(find.text('Saving…'), findsOneWidget);
+      expect(find.text('Saving'), findsOneWidget);
       expect(lit(tester), 'Default');
       expect(sw(tester).held, isTrue);
       await tester.tap(find.text('Low'));
@@ -155,7 +155,7 @@ void main() {
       gate.complete();
       await tester.pumpAndSettle();
       expect(saved, [0.8]);
-      expect(find.text('Saving…'), findsNothing);
+      expect(find.text('Saving'), findsNothing);
     });
 
     testWidgets('Default sends null — the reset ADR-155 defines', (tester) async {

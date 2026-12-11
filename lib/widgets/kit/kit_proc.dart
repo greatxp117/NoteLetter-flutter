@@ -50,10 +50,6 @@ class KitProcPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (tone == KitProcTone.work && spin) ...[
-            KitBusyMark(size: 11, color: fg),
-            const SizedBox(width: 7),
-          ],
           if (tone == KitProcTone.fail) ...[
             Icon(Icons.warning_amber_rounded, size: 12, color: fg),
             const SizedBox(width: 7),
@@ -63,6 +59,7 @@ class KitProcPill extends StatelessWidget {
             style: KitText.capsLabel(context,
                 fontSize: 10, letterSpacing: flat ? 0.12 : 0.06, color: fg),
           ),
+          if (tone == KitProcTone.work && spin) KitBusyMark(size: 10, color: fg),
         ],
       ),
     );
@@ -247,32 +244,40 @@ class KitProcCard extends StatelessWidget {
   }
 }
 
-/// `.proc-active`: the 3px bar (indeterminate — ADR-024 declines to
-/// synthesise a server-side percentage; determinate only for an upload's own
-/// fraction), then the trailing controls.
+/// `.proc-active`: §50's progress (web proc.jsx `ProcRow`) — a figure only
+/// for an upload's own fraction (ADR-024 declines to synthesise a server-side
+/// percentage), the quill crossing while it is read, the rule alone while
+/// [queued] — then the trailing controls. [done]: the row that just landed
+/// draws the done form alone, no controls (`<Progress done/>`).
 class KitProcActive extends StatelessWidget {
   final double? fraction;
   final bool queued;
+  final bool done;
   final List<Widget> actions;
 
   const KitProcActive(
-      {super.key, this.fraction, this.queued = false, required this.actions});
+      {super.key,
+      this.fraction,
+      this.queued = false,
+      this.done = false,
+      required this.actions});
 
   @override
   Widget build(BuildContext context) {
-    final t = Tokens.of(context);
+    if (done) {
+      return const Padding(
+        padding: EdgeInsets.only(bottom: 8),
+        child: KitProgress(done: true),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         children: [
           Expanded(
-            child: SizedBox(
-              height: 3,
-              child: LinearProgressIndicator(
-                value: fraction,
-                backgroundColor: t.surfaceSunken,
-                color: queued || fraction == null ? t.borderStrong : t.accent,
-              ),
+            child: KitProgress(
+              value: fraction,
+              waiting: fraction == null && queued,
             ),
           ),
           const SizedBox(width: 10),
@@ -368,7 +373,9 @@ class KitProcAttention extends StatelessWidget {
 /// from measured values · a §6.3 [pill] in the work tones · on a row that
 /// [waiting]s on the reader, the ruled strip with its [sentence], any
 /// [failure], and the [actions] (one primary beside Dismiss). A running row
-/// has no strip: work in flight is not the reader's to discard from here.
+/// has no strip: work in flight is not the reader's to discard from here. A
+/// running row with a measured done of total draws it as §50's figure
+/// ([progress], `.review-prog`, 8 under the row).
 class KitReviewRow extends StatelessWidget {
   final String title;
   final String detail;
@@ -384,6 +391,9 @@ class KitReviewRow extends StatelessWidget {
   final Widget? failure;
   final List<Widget> actions;
 
+  /// The task's measured `done / total`, 0..1, while it runs; null draws none.
+  final double? progress;
+
   const KitReviewRow({
     super.key,
     required this.title,
@@ -396,6 +406,7 @@ class KitReviewRow extends StatelessWidget {
     this.sentence,
     this.failure,
     this.actions = const [],
+    this.progress,
   });
 
   @override
@@ -434,7 +445,12 @@ class KitReviewRow extends StatelessWidget {
       foot: waiting
           ? KitProcAttention(
               detail: sentence, failure: failure, actions: actions)
-          : const SizedBox.shrink(),
+          : progress != null
+              ? Padding(
+                  padding: const EdgeInsets.only(top: 8, bottom: 8),
+                  child: KitProgress(value: progress),
+                )
+              : const SizedBox.shrink(),
     );
   }
 }

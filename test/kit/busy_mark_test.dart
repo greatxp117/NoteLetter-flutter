@@ -1,6 +1,7 @@
-// Component kit §6.1 State — Busy (ADR-237): a control whose own request is in
-// flight draws one mark, from one view, and only the control that was pressed.
-// Grey alone read as a hung app (Xavier, 2026-11-05).
+// Component kit §6.1 State — Busy (ADR-237, addendum 1): a control whose own
+// request is in flight draws one mark — the quill writing an ellipsis after its
+// label — from one view, and only the control that was pressed. Grey alone read
+// as a hung app (Xavier, 2026-11-05).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -21,19 +22,47 @@ Future<void> _pump(WidgetTester tester, Widget child,
 
 void main() {
   group('the view', () {
-    testWidgets('turns, and stops turning under reduced motion', (tester) async {
-      await _pump(tester, const KitBusyMark(color: Color(0xFF000000)));
-      final moving = tester.widget<RotationTransition>(find.descendant(of: find.byType(KitBusyMark), matching: find.byType(RotationTransition)));
-      final at = moving.turns.value;
-      await tester.pump(const Duration(milliseconds: 200));
-      expect(moving.turns.value, isNot(at), reason: 'a mark that does not move is the hang it replaces');
+    Finder quill() => find.descendant(
+        of: find.byType(KitBusyMark), matching: find.byType(KitQuill));
+    Iterable<double> dots(WidgetTester tester) => tester
+        .widgetList<Opacity>(find.descendant(
+            of: find.byType(KitBusyMark), matching: find.byType(Opacity)))
+        .map((o) => o.opacity);
 
-      await _pump(tester, const KitBusyMark(color: Color(0xFF000000)), reducedMotion: true);
-      final held = tester.widget<RotationTransition>(find.descendant(of: find.byType(KitBusyMark), matching: find.byType(RotationTransition)));
-      final still = held.turns.value;
-      await tester.pump(const Duration(milliseconds: 200));
-      expect(held.turns.value, still);
-      expect(find.byType(KitBusyMark), findsOneWidget, reason: 'it stays drawn');
+    testWidgets('writes, and holds still with all three dots under reduced '
+        'motion', (tester) async {
+      await _pump(tester, const KitBusyMark(color: Color(0xFF000000)));
+      final at = tester.getTopLeft(quill()).dx;
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(tester.getTopLeft(quill()).dx, isNot(at),
+          reason: 'a mark that does not move is the hang it replaces');
+
+      await _pump(tester, const KitBusyMark(color: Color(0xFF000000)),
+          reducedMotion: true);
+      final still = tester.getTopLeft(quill()).dx;
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(tester.getTopLeft(quill()).dx, still);
+      expect(dots(tester), [1.0, 1.0, 1.0],
+          reason: 'the ellipsis stays written: it says the label goes on');
+    });
+
+    testWidgets('is the label\'s size: 1.7em by 1em, its gap before it',
+        (tester) async {
+      await _pump(tester, const KitBusyMark(size: 20, color: Color(0xFF000000)));
+      expect(tester.getSize(find.byType(KitBusyMark)), const Size(40, 20));
+      expect(KitBusyMark.widthFor(20), 40);
+      await _pump(tester,
+          const KitBusyMark(size: 20, color: Color(0xFF000000), solo: true));
+      expect(tester.getSize(find.byType(KitBusyMark)), const Size(34, 20),
+          reason: 'solo: it stands in an icon\'s place, no gap');
+      expect(KitBusyMark.widthFor(20, solo: true), 34);
+    });
+
+    testWidgets('a knob draws the dots alone', (tester) async {
+      await _pump(tester,
+          const KitBusyMark(color: Color(0xFF000000), dots: true));
+      expect(quill(), findsNothing);
+      expect(tester.getSize(find.byType(KitBusyMark)), const Size(11, 11));
     });
 
     testWidgets('says nothing to a screen reader', (tester) async {
@@ -43,21 +72,26 @@ void main() {
   });
 
   group('KitButton', () {
-    testWidgets('busy holds it and takes the glyph\'s place', (tester) async {
+    testWidgets('busy holds it; a leading glyph stays and the mark follows '
+        'the label', (tester) async {
       var pressed = 0;
-      await _pump(tester, KitButton.primary('Saving…',
+      await _pump(tester, KitButton.primary('Saving',
           icon: Icons.check, busy: true, onPressed: () => pressed++));
       expect(find.byType(KitBusyMark), findsOneWidget);
-      expect(find.byIcon(Icons.check), findsNothing);
+      expect(find.byIcon(Icons.check), findsOneWidget);
+      expect(tester.getTopLeft(find.byType(KitBusyMark)).dx,
+          greaterThanOrEqualTo(tester.getTopRight(find.text('Saving')).dx));
       await tester.tap(find.byType(KitButton));
       expect(pressed, 0, reason: 'held whatever onPressed says');
     });
 
-    testWidgets('a trailing glyph stays: the mark leads', (tester) async {
-      await _pump(tester, const KitButton.primary('Saving…',
+    testWidgets('a trailing glyph gives its place to the mark', (tester) async {
+      await _pump(tester, const KitButton.primary('Saving',
           icon: Icons.arrow_forward, iconTrailing: true, busy: true));
       expect(find.byType(KitBusyMark), findsOneWidget);
-      expect(find.byIcon(Icons.arrow_forward), findsOneWidget);
+      expect(find.byIcon(Icons.arrow_forward), findsNothing,
+          reason: 'one thing after the word: an arrow and an ellipsis '
+              'would say two things');
     });
 
     testWidgets('held for another reason draws no mark', (tester) async {
@@ -70,10 +104,10 @@ void main() {
 
   group('the other kit controls', () {
     final cases = <String, Widget>{
-      'link': const KitSettingLink('Reconnecting…', icon: null, busy: true),
-      'row action': const KitLibAct('Connecting…', busy: true),
+      'link': const KitSettingLink('Reconnecting', icon: null, busy: true),
+      'row action': const KitLibAct('Connecting', busy: true),
       'hx link': const KitHxLink('Load more', busy: true),
-      'also': const SizedBox(width: 240, child: KitAlsoButton('Asking…', icon: Icons.title, busy: true)),
+      'also': const SizedBox(width: 240, child: KitAlsoButton('Asking', icon: Icons.title, busy: true)),
       'icon': const KitIconButton(Icons.refresh, busy: true),
       'pill': const KitDayPill('Import', on: false, busy: true),
       'switch': const KitSwitch(value: true, busy: true),
@@ -86,10 +120,14 @@ void main() {
       });
     });
 
-    testWidgets('a chosen chip gives its tick to the mark, not both', (tester) async {
+    testWidgets('a chosen chip keeps its tick; the mark follows its word',
+        (tester) async {
       await _pump(tester, const KitChoiceChip('My notes', on: true, busy: true));
       expect(find.byType(KitBusyMark), findsOneWidget);
-      expect(find.byIcon(Icons.check), findsNothing);
+      expect(find.byIcon(Icons.check), findsOneWidget,
+          reason: 'a leading glyph stays (kit §6.1)');
+      expect(tester.getTopLeft(find.byType(KitBusyMark)).dx,
+          greaterThanOrEqualTo(tester.getTopRight(find.text('My notes')).dx));
     });
 
     testWidgets('a pressed-by-nobody control draws nothing', (tester) async {
@@ -199,7 +237,7 @@ void main() {
             body: 'Gone.',
             confirmLabel: 'Delete',
             cancelLabel: 'Keep',
-            busyLabel: 'Deleting…',
+            busyLabel: 'Deleting',
             onConfirm: () async {
               await Future<void>.delayed(const Duration(milliseconds: 500));
               return null;

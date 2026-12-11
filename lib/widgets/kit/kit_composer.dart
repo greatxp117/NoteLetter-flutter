@@ -273,7 +273,7 @@ class _SendControl extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: busy
-                  ? KitBusyMark(size: 16, color: t.accentFg)
+                  ? KitBusyMark(size: 16, color: t.accentFg, solo: true)
                   // `IcoSend` is a right arrow (`M5 12h14M13 5l7 7-7 7`).
                   : Icon(Icons.arrow_forward, size: 17, color: t.accentFg),
             ),

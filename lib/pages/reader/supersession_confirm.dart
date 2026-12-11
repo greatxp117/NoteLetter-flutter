@@ -221,7 +221,7 @@ class SupersessionConfirm {
       'Your edits to passages that change will be replaced.';
   static const reprocessConfirmLabel = 'Re-process';
   static const reprocessCancelLabel = 'Keep it as it is';
-  static const reprocessBusyLabel = 'Queuing…';
+  static const reprocessBusyLabel = 'Queuing';
 
   static const _providerName = {
     'google_drive': 'Google Drive',

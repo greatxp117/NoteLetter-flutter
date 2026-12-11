@@ -406,12 +406,14 @@ void main() {
                   matching: find.byType(Container)))
               .map((c) => c.decoration)
               .whereType<BoxDecoration>()
-              .where((d) => d.gradient != null)
               .toList();
-          expect(bars, isNotEmpty);
-          final colors = (bars.first.gradient! as LinearGradient).colors;
-          expect(colors, [t.hoverStrong, t.hover, t.hoverStrong]);
-          expect(colors, isNot(contains(t.surfaceSunken)));
+          expect(bars, hasLength(3));
+          // Set, not swept (2026-12-11): solid ink, no shine travelling it.
+          for (final d in bars) {
+            expect(d.gradient, isNull);
+            expect(d.color, t.hoverStrong);
+            expect(d.color, isNot(t.surfaceSunken));
+          }
         },
       );
     });

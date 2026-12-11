@@ -120,7 +120,7 @@ void main() {
     expect(SupersessionConfirm.reprocessTitle, 'Re-process this source?');
     expect(SupersessionConfirm.reprocessConfirmLabel, 'Re-process');
     expect(SupersessionConfirm.reprocessCancelLabel, 'Keep it as it is');
-    expect(SupersessionConfirm.reprocessBusyLabel, 'Queuing…');
+    expect(SupersessionConfirm.reprocessBusyLabel, 'Queuing');
   });
 
   Future<void> pump(WidgetTester tester, Document doc, List<Chunk> chunks,
@@ -191,7 +191,7 @@ void main() {
     expect(rec.sent.single.path, endsWith('/fn_update_document'));
     expect(rec.sent.single.data, {'docId': 'doc-1', 'reprocess': true});
     // The busy label is the spec's (§Re-process: busy "Queuing…").
-    expect(find.text('Queuing…'), findsOneWidget);
+    expect(find.text('Queuing'), findsOneWidget);
     // Held: the safe choice cannot be taken mid-flight (§18 rule 3), and
     // the panel does not close on it.
     await tester.tap(find.text('Keep it as it is'), warnIfMissed: false);

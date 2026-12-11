@@ -217,11 +217,10 @@ class SiteTextButton extends StatelessWidget {
           opacity: onTap == null ? AppSpacing.heldOpacity : 1,
           child: busy
               ? Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text(label, style: style),
                   KitBusyMark(
                       size: style.fontSize ?? 13,
                       color: style.color ?? Tokens.of(context).fg),
-                  const SizedBox(width: 6),
-                  Text(label, style: style),
                 ])
               : Text(label, style: style),
         ),
@@ -374,9 +373,8 @@ class SiteSubmit extends StatelessWidget {
                 ? Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      KitBusyMark(size: 15, color: t.accentFg),
-                      const SizedBox(width: 8),
                       Flexible(child: Text(label, style: SiteType(t).submit)),
+                      KitBusyMark(size: 15, color: t.accentFg),
                     ],
                   )
                 : Text(label, style: SiteType(t).submit),
@@ -425,10 +423,7 @@ class SiteGhost extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                if (busy) ...[
-                  KitBusyMark(size: 14.5, color: t.fg),
-                  const SizedBox(width: 9),
-                ] else if (leading != null) ...[
+                if (leading != null) ...[
                   leading!,
                   const SizedBox(width: 9),
                 ],
@@ -438,6 +433,7 @@ class SiteGhost extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis),
                 ),
+                if (busy) KitBusyMark(size: 14.5, color: t.fg),
               ],
             ),
           ),

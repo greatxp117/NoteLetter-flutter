@@ -109,7 +109,7 @@ class _UpdateFromSourceBarState extends State<UpdateFromSourceBar> {
                   children: [
                     Text('Imported from $name', style: KitText.meta(context)),
                     KitButton.secondary(
-                      _updating ? 'Queuing…' : 'Update from $name',
+                      _updating ? 'Queuing' : 'Update from $name',
                       wait: _updating ? 0 : wait.left,
                       busy: _updating && !_asking,
                       onPressed: _updating ? null : _update,

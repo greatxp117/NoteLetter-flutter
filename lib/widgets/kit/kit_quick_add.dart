@@ -11,6 +11,7 @@ import 'kit_d_parts.dart' show KitD, KitDTap;
 import 'kit_provider_logo.dart';
 import 'kit_shell.dart' show KitGlyph;
 import 'kit_busy_mark.dart';
+import 'kit_progress.dart';
 
 // ── Quick add's own parts (F-152) ───────────────────────────────────────────
 //
@@ -193,7 +194,7 @@ class KitQaLinkRow extends StatelessWidget {
 /// the link row's frame around kit §46's field: the edit glyph, a sans field
 /// (14/20, `--fg`) that starts one line tall and grows to about seven (172)
 /// before it scrolls, and *Save note* (`.btn-secondary`), held while the
-/// field is empty, over the cap or out — then *Saving…* beside its ring.
+/// field is empty, over the cap or out — then *Saving*, the mark after it.
 /// Enter is a new line: a note is often more than one.
 class KitQaNoteRow extends StatelessWidget {
   final TextEditingController controller;
@@ -301,12 +302,8 @@ class KitQaNoteRow extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (busy) ...[
-                                KitBusyMark(size: 12, color: t.secondaryFg),
-                                const SizedBox(width: 6),
-                              ],
                               Text(
-                                busy ? 'Saving…' : 'Save note',
+                                busy ? 'Saving' : 'Save note',
                                 maxLines: 1,
                                 style: TextStyle(
                                   fontFamily: AppTheme.fontSans,
@@ -315,6 +312,7 @@ class KitQaNoteRow extends StatelessWidget {
                                   color: t.secondaryFg,
                                 ),
                               ),
+                              if (busy) KitBusyMark(size: 12, color: t.secondaryFg),
                             ],
                           ),
                         ),
@@ -464,17 +462,11 @@ class KitQaRow extends StatelessWidget {
                   line,
                   style: AppTheme.mono(fontSize: 10.5, color: t.fgSubtle),
                 ),
+                // `.qa-prog`: §50 — the bytes sent as its figure, the quill
+                // crossing while there is none.
                 if (uploading) ...[
-                  const SizedBox(height: 6),
-                  ClipRRect(
-                    borderRadius: AppRadius.pillR(3),
-                    child: LinearProgressIndicator(
-                      value: pct == null ? null : pct! / 100,
-                      minHeight: 3,
-                      backgroundColor: t.surfaceSunken,
-                      color: t.accent,
-                    ),
-                  ),
+                  const SizedBox(height: 4),
+                  KitProgress(value: pct == null ? null : pct! / 100),
                 ],
               ],
             ),
@@ -551,7 +543,7 @@ class KitQaOr extends StatelessWidget {
 /// `.qa-chip` — one service to connect: its mark on a fixed white plate (24,
 /// `--r-xs`, 1px `--border`), then its name (sans 13/500), in a pill (1px
 /// `--border`, `--surface`, padded 7 13 7 8, gap 9). While its connect is in
-/// flight it says *Connecting {name}…* and is held (`--held-opacity`).
+/// flight it says *Connecting {name}* with the busy mark after it and is held (`--held-opacity`).
 class KitQaChip extends StatelessWidget {
   final String provider;
   final String name;
@@ -574,7 +566,7 @@ class KitQaChip extends StatelessWidget {
       child: KitDTap(
         lift: KitLiftFace.ground,
         liftRadius: BorderRadius.circular(999),
-        label: busy ? 'Connecting $name…' : name,
+        label: busy ? 'Connecting $name' : name,
         enabled: !busy,
         onTap: busy ? null : onTap,
         builder: (context, hover, focus) => AnimatedContainer(
@@ -605,13 +597,11 @@ class KitQaChip extends StatelessWidget {
                   borderRadius: AppRadius.xsR,
                   border: Border.all(color: t.border),
                 ),
-                child: busy
-                      ? KitBusyMark(size: 14, color: t.fgMuted)
-                      : KitProviderLogo(provider: provider, size: 15),
+                child: KitProviderLogo(provider: provider, size: 15),
               ),
               const SizedBox(width: 9),
               Text(
-                busy ? 'Connecting $name…' : name,
+                busy ? 'Connecting $name' : name,
                 maxLines: 1,
                 style: TextStyle(
                   fontFamily: AppTheme.fontSans,
@@ -620,6 +610,7 @@ class KitQaChip extends StatelessWidget {
                   color: t.fg,
                 ),
               ),
+              if (busy) KitBusyMark(size: 13, color: t.fgMuted),
             ],
           ),
         ),

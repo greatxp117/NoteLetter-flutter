@@ -28,8 +28,8 @@ import 'kit_text.dart';
 /// - [held]: a write is out. §34's held look and no pointer events, and no
 ///   key moves it. The slider stays enabled, so focus stays on it. The look
 ///   dims the slider, its ends and the note; the readout keeps full strength.
-/// - [saving]: the write that is out is THIS slider's: *Saving…* with §6.1's
-///   busy mark after the minutes, in a live region (Xavier 2026-12-10: the
+/// - [saving]: the write that is out is THIS slider's: *Saving* after the
+///   minutes, §6.1's busy mark writing its ellipsis, in a live region (Xavier 2026-12-10: the
 ///   held look alone said nothing). A host whose other controls share one
 ///   write passes it only when the slider was let go.
 ///
@@ -147,7 +147,7 @@ class _KitLetterLengthState extends State<KitLetterLength> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // `.d-len-out`: the minutes, then *Saving…* 8 apart on their
+            // `.d-len-out`: the minutes, then *Saving* 8 apart on their
             // baseline. The readout is never dimmed, so the mark reads.
             Row(
               crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -177,10 +177,8 @@ class _KitLetterLengthState extends State<KitLetterLength> {
                           crossAxisAlignment: CrossAxisAlignment.baseline,
                           textBaseline: TextBaseline.alphabetic,
                           children: [
-                            KitBusyMark(size: 13, color: t.fgMuted),
-                            const SizedBox(width: 6.5),
                             Text(
-                              'Saving…',
+                              'Saving',
                               style: TextStyle(
                                 fontFamily: AppTheme.fontSans,
                                 fontSize: 13,
@@ -188,6 +186,7 @@ class _KitLetterLengthState extends State<KitLetterLength> {
                                 color: t.fgMuted,
                               ),
                             ),
+                            KitBusyMark(size: 13, color: t.fgMuted),
                           ],
                         )
                       : const SizedBox.shrink(),
