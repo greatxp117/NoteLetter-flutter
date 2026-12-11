@@ -11,6 +11,7 @@ import 'package:flutter_app/models/study.dart';
 import 'package:flutter_app/models/tag.dart';
 import 'package:flutter_app/shared/local_flags.dart';
 import 'package:flutter_app/state/activation_message.dart';
+import 'package:flutter_app/theme/app_colors.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 
@@ -997,6 +998,81 @@ void main() {
         '07:00',
         reason: 'back to what the last read stored',
       );
+    });
+  });
+  // Kit §29 (2026-12-11): the lines are set, not swept.
+  group('§29 the skeleton lines', () {
+    Future<void> lines(WidgetTester tester, {bool still = false}) =>
+        tester.pumpWidget(MaterialApp(
+          theme: AppTheme.light,
+          home: MediaQuery(
+            data: MediaQueryData(disableAnimations: still),
+            child: const Scaffold(
+              body: SizedBox(width: 300, child: KitSkeletonLines()),
+            ),
+          ),
+        ));
+    Finder inSkel(Type t) =>
+        find.descendant(of: find.byType(KitSkeletonLines), matching: find.byType(t));
+    List<Transform> scales(WidgetTester tester) =>
+        tester.widgetList<Transform>(inSkel(Transform)).toList();
+    double scaleX(Transform t) => t.transform.getRow(0).x;
+
+    testWidgets('solid ink, no sweep: --hover-strong and no gradient',
+        (tester) async {
+      await lines(tester);
+      final boxes = tester
+          .widgetList<Container>(inSkel(Container))
+          .map((c) => c.decoration as BoxDecoration?)
+          .whereType<BoxDecoration>()
+          .toList();
+      expect(boxes, hasLength(3));
+      for (final b in boxes) {
+        expect(b.gradient, isNull);
+        expect(b.color, AppColors.hoverStrongLight);
+      }
+    });
+
+    testWidgets('each writes itself in from its start edge, one after another',
+        (tester) async {
+      await lines(tester);
+      await tester.pump(const Duration(milliseconds: 420));
+      final at = scales(tester);
+      expect(at, hasLength(3));
+      for (final t in at) {
+        expect(t.alignment, AlignmentDirectional.centerStart);
+      }
+      expect(scaleX(at[0]), inExclusiveRange(0, 1), reason: 'being written');
+      expect(scaleX(at[1]), lessThan(scaleX(at[0])), reason: '140ms behind');
+      expect(scaleX(at[2]), lessThan(scaleX(at[1])));
+      // 30% of 2.8s and two staggers on: every line is whole, and holds.
+      await tester.pump(const Duration(milliseconds: 840));
+      expect(scales(tester).map(scaleX), everyElement(1.0));
+      final held = tester.widgetList<Opacity>(inSkel(Opacity)).map((o) => o.opacity);
+      expect(held, everyElement(1.0));
+    });
+
+    testWidgets('fades in the same order, then is set again', (tester) async {
+      await lines(tester);
+      // 88% of the cycle: line 0 is fading, the later lines less far on.
+      await tester.pump(const Duration(milliseconds: 2464));
+      final o = tester.widgetList<Opacity>(inSkel(Opacity)).map((o) => o.opacity).toList();
+      expect(o[0], inExclusiveRange(0, 1));
+      expect(o[0], lessThan(o[1]));
+      expect(o[1], lessThanOrEqualTo(o[2]));
+      // The next cycle writes it in again from nothing.
+      await tester.pump(const Duration(milliseconds: 336 + 1));
+      expect(scaleX(scales(tester)[0]), lessThan(0.05));
+    });
+
+    testWidgets('reduced motion: every line whole and still', (tester) async {
+      await lines(tester, still: true);
+      expect(inSkel(Transform), findsNothing);
+      expect(inSkel(Opacity), findsNothing);
+      expect(tester.getSize(inSkel(Container).first).width, 180,
+          reason: 'the first line, 60% of 300, drawn whole');
+      await tester.pump(const Duration(milliseconds: 1000));
+      expect(inSkel(Transform), findsNothing);
     });
   });
 }

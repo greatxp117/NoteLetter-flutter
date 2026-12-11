@@ -201,7 +201,7 @@ Future<void> _pump(
   await _settle(tester);
 }
 
-/// Bounded pumps — the skeleton lines shimmer forever, so never
+/// Bounded pumps — the skeleton lines are set again forever, so never
 /// `pumpAndSettle` here.
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 8; i++) {

@@ -1559,10 +1559,13 @@ class KitSkelLine {
 }
 
 /// A D page's loading lines (web `.hx-skel-set`, W2's kit request): bars 12
-/// tall (a headline's 40), radius 4 (6), 10 apart, 16 above, on the theme's
-/// own ink as an overlay — `--hover-strong` under a `--hover` shine that runs
-/// 1.6s, still under reduced motion — so they read a step off whatever they
-/// sit on (page, sheet, the letter's paper) in both themes (kit §29, W3).
+/// tall (a headline's 40), radius 4 (6), 10 apart, 16 above, solid in the
+/// theme's own ink as an overlay (`--hover-strong`), so they read a step off
+/// whatever they sit on (page, sheet, the letter's paper) in both themes
+/// (kit §29, W3). They are set, not swept (2026-12-11): each line writes
+/// itself in from its start edge, 140ms behind the one above, holds while the
+/// read is out, fades in the same order and is set again — one 2.8s cycle.
+/// Under reduced motion they stand fully drawn and still.
 /// Never `--surface-sunken`: it is darker than the dark page, and the lines
 /// drew as near-black bars. Hidden from assistive technology; the region is
 /// busy.
@@ -1585,15 +1588,22 @@ class KitSkeletonLines extends StatefulWidget {
 
 class _KitSkeletonLinesState extends State<KitSkeletonLines>
     with SingleTickerProviderStateMixin {
+  // One cycle for every line: web's `hx-skel-write`, 2.8s.
+  static const _cycleMs = 2800;
+  // Line n runs this far behind line n-1 (web's `--i * 140ms`).
+  static const _staggerMs = 140;
+
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1600),
+    duration: const Duration(milliseconds: _cycleMs),
   );
+  bool _still = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (KitD.still(context)) {
+    _still = KitD.still(context);
+    if (_still) {
       _c.stop();
     } else if (!_c.isAnimating) {
       _c.repeat();
@@ -1606,27 +1616,49 @@ class _KitSkeletonLinesState extends State<KitSkeletonLines>
     super.dispose();
   }
 
+  /// Line [i]'s (scaleX, opacity) at the controller's [t]: written in from
+  /// its start edge over the first 30% (`--ease-quill`), held to 82%, faded
+  /// out by 94%, and gone until it is set again. The keyframes, segment by
+  /// segment, as web's are timed.
+  static (double, double) _lineAt(double t, int i) {
+    final p = (t - i * _staggerMs / _cycleMs) % 1.0;
+    if (p < 0.30) return (AppMotion.easeQuill.transform(p / 0.30), 1);
+    if (p < 0.82) return (1, 1);
+    if (p < 0.94) {
+      return (1, 1 - AppMotion.easeQuill.transform((p - 0.82) / 0.12));
+    }
+    return (1, 0);
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    Widget bar(KitSkelLine l) => AnimatedBuilder(
-          animation: _c,
-          builder: (context, _) {
-            // background-size 200%: the bright middle travels one width.
-            final x = 1 - 2 * _c.value;
-            return Container(
-              height: l.tall ? 40 : 12,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(l.tall ? 6 : 4),
-                gradient: LinearGradient(
-                  begin: Alignment(x - 1, 0),
-                  end: Alignment(x + 1, 0),
-                  colors: [t.hoverStrong, t.hover, t.hoverStrong],
-                ),
-              ),
-            );
-          },
-        );
+    Widget bar(KitSkelLine l, int i) {
+      final line = Container(
+        height: l.tall ? 40 : 12,
+        decoration: BoxDecoration(
+          color: t.hoverStrong,
+          borderRadius: BorderRadius.circular(l.tall ? 6 : 4),
+        ),
+      );
+      if (_still) return line;
+      return AnimatedBuilder(
+        animation: _c,
+        builder: (context, child) {
+          final (scale, opacity) = _lineAt(_c.value, i);
+          return Opacity(
+            opacity: opacity,
+            child: Transform.scale(
+              scaleX: scale,
+              scaleY: 1,
+              alignment: AlignmentDirectional.centerStart,
+              child: child,
+            ),
+          );
+        },
+        child: line,
+      );
+    }
     return ExcludeSemantics(
       child: Padding(
         padding: EdgeInsets.only(top: widget.top),
@@ -1641,7 +1673,7 @@ class _KitSkeletonLinesState extends State<KitSkeletonLines>
                 if (i > 0) const SizedBox(height: 10),
                 SizedBox(
                   width: w * (widget.lines[i].width ?? 1),
-                  child: bar(widget.lines[i]),
+                  child: bar(widget.lines[i], i),
                 ),
               ],
             ],

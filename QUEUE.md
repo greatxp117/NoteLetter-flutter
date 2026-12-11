@@ -3333,7 +3333,7 @@ a new obligation on a finished screen is a new item.
 - placed: after F-227
 
 ## F-230 · Skeleton lines are set, not swept: each line writes itself in from its start edge, one after another, holds, fades in the same order and is set again (kit §29, UI-only at 5.110.0)
-- status: open
+- status: blocked: device run: needs the Mac and Xavier's iPhone — written in a cloud lane with no simulator; everything else is green (analyze clean, contract+kit 3096 with only the 7 baseline reds, the umbrella gates PASS); its device test has not been run on any device
 - screen: all
 - route: /
 - spec: spec/component-kit.md; spec/features/skeleton-lines-set.md
