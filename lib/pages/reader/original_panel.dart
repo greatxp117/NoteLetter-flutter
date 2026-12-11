@@ -25,7 +25,9 @@ import '../../services/error_text.dart';
 /// filed every `image_set` as a link, drawing "Open source" over a null:
 ///
 ///   `file` → [KitSourceFileView] (§15.1), from `fn_get_raw_document_url`
-///   `set`  → [KitSourceSetGallery] (§15.2), from the same call's `members`
+///   `set`  → [KitSourceSetGallery] (§15.2), from the same call's `members` —
+///            a stitched scroll's screenshots too, its joined picture beneath
+///            them (5.112.0, ADR-305)
 ///   `link` → no viewer at all; the source_url is the whole source
 ///
 /// Three answers that are NOT the same thing, and this panel drew one sentence
@@ -80,10 +82,13 @@ class _OriginalPanelState extends State<OriginalPanel> {
 
   bool get _hasTwoSources => widget.doc.sourceImageUrl?.isNotEmpty ?? false;
 
+  /// `stitch` included: a stitched scroll is a `set`, its Original the
+  /// screenshots that were uploaded (5.112.0, ADR-305).
   String get _shape => kitSourceShape(
         type: widget.doc.type,
         gcsPath: widget.doc.gcsPath,
         sourceUrl: widget.doc.sourceUrl,
+        stitch: widget.doc.stitch,
       );
 
   /// A `link` has no stored object, so it never calls the endpoint — asking
@@ -367,9 +372,14 @@ class _OriginalPanelState extends State<OriginalPanel> {
     // null-URL state below, because that state is a statement about
     // `signed_url`, which is null for a set by construction and says nothing
     // about whether its pages are there.
+    //
+    // A stitched scroll draws here too (5.112.0, ADR-305): its screenshots,
+    // and the picture they were joined into offered beneath them (§15.2 rule
+    // 5). That is the only place the picture appears: the Manuscript is text.
     if (_shape == 'set') {
       return KitSourceSetGallery(
         members: _members ?? const [],
+        joined: KitJoinedPicture.of(doc, url: _url),
         onOpenPage: (i, m) => KitLightbox.show(context,
             url: m.signedUrl!, caption: 'Page ${i + 1} — ${m.name}'),
       );
@@ -399,11 +409,6 @@ class _OriginalPanelState extends State<OriginalPanel> {
       // F-124: the file itself, out through the system share sheet — a
       // device capability web lacks (CLAUDE.md's deviations).
       onShare: canShareOriginal ? (anchor, url) => _share(anchor, url) : null,
-      // A stitched scroll (5.10.0, ADR-170): drawn tall and captioned (§15.1
-      // rule 4) — the only place the picture appears; the Manuscript is text.
-      stitchedFrames: doc.stitch?.frameCount,
-      knownWidth: doc.stitch?.width,
-      knownHeight: doc.stitch?.height,
     );
   }
 

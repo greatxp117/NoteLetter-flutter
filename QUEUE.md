@@ -3401,7 +3401,7 @@ a new obligation on a finished screen is a new item.
 - notes: Found in F-225's frames (d7cd2a7): at the same width as web (cover ~170pt), web breaks 'Kitchen note-book, three pages' into two lines and Flutter, which cannot hyphenate, into three, so the bottom-anchored caption rose into the stack of prints. Flutter's engine breaks at U+00AD but draws no hyphen (measured), so the kit breaks the lines itself with Liang's algorithm over the TeX en-US patterns (hyph-utf8, Kuiken; its notice kept). Blink never hyphenates a capitalized word, which is why web's 'Pasta Fundamental/s' breaks without one: the port keeps that. Xavier 2026-12-10: 'Do the things other than the iPhone run.'
 
 ## F-230 · A stitched scroll's Original is its screenshots: View images, the §15.2 gallery of the frames as uploaded, and under it the caption with View joined picture, which reveals the joined picture in place at stage width (5.112.0, ADR-305)
-- status: open
+- status: done 2026-12-11
 - screen: reader
 - route: /reader/:id
 - spec: spec/decisions/ADR-305-a-stitched-scrolls-original-is-its-screenshots.md; spec/component-kit.md §6.4.2 rule 2, §15.1 rule 4, §15.2 rule 5; spec/screens/reader.md §Original; spec/api/documents.md §fn_get_raw_document_url

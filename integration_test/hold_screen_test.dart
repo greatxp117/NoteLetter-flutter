@@ -1594,19 +1594,29 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
           reason: 'the §15 sheet did not open on its viewer');
       await settle();
       return;
-    // component-kit §15.1 rule 4 (5.10.0, ADR-170; F-117) — theme-shots
-    // `source-stitched`: a stitched scroll mid-indexing, its row's View file
-    // opening the §15 sheet on a TALL picture — at the stage's width, the stage
-    // scrolling, captioned "Joined from 6 screenshots of one scroll." Run
-    // `tool/seed_overlay_sources.py --stitched` first, and with `--remove` after.
+    // component-kit §15.2 rule 5 (5.112.0, ADR-305; F-230) — theme-shots
+    // `source-stitched` and `source-stitched-joined`: a stitched scroll
+    // mid-indexing, its row's View images opening the §15 sheet on the six
+    // screenshots as uploaded, and under the grid "Joined from 6 screenshots
+    // of one scroll." with View joined picture. `-joined` presses it: the
+    // picture in place at the stage's width, the stage scrolling (§15.1 rule
+    // 4). Run `tool/seed_overlay_sources.py --stitched` first, and with
+    // `--remove` after.
     case 'source-stitched':
+    case 'source-stitched-joined':
       await settle();
       final row = find.ancestor(
           of: find.text('A long thread, six screenshots'),
           matching: find.byType(KitLibProcRow));
+      for (var i = 0; i < 20 && row.evaluate().isEmpty; i++) {
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+        await settle();
+      }
       expect(row, findsOneWidget,
           reason: 'run tool/seed_overlay_sources.py --stitched first');
-      final view = find.descendant(of: row, matching: find.text('View file'));
+      final view = find.descendant(of: row, matching: find.text('View images'));
+      expect(view, findsOneWidget,
+          reason: 'a stitched scroll is set-shaped: its row offers View images');
       await tester.ensureVisible(view);
       await settle();
       await tester.tap(view);
@@ -1614,11 +1624,46 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
       for (var i = 0; i < 60 && caption.evaluate().isEmpty; i++) {
         await tester.pump(const Duration(milliseconds: 200));
       }
+      expect(find.byType(KitSourceSetGallery), findsOneWidget,
+          reason: 'the §15 sheet did not open on the screenshots');
       expect(caption, findsOneWidget,
-          reason: 'the §15 sheet did not open on the stitched picture');
-      // The picture's bytes: a bounded pump, never pumpAndSettle.
+          reason: 'no joined part under the grid');
+      expect(find.text('6 pages'), findsOneWidget,
+          reason: 'every frame should have landed — reseed with --stitched');
+      // The frames' bytes: a bounded pump, never pumpAndSettle.
       for (var i = 0; i < 15; i++) {
         await tester.pump(const Duration(milliseconds: 200));
+      }
+      if (holdState == 'source-stitched-joined') {
+        final press = find.text('View joined picture');
+        await tester.ensureVisible(press);
+        await settle();
+        await tester.tap(press);
+        // The press scrolls the joined bar to the top of the sheet's body
+        // and the picture decodes: the frame is what the reader sees after.
+        for (var i = 0; i < 25; i++) {
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+        expect(find.text('Hide joined picture'), findsOneWidget,
+            reason: 'the press did not reveal the joined picture');
+        final stage = find.descendant(
+            of: find.byType(KitSourceSetGallery),
+            matching: find.byType(SingleChildScrollView));
+        expect(stage, findsOneWidget,
+            reason: 'the joined picture must sit in a stage that scrolls');
+        // Only a real gesture proves a pane scrolls (umbrella trap): an
+        // offset set by hand moves even a pane whose physics refuse a drag,
+        // so it is DRAGGED, read, and put back to the top for the frame.
+        final scrollable = find
+            .descendant(of: stage, matching: find.byType(Scrollable))
+            .first;
+        final pos = tester.state<ScrollableState>(scrollable).position;
+        await tester.drag(stage, const Offset(0, -300));
+        await settle();
+        expect(pos.pixels, greaterThan(0),
+            reason: 'the tall stage did not scroll under a real drag');
+        pos.jumpTo(0);
+        await settle();
       }
       return;
     // search.md — a route alone renders the idle suggestions, so the query is

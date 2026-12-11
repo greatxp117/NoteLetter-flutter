@@ -16,9 +16,11 @@ shot: left in the seed, the processing tray would carry two more rows and the
       python3 tool/seed_overlay_sources.py [--stitched] [--remove]
 
 `--stitched` (5.10.0, ADR-170; F-117) writes ONLY the reference's third §15
-frame, `source-stitched`: an image set whose six pages were one scroll,
-re-typed `image` with its `stitch` record, mid-indexing so the tray holds it,
-its picture an 8:1 PNG drawn like web's `scrollPng`. Alone, so the two frames
+frame, `source-stitched` (and `source-stitched-joined`): an image set whose six
+pages were one scroll, re-typed `image` with its `stitch` record, mid-indexing
+so the tray holds it, its picture an 8:1 PNG drawn like web's `scrollPng` and
+— its Original since 5.112.0 (ADR-305; F-230) — its six screenshots as
+uploaded, web `withStitchedScroll`'s frames. Alone, so the two frames
 above keep the tray they were compared on. `--stitched --complete` writes the
 same document FINISHED, with one passage, for a surface that opens it in the
 reader (iOS draws §15.1 only in the reader's Original panel).
@@ -41,6 +43,8 @@ SET_PATHS = [f"raw/{UID}/image_sets/{SET_DOC}/{i}_{n}"
              for i, n in enumerate(["front.jpg", "middle.png", "back.jpg"])]
 STITCH_DOC = "shot-stitched"
 STITCH_PATH = f"raw/{UID}/image_sets/{STITCH_DOC}/stitched.png"
+STITCH_FRAMES = [f"raw/{UID}/image_sets/{STITCH_DOC}/{i}_IMG_{2040 + i}.PNG"
+                 for i in range(6)]
 
 
 def call(url, method, data=None, headers=None):
@@ -98,12 +102,13 @@ N = {"nullValue": None}
 A = lambda vs: {"arrayValue": {"values": vs}}       # noqa: E731
 TS = {"timestampValue": "2026-10-12T10:00:00Z"}
 
-def scroll_png(w, h):
+def scroll_png(w, h, first_seed=7):
     """web theme-shots `scrollPng`: white paper, seeded lines of "type", a
     status bar at the top and a tab bar at the foot — the same generator, so
-    the two frames draw the same picture."""
+    the two frames draw the same picture. `first_seed` is web's `firstSeed`:
+    each screenshot (11 + i) draws its own lines."""
     px = [[(255, 255, 255)] * w for _ in range(h)]
-    seed = [7]
+    seed = [first_seed]
 
     def rnd():
         seed[0] = (seed[0] * 1103515245 + 12345) & 0x7FFFFFFF
@@ -150,10 +155,14 @@ if "--stitched" in sys.argv:
         call(f"{BASE}/chunks/{STITCH_DOC}-c0", "DELETE", None,
              {"Authorization": "Bearer owner"})
         del_object(STITCH_PATH)
+        for f in STITCH_FRAMES:
+            del_object(f)
         print(f"removed {STITCH_DOC}")
         sys.exit(0)
     complete = "--complete" in sys.argv
     put_object(STITCH_PATH, scroll_png(390, 3120), "image/png")
+    for i, f in enumerate(STITCH_FRAMES):
+        put_object(f, scroll_png(390, 844, 11 + i), "image/png")
     put_doc(STITCH_DOC, {
         "user_id": S(UID),
         "title": S("A long thread, six screenshots"),
@@ -162,8 +171,7 @@ if "--stitched" in sys.argv:
         "status": S("complete" if complete else "processing"),
         "processing_stage": N if complete else S("embedding"),
         "gcs_path": S(STITCH_PATH),
-        "gcs_paths": A([S(f"raw/{UID}/image_sets/{STITCH_DOC}/{i}_IMG_{2040 + i}.PNG")
-                        for i in range(6)]),
+        "gcs_paths": A([S(f) for f in STITCH_FRAMES]),
         "image_count": I(6),
         "stitch": {"mapValue": {"fields": {
             "frame_count": I(6), "order": S("given"),

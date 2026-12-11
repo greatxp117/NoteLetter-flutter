@@ -3,11 +3,13 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/foundation.dart' show ValueListenable, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_html/flutter_html.dart';
+import '../../models/document.dart' show Document;
 import '../../theme/app_radius.dart';
 import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_cards.dart' show KitPassageAction;
 import 'kit_controls.dart';
 import 'kit_d_parts.dart' show KitD;
 import 'kit_lift.dart';
@@ -414,17 +416,11 @@ class KitSourceFileView extends StatelessWidget {
   final void Function(BuildContext anchor, String url)? onShare;
 
   /// Names the type in the fallback sentence (`A DOCX can't be displayed…`).
+  ///
+  /// No stitched caption here since 5.112.0 (ADR-305): a stitched scroll is
+  /// `set`-shaped and never reaches this view — its joined picture is drawn
+  /// beneath its screenshots by [KitSourceSetGallery], captioned there.
   final String typeLabel;
-
-  /// A stitched scroll's frame count (5.10.0, ADR-170; `documents.stitch`):
-  /// the stage is captioned "Joined from N screenshots of one scroll." — the
-  /// one place the picture is explained. Null for every other document.
-  final int? stitchedFrames;
-
-  /// The picture's size when the document already says it (`stitch.width` /
-  /// `stitch.height`), so §15.1 rule 4 can draw it tall before the bytes land.
-  final int? knownWidth;
-  final int? knownHeight;
 
   const KitSourceFileView({
     super.key,
@@ -435,9 +431,6 @@ class KitSourceFileView extends StatelessWidget {
     this.onOpen,
     this.onShare,
     this.typeLabel = 'file',
-    this.stitchedFrames,
-    this.knownWidth,
-    this.knownHeight,
   });
 
   @override
@@ -492,18 +485,6 @@ class KitSourceFileView extends StatelessWidget {
               ],
             ),
           ),
-          if (stage == KitStage.image && stitchedFrames != null)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
-              decoration: BoxDecoration(
-                border: Border(bottom: BorderSide(color: t.rule)),
-              ),
-              child: Text(
-                'Joined from $stitchedFrames screenshots of one scroll.',
-                style: KitText.small(context, height: 18),
-              ),
-            ),
           _stage(context, t),
         ],
       ),
@@ -513,8 +494,7 @@ class KitSourceFileView extends StatelessWidget {
   Widget _stage(BuildContext context, Tokens t) {
     switch (stage) {
       case KitStage.image:
-        return _KitImageStage(
-            url: url, knownWidth: knownWidth, knownHeight: knownHeight);
+        return _KitImageStage(url: url);
       case KitStage.video:
         // No player is embedded here, and the matte is not drawn over nothing:
         // the frame says what it holds and the toolbar opens it. A black box
@@ -553,12 +533,18 @@ class KitSourceFileView extends StatelessWidget {
 /// 200 MB of pixels at full size, and `Image.network` decodes at full size
 /// unless told otherwise. Tallness comes from the document's own record when
 /// it has one, and otherwise from the image once it resolves.
+///
+/// One implementation, composed twice (web `ImageStage.jsx`): §15.1 draws an
+/// uploaded image here, and §15.2 rule 5 (5.112.0, ADR-305) draws a stitched
+/// scroll's joined picture here, beneath the screenshots that are its
+/// Original — the one caller that knows the size before the bytes land.
 class _KitImageStage extends StatefulWidget {
   final String url;
   final int? knownWidth;
   final int? knownHeight;
 
-  const _KitImageStage({required this.url, this.knownWidth, this.knownHeight});
+  const _KitImageStage(
+      {super.key, required this.url, this.knownWidth, this.knownHeight});
 
   @override
   State<_KitImageStage> createState() => _KitImageStageState();
@@ -631,12 +617,19 @@ class _KitImageStageState extends State<_KitImageStage> {
         // Device pixels, but no more than 2x: past that the picture is sharper
         // than a phone shows and costs half again the memory.
         final dpr = MediaQuery.devicePixelRatioOf(context).clamp(1.0, 2.0);
+        // The record's size reserves the picture's height before a byte
+        // arrives (web `ImageStage`'s width/height attributes): the stage can
+        // scroll from its first frame, and nothing jumps when it loads. Without
+        // it an unloaded picture is 0 tall and the stage has nothing to scroll.
+        final kw = widget.knownWidth, kh = widget.knownHeight;
+        final h = (kw != null && kh != null && kw > 0) ? w * kh / kw : null;
         return SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.s4),
           child: Center(
             child: framed(Image.network(
               widget.url,
               width: w,
+              height: h,
               fit: BoxFit.fitWidth,
               cacheWidth: (w * dpr).round(),
             )),
@@ -662,19 +655,63 @@ class _KitImageStageState extends State<_KitImageStage> {
 /// The toolbar carries **no title**: every surface that composes this one draws
 /// it already, and the first web render printed it twice, one line apart, at
 /// the same weight. The count is the fact that has nowhere else to live.
-class KitSourceSetGallery extends StatelessWidget {
+///
+/// **A stitched scroll is drawn here too** (§15.2 rule 5, 5.112.0, ADR-305):
+/// its pages are the screenshots that were uploaded, and [joined] is the
+/// picture the server made of them, offered beneath the grid — the caption,
+/// then *View joined picture*, which reveals it in place under §15.1 rule 4
+/// and then reads *Hide joined picture*. The picture is derived, like the
+/// rehosted figures, so it is shown BESIDE the originals and never in their
+/// place; and never in [KitLightbox], which fits inside the viewport — a 1:15
+/// picture fitted is a sliver.
+class KitSourceSetGallery extends StatefulWidget {
   final List<KitSetMember> members;
   final void Function(int index, KitSetMember member)? onOpenPage;
+
+  /// A stitched scroll's joined picture, or null for every other set.
+  final KitJoinedPicture? joined;
 
   const KitSourceSetGallery({
     super.key,
     required this.members,
     this.onOpenPage,
+    this.joined,
   });
+
+  @override
+  State<KitSourceSetGallery> createState() => _KitSourceSetGalleryState();
+}
+
+class _KitSourceSetGalleryState extends State<KitSourceSetGallery> {
+  bool _showJoined = false;
+  final GlobalKey _joinedKey = GlobalKey();
+
+  /// The picture opens BELOW the grid, which in a sheet is below the fold: a
+  /// press that changed nothing on screen reads as a dead control. Bring the
+  /// sentence, its control and the top of the picture into view together — in
+  /// the NEAREST scroller only (web `scrollParent`): moving every ancestor slid
+  /// the sheet's head under the app bar on a phone.
+  void _toggleJoined() {
+    setState(() => _showJoined = !_showJoined);
+    if (!_showJoined) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _joinedKey.currentContext;
+      final box = ctx?.findRenderObject();
+      final position = ctx == null ? null : Scrollable.maybeOf(ctx)?.position;
+      if (!mounted || box == null || position == null) return;
+      position.ensureVisible(box,
+          alignment: 0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
+    final members = widget.members;
+    final onOpenPage = widget.onOpenPage;
+    final joined = widget.joined;
 
     // Not an empty state and not a failure: `members: []` is the backend
     // answering "a set with no members", which differs from `null` (not a set)
@@ -726,8 +763,14 @@ class KitSourceSetGallery extends StatelessWidget {
             child: LayoutBuilder(
               builder: (context, c) {
                 // `auto-fill` from a 150px minimum, so a 2-page set does not
-                // stretch to fill the sheet.
-                final columns = (c.maxWidth / 150).floor().clamp(1, 6);
+                // stretch to fill the sheet. The gaps count, as CSS counts
+                // them: n columns need n x 150 + (n - 1) x 12, so a phone
+                // sheet's ~300px grid is ONE column, as web's phone frame
+                // draws it — dividing by 150 alone gave it two.
+                final columns = ((c.maxWidth + AppSpacing.s3) /
+                        (150 + AppSpacing.s3))
+                    .floor()
+                    .clamp(1, 6);
                 final tileW =
                     (c.maxWidth - (columns - 1) * AppSpacing.s3) / columns;
                 return GridView.builder(
@@ -752,14 +795,164 @@ class KitSourceSetGallery extends StatelessWidget {
                     member: members[i],
                     onOpen: members[i].signedUrl == null || onOpenPage == null
                         ? null
-                        : () => onOpenPage!(i, members[i]),
+                        : () => onOpenPage(i, members[i]),
                   ),
                 );
               },
             ),
           ),
+          if (joined != null)
+            KeyedSubtree(
+              key: _joinedKey,
+              child: _JoinedBar(
+                frameCount: joined.frameCount,
+                // No picture (it is gone): the caption stays, the control is
+                // not drawn.
+                shown: joined.url == null ? null : _showJoined,
+                onToggle: _toggleJoined,
+              ),
+            ),
+          if (joined?.url != null && _showJoined)
+            // `.srcset-joinstage`: the §15.1 stage under rule 4, behind a
+            // rule, on the sunken ground §15.1 draws its stage on.
+            Container(
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: t.rule)),
+              ),
+              child: Semantics(
+                image: true,
+                label: '${joined!.title ?? 'This scroll'}, joined into one '
+                    'picture',
+                child: _KitImageStage(
+                  key: ValueKey(joined.url),
+                  url: joined.url!,
+                  knownWidth: joined.width,
+                  knownHeight: joined.height,
+                ),
+              ),
+            ),
         ],
       ),
+    );
+  }
+}
+
+/// A stitched scroll's joined picture, as §15.2 rule 5 offers it beneath the
+/// screenshots (5.112.0, ADR-305): [url] is the response's `signed_url`, null
+/// when the picture is gone; [frameCount], [width] and [height] are the
+/// document's own `stitch` record, so the stage is tall before a byte lands.
+class KitJoinedPicture {
+  final String? url;
+  final int frameCount;
+  final int? width;
+  final int? height;
+  final String? title;
+
+  const KitJoinedPicture({
+    required this.url,
+    required this.frameCount,
+    this.width,
+    this.height,
+    this.title,
+  });
+
+  /// The joined part for [doc], or null when it is not a stitched scroll.
+  static KitJoinedPicture? of(Document doc, {required String? url}) {
+    final st = doc.stitch;
+    if (st == null) return null;
+    return KitJoinedPicture(
+      url: (url == null || url.isEmpty) ? null : url,
+      frameCount: st.frameCount,
+      width: st.width,
+      height: st.height,
+      title: doc.title.isEmpty ? null : doc.title,
+    );
+  }
+}
+
+/// `.srcset-joined` — the gallery's foot for a stitched scroll: *"Joined from
+/// N screenshots of one scroll."* (sans 12/18, `--fg-muted`) and, at the end
+/// of the line, the kit's quiet inline action with the eye. It mirrors the
+/// count bar at the other end of the card: `--surface-raised`, 10/14, behind a
+/// `--rule`. Where the two do not fit on one line the control drops under the
+/// sentence and keeps to the end (`flex-wrap`, `margin-left: auto`; 6 between
+/// the lines, 14 between the two on one).
+///
+/// [shown] is null when there is no picture to show: the sentence alone.
+class _JoinedBar extends StatelessWidget {
+  final int frameCount;
+  final bool? shown;
+  final VoidCallback onToggle;
+
+  const _JoinedBar(
+      {required this.frameCount, required this.shown, required this.onToggle});
+
+  static const double _gap = 14;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    final sentence = 'Joined from $frameCount screenshots of one scroll.';
+    final style = KitText.small(context, height: 18);
+    final label = shown == true ? 'Hide joined picture' : 'View joined picture';
+    final control = shown == null
+        ? null
+        // web `aria-expanded`: the control says whether the picture is open.
+        : Semantics(
+            button: true,
+            expanded: shown,
+            excludeSemantics: true,
+            label: label,
+            onTap: onToggle,
+            child: KitPassageAction(
+              icon: Icons.visibility_outlined,
+              label: label,
+              onTap: onToggle,
+            ),
+          );
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+      decoration: BoxDecoration(
+        color: t.surfaceRaised,
+        border: Border(top: BorderSide(color: t.rule)),
+      ),
+      child: control == null
+          ? Text(sentence, style: style)
+          : LayoutBuilder(builder: (context, c) {
+              final scaler = MediaQuery.textScalerOf(context);
+              double width(String s, TextStyle st) {
+                final p = TextPainter(
+                  text: TextSpan(text: s, style: st),
+                  textDirection: TextDirection.ltr,
+                  textScaler: scaler,
+                  maxLines: 1,
+                )..layout();
+                final w = p.width;
+                p.dispose();
+                return w;
+              }
+
+              // The control's own width: the 13px eye, 5, its label (sans 12).
+              final controlW = 13 + 5 + width(label, KitText.small(context));
+              final oneLine =
+                  width(sentence, style) + _gap + controlW <= c.maxWidth;
+              if (oneLine) {
+                return Row(children: [
+                  Expanded(child: Text(sentence, style: style)),
+                  const SizedBox(width: _gap),
+                  control,
+                ]);
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(sentence, style: style),
+                  const SizedBox(height: 6),
+                  Align(alignment: Alignment.centerRight, child: control),
+                ],
+              );
+            }),
     );
   }
 }

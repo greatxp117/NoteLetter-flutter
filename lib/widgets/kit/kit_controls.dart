@@ -13,6 +13,7 @@ import 'package:flutter/material.dart'
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
 import 'package:flutter/widgets.dart';
+import '../../models/document.dart' show DocumentStitch;
 import '../../theme/app_colors.dart';
 import '../../theme/app_radius.dart';
 import '../../theme/app_shadows.dart';
@@ -2627,7 +2628,9 @@ const Map<String, String> kShapeByType = <String, String>{
 
   // `set` — many objects (`gcs_paths[]`), no single one. The endpoint signs
   // one `gcs_path`, so it answers `signed_url: null` here by construction and
-  // carries the pages in `members` instead.
+  // carries the pages in `members` instead. A stitched scroll is a `set` too,
+  // though typed `image` — read from its `stitch`, not from this table
+  // ([kitSourceShape], 5.112.0, ADR-305).
   'image_set': 'set',
 
   // `none` (5.105.0, ADR-297) — no object and no link: a Notes volume's
@@ -2640,7 +2643,21 @@ const Map<String, String> kShapeByType = <String, String>{
 /// The field fallbacks are defensive only, for a `type` no release has heard
 /// of — `doc_kind_check.py`'s SHAPE direction fails on any writable type the
 /// table misses, so they are never load-bearing.
-String kitSourceShape({String? type, String? gcsPath, String? sourceUrl}) {
+///
+/// One exception is read from a field, ahead of the table (5.112.0, ADR-305;
+/// §6.4.2 rule 2): a document carrying [stitch] is a `set`, whatever its
+/// type. The run that joined its screenshots re-typed it `image`, but its
+/// originals are the screenshots that were uploaded — the joined picture is
+/// offered beneath them (§15.2 rule 5), never in their place. Its KIND stays
+/// `image`'s. Required so every caller passes the document's own record: a
+/// caller that left it out would offer View file over the joined picture.
+String kitSourceShape({
+  String? type,
+  String? gcsPath,
+  String? sourceUrl,
+  required DocumentStitch? stitch,
+}) {
+  if (stitch != null) return 'set';
   final declared = kShapeByType[type];
   if (declared != null) return declared;
   if (gcsPath != null && gcsPath.isNotEmpty) return 'file';

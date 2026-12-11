@@ -29,12 +29,18 @@ import '../../widgets/kit/kit.dart';
 class SourceSheet {
   SourceSheet._();
 
-  /// The row's label for this document's shape.
-  static String labelFor(Document doc) => switch (kitSourceShape(
+  /// The document's shape (§6.4.2), from its own fields — its `stitch`
+  /// included: a stitched scroll is a `set`, so its row offers View images and
+  /// the sheet draws its screenshots (5.112.0, ADR-305).
+  static String _shapeOf(Document doc) => kitSourceShape(
         type: doc.type,
         gcsPath: doc.gcsPath,
         sourceUrl: doc.sourceUrl,
-      )) {
+        stitch: doc.stitch,
+      );
+
+  /// The row's label for this document's shape.
+  static String labelFor(Document doc) => switch (_shapeOf(doc)) {
         'link' => 'Open the link',
         'set' => 'View images',
         // §6.4.2 `none` (5.105.0, ADR-297): said in the control's place; the
@@ -45,20 +51,12 @@ class SourceSheet {
 
   /// Whether this document has a source a control can open — false only for
   /// the `none` shape (a Notes volume), whose row says so instead.
-  static bool opens(Document doc) => kitSourceShape(
-        type: doc.type,
-        gcsPath: doc.gcsPath,
-        sourceUrl: doc.sourceUrl,
-      ) != 'none';
+  static bool opens(Document doc) => _shapeOf(doc) != 'none';
 
   /// The row's glyph for this document's shape — web `SourceAffordance`'s
   /// `IcoExternal` / `IcoLayers` / `IcoFile`. The label says what opens; the
   /// glyph says WHERE: out of the app, or a sheet inside it.
-  static IconData iconFor(Document doc) => switch (kitSourceShape(
-        type: doc.type,
-        gcsPath: doc.gcsPath,
-        sourceUrl: doc.sourceUrl,
-      )) {
+  static IconData iconFor(Document doc) => switch (_shapeOf(doc)) {
         'link' => Icons.open_in_new,
         'set' => Icons.layers_outlined,
         'none' => Icons.notes,
@@ -68,11 +66,7 @@ class SourceSheet {
   /// Open it. A `link` never reaches the sheet — it has no stored object, so
   /// there is nothing to sign and nothing to draw.
   static Future<void> open(BuildContext context, Document doc) async {
-    final shape = kitSourceShape(
-      type: doc.type,
-      gcsPath: doc.gcsPath,
-      sourceUrl: doc.sourceUrl,
-    );
+    final shape = _shapeOf(doc);
     if (shape == 'none') return;
     if (shape == 'link') {
       final url = doc.sourceUrl;
@@ -195,11 +189,16 @@ class _SourceBodyState extends State<_SourceBody> {
     // §15.2 — a set is n objects and its own viewer. BEFORE the null-URL state
     // below, because that state is a statement about `signed_url`, which is
     // null for a set by construction and says nothing about its pages.
+    //
+    // A stitched scroll is a set too (5.112.0, ADR-305): `members` are the
+    // screenshots that were uploaded, its Original, and `signed_url` is the
+    // picture they were joined into, offered beneath them (§15.2 rule 5).
     if (widget.shape == 'set') {
       return Padding(
         padding: const EdgeInsets.all(16),
         child: KitSourceSetGallery(
           members: _members ?? const [],
+          joined: KitJoinedPicture.of(widget.doc, url: _url),
           onOpenPage: (i, m) => KitLightbox.show(context,
               url: m.signedUrl!, caption: 'Page ${i + 1} — ${m.name}'),
         ),
@@ -235,9 +234,6 @@ class _SourceBodyState extends State<_SourceBody> {
         // F-124: the file itself, out through the system share sheet — a
         // device capability web lacks (CLAUDE.md's deviations).
         onShare: canShareOriginal ? (anchor, url) => _share(anchor, url) : null,
-        stitchedFrames: widget.doc.stitch?.frameCount,
-        knownWidth: widget.doc.stitch?.width,
-        knownHeight: widget.doc.stitch?.height,
       ),
     );
   }

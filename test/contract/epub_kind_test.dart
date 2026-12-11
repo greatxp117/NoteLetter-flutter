@@ -30,7 +30,7 @@ void main() {
   test('an EPUB plates as EPUB and its source is a stored file', () {
     expect(kitDocKind('epub'), 'epub');
     expect(kitKindLabel('epub'), 'EPUB');
-    expect(kitSourceShape(type: 'epub'), 'file');
+    expect(kitSourceShape(type: 'epub', stitch: null), 'file');
   });
 
   test('"Books & PDFs" sends the folded kind; every other chip sends its own',
