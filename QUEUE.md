@@ -3346,6 +3346,20 @@ a new obligation on a finished screen is a new item.
 - notes: APPROVED on the design canvas 2026-12-11 (option B, 'Lines set on the page': 'I like the lines on the pages better than the skeleton shimmer', then 'yes'); web implemented the same day (lane upbeat-goodall), pending release. KitSkeletonLines drops the LinearGradient sweep: each bar is t.hoverStrong, solid, and is scaled from its start edge (Transform.scale on x, alignment centerLeft). One 2800ms controller drives every line; line n reads the controller 140ms behind line n-1 (its phase offset by n*140/2800, wrapped), and per line the curve is: scaleX 0 to 1 over the first 30% on Cubic(0.16, 1, 0.3, 1), held to 82%, opacity 1 to 0 between 82% and 94%. KitD.still(context) stops the controller and draws every line whole (scale 1, opacity 1). Shapes, sizes, ground, center and the busy semantics are unchanged; the doc comment's 'shimmer' sentence is rewritten to the new motion.
 - placed: after F-229
 
+## F-231 · Progress is the quill on the rule (kit §50): with a measured figure a brick line and the quill riding it, done lifts the quill and lands the tick, no figure the quill crosses the rule, waiting the rule alone; every loading bar one KitProgress, plus a running background task's done of total (UI-only at 5.110.0)
+- status: open
+- screen: sources
+- route: /sources
+- spec: spec/component-kit.md; spec/features/quill-progress.md; spec/screens/sources.md; spec/screens/review.md
+- web: src/kit/d/Progress.jsx; src/styles/app-redesign-d.css; src/pages/sources/proc.jsx; src/pages/ReviewView.jsx
+- flutter: lib/widgets/kit/kit_progress.dart (new); lib/widgets/kit/kit_d_parts.dart; lib/widgets/kit/kit_proc.dart; lib/widgets/kit/kit_quick_add.dart; lib/widgets/kit/kit_d_home.dart; lib/pages/sources/cloud_imports.dart
+- folds: none
+- device_test: on the iPhone: a PDF added from Files shows, under its row in Sources, a brick line growing with the upload and the quill riding its end; once the bytes are sent the quill crosses the rule while it is read, and when it lands the line fills, the quill lifts away and the brick tick sets near the end; a queued row draws the rule alone; with Reduce Motion on nothing crosses
+- shots: none
+- extra_gates: none
+- notes: APPROVED on the design canvas 2026-12-11 (G and H as lines; 'We should use a progress bar if we know how long it will take, and no progress bar' when not); web implemented the same day (lane upbeat-goodall), pending release. One KitProgress(value:, done:, waiting:) replaces KitStageBar and the three LinearProgressIndicator bars (kit_proc, kit_quick_add, cloud_imports): the rule 2 tall, t.borderStrong; the line t.accent; the quill (KitQuill, the brand path) 1em of the part's text size (11; 10 in a register row's 32 stage) in t.fg, nib on the line, the part 1em + 2 tall. With a figure the line is (width - 1em) x value, easing 360ms on Cubic(0.16, 1, 0.3, 1). Done: width fills, the quill lifts (4 right, 8 up, -8 deg, fading, 360ms) and a 2 x 10 tick 6 from the end scales in after it. No figure: a stroke 40% of the rule, gradient transparent to accent, translating from -100% of itself to beyond the rule's end in 2.6s easeInOut, clipped to the rule. KitD.still: nothing moves, the stroke stands at the start with its quill, a figure jumps, done shows line and tick. Figures are measured only: upload bytes (pending_upload), and a background task's progress.done / progress.total under its Review row while it runs (web ReviewView TaskRow). The Figures 'Passages read' meter is NOT this part.
+- placed: after F-230
+
 ## F-226 · A quick note's field is three lines tall while empty; Letter length says Saving… with the busy mark while its own write is out (kit §46, §48; UI-only at 5.110.0)
 - status: blocked: device run: needs Xavier's iPhone — everything else is green (the device test passes on the NL Flutter agent 17 Pro simulator: quick add's note field 82 empty → 102 at four lines, the shelf composer 86, Letter length 5 → 3 said Saving… until the write landed)
 - screen: letters
