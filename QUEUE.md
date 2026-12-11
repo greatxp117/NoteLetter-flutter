@@ -3363,7 +3363,7 @@ a new obligation on a finished screen is a new item.
 - screen: reader
 - route: /reader/:id
 - spec: spec/decisions/ADR-305-a-stitched-scrolls-original-is-its-screenshots.md; spec/component-kit.md §6.4.2 rule 2, §15.1 rule 4, §15.2 rule 5; spec/screens/reader.md §Original; spec/api/documents.md §fn_get_raw_document_url
-- web: src/shared/FileBadge.jsx (sourceShape: stitch → set); src/shared/SourceFile.jsx (joined → SourceSet); src/shared/SourceSet.jsx (Joined part); src/styles/app-kit.css (.srcset-joined)
+- web: src/shared/FileBadge.jsx (sourceShape: stitch → set); src/shared/SourceFile.jsx (joined → SourceSet); src/shared/SourceSet.jsx (Joined part); src/shared/ImageStage.jsx (the §15.1 rule 4 stage both draw through); src/styles/app-kit.css (.srcset-joined)
 - flutter: lib/widgets/kit/kit_controls.dart (kitSourceShape: a document carrying stitch is set); lib/pages/sources/source_sheet.dart; lib/pages/reader/original_panel.dart; lib/widgets/kit/kit_overlay.dart (KitSourceSetGallery gains the joined part, and the caption leaves KitSourceFileView)
 - folds: none
 - device_test: none
