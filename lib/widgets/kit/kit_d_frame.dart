@@ -16,6 +16,7 @@ import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_lift.dart';
 import 'kit_d_parts.dart';
 import 'kit_frame.dart' show KitScrollView;
 import 'kit_shell.dart' show KitGlyph;
@@ -679,6 +680,8 @@ class KitActionButton extends StatelessWidget {
     return Opacity(
       opacity: action.disabled ? AppSpacing.heldOpacity : 1,
       child: KitDTap(
+        lift: KitLiftFace.ground,
+        liftRadius: AppRadius.controlR(44),
         onTap: action.disabled
             ? null
             : () => (KitPageTools.instance.action ?? action).onPressed(),
@@ -736,6 +739,8 @@ class KitToolButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     return KitDTap(
+      lift: KitLiftFace.ground,
+      liftRadius: AppRadius.controlR(44),
       onTap: onTap,
       label: label,
       builder: (context, hover, focus) => Container(
@@ -792,6 +797,8 @@ class KitSettingsButton extends StatelessWidget {
     final t = Tokens.of(context);
     void press() => (KitPageTools.instance.settings ?? settings).toggle();
     final tap = KitDTap(
+      lift: KitLiftFace.ground,
+      liftRadius: chrome ? AppRadius.smR : AppRadius.controlR(44),
       onTap: settings.held ? null : press,
       label: settings.label,
       expanded: settings.open,
@@ -901,6 +908,8 @@ class KitSettingsPanel extends StatelessWidget {
                 Transform.translate(
                   offset: const Offset(10, 0),
                   child: KitDTap(
+                    lift: KitLiftFace.ground,
+                    liftRadius: BorderRadius.circular(999),
                     onTap: onClose,
                     label: 'Close',
                     builder: (context, hover, focus) => Container(
@@ -1273,6 +1282,7 @@ class KitContents extends StatelessWidget {
                   final it = items[i];
                   final on = sections.current == it.id;
                   return KitDTap(
+                    lift: KitLiftFace.type,
                     // A hold or a device run finds a row by its section id.
                     key: ValueKey('d-contents-${it.id}'),
                     label: '${KitD.numeral(i)} ${it.label}',
@@ -1546,6 +1556,7 @@ class KitFacet extends StatelessWidget {
       return Opacity(
         opacity: it.disabled ? AppSpacing.heldOpacity : 1,
         child: KitDTap(
+          lift: KitLiftFace.type,
           label: it.label,
           selected: on,
           enabled: !it.disabled,
@@ -2159,6 +2170,7 @@ class _KitRunningHeadState extends State<KitRunningHead> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             KitDTap(
+              lift: KitLiftFace.type,
               key: const ValueKey('d-peek'),
               onTap: () => _set(!_open),
               expanded: _open,

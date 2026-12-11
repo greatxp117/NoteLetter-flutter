@@ -10,6 +10,7 @@ import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_lift.dart';
 import 'kit_d_parts.dart';
 import 'kit_ground.dart';
 import 'kit_busy_mark.dart';
@@ -56,6 +57,8 @@ class KitFlowTop extends StatelessWidget {
               child: Row(
                 children: [
                   KitDTap(
+                    lift: KitLiftFace.ground,
+                    liftRadius: AppRadius.controlR(44),
                     label: hides ? 'Hide' : 'Close',
                     onTap: onClose,
                     builder: (context, hover, focus) => Container(
@@ -1027,6 +1030,8 @@ class KitFlowButton extends StatelessWidget {
     final link = _role == _FlowButtonRole.link;
     final h = primary ? 48.0 : 44.0;
     final tap = KitDTap(
+      lift: KitLiftFace.ground,
+      liftRadius: AppRadius.controlR(h),
       label: label,
       enabled: !held,
       onTap: onTap,
@@ -1208,6 +1213,8 @@ class KitFlowPanelButton extends StatelessWidget {
     return Opacity(
       opacity: onTap == null ? AppSpacing.heldOpacity : 1,
       child: KitDTap(
+        lift: KitLiftFace.ground,
+        liftRadius: AppRadius.controlR(40),
         label: label,
         enabled: onTap != null,
         onTap: onTap,

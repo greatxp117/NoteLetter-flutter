@@ -11,6 +11,7 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_shadows.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_lift.dart';
 import 'kit_controls.dart' show KitLetterChip;
 import 'kit_d_covers.dart' show KitCoverItem, kitCoverCloth;
 import 'kit_d_format.dart';
@@ -559,6 +560,7 @@ class _ShelfTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     return KitDTap(
+      lift: KitLiftFace.type,
       label: text,
       onTap: onTap,
       builder: (context, hover, focus) => DecoratedBox(
@@ -786,6 +788,7 @@ class _CatSub extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         KitDTap(
+          lift: KitLiftFace.type,
           label: kid.title,
           onTap: onOpen,
           builder: (context, hover, focus) => Padding(
@@ -1102,6 +1105,7 @@ class _CoverGroup extends StatelessWidget {
             top: -26,
             left: 0,
             child: KitDTap(
+              lift: KitLiftFace.type,
               label: k.title,
               onTap: onOpenKid,
               builder: (context, hover, focus) => Row(

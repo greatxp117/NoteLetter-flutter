@@ -126,6 +126,7 @@ class SearchResultD extends StatelessWidget {
               fontSize: 11, letterSpacing: 0.06, color: t.accentText),
         );
         final titleControl = KitDTap(
+          lift: KitLiftFace.type,
           key: ValueKey('search-title-$rank'),
           label: title,
           expanded: open,

@@ -23,6 +23,7 @@ import '../../theme/app_radius.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_lift.dart';
 import 'kit_controls.dart' show KitProcTone;
 import 'kit_d_frame.dart' show KitSheetScope;
 import 'kit_d_home.dart' show KitHxLink;
@@ -187,6 +188,7 @@ class KitLibAct extends StatelessWidget {
     return Opacity(
       opacity: held ? AppSpacing.heldOpacity : 1,
       child: KitDTap(
+        lift: KitLiftFace.type,
         label: label,
         enabled: !held,
         onTap: held ? null : onTap,
@@ -1224,6 +1226,8 @@ class KitJumpLetters extends StatelessWidget {
               Opacity(
                 opacity: have.contains(c) ? 1 : AppSpacing.heldOpacity,
                 child: KitDTap(
+                  lift: KitLiftFace.ground,
+                  liftRadius: AppRadius.controlR(28),
                   label: c,
                   enabled: have.contains(c),
                   onTap: have.contains(c) ? () => onJump(c) : null,

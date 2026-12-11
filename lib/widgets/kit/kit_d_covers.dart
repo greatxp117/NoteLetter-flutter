@@ -5,10 +5,10 @@ import 'package:flutter/material.dart';
 import '../../models/document.dart';
 import '../../shared/shelf_pick.dart' show noShelfWord;
 import '../../theme/app_colors.dart';
-import '../../theme/app_motion.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_controls.dart' show kKindByType, kitDocKind, kitKindLabel;
+import 'kit_lift.dart';
 import 'kit_shell.dart' show KitQuill;
 import 'kit_shelf_chips.dart' show KitShelvesRead;
 import 'kit_source_link.dart';
@@ -1763,7 +1763,6 @@ class _KitCoverItemState extends State<KitCoverItem> {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     final doc = widget.doc;
-    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final name = '${_titleOf(doc)}${doc.viewCount == 0 ? ' (unread)' : ''}';
     final ring = _radiusOf(kitCoverOf(doc.type).$1, 5);
 
@@ -1789,48 +1788,44 @@ class _KitCoverItemState extends State<KitCoverItem> {
             child: GestureDetector(
               onTap: open,
               behavior: HitTestBehavior.opaque,
-              child: SizedBox(
+              // §49: the item is the press target and the cover inside it is
+              // what lifts — 5 up, −0.5°, its cloth pair deepening — under a
+              // hover, keyboard focus or a held press; under reduced motion
+              // only the shadow comes.
+              child: KitLift.builder(
+                moves: false,
+                builder: (context, v, _) => SizedBox(
                 width: widget.width,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Hover lifts the cover 5px and turns it −0.5° over
-                    // --dur-base --ease-quill; under reduced motion it moves
-                    // without the glide.
-                    TweenAnimationBuilder<double>(
-                      tween: Tween<double>(end: _hover ? 1 : 0),
-                      duration: still ? Duration.zero : AppMotion.durBase,
-                      curve: AppMotion.easeQuill,
-                      builder: (context, v, _) => Transform(
-                        alignment: Alignment.center,
-                        transform: Matrix4.translationValues(0, -5 * v, 0)
-                          ..multiply(
-                              Matrix4.rotationZ(-0.5 * math.pi / 180 * v)),
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            KitCover._lifted(
-                                doc: doc, shelf: widget.shelf, lift: v),
-                            // Focus: a 2px --accent outline 3px off the cover.
-                            if (_focus)
-                              Positioned(
-                                left: -5,
-                                top: -5,
-                                right: -5,
-                                bottom: -5,
-                                child: IgnorePointer(
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      border: Border.all(
-                                          color: t.accent, width: 2),
-                                      borderRadius: ring,
-                                    ),
+                    KitLift.move(
+                      context,
+                      v,
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          KitCover._lifted(
+                              doc: doc, shelf: widget.shelf, lift: v),
+                          // Focus: a 2px --accent outline 3px off the cover.
+                          if (_focus)
+                            Positioned(
+                              left: -5,
+                              top: -5,
+                              right: -5,
+                              bottom: -5,
+                              child: IgnorePointer(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    border: Border.all(
+                                        color: t.accent, width: 2),
+                                    borderRadius: ring,
                                   ),
                                 ),
                               ),
-                          ],
-                        ),
+                            ),
+                        ],
                       ),
                     ),
                     if (widget.meta != null) ...[
@@ -1849,6 +1844,7 @@ class _KitCoverItemState extends State<KitCoverItem> {
                     ],
                   ],
                 ),
+              ),
               ),
             ),
           ),

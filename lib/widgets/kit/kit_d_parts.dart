@@ -19,6 +19,7 @@ import 'kit_d_covers.dart' show kitTagCloth;
 import 'kit_shell.dart' show KitGlyph, KitMapGlyph;
 import 'kit_source_link.dart';
 import 'kit_busy_mark.dart';
+import 'kit_lift.dart';
 import 'kit_shelf_chips.dart' show KitShelvesRead;
 
 // ── Direction D's small shared parts (component-kit §31–§39) ────────────────
@@ -118,6 +119,12 @@ class KitDTap extends StatefulWidget {
   final bool? expanded;
   final bool enabled;
 
+  /// §49 — how this part lifts toward the hand, and its shape; null for a
+  /// part that does not (a field, a picker's option, a reading-text link, an
+  /// open popover's item) or one that lifts inside its own [KitLift].
+  final KitLiftFace? lift;
+  final BorderRadius liftRadius;
+
   const KitDTap({
     super.key,
     required this.builder,
@@ -126,6 +133,8 @@ class KitDTap extends StatefulWidget {
     this.selected,
     this.expanded,
     this.enabled = true,
+    this.lift,
+    this.liftRadius = BorderRadius.zero,
   });
 
   @override
@@ -155,7 +164,14 @@ class _KitDTapState extends State<KitDTap> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: on ? widget.onTap : null,
-        child: widget.builder(context, _hover && on, _focus && on),
+        child: widget.lift == null
+            ? widget.builder(context, _hover && on, _focus && on)
+            : KitLift(
+                face: widget.lift!,
+                radius: widget.liftRadius,
+                enabled: on,
+                child: widget.builder(context, _hover && on, _focus && on),
+              ),
       ),
     );
     return Semantics(
@@ -282,6 +298,7 @@ class KitDBackControl extends StatelessWidget {
   }) {
     final t = Tokens.of(context);
     return KitDTap(
+      lift: KitLiftFace.type,
       onTap: onTap,
       label: label,
       builder: (context, hover, focus) {
@@ -720,7 +737,13 @@ class _KitSlideSwitchState<T> extends State<KitSlideSwitch<T>> {
         selected: on,
         enabled: !o.disabled,
         onTap: on ? () {} : () => _press(o.value),
-        builder: (context, hover, focus) {
+        // §49: the option under the hand — a mouse, or a finger held past the
+        // press delay — only tints, inside the track that lifts whole.
+        builder: (context, mouse, focus) => KitLift.builder(
+          moves: false,
+          enabled: !o.disabled && !on,
+          builder: (context, held, _) {
+          final hover = mouse || held > 0;
           final fg = on ? t.solidFg : (hover ? t.fg : t.fgMuted);
           return AnimatedContainer(
             duration: KitD.dur(context, AppMotion.durBase),
@@ -735,8 +758,11 @@ class _KitSlideSwitchState<T> extends State<KitSlideSwitch<T>> {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               // Until the fill is measured the chosen option paints its own
-              // solid, so its label is never --solid-fg on paper.
-              color: on && box == null ? t.solid : null,
+              // solid, so its label is never --solid-fg on paper. §49: the
+              // option under the hand only tints, inside the track.
+              color: on && box == null
+                  ? t.solid
+                  : (hover && !on ? t.hover : null),
               borderRadius: AppRadius.controlR(24),
               border: focus ? Border.all(color: t.accent, width: 2) : null,
             ),
@@ -761,6 +787,7 @@ class _KitSlideSwitchState<T> extends State<KitSlideSwitch<T>> {
             ),
           );
         },
+        ),
       );
       options.add(
         widget.fill
@@ -816,7 +843,14 @@ class _KitSlideSwitchState<T> extends State<KitSlideSwitch<T>> {
         ignoring: widget.held,
         child: Opacity(
           opacity: widget.held ? AppSpacing.heldOpacity : 1,
-          child: track,
+          // §49: the switch lifts WHOLE — the track rises with its thumb,
+          // keeping its outline; no option rises out of it on its own.
+          child: KitLift(
+            whole: true,
+            radius: AppRadius.controlR(32),
+            enabled: !widget.held,
+            child: track,
+          ),
         ),
       ),
     );
@@ -1125,33 +1159,52 @@ class KitRowHover extends StatelessWidget {
     return KitDTap(
       onTap: onTap,
       label: label,
-      builder: (context, hover, focus) => Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned(
-            left: -reach,
-            right: -reach,
-            top: 0,
-            bottom: 0,
-            child: IgnorePointer(
-              child: AnimatedOpacity(
-                opacity: hover || focus ? 1 : 0,
-                duration: KitD.dur(context, AppMotion.durFast),
-                curve: AppMotion.easeOut,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: hover ? t.hover : null,
-                    borderRadius: AppRadius.smR,
-                    border: focus
-                        ? Border.all(color: t.accent, width: 2)
-                        : null,
-                  ),
+      // §49's plate face: while the row is up its plate becomes the surface
+      // and casts the lift shadow, and the row rises with it.
+      builder: (context, hover, focus) => KitLift.builder(
+        enabled: onTap != null,
+        child: builder?.call(context, hover) ?? child!,
+        builder: (context, lift, row) => Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: -reach,
+              right: -reach,
+              top: 0,
+              bottom: 0,
+              child: IgnorePointer(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    CustomPaint(
+                      painter: KitLiftShadowPainter(
+                        shadows: KitLift.shadowOf(context),
+                        radius: AppRadius.smR,
+                        fill: t.surface,
+                        lift: lift,
+                      ),
+                    ),
+                    AnimatedOpacity(
+                      opacity: hover || focus ? 1 : 0,
+                      duration: KitD.dur(context, AppMotion.durFast),
+                      curve: AppMotion.easeOut,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: hover ? t.hover : null,
+                          borderRadius: AppRadius.smR,
+                          border: focus
+                              ? Border.all(color: t.accent, width: 2)
+                              : null,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-          ),
-          builder?.call(context, hover) ?? child!,
-        ],
+            row!,
+          ],
+        ),
       ),
     );
   }

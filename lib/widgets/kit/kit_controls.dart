@@ -24,6 +24,7 @@ import '../../theme/tokens.dart';
 import 'kit_busy_mark.dart';
 import 'kit_d_parts.dart' show KitDScope;
 import 'kit_d_settings.dart' show KitDSetScope;
+import 'kit_lift.dart';
 import 'kit_shell.dart' show KitGlyph;
 import 'kit_text.dart';
 import 'kit_wait.dart';
@@ -310,27 +311,34 @@ class _KitButtonState extends State<KitButton> {
       // moves a pixel. `passthrough`: the button keeps the exact constraints
       // it had before this Stack existed (a loose Stack would let a button a
       // flow stretches shrink back to its label).
-      child: Stack(
-        fit: StackFit.passthrough,
-        clipBehavior: Clip.none,
-        children: [
-          button,
-          if (_focusRing)
-            Positioned(
-              left: -4,
-              top: -4,
-              right: -4,
-              bottom: -4,
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    border: Border.all(color: t.accent, width: 2),
-                    borderRadius: AppRadius.controlR(_height + 8),
+      // §49: it lifts toward the hand, the focus ring riding on it — the
+      // box casts (ground), or a quiet text button's words do (type).
+      child: KitLift(
+        face: quiet ? KitLiftFace.type : KitLiftFace.ground,
+        radius: AppRadius.controlR(_height),
+        enabled: !disabled,
+        child: Stack(
+          fit: StackFit.passthrough,
+          clipBehavior: Clip.none,
+          children: [
+            button,
+            if (_focusRing)
+              Positioned(
+                left: -4,
+                top: -4,
+                right: -4,
+                bottom: -4,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border.all(color: t.accent, width: 2),
+                      borderRadius: AppRadius.controlR(_height + 8),
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -770,7 +778,10 @@ class _KitIconButtonState extends State<KitIconButton> {
       onExit: (_) => setState(() => _hover = false),
       child: GestureDetector(
         onTap: widget.onPressed,
-        child: Container(
+        child: KitLift(
+          radius: AppRadius.controlR(_size),
+          enabled: widget.onPressed != null && !widget.busy,
+          child: Container(
           width: _size,
           height: _size,
           alignment: Alignment.center,
@@ -785,6 +796,7 @@ class _KitIconButtonState extends State<KitIconButton> {
             size: 17,
             color: widget.color ?? (_hover ? t.fg : t.fgMuted),
           ),
+        ),
         ),
       ),
     );
@@ -1043,7 +1055,17 @@ class KitThemeToggle extends StatelessWidget {
     return Semantics(
       label: 'Theme',
       container: true,
-      child: Container(
+      // §49: the picker lifts whole; its options never on their own.
+      child: KitLift(
+        whole: true,
+        radius: AppRadius.pillR(32),
+        child: _track(t),
+      ),
+    );
+  }
+
+  Widget _track(Tokens t) {
+    return Container(
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
           color: t.surfaceSunken,
@@ -1063,7 +1085,10 @@ class KitThemeToggle extends StatelessWidget {
                   excludeSemantics: true,
                   child: GestureDetector(
                     onTap: () => onChanged(i),
-                    child: AnimatedContainer(
+                    child: _optionTint(
+                      on: i == selected,
+                      enabled: true,
+                      build: (up) => AnimatedContainer(
                       duration: const Duration(milliseconds: 120),
                       width: 30,
                       height: 26,
@@ -1071,12 +1096,13 @@ class KitThemeToggle extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: i == selected
                             ? t.surface
-                            : const Color(0x00000000),
+                            : (up ? t.hover : const Color(0x00000000)),
                         borderRadius: AppRadius.pillR(26),
                         boxShadow: i == selected ? AppShadows.s1 : null,
                       ),
                       child: Icon(_items[i].$1,
                           size: 15, color: i == selected ? t.fg : t.fgMuted),
+                    ),
                     ),
                   ),
                 ),
@@ -1084,8 +1110,7 @@ class KitThemeToggle extends StatelessWidget {
             ],
           ],
         ),
-      ),
-    );
+      );
   }
 }
 
@@ -1319,7 +1344,10 @@ class _KitFilterChipState extends State<KitFilterChip> {
         // §6.1 Held — it was 0.4 (`.browse-chip:disabled`, ruled 2026-10-13).
         child: Opacity(
           opacity: disabled ? AppSpacing.heldOpacity : 1,
-          child: AnimatedContainer(
+          child: KitLift(
+            radius: BorderRadius.circular(999),
+            enabled: !disabled,
+            child: AnimatedContainer(
             duration: const Duration(milliseconds: 120),
             curve: Curves.easeOut,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -1359,6 +1387,7 @@ class _KitFilterChipState extends State<KitFilterChip> {
                 ],
               ],
             ),
+          ),
           ),
         ),
       ),
@@ -1443,7 +1472,10 @@ class _DayPillBox extends StatelessWidget {
         onTap: onPressed,
         child: Opacity(
           opacity: disabled ? AppSpacing.heldOpacity : 1,
-          child: Container(
+          child: KitLift(
+            radius: AppRadius.smR,
+            enabled: !disabled && !busy,
+            child: Container(
             height: 38,
             constraints: const BoxConstraints(minWidth: 72),
             padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -1476,6 +1508,7 @@ class _DayPillBox extends StatelessWidget {
                 ),
               ],
             ),
+          ),
           ),
         ),
       ),
@@ -1670,14 +1703,17 @@ class _SegMultiD extends StatelessWidget {
           onTap: held ? null : () => onTap!(i),
           child: Opacity(
             opacity: held ? AppSpacing.heldOpacity : 1,
-            child: AnimatedContainer(
+            child: _optionTint(
+              on: on,
+              enabled: !held,
+              build: (up) => AnimatedContainer(
               duration: const Duration(milliseconds: 120),
               curve: Curves.easeOut,
               height: 26,
               padding: const EdgeInsets.symmetric(horizontal: _padX),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: on ? t.surface : const Color(0x00000000),
+                color: on ? t.surface : (up ? t.hover : const Color(0x00000000)),
                 borderRadius: AppRadius.controlR(24),
                 boxShadow: on ? AppShadows.s1 : null,
               ),
@@ -1703,6 +1739,7 @@ class _SegMultiD extends StatelessWidget {
                 style: _style(on ? t.fg : t.fgMuted),
                     ),
             ),
+            ),
           ),
         ),
       ),
@@ -1713,6 +1750,16 @@ class _SegMultiD extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     final scaler = MediaQuery.textScalerOf(context);
+    // §49: the picker lifts whole, its outline kept under the shadow.
+    return KitLift(
+      whole: true,
+      radius: AppRadius.controlR(32),
+      enabled: onTap != null,
+      child: _track(context, t, scaler),
+    );
+  }
+
+  Widget _track(BuildContext context, Tokens t, TextScaler scaler) {
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
@@ -1816,6 +1863,21 @@ Widget _segTrack(
           segments: segments, fill: fill, isOn: isOn, onTap: onTap),
     );
 
+/// §49 — a picker's option under the hand (a mouse, keyboard focus or a
+/// finger held past the press delay) only TINTS, inside the track that lifts
+/// whole (`:is(.seg,.hx-sw,.theme-toggle)>button:not(.on):hover`); the chosen
+/// option never does.
+Widget _optionTint({
+  required bool on,
+  required bool enabled,
+  required Widget Function(bool up) build,
+}) =>
+    KitLift.builder(
+      moves: false,
+      enabled: enabled && !on,
+      builder: (context, v, _) => build(v > 0),
+    );
+
 Widget _segTrackBody(
   BuildContext context, {
   required List<KitSegment> segments,
@@ -1841,18 +1903,22 @@ Widget _segTrackBody(
           cursor: cursor,
           child: GestureDetector(
             onTap: onTap == null ? null : () => onTap(i),
-            child: AnimatedContainer(
+            child: _optionTint(
+              on: on,
+              enabled: onTap != null,
+              build: (up) => AnimatedContainer(
               duration: const Duration(milliseconds: 120),
               curve: Curves.easeOut,
               width: 32,
               height: 30,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: on ? t.surface : const Color(0x00000000),
+                color: on ? t.surface : (up ? t.hover : const Color(0x00000000)),
                 borderRadius: const BorderRadius.all(Radius.circular(4)),
                 boxShadow: on ? AppShadows.s1 : null,
               ),
               child: Icon(s.icon, size: 16, color: on ? t.fg : t.fgMuted),
+            ),
             ),
           ),
         ),
@@ -1868,7 +1934,10 @@ Widget _segTrackBody(
       cursor: cursor,
       child: GestureDetector(
         onTap: onTap == null ? null : () => onTap(i),
-        child: AnimatedContainer(
+        child: _optionTint(
+          on: on,
+          enabled: onTap != null,
+          build: (up) => AnimatedContainer(
           duration: const Duration(milliseconds: 120),
           curve: Curves.easeOut,
           // `.seg button { padding: 7px 10px }`. Filling no longer shares the
@@ -1879,7 +1948,7 @@ Widget _segTrackBody(
               horizontal: fill ? _segPadX : 14, vertical: 7),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: on ? t.surface : const Color(0x00000000),
+            color: on ? t.surface : (up ? t.hover : const Color(0x00000000)),
             borderRadius: AppRadius.xsR,
             boxShadow: on ? AppShadows.s1 : null,
           ),
@@ -1909,6 +1978,7 @@ Widget _segTrackBody(
             ],
           ),
         ),
+        ),
       ),
     ),
     );
@@ -1925,8 +1995,16 @@ Widget _segTrackBody(
     color: t.surfaceSunken,
     borderRadius: AppRadius.smR,
   );
+  // §49: a picker lifts WHOLE — its track rises with its selection, and no
+  // segment ever lifts out of it on its own.
+  Widget whole(Widget track) => KitLift(
+        whole: true,
+        radius: AppRadius.smR,
+        enabled: onTap != null,
+        child: track,
+      );
   if (!fill) {
-    return Container(
+    return whole(Container(
       padding: const EdgeInsets.all(3),
       decoration: decoration,
       child: Row(
@@ -1938,9 +2016,9 @@ Widget _segTrackBody(
           ],
         ],
       ),
-    );
+    ));
   }
-  return Container(
+  return whole(Container(
     padding: const EdgeInsets.all(3),
     decoration: decoration,
     child: LayoutBuilder(builder: (context, constraints) {
@@ -1969,7 +2047,7 @@ Widget _segTrackBody(
         ],
       );
     }),
-  );
+  ));
 }
 
 const double _segGap = 2;

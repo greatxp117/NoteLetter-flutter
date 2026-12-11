@@ -764,6 +764,7 @@ class _Prompt extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     return KitDTap(
+      lift: KitLiftFace.type,
       label: text,
       onTap: onTap,
       builder: (context, hover, focus) => Container(

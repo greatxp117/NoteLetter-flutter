@@ -13,6 +13,7 @@ import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_lift.dart';
 import 'kit_d_parts.dart';
 import 'kit_failure.dart' show KitFailureInline;
 import 'kit_text.dart';
@@ -399,6 +400,8 @@ class _KitDComposerState extends State<KitDComposer> {
     final send = Opacity(
       opacity: _canSend ? 1 : AppSpacing.heldOpacity,
       child: KitDTap(
+        lift: KitLiftFace.ground,
+        liftRadius: BorderRadius.circular(999),
         key: widget.sendKey,
         onTap: _canSend ? _send : null,
         label: title,

@@ -8,6 +8,7 @@ import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_lift.dart';
 import 'kit_d_frame.dart';
 import 'kit_d_parts.dart';
 import 'kit_shell.dart';
@@ -43,7 +44,11 @@ class KitAppHeader extends StatelessWidget implements PreferredSizeWidget {
   Size get preferredSize => const Size.fromHeight(54);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      // §49: on the plum chrome a lift casts the chrome pair.
+      KitLiftChrome(child: _header(context));
+
+  Widget _header(BuildContext context) {
     final t = Tokens.of(context);
     return Container(
       color: t.chrome,
@@ -115,6 +120,8 @@ class _SearchPill extends StatelessWidget {
       key: const ValueKey('d-header-search'),
       onTap: onTap,
       label: 'Search your library…',
+      lift: KitLiftFace.ground,
+      liftRadius: BorderRadius.circular(999),
       builder: (context, hover, focus) {
         final fg = hover ? t.chromeFg : t.chromeSearch;
         return Container(
@@ -309,6 +316,9 @@ class _TabItem extends StatelessWidget {
       onTap: onTap,
       label: tab.label,
       selected: active,
+      // §49's type face: the bar's items are words and a glyph — they cast
+      // from their shapes (F-227 shows their hitbox).
+      lift: KitLiftFace.type,
       builder: (context, hover, focus) {
         final fg = active ? t.accentText : (hover ? t.fgMuted : t.fgSubtle);
         return Container(
@@ -375,7 +385,11 @@ class _CentreAction extends StatelessWidget {
                       onAdd?.call();
                     }
                   },
-            builder: (context, hover, focus) => Container(
+            // §49: the action lifts whole, its brick pill casting the lift
+            // shadow as a button's box does (ground).
+            builder: (context, hover, focus) => KitLift.builder(
+              enabled: !held,
+              builder: (context, lift, _) => Container(
               padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
               decoration: BoxDecoration(
                 borderRadius: AppRadius.smR,
@@ -385,9 +399,16 @@ class _CentreAction extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
+                    margin: const EdgeInsets.only(bottom: 1),
+                    child: CustomPaint(
+                    painter: KitLiftShadowPainter(
+                      shadows: KitLift.shadowOf(context),
+                      radius: AppRadius.controlR(32),
+                      lift: lift,
+                    ),
+                    child: Container(
                     width: 38,
                     height: 30,
-                    margin: const EdgeInsets.only(bottom: 1),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: hover ? t.accentHover : t.accent,
@@ -400,6 +421,8 @@ class _CentreAction extends StatelessWidget {
                             size: 20,
                             color: t.accentFg,
                           ),
+                    ),
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -416,6 +439,7 @@ class _CentreAction extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
             ),
           ),
         );
@@ -529,20 +553,27 @@ class KitReaderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    return Container(
-      key: const ValueKey('reader-card'),
-      decoration: BoxDecoration(
-        color: t.chromeCard,
-        borderRadius: AppRadius.mdR,
-        border: Border.all(color: t.chromeBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _CardMain(card: this),
-          const _Perforation(),
-          _CardStub(card: this),
-        ],
+    // §49: one ticket, two press targets — it lifts WHOLE when either is up,
+    // keeping its own outline under the chrome pair; only the half under the
+    // hand takes its tint. Each half rising alone tore it at the perforation.
+    return KitLift(
+      whole: true,
+      radius: AppRadius.mdR,
+      child: Container(
+        key: const ValueKey('reader-card'),
+        decoration: BoxDecoration(
+          color: t.chromeCard,
+          borderRadius: AppRadius.mdR,
+          border: Border.all(color: t.chromeBorder),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _CardMain(card: this),
+            const _Perforation(),
+            _CardStub(card: this),
+          ],
+        ),
       ),
     );
   }

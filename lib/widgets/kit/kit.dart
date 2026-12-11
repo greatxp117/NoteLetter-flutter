@@ -52,6 +52,7 @@ export 'kit_ground.dart';
 export 'kit_headers.dart';
 export 'kit_keyboard.dart';
 export 'kit_letter.dart';
+export 'kit_lift.dart';
 export 'kit_markers.dart';
 export 'kit_note_composer.dart';
 export 'kit_note_entry.dart';

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_lift.dart';
 import 'kit_controls.dart' show KitButton, KitSwitch;
 import 'kit_d_frame.dart';
 import 'kit_d_parts.dart';
@@ -99,6 +100,7 @@ class KitShelfRow extends StatelessWidget {
     final lines = scope?.lines ?? false;
     final dock = scope?.dock ?? false;
     return KitDTap(
+      lift: KitLiftFace.row,
       label: title,
       selected: create ? null : on,
       onTap: () {

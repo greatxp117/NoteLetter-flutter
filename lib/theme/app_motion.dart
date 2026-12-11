@@ -27,4 +27,10 @@ class AppMotion {
   static const Duration durFast = Duration(milliseconds: 120);
   static const Duration durBase = Duration(milliseconds: 200);
   static const Duration durSlow = Duration(milliseconds: 360);
+
+  /// §49 Lift — `--lift-rise` `-5px` (up, toward the hand) and `--lift-turn`
+  /// `-0.5deg` (counter-clockwise), about the target's centre, over [durBase]
+  /// [easeQuill]. The same at every size: a chip and a cover move alike.
+  static const double liftRise = 5;
+  static const double liftTurn = -0.5;
 }

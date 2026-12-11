@@ -9,6 +9,7 @@ import '../../theme/app_radius.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_lift.dart';
 import 'kit_busy_mark.dart';
 import 'kit_d_parts.dart' show KitD, KitDTap;
 
@@ -90,6 +91,7 @@ class KitNoteAct extends StatelessWidget {
     return Opacity(
       opacity: onTap == null && !busy ? AppSpacing.heldOpacity : 1,
       child: KitDTap(
+        lift: KitLiftFace.type,
         label: label,
         enabled: onTap != null,
         onTap: onTap,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' show Theme;
 import 'package:flutter/widgets.dart';
 import 'app_colors.dart';
+import 'app_shadows.dart';
 
 /// The semantic token layer, resolved for the current theme.
 ///
@@ -68,6 +69,14 @@ class Tokens {
   Color get hover => _p(AppColors.hoverLight, AppColors.hoverDark);
   Color get hoverStrong =>
       _p(AppColors.hoverStrongLight, AppColors.hoverStrongDark);
+
+  /// §49 — what a press target casts while it is up (`--shadow-lift`) and
+  /// what a words-or-icon control's glyphs cast (`--lift-type`). On the chrome
+  /// the kit reads [AppShadows.liftChrome] / [AppShadows.liftTypeChrome]
+  /// instead, the same in both themes.
+  List<BoxShadow> get shadowLift =>
+      _p(AppShadows.liftLight, AppShadows.liftDark);
+  Shadow get liftType => _p(AppShadows.liftTypeLight, AppShadows.liftTypeDark);
 
   // ── Primary CTA (brick) ──────────────────────────────────────────────────
   Color get accent => _p(AppColors.primary, AppColors.primaryDark);

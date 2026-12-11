@@ -53,5 +53,63 @@ class AppShadows {
   static const Color insetTop = Color(0x99FFFFFF);
   static const Color insetBottom = Color(0x0F14171F);
 
+  // ── §49 Lift (UI-only at 5.110.0) ─────────────────────────────────────────
+  // What a press target casts while it is up — hovered, focused, or held under
+  // a finger. Read through the theme's pair (`Tokens.shadowLift`, `liftType`)
+  // or, on the plum chrome, the chrome pair; the kit's `KitLift` is the only
+  // consumer. These boxes cast OUTSIDE their shape only, as a CSS box-shadow
+  // does (`KitLiftShadowPainter`), so a box with no fill shows no shadow in it.
+
+  /// `--shadow-lift`, light: `0 1px 1px rgba(20,23,31,.06), 0 18px 26px -14px
+  /// rgba(20,23,31,.34)`.
+  static const List<BoxShadow> liftLight = [
+    BoxShadow(color: Color(0x0F14171F), offset: Offset(0, 1), blurRadius: 1),
+    BoxShadow(
+        color: Color(0x5714171F),
+        offset: Offset(0, 18),
+        blurRadius: 26,
+        spreadRadius: -14),
+  ];
+
+  /// `--shadow-lift`, dark: a faint light edge and black — `0 0 0 1px
+  /// rgba(255,255,255,.06), 0 18px 28px -14px rgba(0,0,0,.7)`. The page's ink
+  /// does not read on the dark page.
+  static const List<BoxShadow> liftDark = [
+    BoxShadow(color: Color(0x0FFFFFFF), spreadRadius: 1),
+    BoxShadow(
+        color: Color(0xB3000000),
+        offset: Offset(0, 18),
+        blurRadius: 28,
+        spreadRadius: -14),
+  ];
+
+  /// `--shadow-lift-chrome` on the rail and the phone header, both themes:
+  /// black and deeper, since at the paper's weight black on plum barely
+  /// reads. Its `inset 0 1px 0 rgba(255,255,255,.08)` is [liftChromeInset].
+  static const List<BoxShadow> liftChrome = [
+    BoxShadow(color: Color(0x4D000000), offset: Offset(0, 3), blurRadius: 4),
+    BoxShadow(
+        color: Color(0xD9000000),
+        offset: Offset(0, 20),
+        blurRadius: 28,
+        spreadRadius: -12),
+  ];
+
+  /// The inner top light of [liftChrome] (`inset 0 1px 0`), drawn by the
+  /// painter as a 1px band inside the box's top edge.
+  static const Color liftChromeInset = Color(0x14FFFFFF);
+
+  /// `--lift-type` — the glyph shadow a words-or-icon control casts:
+  /// `drop-shadow(0 4px 5px rgba(20,23,31,.3))`, dark `drop-shadow(0 4px 6px
+  /// rgba(0,0,0,.7))`.
+  static const Shadow liftTypeLight =
+      Shadow(color: Color(0x4D14171F), offset: Offset(0, 4), blurRadius: 5);
+  static const Shadow liftTypeDark =
+      Shadow(color: Color(0xB3000000), offset: Offset(0, 4), blurRadius: 6);
+
+  /// `--lift-type-chrome`: `drop-shadow(0 4px 6px rgba(0,0,0,.75))`.
+  static const Shadow liftTypeChrome =
+      Shadow(color: Color(0xBF000000), offset: Offset(0, 4), blurRadius: 6);
+
   static Color ink(double opacity) => _ink.withValues(alpha: opacity);
 }

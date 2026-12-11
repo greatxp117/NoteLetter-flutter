@@ -5,6 +5,7 @@ import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_lift.dart';
 import 'kit_cards.dart' show kitFigure;
 import 'kit_ground.dart';
 import 'kit_text.dart';
@@ -92,6 +93,13 @@ class KitChromeRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
+    // §49: on the plum chrome a lift casts the chrome pair.
+    return KitLiftChrome(
+      child: _rail(t),
+    );
+  }
+
+  Widget _rail(Tokens t) {
     return ColoredBox(
       color: t.chrome,
       child: Padding(
@@ -650,16 +658,19 @@ class _KitAppBarButtonState extends State<KitAppBarButton> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.onPressed,
-          child: Container(
-            width: 36,
-            height: 36,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: _hover ? t.chromeActive : const Color(0x00000000),
-              borderRadius: AppRadius.smR,
+          child: KitLift(
+            radius: AppRadius.smR,
+            child: Container(
+              width: 36,
+              height: 36,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: _hover ? t.chromeActive : const Color(0x00000000),
+                borderRadius: AppRadius.smR,
+              ),
+              child: Icon(widget.icon,
+                  size: 20, color: _hover ? t.chromeFg : t.chromeControl),
             ),
-            child: Icon(widget.icon,
-                size: 20, color: _hover ? t.chromeFg : t.chromeControl),
           ),
         ),
       ),
@@ -740,19 +751,22 @@ class _KitRailAddButtonState extends State<KitRailAddButton> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
-          child: Container(
-            key: ValueKey('rail-add-${widget.label}'),
-            width: 22,
-            height: 22,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: _hover ? t.chromeActive : const Color(0x00000000),
-              borderRadius: AppRadius.smR,
-            ),
-            child: Icon(
-              Icons.add,
-              size: 14,
-              color: _hover ? t.chromeFg : t.chromeLabel,
+          child: KitLift(
+            radius: AppRadius.smR,
+            child: Container(
+              key: ValueKey('rail-add-${widget.label}'),
+              width: 22,
+              height: 22,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: _hover ? t.chromeActive : const Color(0x00000000),
+                borderRadius: AppRadius.smR,
+              ),
+              child: Icon(
+                Icons.add,
+                size: 14,
+                color: _hover ? t.chromeFg : t.chromeLabel,
+              ),
             ),
           ),
         ),
@@ -830,7 +844,11 @@ class _KitNavItemState extends State<KitNavItem> {
       onExit: (_) => setState(() => _hover = false),
       child: GestureDetector(
         onTap: widget.onTap,
-        child: Stack(
+        // §49: a rail item lifts with its accent bar, casting the chrome pair.
+        child: KitLift(
+          radius: AppRadius.smR,
+          enabled: widget.onTap != null,
+          child: Stack(
           clipBehavior: Clip.none,
           children: [
             Container(
@@ -886,6 +904,7 @@ class _KitNavItemState extends State<KitNavItem> {
                 ),
               ),
           ],
+        ),
         ),
       ),
     );
@@ -971,11 +990,17 @@ class _KitRailCardState extends State<KitRailCard> {
       onExit: (_) => setState(() => _hover = false),
       child: GestureDetector(
         onTap: widget.onTap,
-        child: Stack(
+        // §49: the library card lifts like a cover, casting the chrome pair
+        // (black, and deeper — at the paper's weight it read as a twitch).
+        child: Padding(
+          padding: const EdgeInsets.only(top: 2, bottom: 6),
+          child: KitLift(
+          radius: AppRadius.mdR,
+          enabled: widget.onTap != null,
+          child: Stack(
           clipBehavior: Clip.none,
           children: [
             Container(
-              margin: const EdgeInsets.only(top: 2, bottom: 6),
               padding:
                   const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
               decoration: BoxDecoration(
@@ -1052,8 +1077,8 @@ class _KitRailCardState extends State<KitRailCard> {
             if (widget.active)
               Positioned(
                 left: -9,
-                top: 12,
-                bottom: 16,
+                top: 10,
+                bottom: 10,
                 child: Container(
                   width: 2,
                   decoration: BoxDecoration(
@@ -1063,6 +1088,8 @@ class _KitRailCardState extends State<KitRailCard> {
                 ),
               ),
           ],
+        ),
+          ),
         ),
       ),
     );

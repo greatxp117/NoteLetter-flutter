@@ -15,6 +15,7 @@ import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_lift.dart';
 import 'kit_controls.dart' show KitButton;
 import 'kit_d_format.dart';
 import 'kit_d_frame.dart' show KitContentsItem, KitSections;
@@ -772,6 +773,7 @@ class KitPinnedRow extends StatelessWidget {
               onOpen == null
                   ? text
                   : KitDTap(
+                      lift: KitLiftFace.type,
                       onTap: onOpen,
                       label: title,
                       builder: (context, hover, focus) => text,
@@ -823,6 +825,8 @@ class KitUnpinButton extends StatelessWidget {
         child: Opacity(
           opacity: busy ? AppSpacing.heldOpacity : 1,
           child: KitDTap(
+            lift: KitLiftFace.ground,
+            liftRadius: AppRadius.controlR(32),
             onTap: onTap,
             label: 'Unpin $title',
             builder: (context, hover, focus) {

@@ -8,6 +8,7 @@ import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_lift.dart';
 import 'kit_controls.dart';
 import 'kit_d_frame.dart';
 import 'kit_d_parts.dart';
@@ -572,6 +573,8 @@ class KitAskNewConversation extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     return KitDTap(
+      lift: KitLiftFace.ground,
+      liftRadius: AppRadius.smR,
       key: const ValueKey('ask-new'),
       selected: active,
       onTap: () {
@@ -858,6 +861,8 @@ class _AskConvoButton extends StatelessWidget {
       child: Opacity(
         opacity: enabled ? 1 : AppSpacing.heldOpacity,
         child: KitDTap(
+          lift: KitLiftFace.ground,
+          liftRadius: AppRadius.smR,
           onTap: action.onPressed,
           enabled: enabled,
           label: action.label,
@@ -1146,6 +1151,8 @@ class _KitAskComposerState extends State<KitAskComposer> {
                 return Opacity(
                   opacity: on ? 1 : AppSpacing.heldOpacity,
                   child: KitDTap(
+                    lift: KitLiftFace.ground,
+                    liftRadius: BorderRadius.circular(999),
                     key: const ValueKey('ask-send'),
                     onTap: on ? _send : null,
                     label: 'Ask',

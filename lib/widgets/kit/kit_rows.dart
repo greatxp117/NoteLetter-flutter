@@ -10,6 +10,7 @@ import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../shared/passage_figure.dart';
 import '../../theme/tokens.dart';
+import 'kit_lift.dart';
 import 'kit_d_parts.dart' show KitDScope, KitPanelScope;
 import 'kit_d_settings.dart' show KitDSet, KitDSetScope;
 import 'kit_controls.dart';
@@ -472,7 +473,13 @@ class _KitTimelineRowState extends State<KitTimelineRow>
       onExit: (_) => setState(() => _hover = false),
       child: GestureDetector(
         onTap: widget.onTap,
-        child: Container(
+        // §49's row face: while it is up the row takes the surface and casts
+        // the lift shadow, a card lifted out of the feed.
+        child: KitLift(
+          face: KitLiftFace.row,
+          radius: AppRadius.smR,
+          enabled: widget.onTap != null,
+          child: Container(
           decoration: BoxDecoration(
             color: _hover && widget.onTap != null
                 ? t.hover
@@ -559,6 +566,7 @@ class _KitTimelineRowState extends State<KitTimelineRow>
               ],
             ],
           ),
+        ),
         ),
       ),
     );

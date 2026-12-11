@@ -18,6 +18,7 @@ import '../../theme/app_radius.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_lift.dart';
 import 'kit_d_parts.dart';
 import 'kit_shell.dart' show KitGlyph;
 import 'kit_text.dart' show KitText;
@@ -352,7 +353,13 @@ class _KitWrapSwitchState<T> extends State<KitWrapSwitch<T>> {
       selected: on,
       enabled: !o.disabled,
       onTap: on ? () {} : () => widget.onChanged(o.value),
-      builder: (context, hover, focus) {
+      // §49: the option under the hand — a mouse, or a finger held past the
+      // press delay — only tints, inside the track that lifts whole.
+      builder: (context, mouse, focus) => KitLift.builder(
+        moves: false,
+        enabled: !o.disabled && !on,
+        builder: (context, held, _) {
+        final hover = mouse || held > 0;
         final fg = on ? t.solidFg : (hover ? t.fg : t.fgMuted);
         return AnimatedContainer(
           duration: KitD.dur(context, AppMotion.durBase),
@@ -363,7 +370,9 @@ class _KitWrapSwitchState<T> extends State<KitWrapSwitch<T>> {
           decoration: BoxDecoration(
             // Until the fill is measured the chosen option paints its own
             // solid, so its label is never --solid-fg on paper.
-            color: on && box == null ? t.solid : null,
+            color: on && box == null
+                ? t.solid
+                : (hover && !on ? t.hover : null),
             borderRadius: AppRadius.controlR(24),
             border: focus ? Border.all(color: t.accent, width: 2) : null,
           ),
@@ -390,6 +399,7 @@ class _KitWrapSwitchState<T> extends State<KitWrapSwitch<T>> {
           ),
         );
       },
+      ),
     );
   }
 
@@ -476,7 +486,14 @@ class _KitWrapSwitchState<T> extends State<KitWrapSwitch<T>> {
         ignoring: widget.held,
         child: Opacity(
           opacity: widget.held ? AppSpacing.heldOpacity : 1,
-          child: track,
+          // §49: the picker lifts whole, its outline kept; the option under
+          // the hand only tints inside it.
+          child: KitLift(
+            whole: true,
+            radius: AppRadius.controlR(32),
+            enabled: !widget.held,
+            child: track,
+          ),
         ),
       ),
     );

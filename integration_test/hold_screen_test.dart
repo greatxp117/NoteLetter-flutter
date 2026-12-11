@@ -288,6 +288,60 @@ Future<void> _holdOne(WidgetTester tester, _Hold h) async {
   await leaveState(tester, h.state);
 }
 
+/// §49 Lift (F-225): a finger HELD on one press target across both themes,
+/// the way a phone sees the lift — sent as a device event (no crosshair), so
+/// the press delay passes and the target stays up; [leaveState] cancels it,
+/// so nothing is pressed. Web's frames hover the same target.
+(LiveTestWidgetsFlutterBinding, int, Offset)? _heldLift;
+const int _liftPointer = 9143;
+
+Future<void> _holdLift(WidgetTester tester, Finder target, String what,
+    {bool scroll = true}) async {
+  for (var i = 0; i < 60 && target.evaluate().isEmpty; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+  expect(target, findsWidgets, reason: 'no $what to hold');
+  final scrollable = find.ancestor(
+      of: target.first, matching: find.byType(Scrollable));
+  if (scroll && scrollable.evaluate().isNotEmpty) {
+    await Scrollable.ensureVisible(tester.element(target.first),
+        alignment: 0.35, duration: Duration.zero);
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+  }
+  final at = tester.getCenter(target.first);
+  final binding = tester.binding as LiveTestWidgetsFlutterBinding;
+  binding.shouldPropagateDevicePointerEvents = true;
+  final viewId = tester.view.viewId;
+  binding.handlePointerEventForSource(
+      PointerDownEvent(pointer: _liftPointer, position: at, viewId: viewId),
+      source: TestBindingEventSource.device);
+  _heldLift = (binding, viewId, at);
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+  // Up means a KitLift around or inside the target is drawing a rise.
+  // matchRoot: the target may BE the KitLift (a page of the set).
+  final lifts = find
+      .ancestor(
+          of: target.first, matching: find.byType(KitLift), matchRoot: true)
+      .evaluate()
+      .followedBy(find
+          .descendant(
+              of: target.first,
+              matching: find.byType(KitLift),
+              matchRoot: true)
+          .evaluate());
+  final risen = lifts.any((e) {
+    final tf = find.descendant(
+        of: find.byWidget(e.widget), matching: find.byType(Transform));
+    return tf.evaluate().any((t) =>
+        (t.widget as Transform).transform.getTranslation().y < -4);
+  });
+  expect(risen, isTrue, reason: 'the held $what did not lift');
+}
+
 /// The boundary drag `edit-drag` holds down across both themes — sent as
 /// device events (no crosshair), so it is cancelled the same way.
 (LiveTestWidgetsFlutterBinding, int, Offset)? _heldDrag;
@@ -304,6 +358,20 @@ Future<void> leaveState(WidgetTester tester, String holdState) async {
   // that never switched it off.
   if (holdState.startsWith('ai-off')) {
     await Api.instance.updateAiSettings(generativeAI: true);
+  }
+  final lift = _heldLift;
+  if (lift != null) {
+    final (binding, viewId, at) = lift;
+    binding.handlePointerEventForSource(
+        PointerCancelEvent(pointer: _liftPointer, position: at, viewId: viewId),
+        source: TestBindingEventSource.device);
+    binding.shouldPropagateDevicePointerEvents = false;
+    _heldLift = null;
+    await tester.pump(const Duration(milliseconds: 300));
+  }
+  // The Grid the cover and switch frames set: List is the device's default.
+  if (holdState == 'lift-cover' || holdState == 'lift-switch') {
+    await LocalFlags.setSourceView('list');
   }
   switch (holdState) {
     case 'camera-setup':
@@ -540,6 +608,86 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
 
   switch (holdState) {
     case '':
+      return;
+    // §49 Lift (F-225) — web's gate:lift frames, each a finger held on one
+    // press target (web hovers it; a phone has no hover).
+    //   sources-grid-lift · /sources  lift-cover        a cover on the wall
+    //   switch-lift       · /sources  lift-switch       List · Grid, by List
+    //   button-lift       · /sources  lift-button       the Add (the phone's
+    //                                                   Add a source)
+    //   library-card-lift · /sources  lift-library-card the rail's card
+    //   reader-card-lift  · /sources  lift-reader-card  the reader's card
+    //   activity-row-lift · /activity lift-activity-row a feed row
+    //   letters-row-lift  · /letters  lift-letters-row  a §36 letter row
+    //   reader-image-set-lift · /reader/shot-image-set  lift-image-set
+    // The Library frames are over tool/seed_recipe_and_sources.py, as web's.
+    case 'lift-cover':
+    case 'lift-switch':
+      await LocalFlags.setSourceView('grid');
+      await settle();
+      final wall = find.text('The catalogue', skipOffstage: false);
+      for (var i = 0; i < 60 && wall.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(wall, findsWidgets, reason: 'no catalogue');
+      // 0.1, not 0: the title clears the pinned facet bar.
+      await Scrollable.ensureVisible(tester.element(wall.first),
+          alignment: 0.1, duration: Duration.zero);
+      await settle();
+      if (holdState == 'lift-cover') {
+        await _holdLift(tester, find.byType(KitCoverItem), 'cover',
+            scroll: false);
+      } else {
+        await _holdLift(
+            tester,
+            find.descendant(
+                of: find.byType(KitViewToggle),
+                matching: find.text('List')),
+            'List option',
+            scroll: false);
+      }
+      return;
+    case 'lift-button':
+      await _holdLift(tester, find.byKey(const ValueKey('d-tab-action')),
+          'Add');
+      return;
+    case 'lift-library-card':
+    case 'lift-reader-card':
+      await tester.tap(find.byIcon(Icons.menu));
+      await settle();
+      expect(find.byType(KitChromeRail), findsOneWidget,
+          reason: 'the drawer did not open');
+      await _holdLift(
+          tester,
+          holdState == 'lift-library-card'
+              ? find.byType(KitRailCard)
+              : find.byKey(const ValueKey('reader-card-settings')),
+          holdState == 'lift-library-card' ? 'library card' : "reader's card");
+      return;
+    case 'lift-activity-row':
+      await _holdLift(
+          tester,
+          find.byWidgetPredicate(
+              (w) => w is KitTimelineRow && w.onTap != null),
+          'activity row');
+      return;
+    case 'lift-letters-row':
+      await _holdLift(
+          tester,
+          find.descendant(
+              of: find.byType(KitLetterArchiveRow),
+              matching: find.byType(KitRowHover)),
+          'letter row');
+      return;
+    case 'lift-image-set':
+      await _readerJump(tester, 'Original');
+      await settle();
+      await _holdLift(
+          tester,
+          find.descendant(
+              of: find.byType(KitSourceSetGallery),
+              matching: find.byType(KitLift)),
+          'page of the set');
       return;
     // Now playing (component-kit §45, 5.102.0; F-219), web's theme-shots
     // `now-playing`: the app's player keeps a source playing after the

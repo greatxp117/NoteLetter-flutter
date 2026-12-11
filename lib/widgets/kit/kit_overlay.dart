@@ -10,6 +10,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_controls.dart';
 import 'kit_d_parts.dart' show KitD;
+import 'kit_lift.dart';
 import 'kit_pdf_stage.dart';
 import 'kit_shell.dart' show KitGlyph;
 import 'kit_text.dart';
@@ -821,7 +822,12 @@ class _Tile extends StatelessWidget {
               ? frame
               : GestureDetector(
                   onTap: onOpen,
-                  child: SizedBox(width: double.infinity, child: frame),
+                  // §49: a page of the set lifts toward the hand (ground). A
+                  // page still uploading has no open, so it never lifts.
+                  child: KitLift(
+                    radius: AppRadius.mdR,
+                    child: SizedBox(width: double.infinity, child: frame),
+                  ),
                 ),
         ),
         const SizedBox(height: 6),

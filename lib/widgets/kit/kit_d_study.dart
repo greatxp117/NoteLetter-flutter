@@ -17,6 +17,7 @@ import '../../theme/app_radius.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_lift.dart';
 import 'kit_d_frame.dart' show KitSheetScope;
 import 'kit_d_parts.dart';
 import 'kit_program_card.dart' show KitStudyChip, KitStudyMeter;
@@ -193,6 +194,7 @@ class KitStudyQuestions extends StatelessWidget {
                 final on = marked == i;
                 final done = it.grade != null;
                 return KitDTap(
+                  lift: KitLiftFace.row,
                   key: ValueKey('d-q-$i'),
                   label: '${i + 1} ${it.title}${done ? ', ${it.grade}' : ''}',
                   selected: on,
@@ -722,6 +724,8 @@ class KitStudyQuestionCard extends StatelessWidget {
     }) => Opacity(
       opacity: held ? AppSpacing.heldOpacity : 1,
       child: KitDTap(
+        lift: KitLiftFace.ground,
+        liftRadius: AppRadius.controlR(height),
         onTap: held ? null : onTap,
         label: label,
         builder: (context, hover, focus) => AnimatedContainer(
@@ -930,6 +934,8 @@ class KitStudyQuestionCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 14),
             child: KitDTap(
+              lift: KitLiftFace.ground,
+              liftRadius: AppRadius.controlR(28),
               onTap: onDisclose,
               label: 'Show the excerpt',
               builder: (context, hover, focus) => Container(

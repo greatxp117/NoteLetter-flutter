@@ -5,6 +5,7 @@ import '../../theme/app_motion.dart';
 import '../../theme/app_radius.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_lift.dart';
 import 'kit_d_covers.dart';
 import 'kit_d_parts.dart';
 import 'kit_markers.dart';
@@ -196,6 +197,7 @@ class _EchoHead extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     return KitDTap(
+      lift: KitLiftFace.type,
       onTap: onTap,
       label: 'Show passage $n in the manuscript',
       builder: (context, hover, focus) {

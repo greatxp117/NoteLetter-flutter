@@ -18,6 +18,7 @@ import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_lift.dart';
 import 'kit_controls.dart' show KitButton;
 import 'kit_d_covers.dart' show KitCoverStrip;
 import 'kit_d_format.dart';
@@ -64,6 +65,7 @@ class KitHxLink extends StatelessWidget {
     return Opacity(
       opacity: onTap == null ? AppSpacing.heldOpacity : 1,
       child: KitDTap(
+        lift: KitLiftFace.type,
         label: label,
         enabled: onTap != null,
         onTap: onTap,
@@ -136,6 +138,7 @@ class KitProcLink extends StatelessWidget {
     return Opacity(
       opacity: held && !busy ? AppSpacing.heldOpacity : 1,
       child: KitDTap(
+        lift: KitLiftFace.type,
         label: label,
         enabled: !held,
         onTap: held ? null : onTap,

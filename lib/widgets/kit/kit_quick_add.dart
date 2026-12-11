@@ -5,6 +5,7 @@ import '../../theme/app_radius.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_lift.dart';
 import 'kit_controls.dart' show KitFileBadge, KitBadgeSize;
 import 'kit_d_parts.dart' show KitD, KitDTap;
 import 'kit_provider_logo.dart';
@@ -150,6 +151,8 @@ class KitQaLinkRow extends StatelessWidget {
               Opacity(
                 opacity: held ? AppSpacing.heldOpacity : 1,
                 child: KitDTap(
+                  lift: KitLiftFace.ground,
+                  liftRadius: AppRadius.controlR(30),
                   label: 'Add',
                   enabled: !held,
                   onTap: held ? null : onSubmit,
@@ -278,6 +281,8 @@ class KitQaNoteRow extends StatelessWidget {
                     child: Opacity(
                       opacity: held && !busy ? AppSpacing.heldOpacity : 1,
                       child: KitDTap(
+                        lift: KitLiftFace.ground,
+                        liftRadius: AppRadius.controlR(30),
                         label: 'Save note',
                         enabled: !held,
                         onTap: held ? null : onSave,
@@ -567,6 +572,8 @@ class KitQaChip extends StatelessWidget {
     return Opacity(
       opacity: busy ? AppSpacing.heldOpacity : 1,
       child: KitDTap(
+        lift: KitLiftFace.ground,
+        liftRadius: BorderRadius.circular(999),
         label: busy ? 'Connecting $name…' : name,
         enabled: !busy,
         onTap: busy ? null : onTap,
@@ -640,6 +647,7 @@ class KitQaFoot extends StatelessWidget {
       VoidCallback onTap, {
       IconData? icon,
     }) => KitDTap(
+      lift: KitLiftFace.type,
       label: label,
       onTap: onTap,
       builder: (context, hover, focus) => Container(

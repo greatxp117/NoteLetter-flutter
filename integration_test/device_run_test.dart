@@ -50,6 +50,9 @@ import 'package:flutter_app/pages/reader/update_from_source_bar.dart';
 import 'package:flutter_app/pages/search/result_d.dart';
 import 'package:flutter_app/widgets/app_layout.dart';
 import 'package:flutter_app/widgets/app_toast.dart';
+import 'package:flutter_app/theme/app_motion.dart';
+import 'package:flutter_app/theme/app_shadows.dart';
+import 'package:flutter_app/theme/tokens.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 import 'package:flutter_app/widgets/support_shell.dart';
 import 'package:flutter_app/site/signin_page.dart';
@@ -6819,6 +6822,206 @@ void main() {
           data: levels(['error', 'warning', 'success', 'info']));
       await rest.delete('/activity_events/$infoId');
       await rest.delete('/activity_events/$errorId');
+    }
+  });
+
+  testWidgets(
+      'on the iPhone: a finger held on a cover in Sources Grid, on a button, '
+      'on a Library shelf row and on a rail item each raises and tilts it with '
+      'its face\'s shadow; a finger held on a List · Grid option raises and '
+      'tilts the WHOLE switch, the option only tinting inside it, and a quick '
+      'tap opens or presses without a flicker; with Reduce Motion on, only '
+      'the shadow comes', (tester) async {
+    // QUEUE F-225 (component-kit §49; UI-only at 5.110.0). Xavier 2026-12-10:
+    // "I love the hover effect of the notebooks with the grid view … I want
+    // to use that design language throughout the app" — then, of the first
+    // step, "perhaps even all of it". A phone has no hover: a finger held past
+    // the press delay is what lifts.
+    Future<void> waitFor(Finder f, String what) async {
+      for (var i = 0; i < 60 && f.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(f, findsWidgets, reason: 'never drew $what');
+    }
+
+    /// What the KitLift nearest [target] draws: its rise and turn (read off
+    /// every Transform under it, the largest rise) and its painter's lift.
+    ({double rise, double turn, List<KitLiftShadowPainter> paint}) read(
+        Finder target) {
+      final lifts = [
+        ...find
+            .ancestor(
+                of: target, matching: find.byType(KitLift), matchRoot: true)
+            .evaluate(),
+        ...find
+            .descendant(
+                of: target, matching: find.byType(KitLift), matchRoot: true)
+            .evaluate(),
+      ];
+      var rise = 0.0, turn = 0.0;
+      final paint = <KitLiftShadowPainter>[];
+      for (final e in lifts) {
+        final under = find.descendant(
+            of: find.byWidget(e.widget), matching: find.byType(Transform));
+        for (final t in under.evaluate()) {
+          final m = (t.widget as Transform).transform;
+          if (-m.getTranslation().y > rise) {
+            rise = -m.getTranslation().y;
+            turn = math.atan2(m.entry(1, 0), m.entry(0, 0)) * 180 / math.pi;
+          }
+        }
+        for (final c in find
+            .descendant(
+                of: find.byWidget(e.widget),
+                matching: find.byType(CustomPaint))
+            .evaluate()) {
+          final p = (c.widget as CustomPaint).painter;
+          if (p is KitLiftShadowPainter) paint.add(p);
+        }
+      }
+      return (rise: rise, turn: turn, paint: paint);
+    }
+
+    Future<TestGesture> hold(Finder target, String what) async {
+      await waitFor(target, what);
+      await tester.ensureVisible(target.first);
+      await pumpFor(tester, total: const Duration(milliseconds: 400));
+      final g = await tester.startGesture(tester.getCenter(target.first));
+      await pumpFor(tester, total: const Duration(milliseconds: 500));
+      return g;
+    }
+
+    void up(Finder target, String what, {bool chrome = false}) {
+      final r = read(target.first);
+      expect(r.rise, closeTo(AppMotion.liftRise, 0.05),
+          reason: '$what rises 5 under a held finger');
+      expect(r.turn, closeTo(AppMotion.liftTurn, 0.05),
+          reason: '$what turns −0.5°');
+      debugPrint('DEVICE-RUN F-225 $what: rise ${r.rise.toStringAsFixed(2)}, '
+          'turn ${r.turn.toStringAsFixed(2)}°'
+          '${r.paint.isEmpty ? '' : ', shadow ${r.paint.first.lift.toStringAsFixed(2)}'}');
+      if (chrome && r.paint.isNotEmpty) {
+        expect(r.paint.first.shadows, AppShadows.liftChrome,
+            reason: '$what casts the chrome pair');
+      }
+    }
+
+    final router = await pumpApp(tester);
+    await LocalFlags.setSourceView('grid');
+    try {
+      // ── A cover in Sources Grid ──────────────────────────────────────────
+      router.go('/sources');
+      final cover = find.byType(KitCoverItem);
+      var g = await hold(cover, 'a cover');
+      up(cover, 'a cover');
+      await g.cancel();
+      await pumpFor(tester, total: const Duration(milliseconds: 500));
+      expect(read(cover.first).rise, closeTo(0, 0.05),
+          reason: 'it settles when the finger leaves');
+
+      // ── A quick tap opens without a flicker ─────────────────────────────
+      // Down and up inside the press delay, as a finger taps: on a live
+      // binding a pump is real time, so frames BETWEEN them would outlast the
+      // delay and the press would no longer be quick.
+      final tapAt = tester.getCenter(cover.first);
+      final watch = Stopwatch()..start();
+      g = await tester.startGesture(tapAt);
+      await g.up();
+      watch.stop();
+      expect(watch.elapsed, lessThan(kPressTimeout),
+          reason: 'the tap was quick');
+      for (var i = 0; i < 6 && cover.evaluate().isNotEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 40));
+        if (cover.evaluate().isEmpty) break;
+        expect(read(cover.first).rise, 0, reason: 'a quick tap never lifts');
+      }
+      await waitFor(find.byKey(const ValueKey('rx-page')), 'the reader');
+      router.go('/sources');
+      await pumpFor(tester, total: const Duration(seconds: 1));
+
+      // ── The List · Grid switch lifts WHOLE ──────────────────────────────
+      final option = find.descendant(
+          of: find.byType(KitViewToggle), matching: find.text('List'));
+      g = await hold(option, 'the List option');
+      expect(
+          find.ancestor(
+              of: option.first,
+              matching: find.byWidgetPredicate((w) => w is KitLift && w.whole)),
+          findsOneWidget,
+          reason: 'the switch is one KitLift, whole');
+      up(option, 'the List · Grid switch');
+      final optionTap = find
+          .ancestor(of: option.first, matching: find.byType(KitDTap))
+          .first;
+      for (final e in find
+          .descendant(of: optionTap, matching: find.byType(Transform))
+          .evaluate()) {
+        expect((e.widget as Transform).transform.getTranslation().y, 0,
+            reason: 'the option never lifts out of its track on its own');
+      }
+      final tint = find
+          .ancestor(of: option.first, matching: find.byType(AnimatedContainer))
+          .first;
+      final tokens = Tokens.of(tester.element(option.first));
+      expect(
+          (tester.widget<AnimatedContainer>(tint).decoration as BoxDecoration?)
+              ?.color,
+          tokens.hover,
+          reason: 'the option under the finger only tints');
+      await g.cancel();
+      await pumpFor(tester, total: const Duration(milliseconds: 500));
+
+      // ── A button: the Add, the phone's Add a source ─────────────────────
+      final add = find.byKey(const ValueKey('d-tab-action'));
+      g = await hold(add, 'the Add');
+      up(add, 'the Add button');
+      await g.cancel();
+      await pumpFor(tester, total: const Duration(milliseconds: 500));
+
+      // ── With Reduce Motion on, only the shadow comes ────────────────────
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      await pumpFor(tester, total: const Duration(milliseconds: 400));
+      g = await hold(add, 'the Add, reduced motion');
+      final still = read(add.first);
+      expect(still.rise, 0, reason: 'nothing moves under reduced motion');
+      expect(still.paint.any((p) => p.lift == 1), isTrue,
+          reason: 'the shadow still comes');
+      debugPrint('DEVICE-RUN F-225 reduced motion: rise ${still.rise}, '
+          'shadow ${still.paint.map((p) => p.lift).join(',')}');
+      await g.cancel();
+      tester.platformDispatcher.clearAccessibilityFeaturesTestValue();
+      await pumpFor(tester, total: const Duration(milliseconds: 400));
+
+      // ── A Library shelf row (row face: the surface while it is up) ──────
+      // `.lx-shelf`: the Library's Shelf facet, in its running head's sheet.
+      await _dropHead(tester);
+      final shelf = find
+          .byWidgetPredicate((w) => w is KitShelfRow && !w.on)
+          .hitTestable();
+      g = await hold(shelf, 'a shelf row');
+      up(shelf, 'a shelf row');
+      expect(read(shelf.first).paint.any((p) => p.fill != null && p.lift == 1),
+          isTrue,
+          reason: 'the row takes the surface while it is up');
+      await g.cancel();
+      await pumpFor(tester, total: const Duration(milliseconds: 500));
+      await tester.tap(find.byKey(const ValueKey('d-peek')));
+      await pumpFor(tester, total: const Duration(milliseconds: 750));
+
+      // ── A rail item, on the chrome ──────────────────────────────────────
+      router.go('/sources');
+      await pumpFor(tester, total: const Duration(seconds: 1));
+      await tester.tap(find.byIcon(Icons.menu));
+      await pumpFor(tester, total: const Duration(seconds: 1));
+      final item = find.byWidgetPredicate((w) => w is KitNavItem && !w.active);
+      g = await hold(item, 'a rail item');
+      up(item, 'a rail item', chrome: true);
+      await g.cancel();
+      await pumpFor(tester, total: const Duration(milliseconds: 500));
+    } finally {
+      tester.platformDispatcher.clearAccessibilityFeaturesTestValue();
+      await LocalFlags.setSourceView('list');
     }
   });
 }
