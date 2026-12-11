@@ -3331,3 +3331,16 @@ a new obligation on a finished screen is a new item.
 - extra_gates: none
 - notes: Xavier 2026-12-10 from his iPhone run of F-220 and F-221 (082db7c): 'the quick notes should be multiple-line input. The letter length should show some sort of animation or something showing that it's saving.' Web 8c16570 is the reference, released (Hosting ffc1a0b0f3ac2e9f). §38's composers (Ask, Support) stay one line: KitGrowField.minLines defaults to 1. Saving… only when the slider started the write: a frequency, time or delivery write holds it without the words (web usePressed; Flutter _lengthPressed beside _switchPressed). The held look dims the slider, ends and note; the readout stays at full strength. The device run is Xavier's: it needs his iPhone. Also fixed on the way: Quick add's subtitle lacked 'write a note' since F-220 (sources.md §Quick add quotes it; the test read the constant back, so it could not see it), and the quick-notes hold tapped Save under the keyboard once the field was taller (no request; Expected: empty).
 - placed: after F-225
+
+## F-228 · A proposal's sources open from its review: Open source on every backfill candidate and re-shelve row, at the end of the syllabus sheet's sub-line, and under the reorganize sheet's head, which names its document; the way back returns to the same review as you left it (UI-only at 5.110.0)
+- status: open
+- screen: review
+- route: /review
+- spec: spec/features/proposal-open-source.md; spec/screens/review.md §Proposals (Open source); spec/screens/library.md §Backfill review, §Re-shelve review; spec/screens/study.md §Syllabus; spec/screens/reader.md §Reorganize, §The way back (/review For your review)
+- web: src/shared/OpenSource.jsx; src/shared/ShelfForm.jsx (ShelfBackfillReview, ShelfReshelveReview: stored.openSource, stored.draft); src/pages/ReviewView.jsx (TaskReviewSheet, SyllabusReviewSheet); src/pages/reader/ReorganizeSheet.jsx (.ro-src); src/shell/backOrigin.js (review)
+- flutter: lib/pages/review/task_review.dart; lib/pages/tags/shelf_sheet.dart; lib/pages/tags/reshelve_sheet.dart; lib/pages/reader/reorganize_sheet.dart; lib/shared/reader_origin.dart
+- folds: none
+- device_test: in For your review, open a shelf backfill's review, uncheck one source and press Open source on another: its source page opens; Back returns to the same review with that source still unchecked. A syllabus plan's sheet ends its sub-line with Open source on the syllabus; a reorganization's sheet names its document with Open source beside it
+- shots: review-backfill; review-reshelve; review-syllabus; review-reorg
+- extra_gates: none
+- notes: Xavier 2026-12-10: 'when reviewing proposals, there should be an option to see the page of the source'. Web f81c6a7 is the reference, released (Hosting bc62300e6d1cbad6). Open source is KitLink-style quiet text with the book glyph, worded as Search's and Ask's results; held (disabled) while the review's own apply is out. Flutter needs no held state: push /reader/{id} (context.push, never go) over the sheet so Back pops to the sheet with its checks, pickers, edits and modes intact — check the sheet is on the stack below the reader, not closed by the push. reader_origin.dart gains '/review': 'For your review' (a Reader pushed from the sheet pops anyway; the label is for a cold /reader?from=/review). A split names no source and gets none.
