@@ -1490,6 +1490,11 @@ class KitGrowField extends StatelessWidget {
   final bool enabled;
   final double max;
 
+  /// Lines tall while empty: one for §38's composers (Ask, Support), three
+  /// for §46's note (Xavier 2026-12-10: one line read as a one-line input).
+  /// The placeholder wraps within them.
+  final int minLines;
+
   const KitGrowField({
     super.key,
     required this.controller,
@@ -1499,6 +1504,7 @@ class KitGrowField extends StatelessWidget {
     this.onSubmitted,
     this.enabled = true,
     this.max = 172,
+    this.minLines = 1,
   });
 
   @override
@@ -1516,7 +1522,7 @@ class KitGrowField extends StatelessWidget {
         controller: controller,
         focusNode: focusNode,
         enabled: enabled,
-        minLines: 1,
+        minLines: minLines,
         maxLines: null,
         onChanged: onChanged,
         onSubmitted: onSubmitted,
@@ -1535,7 +1541,7 @@ class KitGrowField extends StatelessWidget {
           focusedBorder: InputBorder.none,
           disabledBorder: InputBorder.none,
           hintText: placeholder,
-          hintMaxLines: 1,
+          hintMaxLines: minLines,
           hintStyle: style.copyWith(color: t.fgSubtle),
         ),
       ),

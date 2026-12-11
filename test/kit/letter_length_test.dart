@@ -241,6 +241,84 @@ void main() {
           findsOneWidget);
     });
 
+    // Xavier 2026-12-10, on his iPhone: "The letter length should show some
+    // sort of animation or something showing that it's saving." The held look
+    // alone dimmed the pattern and said nothing.
+    testWidgets('says Saving… with the busy mark while its own write is out, '
+        'the readout at full strength, and stops when it lands',
+        (tester) async {
+      final out = Completer<KitLetterWrite>();
+      await _pump(
+        tester,
+        () => quick(const NewsletterSettings(itemsPerNewsletter: 5),
+            (_) => out.future),
+      );
+      final len = find.byType(KitLetterLength);
+      Finder inLen(Finder f) => find.descendant(of: len, matching: f);
+      expect(
+        inLen(find.byWidgetPredicate(
+            (w) => w is Semantics && w.properties.liveRegion == true)),
+        findsOneWidget,
+        reason: 'the live region is mounted before it has anything to say',
+      );
+      expect(inLen(find.text('Saving…')), findsNothing);
+      await tester.drag(find.byType(Slider), const Offset(-400, 0));
+      await tester.pump();
+      expect(inLen(find.text('Saving…')), findsOneWidget);
+      expect(inLen(find.byType(KitBusyMark)), findsOneWidget);
+      expect(
+        find.ancestor(
+          of: find.text('About 1 min'),
+          matching: find.byWidgetPredicate((w) =>
+              w is Opacity && w.opacity == AppSpacing.heldOpacity),
+        ),
+        findsNothing,
+        reason: 'the held look dims the slider, its ends and the note only',
+      );
+      out.complete(const KitLetterWrite());
+      await tester.pump();
+      await tester.pump();
+      expect(inLen(find.text('Saving…')), findsNothing);
+      expect(inLen(find.byType(KitBusyMark)), findsNothing);
+    });
+
+    testWidgets('a write another control started holds the slider without '
+        'saying Saving…', (tester) async {
+      final out = Completer<KitLetterWrite>();
+      final sent = <Map<String, dynamic>>[];
+      await _pump(
+        tester,
+        () => quick(
+            const NewsletterSettings(
+                itemsPerNewsletter: 5, frequency: 'daily'), (p) {
+          sent.add(p);
+          return out.future;
+        }),
+      );
+      sent.clear();
+      await tester.tap(find.text('Weekly'));
+      await tester.pump();
+      expect(sent, [
+        {'frequency': 'weekly'}
+      ]);
+      expect(
+        find.ancestor(
+          of: find.byType(Slider),
+          matching: find.byWidgetPredicate(
+              (w) => w is IgnorePointer && w.ignoring),
+        ),
+        findsWidgets,
+      );
+      expect(
+        find.descendant(
+            of: find.byType(KitLetterLength), matching: find.text('Saving…')),
+        findsNothing,
+      );
+      out.complete(const KitLetterWrite());
+      await tester.pump();
+      await tester.pump();
+    });
+
     testWidgets('a key writes once its steps settle, not per press',
         (tester) async {
       final sent = <Map<String, dynamic>>[];

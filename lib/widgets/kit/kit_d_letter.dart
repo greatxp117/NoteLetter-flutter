@@ -586,9 +586,11 @@ class _KitLetterQuickState extends State<KitLetterQuick> {
     }
   }
 
-  /// The pressed control of [_busy]'s group: the switch, or a §34 switch, which
-  /// knows its own press.
+  /// The pressed control of [_busy]'s group: the switch, Letter length (§48
+  /// says *Saving…* only for its own write), or a §34 switch, which knows its
+  /// own press.
   bool _switchPressed = false;
+  bool _lengthPressed = false;
 
   Future<void> _put(Map<String, dynamic> patch) async {
     setState(() {
@@ -598,6 +600,7 @@ class _KitLetterQuickState extends State<KitLetterQuick> {
     });
     final r = await widget.write(patch);
     _switchPressed = false;
+    _lengthPressed = false;
     if (!mounted) return;
     setState(() {
       if (r.error != null) {
@@ -688,9 +691,11 @@ class _KitLetterQuickState extends State<KitLetterQuick> {
           key: const ValueKey('d-lq-length'),
           value: _lenDraft ?? _items,
           held: _busy,
+          saving: _busy && _lengthPressed,
           onSlide: (v) => setState(() => _lenDraft = v),
           onCommit: (v) {
             if (v != _items) {
+              _lengthPressed = true;
               _put({'itemsPerNewsletter': v});
             } else {
               setState(() => _lenDraft = null);

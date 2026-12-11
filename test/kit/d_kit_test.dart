@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter_app/models/document.dart';
 import 'package:flutter_app/shared/local_flags.dart';
+import 'package:flutter_app/shared/notes.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/theme/tokens.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
@@ -1150,6 +1151,26 @@ void main() {
         tester.getSize(find.byType(KitGrowField)).height,
         greaterThan(one),
       );
+    });
+
+    testWidgets('§46: a note\'s grow field is three lines tall empty, and '
+        'the composer draws it so', (tester) async {
+      await pumpBoth(
+        tester,
+        SizedBox(
+          width: 300,
+          child: KitNoteComposer(
+            onSave: (_) async => const NoteAnswer(),
+            shelves: const [],
+          ),
+        ),
+      );
+      final g = find.byType(KitGrowField);
+      expect(tester.widget<KitGrowField>(g).minLines, 3);
+      final h = tester.getSize(g).height;
+      expect(h, greaterThanOrEqualTo(3 * 24.0 + 14),
+          reason: 'three 24-tall lines and 7 above and below: 86');
+      expect(h, lessThan(4 * 24.0 + 14));
     });
 
     testWidgets('§13 in D: on the page ground, centred, the pill at 999+', (

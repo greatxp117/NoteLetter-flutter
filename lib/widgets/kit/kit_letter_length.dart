@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_busy_mark.dart';
 import 'kit_text.dart';
 
 /// Component kit §48: the letter's length, set as a reading time (5.106.0,
@@ -25,7 +26,12 @@ import 'kit_text.dart';
 ///   panel) writes here, and only when the value differs from what is
 ///   stored. A draft host (Letter settings, onboarding) leaves it out.
 /// - [held]: a write is out. §34's held look and no pointer events, and no
-///   key moves it. The slider stays enabled, so focus stays on it.
+///   key moves it. The slider stays enabled, so focus stays on it. The look
+///   dims the slider, its ends and the note; the readout keeps full strength.
+/// - [saving]: the write that is out is THIS slider's: *Saving…* with §6.1's
+///   busy mark after the minutes, in a live region (Xavier 2026-12-10: the
+///   held look alone said nothing). A host whose other controls share one
+///   write passes it only when the slider was let go.
 ///
 /// A stored value above 10 is shown and kept. The track's end moves to it,
 /// and only moving the slider lowers it. The endpoint takes up to 20.
@@ -34,6 +40,7 @@ class KitLetterLength extends StatefulWidget {
   final ValueChanged<int> onSlide;
   final ValueChanged<int>? onCommit;
   final bool held;
+  final bool saving;
 
   const KitLetterLength({
     super.key,
@@ -41,6 +48,7 @@ class KitLetterLength extends StatefulWidget {
     required this.onSlide,
     this.onCommit,
     this.held = false,
+    this.saving = false,
   });
 
   @override
@@ -136,21 +144,61 @@ class _KitLetterLengthState extends State<KitLetterLength> {
       constraints: const BoxConstraints(maxWidth: 440),
       child: IgnorePointer(
         ignoring: widget.held,
-        child: Opacity(
-          opacity: widget.held ? AppSpacing.heldOpacity : 1,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // `.d-len-min`: serif 600 20/26, tabular, `--fg`.
-              Text(
-                'About $value min',
-                style: AppTheme.serif(
-                  fontSize: 20,
-                  height: 26 / 20,
-                  fontWeight: FontWeight.w600,
-                  color: t.fg,
-                ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-              ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // `.d-len-out`: the minutes, then *Saving…* 8 apart on their
+            // baseline. The readout is never dimmed, so the mark reads.
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                // `.d-len-min`: serif 600 20/26, tabular, `--fg`.
+                Text(
+                  'About $value min',
+                  style: AppTheme.serif(
+                    fontSize: 20,
+                    height: 26 / 20,
+                    fontWeight: FontWeight.w600,
+                    color: t.fg,
+                  ).copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()]),
+                ),
+                const SizedBox(width: 8),
+                // `.d-len-saving`: sans 13/19 `--fg-muted`, the busy mark at
+                // that size; a polite live region that is always mounted.
+                Semantics(
+                  liveRegion: true,
+                  container: true,
+                  child: widget.saving
+                      ? Row(
+                          key: const ValueKey('d-len-saving'),
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            KitBusyMark(size: 13, color: t.fgMuted),
+                            const SizedBox(width: 6.5),
+                            Text(
+                              'Saving…',
+                              style: TextStyle(
+                                fontFamily: AppTheme.fontSans,
+                                fontSize: 13,
+                                height: 19 / 13,
+                                color: t.fgMuted,
+                              ),
+                            ),
+                          ],
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
+            Opacity(
+              opacity: widget.held ? AppSpacing.heldOpacity : 1,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
               const SizedBox(height: 6),
               // `.d-len-range`: the pattern's width, 24 tall, the accent;
               // focus is a 2px accent outline at 2px.
@@ -225,8 +273,10 @@ class _KitLetterLengthState extends State<KitLetterLength> {
                   ),
                 ),
               ),
-            ],
-          ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -325,6 +325,7 @@ Future<void> leaveState(WidgetTester tester, String holdState) async {
     case 'letter-chips':
       await LocalFlags.setSourceView('list');
     case 'unpin-held':
+    case 'letters-length-saving':
       ApiService.instance.resetTestSeams();
     case 'oauth-picked-refused':
     case 'oauth-picked-empty':
@@ -1570,8 +1571,18 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
         await tester.ensureVisible(field);
         await tester.enterText(field, text);
         await tester.pump();
-        await tester.tap(find.descendant(
-            of: find.byType(KitNoteComposer), matching: find.text('Save note')));
+        // Save itself brought into view: the field is three lines tall while
+        // empty (F-226), so once the field was in view Save sat under the
+        // keyboard and the tap missed — no request, and the field kept its
+        // words.
+        final save = find.descendant(
+            of: find.byType(KitNoteComposer), matching: find.text('Save note'));
+        await Scrollable.ensureVisible(tester.element(save),
+            alignment: 0.3, duration: Duration.zero);
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        await tester.tap(save);
         final ctl = tester.widget<TextField>(field).controller!;
         for (var i = 0; i < 150 && ctl.text.isNotEmpty; i++) {
           await tester.pump(const Duration(milliseconds: 200));
@@ -2071,6 +2082,33 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
       }
       expect(quick, findsOneWidget, reason: 'the panel drew no Letter length');
       await settle();
+      return;
+    // F-226: Letter length while its own write is out (kit §48 rule 4,
+    // Xavier 2026-12-10) — *Saving…* with the busy mark after the minutes,
+    // the slider, ends and note held. The write is held open by an adapter
+    // that never answers, as web routes it, so nothing is stored; [leaveState]
+    // gives the real one back.
+    case 'letters-length-saving':
+      await _openPageSettings(tester, 'Letter settings');
+      final len = find.byKey(const ValueKey('d-lq-length'));
+      for (var i = 0; i < 40 && len.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(len, findsOneWidget, reason: 'the panel drew no Letter length');
+      await settle();
+      ApiService.instance.httpClientAdapter =
+          _NeverAnswers('/fn_newsletter_settings');
+      final track =
+          tester.getRect(find.descendant(of: len, matching: find.byType(Slider)));
+      // A tap at 70% of the track: a pointer's end commits at once (§48).
+      await tester.tapAt(
+          Offset(track.left + track.width * 0.7, track.center.dy));
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.descendant(of: len, matching: find.text('Saving…')),
+          findsOneWidget,
+          reason: 'the state this frame exists for is not on the screen');
       return;
     case 'letter-settings-librarian':
       await settle();

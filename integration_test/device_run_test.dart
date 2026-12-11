@@ -2260,6 +2260,143 @@ void main() {
   });
 
   testWidgets(
+      'on the iPhone: a quick note\'s field in quick add and on a shelf\'s '
+      'page is three lines tall while empty and Enter adds a line; dragging '
+      'Letter length in the Letters panel and letting go shows Saving… with '
+      'the turning mark beside the minutes until the write lands',
+      (tester) async {
+    // QUEUE F-226 (kit §46, §48 rule 4; UI-only at 5.110.0). Xavier
+    // 2026-12-10, from his iPhone: "the quick notes should be multiple-line
+    // input. The letter length should show some sort of animation or
+    // something showing that it's saving."
+    final router = await pumpApp(tester);
+    router.go('/');
+    final centre = find.byKey(const ValueKey('d-tab-action'));
+    for (var i = 0; i < 40 && centre.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    await pumpFor(tester, total: const Duration(milliseconds: 600));
+
+    // ── Quick add's note row: three lines empty, Enter a new line ─────────
+    await tester.tap(centre);
+    final sheet = find.byType(QuickAdd);
+    for (var i = 0; i < 30 && sheet.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    await pumpFor(tester, total: const Duration(milliseconds: 800));
+    final qa = find.descendant(
+        of: find.byType(KitQaNoteRow), matching: find.byType(TextField));
+    expect(qa, findsOneWidget, reason: 'quick add drew no note row');
+    final qaField = tester.widget<TextField>(qa);
+    expect(qaField.minLines, 3);
+    expect(qaField.textInputAction, TextInputAction.newline);
+    await tester.ensureVisible(qa);
+    await pumpFor(tester, total: const Duration(milliseconds: 300));
+    final qaEmpty = tester.getSize(qa).height;
+    expect(qaEmpty, greaterThanOrEqualTo(3 * 20.0),
+        reason: 'three 20-tall lines while empty');
+    await tester.enterText(qa, 'first\nsecond\nthird\nfourth');
+    await pumpFor(tester, total: const Duration(milliseconds: 400));
+    final qaFour = tester.getSize(qa).height;
+    expect(qaFour, greaterThan(qaEmpty), reason: 'a fourth line grows it');
+    expect(qaField.controller!.text, 'first\nsecond\nthird\nfourth',
+        reason: 'Enter is a new line, never a save');
+    debugPrint('DEVICE-RUN F-226 quick add note: empty '
+        '${qaEmpty.toStringAsFixed(0)}, four lines ${qaFour.toStringAsFixed(0)}');
+    await tester.enterText(qa, '');
+    await tester.tap(find.byTooltip('Close').last);
+    await pumpFor(tester, total: const Duration(milliseconds: 800));
+
+    // ── A shelf's page: §46's composer, three lines empty ──────────────────
+    router.go('/shelves/seed-tag-recipes');
+    final grow = find.descendant(
+        of: find.byType(KitNoteComposer, skipOffstage: false),
+        matching: find.byType(KitGrowField, skipOffstage: false));
+    for (var i = 0; i < 60 && grow.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(grow, findsOneWidget, reason: 'no note composer on the shelf');
+    expect(tester.widget<KitGrowField>(grow).minLines, 3);
+    await tester.ensureVisible(grow);
+    await pumpFor(tester, total: const Duration(milliseconds: 400));
+    final shelfEmpty = tester.getSize(grow).height;
+    expect(shelfEmpty, greaterThanOrEqualTo(3 * 24.0 + 14),
+        reason: 'three 24-tall lines and 7 above and below');
+    debugPrint('DEVICE-RUN F-226 shelf composer: empty '
+        '${shelfEmpty.toStringAsFixed(0)}');
+
+    // ── Letter length: Saving… while its own write is out ──────────────────
+    router.go('/letters');
+    final gear = find.descendant(
+        of: find.byType(KitAppHeader),
+        matching: find.byWidgetPredicate((w) =>
+            w is KitSettingsButton && w.settings.label == 'Letter settings'));
+    for (var i = 0; i < 60 && gear.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    await pumpFor(tester, total: const Duration(milliseconds: 800));
+    await _openPageSettings(tester, 'Letter settings');
+    final len = find.byKey(const ValueKey('d-lq-length'));
+    for (var i = 0; i < 40 && len.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(len, findsOneWidget, reason: 'the panel drew no Letter length');
+    await Scrollable.ensureVisible(tester.element(len),
+        alignment: 0.3, duration: Duration.zero);
+    await pumpFor(tester, total: const Duration(milliseconds: 400));
+    final slider = find.descendant(of: len, matching: find.byType(Slider));
+    expect(slider.hitTestable(), findsOneWidget,
+        reason: 'the slider is under something: a press would miss it');
+    final readout = find.descendant(
+        of: len, matching: find.textContaining(RegExp(r'^About \d+ min$')));
+    final before = int.parse(RegExp(r'\d+')
+        .firstMatch(tester.widget<Text>(readout).data!)!
+        .group(0)!);
+    final saving = find.descendant(of: len, matching: find.text('Saving…'));
+    expect(saving, findsNothing);
+    final gate = _Gate('/fn_newsletter_settings');
+    ApiService.instance.httpClientAdapter = gate;
+    try {
+      // A real drag from the thumb to another step, in steps, then let go.
+      final track = tester.getRect(slider);
+      final max = kitLengthMaxFor(before);
+      final from = track.left + track.width * (before - 1) / (max - 1);
+      final to = track.left + track.width * (before >= 5 ? 0.1 : 0.9);
+      final g = await tester.startGesture(Offset(from, track.center.dy));
+      await tester.pump(const Duration(milliseconds: 100));
+      for (var i = 1; i <= 8; i++) {
+        await g.moveTo(Offset(from + (to - from) * i / 8, track.center.dy));
+        await tester.pump(const Duration(milliseconds: 40));
+      }
+      final dragged = tester.widget<Text>(readout).data;
+      await g.up();
+      await pumpFor(tester, total: const Duration(milliseconds: 500));
+      debugPrint('DEVICE-RUN F-226 drag: track $track, About $before min → '
+          '"$dragged" while held down, gate waiting ${gate.waiting}');
+      expect(dragged, isNot('About $before min'),
+          reason: 'the drag did not move the slider');
+      expect(gate.waiting, isTrue, reason: 'letting go sent nothing');
+      expect(saving, findsOneWidget,
+          reason: 'the write is out and the readout does not say so');
+      expect(find.descendant(of: len, matching: find.byType(KitBusyMark)),
+          findsOneWidget);
+      debugPrint('DEVICE-RUN F-226 Letter length: About $before min → '
+          '"${tester.widget<Text>(readout).data}", Saving… shown');
+      gate.release();
+      for (var i = 0; i < 40 && saving.evaluate().isNotEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(saving, findsNothing, reason: 'Saving… stayed after it landed');
+    } finally {
+      gate.release();
+      ApiService.instance.resetTestSeams();
+    }
+    // The length as it was.
+    await Api.instance.updateNewsletterSettings({'itemsPerNewsletter': before});
+    await pumpFor(tester, total: const Duration(milliseconds: 600));
+  });
+
+  testWidgets(
       'on the iPhone: Shelves → Map in the switch opens the map; a shelf is a '
       'disc with its volumes as dots and its sub-shelves inside; a tap on a '
       'shelf selects it and the inspector lists its volumes; a drag that '

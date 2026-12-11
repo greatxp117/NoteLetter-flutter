@@ -69,7 +69,8 @@ class QuickAdd extends StatefulWidget {
   });
 
   static const title = 'Add to your library';
-  static const subtitle = 'Drop a file, paste a link, or connect a service.';
+  static const subtitle =
+      'Drop a file, paste a link, write a note, or connect a service.';
 
   /// The four services, by the backend's provider ids (sources.md §Data; web
   /// `QA_CONNECTORS` — a non-canonical id once made connect 400).

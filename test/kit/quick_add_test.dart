@@ -283,6 +283,10 @@ void main() {
       expect(find.byType(Dialog), findsNothing);
       expect(find.text(QuickAdd.title), findsOneWidget);
       expect(find.text(QuickAdd.subtitle), findsOneWidget);
+      // Verbatim (sources.md §Quick add, 5.105.0): the constant read back
+      // proves nothing about its words — F-220 shipped without "write a note".
+      expect(QuickAdd.subtitle,
+          'Drop a file, paste a link, write a note, or connect a service.');
       expect(find.text('What can I add?'), findsOneWidget);
       expect(find.text('More options →'), findsOneWidget);
       // The foot is outside the scrolling body, at the sheet's foot.
@@ -471,6 +475,29 @@ void main() {
   group('Write a note (5.105.0, ADR-297, F-220)', () {
     Finder noteField() => find.descendant(
         of: find.byType(KitQaNoteRow), matching: find.byType(TextField));
+
+    // Xavier 2026-12-10, on his iPhone: "the quick notes should be
+    // multiple-line input". One line tall read as a one-line input.
+    testWidgets('the field is three lines tall while empty, Enter is a new '
+        'line, and the pen is centred on it (kit §46)', (tester) async {
+      await pumpBody(tester);
+      final f = tester.widget<TextField>(noteField());
+      expect(f.minLines, 3);
+      expect(f.maxLines, isNull);
+      expect(f.textInputAction, TextInputAction.newline);
+      final field = tester.getRect(noteField());
+      expect(field.height, greaterThanOrEqualTo(3 * 20.0),
+          reason: 'three 20-tall lines, empty');
+      final pen = tester.getCenter(find.descendant(
+          of: find.byType(KitQaNoteRow),
+          matching: find.byIcon(Icons.edit_outlined)));
+      expect((pen.dy - field.center.dy).abs(), lessThan(2),
+          reason: '`.qa-noterow .qa-link-ico { align-self: center }`');
+      final save = tester.getRect(find.descendant(
+          of: find.byType(KitQaNoteRow), matching: find.text('Save note')));
+      expect(save.center.dy, greaterThan(field.center.dy),
+          reason: 'Save sits on the last line, not the middle');
+    });
 
     testWidgets('a note files in the request: its row says where it went, '
         'in the answer\'s terms, and the field clears', (tester) async {

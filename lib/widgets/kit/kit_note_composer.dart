@@ -119,7 +119,9 @@ class _KitNoteComposerState extends State<KitNoteComposer> {
                 controller: _text,
                 focusNode: _focus,
                 placeholder: widget.placeholder,
-                // Enter is a new line: a note is often more than one.
+                // Three lines while empty, and Enter is a new line: a note is
+                // often more than one (kit §46).
+                minLines: 3,
                 onChanged: (_) => setState(() => _said = null),
               ),
             ),
