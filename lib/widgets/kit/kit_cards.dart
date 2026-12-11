@@ -1034,7 +1034,12 @@ class KitThreadNote extends StatelessWidget {
 class KitPassageAction extends StatefulWidget {
   final IconData icon;
   final String label;
-  final VoidCallback onTap;
+
+  /// Null: **held** (§6.1, web `.pact[aria-disabled]`) — drawn at
+  /// `--held-opacity`, and a press does nothing (it is claimed, so it never
+  /// falls through to a row behind it). A proposal's Open source is held
+  /// while its review's own write is out.
+  final VoidCallback? onTap;
 
   /// Caps the label and ellipsises it — Ask's citation host link
   /// (`.cite-source { max-width: 160px }`). Null: the label's own width.
@@ -1074,23 +1079,28 @@ class _KitPassageActionState extends State<KitPassageAction> {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    final color = _hover ? t.fg : t.fgLede;
+    final held = widget.onTap == null;
+    final color = _hover && !held ? t.fg : t.fgLede;
     return MouseRegion(
-      cursor: SystemMouseCursors.click,
+      cursor: held ? SystemMouseCursors.basic : SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
       child: GestureDetector(
         // The card itself is tappable, so this action must claim its own tap
-        // rather than letting it fall through and toggle the selection too.
-        onTap: widget.onTap,
+        // rather than letting it fall through and toggle the selection too —
+        // held included.
+        onTap: widget.onTap ?? () {},
         behavior: HitTestBehavior.opaque,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(widget.icon, size: 13, color: color),
-            const SizedBox(width: 5),
-            _label(color),
-          ],
+        child: Opacity(
+          opacity: held ? AppSpacing.heldOpacity : 1,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(widget.icon, size: 13, color: color),
+              const SizedBox(width: 5),
+              _label(color),
+            ],
+          ),
         ),
       ),
     );

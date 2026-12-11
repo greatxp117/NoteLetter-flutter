@@ -63,6 +63,7 @@ Future<void> showStoredReshelveSheet(
   required String deletedId,
   required List<ReshelveItem> sources,
   required StoredReshelve stored,
+  NavigatorState? navigator,
 }) {
   final holding = ValueNotifier<bool>(false);
   return KitOverlaySheet.show(
@@ -72,6 +73,7 @@ Future<void> showStoredReshelveSheet(
     subtitle: 'The shelf is deleted. Choose where its sources go next.',
     width: 560,
     holding: holding,
+    navigator: navigator,
     builder: (ctx) => Consumer<TagsNotifier>(
       builder: (ctx, tags, _) => ShelfReshelveReview(
         title: title,
@@ -324,15 +326,32 @@ class _ShelfReshelveReviewState extends State<ShelfReshelveReview> {
 
   Widget _row(BuildContext context, Tokens t, ReshelveItem s, String tagId,
       String? reason) {
-    final text = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(s.title.isEmpty ? 'Untitled' : s.title,
-            style: KitText.body(context)),
-        if (reason != null && reason.isNotEmpty)
-          Text(reason,
-              style: KitText.meta(context).copyWith(color: t.fgMuted)),
-      ],
+    // `.bf-row.rs-row`'s text is `.bf-row`'s — the title sans 14/500 at
+    // `--fg`, the reason small at `--fg-muted`, as [KitCheckRow] draws them —
+    // and a row left unshelved is `.off`: its text at half, Open source
+    // included, so the rows that will be filed read first. It drew a body
+    // title and never dimmed until its first frame (F-228).
+    final text = Opacity(
+      opacity: tagId.isEmpty ? 0.5 : 1,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(s.title.isEmpty ? 'Untitled' : s.title,
+              style: KitText.meta(context)
+                  .copyWith(color: t.fg, fontWeight: FontWeight.w500)),
+          if (reason != null && reason.isNotEmpty)
+            Text(reason, style: KitText.small(context, height: 18)),
+          // Its source page (UI-only at 5.110.0, `.bf-open`): pushed over
+          // this sheet, so Back returns to every picker as the reader left it.
+          const SizedBox(height: 6),
+          KitOpenSource(
+            key: ValueKey('reshelve-open-${s.id}'),
+            docId: s.id,
+            from: '/review',
+            held: _applying,
+          ),
+        ],
+      ),
     );
     final control = KitShelfSelect(
       key: ValueKey('reshelve-pick-${s.id}'),

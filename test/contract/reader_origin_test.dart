@@ -40,6 +40,7 @@ void main() {
         '/letters': 'Letters',
         '/shelves': 'Shelves',
         '/shelves/map': 'Shelf map',
+        '/review': 'For your review',
       };
       origins.forEach((path, label) {
         final origin = readerOrigin(path);

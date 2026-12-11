@@ -9,6 +9,7 @@ import '../sources/cloud_sync_copy.dart'
 import '../../theme/app_radius.dart';
 import '../../widgets/kit/kit_controls.dart';
 import '../../widgets/kit/kit_failure.dart';
+import '../../widgets/kit/kit_source_link.dart';
 import '../../widgets/kit/kit_text.dart';
 
 /// Reader "Reorganize document" plan sheet (reader.md 1.2.0). Analyze → editable
@@ -21,13 +22,21 @@ import '../../widgets/kit/kit_text.dart';
 /// only home), so there is no Reading state; Reorganize is one
 /// `fn_resolve_task apply {operations}`, and a 409 STALE offers Run again —
 /// `retry`, which closes the sheet: the fresh draft arrives in the inbox.
+///
+/// [title] is the document's (`subject.title`): from For your review the sheet
+/// names its document under its head, with Open source beside it (UI-only at
+/// 5.110.0) — "this document" said nothing about which.
 class StoredReorg {
   final Map<String, dynamic> result;
   final Future<Map<String, dynamic>> Function(
       List<Map<String, dynamic>> operations) apply;
   final Future<void> Function() rerun;
+  final String? title;
   const StoredReorg(
-      {required this.result, required this.apply, required this.rerun});
+      {required this.result,
+      required this.apply,
+      required this.rerun,
+      this.title});
 }
 
 class ReorganizeSheet extends StatefulWidget {
@@ -40,11 +49,14 @@ class ReorganizeSheet extends StatefulWidget {
       required this.onExecuted,
       this.stored});
 
+  /// [navigator] as `KitOverlaySheet.show`'s: the stack a pushed Reader
+  /// lands on, so its Open source opens ABOVE the sheet. Null, the root's.
   static Future<void> show(
       BuildContext context, String docId, VoidCallback onExecuted,
-      {StoredReorg? stored}) {
+      {StoredReorg? stored, NavigatorState? navigator}) {
     return showDialog(
-      context: context,
+      context: navigator?.context ?? context,
+      useRootNavigator: navigator == null,
       builder: (_) => ReorganizeSheet(
           docId: docId, onExecuted: onExecuted, stored: stored),
     );
@@ -69,6 +81,11 @@ class _ReorganizeSheetState extends State<ReorganizeSheet> {
   Map<String, dynamic>? _live;
   String _defaultMode = 'split';
   StreamSubscription? _sub;
+
+  /// The apply, and the stored plan's Run again, in flight: Open source is
+  /// held for both — leaving would leave their answer behind.
+  bool _busy = false;
+  bool _rerunning = false;
 
   @override
   void initState() {
@@ -103,6 +120,7 @@ class _ReorganizeSheetState extends State<ReorganizeSheet> {
   /// The stored plan's Run again: `retry` drafts a fresh plan, which arrives
   /// in For your review — so this sheet closes. A refused retry stays here.
   Future<void> _rerun() async {
+    setState(() => _rerunning = true);
     try {
       await widget.stored!.rerun();
       if (mounted) Navigator.of(context).pop();
@@ -111,6 +129,8 @@ class _ReorganizeSheetState extends State<ReorganizeSheet> {
     } catch (_) {
       // Not swallowed: no envelope came back; the sentence is rendered above.
       if (mounted) setState(() => _error = 'That request could not be completed.');
+    } finally {
+      if (mounted) setState(() => _rerunning = false);
     }
   }
 
@@ -177,7 +197,9 @@ class _ReorganizeSheetState extends State<ReorganizeSheet> {
   bool get _hasSplit => _ops.any((o) => o['mode'] == 'split');
 
   Future<void> _execute() async {
+    if (_busy) return;
     setState(() {
+      _busy = true;
       _error = null;
       _confirming = false;
     });
@@ -211,6 +233,8 @@ class _ReorganizeSheetState extends State<ReorganizeSheet> {
       });
     } catch (_) {
       if (mounted) setState(() => _error = 'Reorganize failed.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -232,6 +256,7 @@ class _ReorganizeSheetState extends State<ReorganizeSheet> {
                 children: [
                   ui.eyebrow('Reorganize this document'),
                   const SizedBox(height: 12),
+                  if (widget.stored?.title case final title?) _source(title),
                   if (_error != null) KitFailureInline(_error!),
                   if (_stale != null) ...[
                     KitFailureInline(_stale!),
@@ -260,6 +285,29 @@ class _ReorganizeSheetState extends State<ReorganizeSheet> {
       ),
     );
   }
+
+  /// `.ro-src`: the document's title (serif 17/500 at `--fg`) and Open
+  /// source beside it, wrapping under it when the line is short; 14 above
+  /// the plan.
+  Widget _source(String title) => Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: Wrap(
+          spacing: 14,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(title,
+                style: KitText.title(context,
+                    fontSize: 17, weight: FontWeight.w500)),
+            KitOpenSource(
+              key: const ValueKey('reorg-open-source'),
+              docId: widget.docId,
+              from: '/review',
+              held: _busy || _rerunning,
+            ),
+          ],
+        ),
+      );
 
   Widget _liveView(ReaderUi ui) {
     final status = _live?['status'];

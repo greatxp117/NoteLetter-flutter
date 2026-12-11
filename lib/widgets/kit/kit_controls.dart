@@ -2790,6 +2790,11 @@ class KitCheckRow extends StatelessWidget {
   /// can be taken back.
   final bool dimWhenOff;
 
+  /// A quiet action under the sub line (`.bf-open`: 4 under the reason, at the
+  /// leading edge) — a proposal's Open source. Part of the row's text, so it
+  /// dims with it; it claims its own press, so pressing it never toggles.
+  final Widget? action;
+
   const KitCheckRow({
     super.key,
     required this.value,
@@ -2797,6 +2802,7 @@ class KitCheckRow extends StatelessWidget {
     this.subtitle,
     this.onChanged,
     this.dimWhenOff = false,
+    this.action,
   });
 
   @override
@@ -2834,6 +2840,10 @@ class KitCheckRow extends StatelessWidget {
                   if (subtitle != null)
                     Text(subtitle!,
                         style: KitText.small(context, height: 18)),
+                  if (action != null) ...[
+                    const SizedBox(height: 6), // `.bf-text` gap 2 + margin 4
+                    action!,
+                  ],
                 ],
               ),
             ),

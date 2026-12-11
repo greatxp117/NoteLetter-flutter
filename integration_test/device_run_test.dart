@@ -33,7 +33,9 @@ import 'package:flutter_app/state/documents_notifier.dart';
 import 'package:flutter_app/state/tags_notifier.dart';
 import 'package:flutter_app/state/chat_notifier.dart';
 import 'package:flutter_app/shared/local_flags.dart';
-import 'package:flutter_app/pages/tags/shelf_sheet.dart' show ShelfFormFields;
+import 'package:flutter_app/pages/tags/shelf_sheet.dart'
+    show ShelfBackfillReview, ShelfFormFields;
+import 'package:flutter_app/pages/reader/reorganize_sheet.dart' show ReorganizeSheet;
 import 'package:flutter_app/shared/relmap_graph.dart' show nodeKey;
 import 'package:flutter_app/shared/shelf_field.dart' show layoutField;
 import 'package:flutter_app/state/search_notifier.dart';
@@ -74,6 +76,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_picker.dart';
+import 'review_tasks.dart';
 
 /// The device run (../TODO.md). Drives the real app on a real renderer against
 /// the emulator suite, because a whole class of this client's work is invisible
@@ -3310,6 +3313,147 @@ void main() {
         .get();
     expect(stillThere.exists, isTrue);
     expect(stillThere.data()?['review_dismissed_at'], isNotNull);
+  });
+
+  // F-228 (features/proposal-open-source.md, UI-only at 5.110.0): every
+  // source a proposal's review names opens from it, and the way back lands on
+  // the same review as the reader left it. The Reader is PUSHED onto the stack
+  // that holds the sheet, so Back pops to the sheet with nothing held — the
+  // run proves the sheet is on that stack below the Reader, not closed by the
+  // push, and not ABOVE it (on the root navigator the Reader opened under it).
+  // The stored proposals are web's review-* shots' (integration_test/
+  // review_tasks.dart), written through the owner REST and deleted after.
+  testWidgets(
+      "in For your review, open a shelf backfill's review, uncheck one source "
+      'and press Open source on another: its source page opens; Back returns '
+      'to the same review with that source still unchecked. A syllabus '
+      "plan's sheet ends its sub-line with Open source on the syllabus; a "
+      "reorganization's sheet names its document with Open source beside it",
+      (tester) async {
+    const pasta = 'seed-doc-article-complete';
+    const rye = 'seed-doc-youtube-complete';
+    Future<void> waitFor(Finder f, String why, {int ticks = 60}) async {
+      for (var i = 0; i < ticks && f.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(f, findsWidgets, reason: why);
+    }
+
+    Future<void> openReview(String id) async {
+      final row = find.byKey(ValueKey('task-$id'));
+      await waitFor(row, 'For your review never listed $id');
+      final review = find.descendant(of: row, matching: find.text('Review'));
+      await tester.ensureVisible(review);
+      await pumpFor(tester, total: const Duration(seconds: 1));
+      await tester.tap(review);
+      await pumpFor(tester, total: const Duration(seconds: 2));
+    }
+
+    bool checked(String id) => tester
+        .widget<KitCheckRow>(find.byKey(ValueKey('backfill-row-$id'),
+            skipOffstage: false))
+        .value;
+    KitSourceLink link(String key) => tester.widget<KitSourceLink>(
+        find.descendant(
+            of: find.byKey(ValueKey(key)),
+            matching: find.byType(KitSourceLink)));
+
+    try {
+      final backfill = await putReviewTask('review-backfill');
+      final router = await pumpApp(tester);
+      router.go('/review');
+      await pumpFor(tester, total: const Duration(seconds: 3));
+
+      // ── the backfill review: uncheck Pasta, open Rye ──
+      await openReview(backfill);
+      await waitFor(find.byKey(const ValueKey('backfill-row-$pasta')),
+          'the backfill review did not open');
+      expect(link('backfill-open-$pasta').docId, pasta);
+      expect(link('backfill-open-$rye').docId, rye);
+      await tester.tap(find.byKey(const ValueKey('backfill-row-$pasta')));
+      await pumpFor(tester, total: const Duration(seconds: 1));
+      expect(checked(pasta), isFalse, reason: 'the reader unchecked Pasta');
+      expect(find.text('File 1 source'), findsOneWidget);
+
+      final open = find.byKey(const ValueKey('backfill-open-$rye'));
+      await tester.ensureVisible(open);
+      await pumpFor(tester, total: const Duration(seconds: 1));
+      await tester.tap(open);
+      final back = find.byWidgetPredicate(
+          (w) => w is KitDBackControl && w.label == 'For your review');
+      await waitFor(back, "the source page's way back does not name For your "
+          'review', ticks: 80);
+      expect(router.state.matchedLocation, '/reader/$rye',
+          reason: 'its source page opened');
+      expect(find.byType(ShelfBackfillReview), findsNothing,
+          reason: 'the Reader is on top of the sheet, not under it');
+      expect(find.byType(ShelfBackfillReview, skipOffstage: false),
+          findsOneWidget,
+          reason: 'the sheet is on the stack below the Reader, not closed');
+      debugPrint('DEVICE-RUN F-228 Reader over the review: '
+          '${router.state.matchedLocation}, back "For your review", sheet '
+          'below it');
+      await pumpFor(tester, total: const Duration(seconds: 2));
+
+      await tester.tap(back);
+      await waitFor(find.byType(ShelfBackfillReview),
+          'Back did not return to the review', ticks: 40);
+      await pumpFor(tester, total: const Duration(seconds: 1));
+      expect(router.state.matchedLocation, '/review');
+      expect(checked(pasta), isFalse,
+          reason: 'the unchecked source is still unchecked');
+      expect(checked(rye), isTrue);
+      expect(find.text('File 1 source'), findsOneWidget);
+      debugPrint('DEVICE-RUN F-228 back on /review: Pasta unchecked, Rye '
+          'checked, "File 1 source"');
+      await tester.tap(find.descendant(
+          of: find.byType(ShelfBackfillReview), matching: find.text('Not now')));
+      await pumpFor(tester, total: const Duration(seconds: 2));
+      expect(find.byType(ShelfBackfillReview), findsNothing);
+
+      // ── the syllabus plan: Open source ends the sub-line ──
+      final syllabus = await putReviewTask('review-syllabus');
+      await openReview(syllabus);
+      final syl = find.byKey(const ValueKey('syllabus-open-source'));
+      await waitFor(syl, 'the syllabus sheet has no Open source');
+      expect(link('syllabus-open-source').docId, 'seed-doc-pdf-complete');
+      final sub = find.ancestor(
+          of: syl,
+          matching: find.byWidgetPredicate((w) =>
+              w is Text &&
+              (w.textSpan?.toPlainText() ?? '').startsWith(
+                  'Read from Course syllabus. Nothing changes until you '
+                  'apply it.')));
+      expect(sub, findsOneWidget,
+          reason: 'Open source is at the end of the sub-line');
+      await tester.tap(find.byTooltip('Close').last);
+      await pumpFor(tester, total: const Duration(seconds: 2));
+      expect(syl, findsNothing);
+
+      // ── the reorganization: its document named, Open source beside it ──
+      final reorg = await putReviewTask('review-reorg');
+      await openReview(reorg);
+      final ro = find.byKey(const ValueKey('reorg-open-source'));
+      await waitFor(ro, 'the reorganize sheet has no Open source');
+      expect(link('reorg-open-source').docId, pasta);
+      final title = find.descendant(
+          of: find.byType(ReorganizeSheet),
+          matching: find.text('Pasta Fundamentals'));
+      expect(title, findsOneWidget, reason: 'the sheet names its document');
+      expect((tester.getCenter(ro).dy - tester.getCenter(title).dy).abs(),
+          lessThan(12),
+          reason: 'Open source stands beside the title');
+      expect(tester.getTopLeft(ro).dx, greaterThan(tester.getTopRight(title).dx));
+      debugPrint('DEVICE-RUN F-228 reorg names "Pasta Fundamentals" with Open '
+          'source beside it; syllabus sub-line ends with Open source');
+      await tester.tap(find.descendant(
+          of: find.byType(ReorganizeSheet), matching: find.text('Cancel')));
+      await pumpFor(tester, total: const Duration(seconds: 2));
+    } finally {
+      for (final shot in ['review-backfill', 'review-syllabus', 'review-reorg']) {
+        await deleteReviewTask(shot);
+      }
+    }
   });
 
   testWidgets('a first-run account sees the wizard', (tester) async {

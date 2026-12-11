@@ -14,7 +14,10 @@ library;
 
 import 'dart:io';
 
+import 'package:flutter_app/router.dart';
+import 'package:flutter_app/widgets/support_shell.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 /// The argument list of each call to [fn] in [src], balanced over parens.
 Iterable<String> _calls(String src, String fn) sync* {
@@ -63,5 +66,47 @@ void main() {
       }
     }
     expect(wrong, isEmpty);
+  });
+
+  // A proposal's Open source (UI-only at 5.110.0) pushes the Reader over its
+  // review's sheet, so that sheet opens on the support shell's navigator —
+  // the stack the Reader is pushed onto — and not the root's, which drew the
+  // Reader UNDER the sheet (test/kit/proposal_open_source_test.dart). That is
+  // still the whole screen only while the support shell HOLDS the rail-and-pane
+  // shell: both halves are asserted here, on the app's own route table.
+  test('a sheet a Reader is pushed over names the support shell, which holds '
+      'the rail-and-pane shell and the Reader', () {
+    final named = <String>[];
+    for (final f in files) {
+      for (final m in RegExp(r'\bnavigator:\s*([A-Za-z_][\w.]*)')
+          .allMatches(f.value)) {
+        named.add('${f.key} ${m.group(1)}');
+      }
+    }
+    expect(named.where((n) => n.endsWith(' stack')).length,
+        greaterThanOrEqualTo(3),
+        reason: 'the reader read nothing: backfill, re-shelve and reorganize '
+            'name the stack (the syllabus sheet is handed it)');
+    final hosts = {
+      for (final n in named)
+        if (!n.endsWith(' navigator') && !n.endsWith(' stack')) n,
+    };
+    expect(hosts, isEmpty,
+        reason: 'a sheet is hosted by the root or by the support shell only');
+    final review = File('lib/pages/review/task_review.dart').readAsStringSync();
+    expect(review, contains('final stack = supportShellNavigatorKey.currentState;'));
+
+    final shell = appRoutes()
+        .whereType<ShellRoute>()
+        .singleWhere((r) => r.navigatorKey == supportShellNavigatorKey);
+    expect(
+        shell.routes.whereType<GoRoute>().map((r) => r.path),
+        contains('/reader/:docId'),
+        reason: 'the Reader is pushed onto the support shell\'s stack');
+    final pane = shell.routes.whereType<ShellRoute>().single;
+    expect(pane.routes.whereType<GoRoute>().map((r) => r.path),
+        contains('/review'),
+        reason: 'the rail-and-pane shell (and its tab bar) is UNDER a sheet on '
+            'that stack, so its scrim still covers the whole screen');
   });
 }

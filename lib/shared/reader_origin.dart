@@ -34,6 +34,11 @@ const Map<String, String> readerOriginLabels = <String, String>{
   // The shelf map (5.25.0, ADR-177) — `Shelf map`, web's backOrigin table.
   '/shelves/map': 'Shelf map',
   '/study': 'Deep study',
+  // A proposal's Open source (UI-only at 5.110.0, screens/review.md
+  // §Proposals). The Reader it pushes pops back to the review's sheet; the
+  // name is what that back control says, and a cold `?from=/review` returns
+  // to the inbox.
+  '/review': 'For your review',
 };
 
 /// Another source whose title is not known (5.58.0, ADR-212): it is outside

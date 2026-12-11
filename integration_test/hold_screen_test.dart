@@ -66,6 +66,7 @@ import 'package:flutter_app/pages/sources_page.dart';
 import 'package:flutter_app/widgets/quick_add.dart';
 
 import 'fake_picker.dart';
+import 'review_tasks.dart';
 
 const seedEmail = 'seed@noteletter.test';
 const seedPassword = 'seed-password-1';
@@ -400,6 +401,12 @@ Future<void> leaveState(WidgetTester tester, String holdState) async {
       ApiService.instance.resetTestSeams();
     case 'service-drive-picked':
       await _configDrive(null);
+    // The stored proposal goes: no later hold draws its row (F-228).
+    case 'review-backfill':
+    case 'review-reshelve':
+    case 'review-syllabus':
+    case 'review-reorg':
+      await deleteReviewTask(holdState);
     // Every note the account holds, deleted through the endpoint (its volume
     // goes with its last note): no later hold draws a Notes volume.
     case 'quick-notes':
@@ -746,6 +753,35 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
       } else {
         await tester.ensureVisible(dz.first);
       }
+      await settle();
+      return;
+    // A stored proposal's review on /review (F-228, Open source): web's
+    // `review-backfill`, `review-reshelve`, `review-syllabus` and
+    // `review-reorg`, the same task written through the emulator's owner REST,
+    // opened from its row's Review. [leaveState] deletes it.
+    case 'review-backfill':
+    case 'review-reshelve':
+    case 'review-syllabus':
+    case 'review-reorg':
+      final id = await putReviewTask(holdState);
+      final row = find.byKey(ValueKey('task-$id'));
+      for (var i = 0; i < 75 && row.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(row, findsOneWidget,
+          reason: 'For your review never listed the stored proposal');
+      final review = find.descendant(of: row, matching: find.text('Review'));
+      await tester.ensureVisible(review);
+      await settle();
+      await tester.tap(review);
+      await settle();
+      final open = find.text('Open source');
+      for (var i = 0; i < 25 && open.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(open, findsWidgets,
+          reason: 'the review opened with no Open source — this frame would '
+              'be of the old sheet');
       await settle();
       return;
     // F-145: For your review in an account with nothing waiting — web's

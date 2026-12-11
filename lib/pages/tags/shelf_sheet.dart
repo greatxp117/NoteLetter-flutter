@@ -131,6 +131,7 @@ Future<void> showShelfSheet(
   ValueChanged<String>? onCreated,
   List<Tag>? shelves,
   Tag? parent,
+  NavigatorState? navigator,
 }) {
   // The toast is said after the sheet is gone, over whatever it covered.
   final host = Navigator.of(context, rootNavigator: true).context;
@@ -152,6 +153,7 @@ Future<void> showShelfSheet(
     width: 480,
     holding: holding,
     heading: heading,
+    navigator: navigator,
     builder: (ctx) => ShelfSheetBody(
       canBackfill: canBackfill,
       backfillFor: backfillFor,
@@ -745,6 +747,14 @@ class _ShelfBackfillReviewState extends State<ShelfBackfillReview> {
         title: title.isEmpty ? 'Untitled' : title,
         subtitle: reason.isEmpty ? null : reason,
         dimWhenOff: true,
+        // Its source page (UI-only at 5.110.0): pushed over this sheet, so
+        // Back returns to these checks as they were.
+        action: KitOpenSource(
+          key: ValueKey('backfill-open-$id'),
+          docId: id,
+          from: '/review',
+          held: _applying,
+        ),
         onChanged: _applying
             ? null
             : (on) => setState(() => on ? _kept.add(id) : _kept.remove(id)),

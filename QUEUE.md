@@ -3375,7 +3375,7 @@ a new obligation on a finished screen is a new item.
 - placed: after F-225
 
 ## F-228 · A proposal's sources open from its review: Open source on every backfill candidate and re-shelve row, at the end of the syllabus sheet's sub-line, and under the reorganize sheet's head, which names its document; the way back returns to the same review as you left it (UI-only at 5.110.0)
-- status: open
+- status: blocked: device run: needs Xavier's iPhone — everything else is green (the device test passes on the NL Flutter agent 17 Pro simulator: Open source on a field guide to rye pushes /reader/seed-doc-youtube-complete over the backfill sheet, its back control names For your review and the sheet stays on the stack below it; Back returns to the same review with Pasta Fundamentals still unchecked and File 1 source; the syllabus sheet's sub-line ends with Open source on seed-doc-pdf-complete; the reorganize sheet names Pasta Fundamentals with Open source beside it)
 - screen: review
 - route: /review
 - spec: spec/features/proposal-open-source.md; spec/screens/review.md §Proposals (Open source); spec/screens/library.md §Backfill review, §Re-shelve review; spec/screens/study.md §Syllabus; spec/screens/reader.md §Reorganize, §The way back (/review For your review)
@@ -3386,6 +3386,20 @@ a new obligation on a finished screen is a new item.
 - shots: review-backfill; review-reshelve; review-syllabus; review-reorg
 - extra_gates: none
 - notes: Xavier 2026-12-10: 'when reviewing proposals, there should be an option to see the page of the source'. Web f81c6a7 is the reference, released (Hosting bc62300e6d1cbad6). Open source is KitLink-style quiet text with the book glyph, worded as Search's and Ask's results; held (disabled) while the review's own apply is out. Flutter needs no held state: push /reader/{id} (context.push, never go) over the sheet so Back pops to the sheet with its checks, pickers, edits and modes intact — check the sheet is on the stack below the reader, not closed by the push. reader_origin.dart gains '/review': 'For your review' (a Reader pushed from the sheet pops anyway; the label is for a cold /reader?from=/review). A split names no source and gets none.
+
+## F-235 · The proposal reviews' bodies draw web's: the syllabus editor's topic and assessment fields in UI sans on the sunken ground inside its .st-card (not KitTextField's mono face), and the reorganize sheet over §15's scrim (tint + 3px blur) with web's section rows (serif title, mono summary line, the select and Split · Copy beneath) (UI-only; found in F-228's frames)
+- status: open
+- screen: review
+- route: /review
+- spec: spec/screens/study.md §Syllabus; spec/screens/reader.md §Reorganize; spec/component-kit.md §15
+- web: src/pages/study/SyllabusPlanEditor.jsx (.st-card, .st-row.st-plan-row); src/pages/reader/ReorganizeSheet.jsx (.qs-backdrop, .proc-row)
+- flutter: lib/pages/study/syllabus_plan_editor.dart; lib/pages/reader/reorganize_sheet.dart
+- folds: none
+- device_test: none
+- shots: review-syllabus; review-reorg
+- extra_gates: none
+- notes: Seen beside web's phone frames while shooting F-228's pairs (2026-12-11): the review-syllabus body draws its topics as KitTextField's default mono face ('Espresso ext:' cut short) on --surface with no card, where web's are sans in sunken fields in a .st-card; the review-reorg sheet is a bare showDialog (black barrier, no blur) whose section summary is sans where web's is mono. F-228 changed neither body: its subject was the head (Open source) and both heads match. The stored-proposal hold states exist since F-228 (hold_screen_test review-syllabus / review-reorg over integration_test/review_tasks.dart).
+- placed: after F-228
 
 ## F-229 · A cover's title hyphenates as web's .cv-t does (hyphens: auto, en-US, never a capitalized word), so an image set's title in Grid keeps web's two lines instead of climbing into its prints (kit §33)
 - status: done 2026-12-10

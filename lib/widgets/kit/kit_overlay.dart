@@ -97,6 +97,10 @@ class KitOverlaySheet extends StatelessWidget {
   /// `.qa-mark`.
   final bool mark;
 
+  /// Inline at the end of the subtitle, after a space, wrapping with it as
+  /// web's `.qa-sub` flows — the syllabus review's Open source.
+  final Widget? subtitleAction;
+
   const KitOverlaySheet({
     super.key,
     required this.icon,
@@ -111,6 +115,7 @@ class KitOverlaySheet extends StatelessWidget {
     this.foot,
     this.docked = false,
     this.mark = true,
+    this.subtitleAction,
   });
 
   /// [phoneSheet]: on a phone (`KitD.phone`, at most 680 wide) the panel rises
@@ -119,6 +124,14 @@ class KitOverlaySheet extends StatelessWidget {
   /// and is dismissed by a swipe down, the scrim, or its close control
   /// (F-152, quick add: a recorded Flutter deviation from §15's one floating
   /// shape, which web keeps at every width). Wider, it is §15's panel.
+  ///
+  /// [navigator] is the stack the panel is pushed on; null, the root's. A
+  /// sheet a Reader is pushed OVER (a proposal's Open source, UI-only at
+  /// 5.110.0) names the support shell's: the Reader is pushed onto that
+  /// stack, so it lands above the sheet and Back pops to it with its state
+  /// intact — on the root's the Reader opened UNDER the sheet. That
+  /// navigator holds the rail-and-pane shell, so the scrim still covers the
+  /// whole screen (§15 rule 5, §30).
   static Future<void> show(
     BuildContext context, {
     required IconData icon,
@@ -133,7 +146,11 @@ class KitOverlaySheet extends StatelessWidget {
     Widget? foot,
     bool phoneSheet = false,
     bool mark = true,
+    Widget? subtitleAction,
+    NavigatorState? navigator,
   }) {
+    assert(navigator == null || !phoneSheet,
+        'a docked sheet opens on the root navigator');
     if (phoneSheet && KitD.phone(context)) {
       return showModalBottomSheet<void>(
         context: context,
@@ -160,12 +177,14 @@ class KitOverlaySheet extends StatelessWidget {
           foot: foot,
           docked: true,
           mark: mark,
+          subtitleAction: subtitleAction,
           child: Builder(builder: builder),
         ),
       );
     }
     return showDialog<void>(
-        context: context,
+        context: navigator?.context ?? context,
+        useRootNavigator: navigator == null,
         barrierColor: Tokens.of(context).scrim,
         // §15's scrim is tinted AND blurred 3px; the barrier alone is the tint,
         // so the screen behind read sharp through it.
@@ -182,6 +201,7 @@ class KitOverlaySheet extends StatelessWidget {
             lead: lead,
             foot: foot,
             mark: mark,
+            subtitleAction: subtitleAction,
             child: Builder(builder: builder),
           ),
         ),
@@ -285,8 +305,19 @@ class KitOverlaySheet extends StatelessWidget {
                               )),
                           if (subtitle != null) ...[
                             const SizedBox(height: 3),
-                            Text(subtitle,
-                                style: KitText.ui(context, color: t.fgMuted)),
+                            if (subtitleAction == null)
+                              Text(subtitle,
+                                  style: KitText.ui(context, color: t.fgMuted))
+                            else
+                              Text.rich(
+                                TextSpan(text: '$subtitle ', children: [
+                                  WidgetSpan(
+                                    alignment: PlaceholderAlignment.middle,
+                                    child: subtitleAction!,
+                                  ),
+                                ]),
+                                style: KitText.ui(context, color: t.fgMuted),
+                              ),
                           ],
                         ],
                       ),

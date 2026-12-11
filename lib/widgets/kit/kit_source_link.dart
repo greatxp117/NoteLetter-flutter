@@ -3,6 +3,8 @@ import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/link.dart';
 
+import 'kit_cards.dart' show KitPassageAction;
+
 /// component-kit §6.4.3 (4.84.0, ADR-118) — every control that opens a source
 /// in the reader is the platform's LINK primitive, not a bare tap target. The
 /// reference renders `<a href="/reader/{id}">` (`shared/SourceLink.jsx`); a
@@ -56,6 +58,47 @@ class KitSourceLink extends StatelessWidget {
         }
         (onOpen ?? () => context.push(href))();
       }),
+    );
+  }
+}
+
+/// A proposal's **Open source** (`screens/review.md` §Proposals; UI-only at
+/// 5.110.0, `features/proposal-open-source.md`; web `shared/OpenSource.jsx`):
+/// §5.2's quiet action with the book, worded as Search's and Ask's results
+/// are ([KitPassageAction.openSource]), as a §6.4.3 link to the source page.
+///
+/// A plain press **pushes** the Reader, carrying `from` so its back control
+/// names where it came from. It is pushed onto the stack that holds the
+/// review's sheet (the spec's *A native client*), so Back pops to the sheet
+/// with every choice in it intact and nothing has to be held: the sheet must
+/// be shown on that stack (`KitOverlaySheet.show`'s `navigator`), or the
+/// Reader lands under it.
+///
+/// [held] while the review's own write is out (*Filing…*, *Applying…*): drawn
+/// at `--held-opacity`, and a press does nothing — leaving then would leave
+/// that write's answer behind.
+class KitOpenSource extends StatelessWidget {
+  final String docId;
+
+  /// The route the Reader's back control names (`readerOriginLabels`).
+  final String? from;
+  final bool held;
+
+  const KitOpenSource({
+    super.key,
+    required this.docId,
+    this.from,
+    this.held = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final f = from;
+    return KitSourceLink(
+      docId: docId,
+      query: f == null ? null : 'from=${Uri.encodeComponent(f)}',
+      builder: (context, open) =>
+          KitPassageAction.openSource(onTap: held ? null : open),
     );
   }
 }

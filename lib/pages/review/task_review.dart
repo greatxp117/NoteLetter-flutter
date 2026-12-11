@@ -11,6 +11,7 @@ import '../../models/background_task.dart';
 import '../../services/api.dart';
 import '../../services/api_service.dart';
 import '../../widgets/kit/kit.dart';
+import '../../widgets/support_shell.dart' show supportShellNavigatorKey;
 import '../reader/reorganize_sheet.dart';
 import '../study/syllabus_plan_editor.dart';
 import '../tags/reshelve_sheet.dart';
@@ -33,6 +34,13 @@ Future<void> openTaskReview(BuildContext context, BackgroundTask t) {
   // ready_at moves only when a NEW proposal lands (a Try again), never with an
   // apply's own status writes — so it keys the stored proposal.
   final key = '${t.id}:${t.readyAt ?? ''}';
+  // Every source a review names opens from it (Open source, UI-only at
+  // 5.110.0). The Reader is pushed onto the support shell's stack, so the
+  // sheet is shown on that stack too: the Reader lands ABOVE it, and Back
+  // pops to the sheet with its checks, pickers, edits and modes intact —
+  // nothing held, nothing re-seeded. On the root's, the Reader opened under
+  // the sheet. Null (a test with no shell): the root's, as before.
+  final stack = supportShellNavigatorKey.currentState;
   switch (t.kind) {
     case 'shelf_delete':
       final capture = t.capture ?? const {};
@@ -52,6 +60,7 @@ Future<void> openTaskReview(BuildContext context, BackgroundTask t) {
           apply: (assignments) => Api.instance
               .resolveTask(t.id, 'apply', {'assignments': assignments}),
         ),
+        navigator: stack,
       );
     // 4.102.0: the candidates from `result.candidates`, all kept; File is one
     // apply with the kept ids, and what went away meanwhile is said before
@@ -61,6 +70,7 @@ Future<void> openTaskReview(BuildContext context, BackgroundTask t) {
         context,
         canBackfill: true,
         land: null,
+        navigator: stack,
         backfillFor: BackfillFor(
           t.subjectId ?? '',
           t.subjectTitle ?? 'this shelf',
@@ -73,7 +83,8 @@ Future<void> openTaskReview(BuildContext context, BackgroundTask t) {
         ),
       );
     // 4.102.0: the parts from `result.parts`, kept, skipped and renamed; the
-    // apply names each kept part by its index — never document ids.
+    // apply names each kept part by its index — never document ids. A split
+    // names no source, so it has no Open source and stays on the root's.
     case 'shelf_split':
       return SplitShelfSheet.showStored(
         context,
@@ -85,7 +96,7 @@ Future<void> openTaskReview(BuildContext context, BackgroundTask t) {
     // 4.103.0: the program screen's own editor, seeded from `result`; Apply
     // sends the reader's EDITED plan as the decision.
     case 'syllabus_plan':
-      return _showSyllabusReview(context, t, result);
+      return _showSyllabusReview(context, t, result, stack);
     // 4.103.0: the sections and destinations from `result`, no Reading state;
     // Reorganize is one apply with the operations, the same arming confirm
     // for any split, then progress off `/reorg_plans/{plan_id}`.
@@ -99,7 +110,9 @@ Future<void> openTaskReview(BuildContext context, BackgroundTask t) {
           apply: (operations) => Api.instance
               .resolveTask(t.id, 'apply', {'operations': operations}),
           rerun: () => Api.instance.resolveTask(t.id, 'retry'),
+          title: t.subjectTitle,
         ),
+        navigator: stack,
       );
   }
   return Future.value();
@@ -108,17 +121,31 @@ Future<void> openTaskReview(BuildContext context, BackgroundTask t) {
 /// §15 sheet "Syllabus for {program}" over the stored proposal. The stored
 /// proposal seeds the editor and is never rewritten; a refusal (a 400 naming
 /// the entry) stays in the sheet beside it (§14.2), and the sheet is held
-/// while the apply is in flight.
-Future<void> _showSyllabusReview(
-    BuildContext context, BackgroundTask t, Map<String, dynamic> result) {
+/// while the apply is in flight. The sub-line ends with Open source on the
+/// syllabus (`params.document_id`; UI-only at 5.110.0), held with the sheet.
+Future<void> _showSyllabusReview(BuildContext context, BackgroundTask t,
+    Map<String, dynamic> result, NavigatorState? navigator) {
   final holding = ValueNotifier<bool>(false);
   final program = t.subjectTitle ?? 'this program';
   final document = t.params['document_title'] as String? ?? 'the syllabus';
+  final docId = t.params['document_id'];
   return KitOverlaySheet.show(
     context,
     icon: Icons.event_note_outlined,
     title: 'Syllabus for $program',
     subtitle: 'Read from $document. Nothing changes until you apply it.',
+    subtitleAction: docId is String && docId.isNotEmpty
+        ? ValueListenableBuilder<bool>(
+            valueListenable: holding,
+            builder: (_, held, _) => KitOpenSource(
+              key: const ValueKey('syllabus-open-source'),
+              docId: docId,
+              from: '/review',
+              held: held,
+            ),
+          )
+        : null,
+    navigator: navigator,
     width: 640,
     holding: holding,
     builder: (ctx) => _SyllabusReview(
