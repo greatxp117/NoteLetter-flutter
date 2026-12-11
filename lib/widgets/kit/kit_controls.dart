@@ -2794,6 +2794,128 @@ class KitSelect<T> extends StatelessWidget {
   }
 }
 
+/// A `select` drawn at its OWN width — a choice inside a row, where
+/// [KitSelect] fills its field (F-235). Two grounds, both web's:
+///
+/// * [sunken] — `.rl-input select`, the syllabus plan's *A test I sit*:
+///   `--surface-sunken`, 1px `--border`, `--r-sm`, 38 high, 11 inline, the
+///   value in sans 13.5;
+/// * otherwise the reorganize sheet's destination (`ReorganizeSheet.jsx`'s
+///   inline style): `--surface-raised`, 1px `--border`, `--r-sm`, padding
+///   `4px 8px`, the value in the body's sans 16 (`font: inherit`), 32 high.
+///
+/// [groups] are `<optgroup>`s — a label over its options in the list; one
+/// group with a null label is a plain list. The kind of a destination is said
+/// by its group, never by an emoji in the option (web's comment: an option
+/// cannot hold the kit's glyphs, and 📁/📄 are the platform's art).
+class KitInlineSelect<T> extends StatelessWidget {
+  final T value;
+  final List<(String?, List<T>)> groups;
+  final String Function(T) label;
+  final ValueChanged<T>? onChanged;
+  final bool sunken;
+
+  /// The control's name (`aria-label`, "Destination").
+  final String? semanticsLabel;
+
+  const KitInlineSelect({
+    super.key,
+    required this.value,
+    required this.groups,
+    required this.label,
+    this.onChanged,
+    this.sunken = false,
+    this.semanticsLabel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    final style = TextStyle(
+      fontFamily: AppTheme.fontSans,
+      fontSize: sunken ? 13.5 : 16,
+      letterSpacing: 0,
+      color: t.fg,
+    );
+    final items = <DropdownMenuItem<T>>[
+      for (final (head, options) in groups) ...[
+        if (head != null)
+          DropdownMenuItem<T>(
+            enabled: false,
+            child: Text(
+              head,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+              style: style.copyWith(
+                fontWeight: FontWeight.w600,
+                color: t.fgSubtle,
+              ),
+            ),
+          ),
+        for (final o in options)
+          DropdownMenuItem<T>(
+            value: o,
+            child: Text(
+              label(o),
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+      ],
+    ];
+    return Semantics(
+      label: semanticsLabel,
+      child: Container(
+        padding: sunken
+            ? const EdgeInsets.symmetric(horizontal: 11)
+            : const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        constraints: BoxConstraints(minHeight: sunken ? 38 : 32),
+        decoration: BoxDecoration(
+          color: sunken ? t.surfaceSunken : t.surfaceRaised,
+          borderRadius: AppRadius.smR,
+          border: Border.all(color: t.border),
+        ),
+        // At its own width — the longest option's — and never wider than its
+        // host: a longer name ellipsizes in the field (web's card clips it)
+        // where a fixed Row overflowed. Centred in the field's height; an
+        // aligned Container would fill whatever width its host offers.
+        child: Align(
+          alignment: Alignment.centerLeft,
+          widthFactor: 1,
+          child: IntrinsicWidth(
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<T>(
+                value: value,
+                isDense: true,
+                isExpanded: true,
+                style: style,
+                dropdownColor: t.surface,
+                borderRadius: AppRadius.smR,
+                icon: Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: KitGlyph(
+                    Icons.keyboard_arrow_down,
+                    size: 18,
+                    color: onChanged == null ? t.fgSubtle : t.fg,
+                  ),
+                ),
+                items: items,
+                onChanged: onChanged == null
+                    ? null
+                    : (v) {
+                        if (v != null) onChanged!(v);
+                      },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// The reference's `.sf-check` / `.bf-row`: a checkbox, a sans 14/500 title
 /// and a sub line at `--fg-muted`. The whole row toggles. Used where a form
 /// offers a follow-on step (a shelf's backfill, a delete's re-shelve).

@@ -8,7 +8,10 @@ import '../sources/cloud_sync_copy.dart'
     show operationOutcome, destinationLabel;
 import '../../theme/app_radius.dart';
 import '../../widgets/kit/kit_controls.dart';
+import '../../widgets/kit/kit_d_parts.dart' show KitD, KitSlideOption, KitSlideSwitch;
 import '../../widgets/kit/kit_failure.dart';
+import '../../widgets/kit/kit_headers.dart' show SectionHeader;
+import '../../widgets/kit/kit_overlay.dart' show KitScrimPanel;
 import '../../widgets/kit/kit_source_link.dart';
 import '../../widgets/kit/kit_text.dart';
 
@@ -49,14 +52,16 @@ class ReorganizeSheet extends StatefulWidget {
       required this.onExecuted,
       this.stored});
 
-  /// [navigator] as `KitOverlaySheet.show`'s: the stack a pushed Reader
-  /// lands on, so its Open source opens ABOVE the sheet. Null, the root's.
+  /// Over §15's scrim — tinted and blurred, as web's `.qs-backdrop` — in
+  /// web's own panel ([KitScrimPanel], F-235). [navigator] as
+  /// `KitOverlaySheet.show`'s: the stack a pushed Reader lands on, so its
+  /// Open source opens ABOVE the sheet. Null, the root's.
   static Future<void> show(
       BuildContext context, String docId, VoidCallback onExecuted,
       {StoredReorg? stored, NavigatorState? navigator}) {
-    return showDialog(
-      context: navigator?.context ?? context,
-      useRootNavigator: navigator == null,
+    return KitScrimPanel.show(
+      context,
+      navigator: navigator,
       builder: (_) => ReorganizeSheet(
           docId: docId, onExecuted: onExecuted, stored: stored),
     );
@@ -241,48 +246,40 @@ class _ReorganizeSheetState extends State<ReorganizeSheet> {
   @override
   Widget build(BuildContext context) {
     final ui = ReaderUi(context);
-    return Dialog(
-      backgroundColor: ui.dark ? ui.card : Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: AppRadius.xlR),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 640, maxHeight: 640),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          // scroll-secondary: a dialog over the reader, not the screen's scroll
-          child: SingleChildScrollView(
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ui.eyebrow('Reorganize this document'),
-                  const SizedBox(height: 12),
-                  if (widget.stored?.title case final title?) _source(title),
-                  if (_error != null) KitFailureInline(_error!),
-                  if (_stale != null) ...[
-                    KitFailureInline(_stale!),
-                    const SizedBox(height: 8),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      // §6.1 controls, held at the token (F-103): web's
-                      // `.proc-retry`. Material's FilledButton drew a held
-                      // control in its own disabled grey.
-                      child: widget.stored != null
-                          ? KitButton.primary('Run again', onPressed: _rerun)
-                          : KitButton.primary('Analyze again',
-                              onPressed: _reanalyze),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  if (_plan == null && _error == null)
-                    ui.note('Reading the document and drafting a plan…'),
-                  if (_live != null)
-                    _liveView(ui)
-                  else if (_plan != null)
-                    _planView(ui),
-                ]),
-          ),
-        ),
-      ),
+    // Web's panel: `--surface` (it was `Colors.white` in light, a second
+    // spelling of the ground), `--r-xl`, padding 24, 680 by 80% of the
+    // screen, scrolling whole.
+    return KitScrimPanel(
+      child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // `.lib-section-h` (`margin: 32px 0 14px`) around the eyebrow.
+            const SectionHeader('Reorganize this document'),
+            if (widget.stored?.title case final title?) _source(title),
+            if (_error != null) KitFailureInline(_error!),
+            if (_stale != null) ...[
+              KitFailureInline(_stale!),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                // §6.1 controls, held at the token (F-103): web's
+                // `.proc-retry`. Material's FilledButton drew a held
+                // control in its own disabled grey.
+                child: widget.stored != null
+                    ? KitButton.primary('Run again', onPressed: _rerun)
+                    : KitButton.primary('Analyze again',
+                        onPressed: _reanalyze),
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (_plan == null && _error == null)
+              ui.note('Reading the document and drafting a plan…'),
+            if (_live != null)
+              _liveView(ui)
+            else if (_plan != null)
+              _planView(ui),
+          ]),
     );
   }
 
@@ -357,13 +354,27 @@ class _ReorganizeSheetState extends State<ReorganizeSheet> {
     );
   }
 
+  /// The plan, as web's (F-235): the note with *split* and *copied* in
+  /// bold, then one `.proc-row` card per section — its checkbox, the serif
+  /// title over the mono summary line and, while chosen, the destination
+  /// select and §34's Split · Copy switch beneath — 10 apart, then the
+  /// actions 16 under.
   Widget _planView(ReaderUi ui) {
     final sections = _plan!['sections'] as List? ?? [];
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      ui.note(
-          'Each section can be split (moved out of this document — a snapshot is kept) or copied (this document stays intact).'),
-      const SizedBox(height: 12),
-      ...sections.map((s) => _sectionRow(ui, s)),
+    // `.proc-error-actions`: 6 apart; on a phone they wrap to the trailing
+    // edge (web's 720 rule), wider they start the line.
+    final actionsAt = KitD.phone(context) ? WrapAlignment.end : WrapAlignment.start;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      // `.proc-note`, `margin: 6px 0 14px`; the list's own 12 collapses
+      // into the 14 above it.
+      const KitProcNoteMarked(
+          'Each section can be *split* (moved out of this document — a '
+          'snapshot is kept) or *copied* (this document stays intact).',
+          padding: EdgeInsets.only(bottom: 14)),
+      for (var i = 0; i < sections.length; i++) ...[
+        if (i > 0) const SizedBox(height: 10),
+        _sectionRow(sections[i]),
+      ],
       const SizedBox(height: 16),
       if (_confirming)
         Container(
@@ -388,7 +399,7 @@ class _ReorganizeSheetState extends State<ReorganizeSheet> {
           ]),
         )
       else
-        Row(children: [
+        Wrap(spacing: 6, runSpacing: 6, alignment: actionsAt, children: [
           // web `.btn-secondary`; held at the token while nothing is chosen
           // or the plan is stale.
           KitButton.secondary(
@@ -399,102 +410,65 @@ class _ReorganizeSheetState extends State<ReorganizeSheet> {
                     ? setState(() => _confirming = true)
                     : _execute(),
           ),
-          const SizedBox(width: 8),
           KitButton.ghost('Cancel',
               onPressed: () => Navigator.of(context).pop()),
         ]),
     ]);
   }
 
-  Widget _sectionRow(ReaderUi ui, dynamic s) {
+  /// One section: `.proc-row` ([KitProcChoiceRow]). The destination is a
+  /// select at its own width whose options are grouped Folders · Documents
+  /// (web's `<optgroup>`; the 📁/📄 in each option are gone), and the mode is
+  /// §34's switch — a local choice, so it moves at once.
+  Widget _sectionRow(dynamic s) {
     final c = _choices[s['section_id']]!;
     final dests = s['destinations'] as List? ?? [];
     final mode = c.mode ?? _defaultMode;
     final chunkCount = (s['chunk_ids'] as List? ?? []).length;
-    return Opacity(
-      opacity: c.include ? 1 : 0.5,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          borderRadius: AppRadius.mdR,
-          border: Border.all(color: ui.border),
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Checkbox(
-              value: c.include,
-              onChanged: (v) => setState(() => c.include = v ?? false),
-              activeColor: ui.primary,
-            ),
-            Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(s['title'] ?? 'Section',
-                        style: KitText.label(context,
-                            weight: FontWeight.w600, color: ui.fg)),
-                    Text('${s['summary'] ?? ''} · $chunkCount passage${chunkCount == 1 ? '' : 's'}',
-                        style:
-                            KitText.small(context, color: ui.muted)),
-                  ]),
-            ),
-          ]),
-          if (c.include && dests.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(left: 30, top: 8),
-              child: Wrap(
-                spacing: 10,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  DropdownButton<String>(
-                    value: c.destKey,
-                    underline: const SizedBox.shrink(),
-                    style: KitText.ui(context, color: ui.fg),
-                    dropdownColor: ui.card,
-                    items: dests
-                        .map<DropdownMenuItem<String>>((d) => DropdownMenuItem(
-                              value: _destKey(d),
-                              child: Text(
-                                  '${d['kind'] == 'folder' ? '📁 ' : '📄 '}${_destLabel(d)} · ${_pct(d['confidence'])}'),
-                            ))
-                        .toList(),
-                    onChanged: (v) => setState(() => c.destKey = v),
+    final title = (s['title'] as String?) ?? 'Section';
+    final byKey = {for (final d in dests) _destKey(d): d};
+    return KitProcChoiceRow(
+      value: c.include,
+      onChanged: (v) => setState(() => c.include = v),
+      title: title,
+      checkLabel: 'Include $title',
+      subtitle:
+          '${s['summary'] ?? ''} · $chunkCount passage${chunkCount == 1 ? '' : 's'}',
+      controls: [
+        if (c.include && dests.isNotEmpty && c.destKey != null) ...[
+          KitInlineSelect<String>(
+            value: c.destKey!,
+            semanticsLabel: 'Destination',
+            groups: [
+              for (final (kind, label) in const [
+                ('folder', 'Folders'),
+                ('document', 'Documents'),
+              ])
+                if (dests.any((d) => (d['kind'] == 'folder') == (kind == 'folder')))
+                  (
+                    label,
+                    [
+                      for (final d in dests)
+                        if ((d['kind'] == 'folder') == (kind == 'folder'))
+                          _destKey(d),
+                    ],
                   ),
-                  _modeToggle(ui, c, mode),
-                ],
-              ),
-            ),
-        ]),
-      ),
-    );
-  }
-
-  Widget _modeToggle(ReaderUi ui, _Choice c, String mode) {
-    Widget seg(String label, String value) {
-      final on = mode == value;
-      return GestureDetector(
-        onTap: () => setState(() => c.mode = value),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-          color: on ? ui.primary : Colors.transparent,
-          child: Text(label,
-              style: KitText.small(context, color: on ? ui.accentFg : ui.muted)),
-        ),
-      );
-    }
-
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: AppRadius.controlR(24),
-        border: Border.all(color: ui.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        seg('Split', 'split'),
-        seg('Copy', 'copy'),
-      ]),
+            ],
+            label: (k) =>
+                '${_destLabel(byKey[k])} · ${_pct(byKey[k]?['confidence'])}',
+            onChanged: (v) => setState(() => c.destKey = v),
+          ),
+          KitSlideSwitch<String>(
+            label: 'Mode',
+            value: mode,
+            options: const [
+              KitSlideOption('split', 'Split'),
+              KitSlideOption('copy', 'Copy'),
+            ],
+            onChanged: (m) => setState(() => c.mode = m),
+          ),
+        ],
+      ],
     );
   }
 }

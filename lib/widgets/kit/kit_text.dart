@@ -411,6 +411,41 @@ class KitProcNote extends StatelessWidget {
       );
 }
 
+/// The process note with its key words set bold — the reorganize sheet's
+/// "Each section can be **split** (…) or **copied** (…)" (web
+/// `ReorganizeSheet.jsx`, `.proc-note` with `<strong>`; F-235). [text] marks
+/// each bold run with `*…*`, as [KitFormLede] marks its clause. The line is
+/// the sheet's own 24 (`.proc-note` sets none and inherits `--lh-base`), not
+/// [KitProcNote]'s 20; [padding] is the site's, as there.
+class KitProcNoteMarked extends StatelessWidget {
+  final String text;
+  final EdgeInsetsGeometry padding;
+
+  const KitProcNoteMarked(this.text,
+      {super.key, this.padding = EdgeInsets.zero});
+
+  @override
+  Widget build(BuildContext context) {
+    final base = KitText.lede(context, fontSize: 13, height: 24)
+        .copyWith(color: Tokens.of(context).fgSubtle);
+    // `<strong>` is `bolder`: 700 over the note's 400, on the serif's own
+    // weight axis (a fontWeight alone leaves the variable face at 400).
+    final strong = base.copyWith(
+      fontWeight: FontWeight.w700,
+      fontVariations: AppTheme.serifAxes(FontWeight.w700, 13),
+    );
+    final parts = text.split('*');
+    return Padding(
+      padding: padding,
+      child: Text.rich(TextSpan(style: base, children: [
+        for (var i = 0; i < parts.length; i++)
+          if (parts[i].isNotEmpty)
+            TextSpan(text: parts[i], style: i.isOdd ? strong : null),
+      ])),
+    );
+  }
+}
+
 /// An eyebrow, as a widget. Sections take this rather than styling a [Text]
 /// themselves.
 class Eyebrow extends StatelessWidget {

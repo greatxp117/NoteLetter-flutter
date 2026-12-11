@@ -375,6 +375,78 @@ class KitOverlaySheet extends StatelessWidget {
   }
 }
 
+/// §15's **scrim** around a panel that has no §15 head — the reorganize sheet
+/// (web `ReorganizeSheet.jsx`: `.qs-backdrop` around its own panel; F-235).
+/// Its head is its own eyebrow, so it shares §15's scrim and the panel's
+/// ground, and nothing of `.qa-head`.
+///
+/// The scrim is `.qs-backdrop`'s: `rgba(11,13,19,.42)` ([Tokens.scrimSheet]),
+/// **blurred 3px**, closing on press and on Esc, the panel top-aligned. The
+/// panel is web's: `--surface`, 1px `--border`, `--r-xl`, `--shadow-3`,
+/// padding 24, at most [width] wide and [heightFactor] of the screen high,
+/// and it scrolls **whole** inside that height (`overflow-y: auto` on the
+/// panel itself, not on a body under a fixed head). It was a bare `Dialog`
+/// over the black barrier, sharp behind it, its ground `Colors.white`.
+///
+/// [show]'s [navigator] is [KitOverlaySheet.show]'s: the stack a pushed
+/// Reader lands on, so Open source opens ABOVE the panel. Null, the root's.
+class KitScrimPanel extends StatelessWidget {
+  final Widget child;
+  final double width;
+  final double heightFactor;
+
+  const KitScrimPanel({
+    super.key,
+    required this.child,
+    this.width = 680,
+    this.heightFactor = 0.8,
+  });
+
+  static Future<void> show(
+    BuildContext context, {
+    required WidgetBuilder builder,
+    NavigatorState? navigator,
+  }) =>
+      showDialog<void>(
+        context: navigator?.context ?? context,
+        useRootNavigator: navigator == null,
+        barrierColor: Tokens.of(context).scrimSheet,
+        builder: (ctx) => BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 3, sigmaY: 3),
+          child: Builder(builder: builder),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: width,
+          maxHeight: MediaQuery.sizeOf(context).height * heightFactor,
+        ),
+        child: Container(
+          decoration: BoxDecoration(
+            color: t.surface,
+            borderRadius: AppRadius.xlR,
+            border: Border.all(color: t.border),
+            boxShadow: AppShadows.s3,
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// The head of a [KitOverlaySheet] whose flow moves on inside it.
 class KitSheetHeading {
   final String title;

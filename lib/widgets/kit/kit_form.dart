@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart' show Icons;
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart' show Icons, showDatePicker;
 import 'package:flutter/gestures.dart' show TapGestureRecognizer;
 import 'package:flutter/widgets.dart';
 
@@ -8,7 +10,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_controls.dart';
 import 'kit_d_pages.dart' show KitDGroupHead;
-import 'kit_d_parts.dart' show KitDScope;
+import 'kit_d_parts.dart' show KitD, KitDScope;
 import 'kit_shell.dart' show KitGlyph;
 import 'kit_text.dart';
 import 'kit_busy_mark.dart';
@@ -711,6 +713,263 @@ class _KitFormNoteState extends State<KitFormNote> {
           ),
         ],
       ])),
+    );
+  }
+}
+
+/// `.st-row.st-plan-row` — one row of the syllabus plan (web
+/// `SyllabusPlanEditor.jsx`, `app-study.css`; F-235): [number] in the mono 12
+/// accent text (a topic's place; ✳ for an assessment), the [name] field, the
+/// row's other [fields], then [remove]. 12 above and below.
+///
+/// On a phone (680 or less, web's own `max-width: 680px`) the row is a grid:
+/// the number, the name and the remove on its first line, 12 apart, centred;
+/// every other field under the name, 8 apart, at its own width; no inline
+/// padding. Wider it is web's wrapping line, 14 apart and 14 in: the name
+/// takes what the first [inline] fields leave it, and the rest wrap onto a
+/// second line that ends with the remove (`flex-wrap`, the name `flex: 1 1
+/// 200px`). Null [inline]: every field shares the name's line.
+///
+/// [ruled]: a 1px `--rule` above — `.st-row + .st-row`, between two rows of
+/// one run (none above a run's first).
+class KitStudyPlanRow extends StatelessWidget {
+  final String number;
+  final Widget name;
+  final List<Widget> fields;
+  final int? inline;
+  final Widget remove;
+  final bool ruled;
+
+  const KitStudyPlanRow({
+    super.key,
+    required this.number,
+    required this.name,
+    required this.remove,
+    this.fields = const [],
+    this.inline,
+    this.ruled = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    final phone = KitD.phone(context);
+    // A mark that is not a figure is asked for in its TEXT form: the mono
+    // face has no ✳, and iOS's fallback drew it as the green emoji tile —
+    // U+FE0E alone did not move it (measured) — where web's is a glyph in the
+    // accent text. The symbol faces that carry it come first.
+    final figure = RegExp(r'^\d+$').hasMatch(number);
+    final style = KitText.monoMeta(context,
+        fontSize: 12, letterSpacing: 0, color: t.accentText);
+    final n = SizedBox(
+      width: 22,
+      child: Text(figure ? number : '$number︎',
+          textAlign: TextAlign.center,
+          style: figure
+              ? style
+              : style.copyWith(
+                  fontFamilyFallback: const ['Zapf Dingbats', 'Apple Symbols'])),
+    );
+    final Widget body;
+    if (phone) {
+      body = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(children: [
+            n,
+            const SizedBox(width: 12),
+            Expanded(child: name),
+            const SizedBox(width: 12),
+            remove,
+          ]),
+          for (final f in fields)
+            Padding(
+              padding: const EdgeInsets.only(top: 8, left: 22 + 12),
+              child: Align(alignment: Alignment.centerLeft, child: f),
+            ),
+        ],
+      );
+    } else {
+      final k = math.min(inline ?? fields.length, fields.length);
+      final rest = fields.sublist(k);
+      body = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(children: [
+            n,
+            const SizedBox(width: 14),
+            Expanded(child: name),
+            for (final f in fields.take(k)) ...[const SizedBox(width: 14), f],
+            if (rest.isEmpty) ...[const SizedBox(width: 14), remove],
+          ]),
+          if (rest.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: Wrap(
+                spacing: 14,
+                runSpacing: 14,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [...rest, remove],
+              ),
+            ),
+        ],
+      );
+    }
+    return Container(
+      decoration: ruled
+          ? BoxDecoration(border: Border(top: BorderSide(color: t.rule)))
+          : null,
+      padding: EdgeInsets.symmetric(vertical: 12, horizontal: phone ? 0 : 14),
+      child: body,
+    );
+  }
+}
+
+/// `.rl-input` holding a date — web's `<input type="date">` in the syllabus
+/// plan (F-235): [KitTextField.sunken]'s field (`--surface-sunken`, 1px
+/// `--border`, `--r-sm`, 38 high, 11 in), the date in the UI sans 13.5 at
+/// `--fg` as the reference's browser writes it (`01/05/2026`), `mm/dd/yyyy`
+/// while none is set, and the calendar glyph at the trailing edge. As wide as
+/// the browser draws one (151), whatever it holds. A press opens the
+/// platform's picker over the stored date; a cancelled pick changes nothing.
+/// [value] and what [onChanged] receives are ISO `YYYY-MM-DD`.
+class KitDateField extends StatelessWidget {
+  final String? value;
+  final ValueChanged<String>? onChanged;
+  final String semanticsLabel;
+
+  const KitDateField(
+      {super.key, required this.value, this.onChanged, this.semanticsLabel = 'Date'});
+
+  static String _two(int n) => n.toString().padLeft(2, '0');
+
+  /// `YYYY-MM-DD` as en-US writes it, or null for no date.
+  static String? shown(String? iso) {
+    final d = DateTime.tryParse(iso ?? '');
+    if (d == null) return null;
+    return '${_two(d.month)}/${_two(d.day)}/${d.year.toString().padLeft(4, '0')}';
+  }
+
+  Future<void> _pick(BuildContext context) async {
+    final now = DateTime.now();
+    final at = DateTime.tryParse(value ?? '') ?? now;
+    final d = await showDatePicker(
+      context: context,
+      initialDate: at,
+      // The stored date is always inside the range, however far it lies.
+      firstDate: DateTime(math.min(now.year - 5, at.year)),
+      lastDate: DateTime(math.max(now.year + 5, at.year + 1)),
+    );
+    if (d == null) return;
+    onChanged?.call(
+        '${d.year.toString().padLeft(4, '0')}-${_two(d.month)}-${_two(d.day)}');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    final text = shown(value);
+    final change = onChanged;
+    return Semantics(
+      button: true,
+      enabled: change != null,
+      label: semanticsLabel,
+      value: text,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: change == null ? null : () => _pick(context),
+        child: Container(
+          width: 151,
+          height: 38,
+          padding: const EdgeInsets.symmetric(horizontal: 11),
+          decoration: BoxDecoration(
+            color: t.surfaceSunken,
+            borderRadius: AppRadius.smR,
+            border: Border.all(color: t.border),
+          ),
+          child: Row(children: [
+            Expanded(
+              child: Text(text ?? 'mm/dd/yyyy',
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.fade,
+                  style: TextStyle(
+                    fontFamily: AppTheme.fontSans,
+                    fontSize: 13.5,
+                    letterSpacing: 0,
+                    color: t.fg,
+                  )),
+            ),
+            KitGlyph(Icons.calendar_today_outlined, size: 13, color: t.fg),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// `label.st-row-s` around a checkbox — the syllabus plan's *covers everything
+/// so far* (F-235): the 13px box ([KitCheckbox]), 6, then the sans 12/17 line
+/// at `--fg-muted`. The whole label toggles.
+class KitFieldCheck extends StatelessWidget {
+  final bool value;
+  final String label;
+  final ValueChanged<bool>? onChanged;
+
+  const KitFieldCheck(
+      {super.key, required this.value, required this.label, this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    final change = onChanged;
+    final toggle = change == null ? null : () => change(!value);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: toggle,
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        SizedBox(
+          width: 20,
+          height: 20,
+          child: KitCheckbox(
+              value: value, onChanged: toggle, semanticsLabel: label),
+        ),
+        const SizedBox(width: 6),
+        ExcludeSemantics(
+          child: Text(label, style: _sans(12, t.fgMuted, line: 17)),
+        ),
+      ]),
+    );
+  }
+}
+
+/// `.st-fine` led by a `<strong>` name — a row the plan left out
+/// ("**Reading week** · 2026-01-19 — …") and an assessment Apply would leave
+/// out (F-235): [KitFineNote]'s face, measure and margins, [lead] at 700.
+class KitFineEntry extends StatelessWidget {
+  final String lead;
+  final String text;
+  final double top;
+  final double bottom;
+
+  const KitFineEntry(this.lead, this.text,
+      {super.key, this.top = 0, this.bottom = 2});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    final style = _sans(12, t.fgSubtle, line: 18);
+    return Padding(
+      padding: EdgeInsets.only(top: top, bottom: bottom),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: 62 * KitText.ch(context, style)),
+        child: Text.rich(TextSpan(style: style, children: [
+          TextSpan(
+              text: lead, style: style.copyWith(fontWeight: FontWeight.w700)),
+          TextSpan(text: text),
+        ])),
+      ),
     );
   }
 }

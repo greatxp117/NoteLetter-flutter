@@ -75,7 +75,11 @@ void main() {
     testWidgets('seeds from the stored result and applies the edited plan',
         (tester) async {
       final sent = await mount(tester);
-      expect(find.text('2026-01-05'), findsOneWidget, reason: 'startsOn read in camelCase');
+      // The date as the reference's field writes it (F-235: `<input
+      // type="date">`, en-US), read from `startsOn` in camelCase.
+      expect(find.text('01/05/2026'), findsOneWidget, reason: 'startsOn read in camelCase');
+      expect(find.text('mm/dd/yyyy'), findsOneWidget,
+          reason: 'a topic with no date says so in the field');
       expect(find.text('A paper I hand in'), findsOneWidget);
       expect(find.textContaining('Thanksgiving · 2026-01-15 — a week that teaches nothing'),
           findsOneWidget);

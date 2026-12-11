@@ -205,25 +205,19 @@ class _SyllabusReviewState extends State<_SyllabusReview> {
     });
   }
 
+  // `.qa-body`: 16 20, its parts 14 apart — the refusal, then the editor's
+  // card (F-235; it was 16 in on every side, the card's edge 4 off web's).
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (_error != null) ...[
-              KitFailureInline(_error!),
-              const SizedBox(height: 10),
-            ],
-            SyllabusPlanEditor(
-              proposal: widget.result,
-              busy: _busy,
-              onApply: _apply,
-              onDiscard: widget.close,
-              discardLabel: 'Not now',
-            ),
-          ],
-        ),
+  Widget build(BuildContext context) => KitQaBody(
+        children: [
+          if (_error != null) KitFailureInline(_error!),
+          SyllabusPlanEditor(
+            proposal: widget.result,
+            busy: _busy,
+            onApply: _apply,
+            onDiscard: widget.close,
+            discardLabel: 'Not now',
+          ),
+        ],
       );
 }

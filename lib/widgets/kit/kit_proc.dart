@@ -244,6 +244,106 @@ class KitProcCard extends StatelessWidget {
   }
 }
 
+/// `.proc-row` as the reorganize sheet lists a section (web
+/// `ReorganizeSheet.jsx`; F-235): [KitProcCard]'s card, with a checkbox where
+/// the file badge stands (`.proc-main`'s 32 column, 14 to the text), the title
+/// (serif 15/500, one line) over the mono 11 `--fg-subtle` line, the three
+/// centred on one another; no pill. Beneath, while the section is chosen,
+/// [controls] — 30 in from the content edge, 10 apart, wrapping — on the
+/// card's lower edge: the reference's padding is `14px 16px 0`, and nothing
+/// under its controls row adds any. Unchosen, the whole row at half.
+class KitProcChoiceRow extends StatelessWidget {
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  final String title;
+  final String subtitle;
+
+  /// The checkbox's name (`aria-label` "Include {title}").
+  final String checkLabel;
+  final List<Widget> controls;
+
+  const KitProcChoiceRow({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    required this.title,
+    required this.subtitle,
+    required this.checkLabel,
+    this.controls = const [],
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    return Opacity(
+      opacity: value ? 1 : 0.5,
+      child: Container(
+        decoration: BoxDecoration(
+          color: t.surface,
+          border: Border.all(color: t.border),
+          borderRadius: AppRadius.mdR,
+          boxShadow: AppShadows.s1,
+        ),
+        clipBehavior: Clip.antiAlias,
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 13),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 32,
+                    height: 32,
+                    child: KitCheckbox(
+                      value: value,
+                      semanticsLabel: checkLabel,
+                      onChanged: () => onChanged(!value),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTheme.serif(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w500,
+                                opsz: 16,
+                                color: t.fg)),
+                        const SizedBox(height: 2),
+                        Text(subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTheme.mono(
+                                fontSize: 11, color: t.fgSubtle)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (controls.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(left: 30),
+                child: Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: controls,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// `.proc-active`: §50's progress (web proc.jsx `ProcRow`) — a figure only
 /// for an upload's own fraction (ADR-024 declines to synthesise a server-side
 /// percentage), the quill crossing while it is read, the rule alone while

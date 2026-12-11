@@ -3388,18 +3388,32 @@ a new obligation on a finished screen is a new item.
 - notes: Xavier 2026-12-10: 'when reviewing proposals, there should be an option to see the page of the source'. Web f81c6a7 is the reference, released (Hosting bc62300e6d1cbad6). Open source is KitLink-style quiet text with the book glyph, worded as Search's and Ask's results; held (disabled) while the review's own apply is out. Flutter needs no held state: push /reader/{id} (context.push, never go) over the sheet so Back pops to the sheet with its checks, pickers, edits and modes intact — check the sheet is on the stack below the reader, not closed by the push. reader_origin.dart gains '/review': 'For your review' (a Reader pushed from the sheet pops anyway; the label is for a cold /reader?from=/review). A split names no source and gets none.
 
 ## F-235 · The proposal reviews' bodies draw web's: the syllabus editor's topic and assessment fields in UI sans on the sunken ground inside its .st-card (not KitTextField's mono face), and the reorganize sheet over §15's scrim (tint + 3px blur) with web's section rows (serif title, mono summary line, the select and Split · Copy beneath) (UI-only; found in F-228's frames)
-- status: open
+- status: done 2026-12-11
 - screen: review
 - route: /review
 - spec: spec/screens/study.md §Syllabus; spec/screens/reader.md §Reorganize; spec/component-kit.md §15
 - web: src/pages/study/SyllabusPlanEditor.jsx (.st-card, .st-row.st-plan-row); src/pages/reader/ReorganizeSheet.jsx (.qs-backdrop, .proc-row)
-- flutter: lib/pages/study/syllabus_plan_editor.dart; lib/pages/reader/reorganize_sheet.dart
+- flutter: lib/pages/study/syllabus_plan_editor.dart; lib/pages/reader/reorganize_sheet.dart; lib/pages/review/task_review.dart (the syllabus body is .qa-body); lib/widgets/kit/kit_form.dart (KitStudyPlanRow, KitDateField, KitFieldCheck, KitFineEntry); lib/widgets/kit/kit_controls.dart (KitInlineSelect); lib/widgets/kit/kit_proc.dart (KitProcChoiceRow); lib/widgets/kit/kit_overlay.dart (KitScrimPanel); lib/widgets/kit/kit_text.dart (KitProcNoteMarked); test/kit/review_bodies_test.dart (new)
 - folds: none
 - device_test: none
 - shots: review-syllabus; review-reorg
 - extra_gates: none
 - notes: Seen beside web's phone frames while shooting F-228's pairs (2026-12-11): the review-syllabus body draws its topics as KitTextField's default mono face ('Espresso ext:' cut short) on --surface with no card, where web's are sans in sunken fields in a .st-card; the review-reorg sheet is a bare showDialog (black barrier, no blur) whose section summary is sans where web's is mono. F-228 changed neither body: its subject was the head (Open source) and both heads match. The stored-proposal hold states exist since F-228 (hold_screen_test review-syllabus / review-reorg over integration_test/review_tasks.dart).
 - placed: after F-228
+
+## F-236 · The reorganize sheet's split confirm draws web's §18 arming variant: the consequence on --surface-raised inside a --border-strong edge, in .confirm-body's muted sans 14/1.55, the danger control its only red (not criticalText under an accent-tinted edge) (UI-only; found in F-235)
+- status: open
+- screen: review
+- route: /review
+- spec: spec/screens/reader.md §Reorganize; spec/component-kit.md §18
+- web: src/pages/reader/ReorganizeSheet.jsx (the confirming block, .confirm-body, .proc-error-actions)
+- flutter: lib/pages/reader/reorganize_sheet.dart
+- folds: none
+- device_test: none
+- shots: none
+- extra_gates: none
+- notes: Seen while porting F-235's section rows (2026-12-11): Flutter's arming confirm is a Container bordered in ui.primary at alpha .5 whose sentence is KitText.ui in ui.criticalText, where web (its comment: a consequence is not a failure) draws it muted on semantic tokens. F-235 left it unchanged on purpose: that Text is the ONLY `Text(…)` painted criticalText in Flutter's screen files, and failure_pattern_check.py reads a zero as NO-SHAPE-READER (READER-FAILURE) — measured: moving it turned the gate red. Landing this needs the gate's Flutter SHAPE reader given another probe (a contracts change, its own commit first), not a shape-ok mark.
+- placed: after F-235
 
 ## F-229 · A cover's title hyphenates as web's .cv-t does (hyphens: auto, en-US, never a capitalized word), so an image set's title in Grid keeps web's two lines instead of climbing into its prints (kit §33)
 - status: done 2026-12-10
