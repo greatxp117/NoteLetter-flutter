@@ -1224,7 +1224,9 @@ class KitJumpLetters extends StatelessWidget {
               Opacity(
                 opacity: have.contains(c) ? 1 : AppSpacing.heldOpacity,
                 child: KitDTap(
-                  lift: KitLiftFace.ground,
+                  // §49's ghost face (`.lx-jump-b`, F-227): the letter's
+                  // hitbox, its `--hover` included, shows while it is up.
+                  lift: KitLiftFace.ghost,
                   liftRadius: AppRadius.controlR(28),
                   label: c,
                   enabled: have.contains(c),
@@ -1234,7 +1236,6 @@ class KitJumpLetters extends StatelessWidget {
                     height: 30,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: hover && have.contains(c) ? t.hover : null,
                       borderRadius: AppRadius.controlR(28),
                       border: focus
                           ? Border.all(color: t.accent, width: 2)

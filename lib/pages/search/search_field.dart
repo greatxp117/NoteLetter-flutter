@@ -170,7 +170,8 @@ class _SearchQueryFieldState extends State<SearchQueryField> {
 }
 
 /// `.dp-q-x` — the round clear control: 30, `--fg-subtle`; under a fine
-/// pointer `--hover` behind a `--fg` cross; a 2px accent focus ring.
+/// pointer a `--fg` cross, the ghost face's `--hover` behind it (§49); a 2px
+/// accent focus ring.
 class _Clear extends StatelessWidget {
   final VoidCallback onTap;
   const _Clear({required this.onTap});
@@ -182,13 +183,16 @@ class _Clear extends StatelessWidget {
       key: const ValueKey('search-clear'),
       label: 'Clear the search',
       onTap: onTap,
+      // §49's ghost face (F-227): the round hitbox, its `--hover` included,
+      // shows while it is up.
+      lift: KitLiftFace.ghost,
+      liftRadius: BorderRadius.circular(15),
       builder: (context, hover, focus) => Container(
         width: 30,
         height: 30,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: hover ? t.hover : null,
           border: focus ? Border.all(color: t.accent, width: 2) : null,
         ),
         child: Icon(Icons.close, size: 15, color: hover ? t.fg : t.fgSubtle),

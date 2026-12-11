@@ -316,9 +316,11 @@ class _TabItem extends StatelessWidget {
       onTap: onTap,
       label: tab.label,
       selected: active,
-      // §49's type face: the bar's items are words and a glyph — they cast
-      // from their shapes (F-227 shows their hitbox).
-      lift: KitLiftFace.type,
+      // §49's ghost face (F-227): an item draws nothing at rest but its
+      // hitbox is the whole cell (`.mnav-item { flex: 1 }`) — it shows it
+      // while it is up, the tint, the edge and the lift shadow.
+      lift: KitLiftFace.ghost,
+      liftRadius: AppRadius.smR,
       builder: (context, hover, focus) {
         final fg = active ? t.accentText : (hover ? t.fgMuted : t.fgSubtle);
         return Container(

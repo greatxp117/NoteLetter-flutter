@@ -1057,26 +1057,12 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
       children: [
         if (failed) const KitFailureInline(_markFailedSentence, dense: true),
         if (!read && id != null)
-          Semantics(
+          KitReadFootAction(
+            marking ? 'Marking' : 'Mark as read',
             key: ValueKey('ms-readmark-$id'),
-            button: true,
-            enabled: !marking,
-            child: Opacity(
-              opacity: marking ? AppSpacing.heldOpacity : 1,
-              child: InkWell(
-                onTap: marking ? null : () => _markRead(id),
-                borderRadius: AppRadius.smR,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Text(marking ? 'Marking' : 'Mark as read',
-                        style: KitText.small(context,
-                            color: t.fgSubtle, height: 16)),
-                    if (marking) KitBusyMark(size: 12, color: t.fgSubtle),
-                  ]),
-                ),
-              ),
-            ),
+            color: t.fgSubtle,
+            busy: marking,
+            onTap: () => _markRead(id),
           ),
       ],
     );
@@ -1119,29 +1105,15 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
       crossAxisAlignment: WrapCrossAlignment.center,
       spacing: AppSpacing.s3,
       children: [
-        Semantics(
+        KitReadFootAction(
+          saving ? 'Saving' : 'Favorite',
           key: ValueKey('ms-fav-$id'),
-          button: true,
+          glyph: on ? Icons.star_rounded : Icons.star_border_rounded,
+          glyphColor: on ? t.accent : null,
+          color: fg,
           toggled: on,
-          enabled: !saving,
-          child: Opacity(
-            opacity: saving ? AppSpacing.heldOpacity : 1,
-            child: InkWell(
-              onTap: saving ? null : () => _toggleFavorite(id),
-              borderRadius: AppRadius.smR,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(on ? Icons.star_rounded : Icons.star_border_rounded,
-                      size: 13, color: on ? t.accent : fg),
-                  const SizedBox(width: AppSpacing.s1),
-                  Text(saving ? 'Saving' : 'Favorite',
-                      style: KitText.small(context, color: fg, height: 16)),
-                  if (saving) KitBusyMark(size: 12, color: fg),
-                ]),
-              ),
-            ),
-          ),
+          busy: saving,
+          onTap: () => _toggleFavorite(id),
         ),
         if (fail != null) KitFailureInline(fail, dense: true),
       ],
@@ -2106,9 +2078,15 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
     final t = ui.tokens;
     return Padding(
       padding: const EdgeInsets.only(top: 4, bottom: 16),
-      child: InkWell(
+      // §49's ghost face (F-227): the rule's ends touch the control's sides,
+      // so its box reaches 8 past them while it is up, the rule staying put.
+      child: KitDTap(
+        lift: KitLiftFace.ghost,
+        liftRadius: AppRadius.xsR,
+        liftRoom: 8,
+        label: 'Split here',
         onTap: () => _splitAt(i),
-        child: Row(children: [
+        builder: (context, hover, focus) => Row(children: [
           Expanded(child: ui.dashedRule()),
           const SizedBox(width: 10),
           Icon(Icons.content_cut, size: 12, color: t.fgSubtle),

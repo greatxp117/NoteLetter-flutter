@@ -22,21 +22,30 @@ import '../../theme/tokens.dart';
 // app-redesign-d.css; here it is ONE widget every kit press target composes,
 // never a per-screen copy (component-kit §49, features/object-lift.md).
 
-/// How a lifted target shows its shadow — §49's faces. (The ghost face, a
-/// control that shows its hitbox while it is up, is F-227's.) A target that
-/// draws its own lifted shadow — a cover's cloth pair, §36's plate — uses
+/// How a lifted target shows its shadow — §49's faces. A target that draws
+/// its own lifted shadow — a cover's cloth pair, §36's plate — uses
 /// [KitLift.builder] instead.
 enum KitLiftFace {
   /// The default: the box casts the lift shadow, outside its shape only (a
   /// CSS box-shadow), so a box with no fill shows nothing inside it.
   ground,
 
+  /// A control that draws nothing at rest (no fill, no border) but has a
+  /// hitbox around its words or icon — an icon button, a ghost button, the
+  /// phone bar's items, the reader's Favorite — shows that hitbox while it is
+  /// up, as a rail item does on the chrome: the theme's `--hover` tint, the
+  /// `--lift-edge` hairline and the lift shadow (F-227). Never on the chrome,
+  /// which paints its own: there it casts as [ground].
+  ghost,
+
   /// A control that is only words or an icon, with no hitbox past them: its
   /// glyphs cast `--lift-type`, and no box appears.
   type,
 
-  /// A list row with no ground of its own: it takes `--surface` while it is
-  /// up and casts the lift shadow, as a card lifted out of the list.
+  /// A list row with no ground of its own — a ruled one included, since a
+  /// divider is not a border: it takes `--surface` and the `--lift-edge`
+  /// hairline while it is up and casts the lift shadow, as a card lifted out
+  /// of the list; its divider ([KitLift.rule]) gives way to the edge.
   row,
 }
 
@@ -93,6 +102,18 @@ class KitLift extends StatefulWidget {
   /// the object itself, with [KitLift.move].
   final bool moves;
 
+  /// Side room (§49, F-227): where the words would touch the box a lift
+  /// SHOWS (a ghost, a row), the target gains [room] on each side and gives
+  /// it straight back, as web's padding pulled back by an equal negative
+  /// margin — so nothing at rest moves and no box that shows hugs its words.
+  /// The child is laid out [room] narrower than the target, inside it.
+  final double room;
+
+  /// A ruled row's divider (`border-bottom: 1px solid var(--rule)`): drawn at
+  /// rest across the row's foot, the side room included, and giving way to
+  /// the row face's edge while it is up. Null: no rule.
+  final Color? rule;
+
   const KitLift({
     super.key,
     required Widget this.child,
@@ -100,6 +121,8 @@ class KitLift extends StatefulWidget {
     this.radius = BorderRadius.zero,
     this.enabled = true,
     this.whole = false,
+    this.room = 0,
+    this.rule,
   }) : builder = null,
        moves = true;
 
@@ -112,7 +135,9 @@ class KitLift extends StatefulWidget {
     this.whole = false,
     this.moves = true,
   }) : face = KitLiftFace.ground,
-       radius = BorderRadius.zero;
+       radius = BorderRadius.zero,
+       room = 0,
+       rule = null;
 
   /// The row face's corner (`--r-sm`), for a row that names none.
   static const BorderRadius rowRadius = AppRadius.smR;
@@ -242,13 +267,31 @@ class _KitLiftState extends State<KitLift> with SingleTickerProviderStateMixin {
     final t = Tokens.of(context);
     final chrome = KitLiftChrome.of(context);
     final still = _still;
-    final inner = widget.whole && widget.child != null
-        ? _KitLiftWhole(child: widget.child!)
+    final room = widget.room;
+    final roomed = room > 0 && widget.child != null
+        ? Padding(
+            padding: EdgeInsets.symmetric(horizontal: room),
+            child: widget.child,
+          )
         : widget.child;
+    final inner = widget.whole && roomed != null
+        ? _KitLiftWhole(child: roomed)
+        : roomed;
+    final rule = widget.rule;
 
     Widget lifted = inWhole
         ? (widget.builder?.call(context, _up ? 1 : 0, widget.child) ??
-            widget.child!)
+            (rule == null
+                ? roomed!
+                : CustomPaint(
+                    painter: KitLiftShadowPainter(
+                      shadows: const [],
+                      radius: BorderRadius.zero,
+                      rule: rule,
+                      lift: 0,
+                    ),
+                    child: roomed,
+                  )))
         : AnimatedBuilder(
       animation: _v,
       child: inner,
@@ -266,6 +309,22 @@ class _KitLiftState extends State<KitLift> with SingleTickerProviderStateMixin {
                   shadows: chrome ? AppShadows.liftChrome : t.shadowLift,
                   inset: chrome ? AppShadows.liftChromeInset : null,
                   radius: widget.radius,
+                  rule: rule,
+                  lift: v,
+                ),
+                child: child,
+              );
+            case KitLiftFace.ghost:
+              // `--hover`, `--lift-edge`, `--lift-shadow`; on the chrome the
+              // ground's pair alone.
+              body = CustomPaint(
+                painter: KitLiftShadowPainter(
+                  shadows: chrome ? AppShadows.liftChrome : t.shadowLift,
+                  inset: chrome ? AppShadows.liftChromeInset : null,
+                  radius: widget.radius,
+                  fill: chrome ? null : t.hover,
+                  edge: chrome ? null : t.liftEdge.color,
+                  rule: rule,
                   lift: v,
                 ),
                 child: child,
@@ -278,6 +337,8 @@ class _KitLiftState extends State<KitLift> with SingleTickerProviderStateMixin {
                       ? KitLift.rowRadius
                       : widget.radius,
                   fill: t.surface,
+                  edge: chrome ? null : t.liftEdge.color,
+                  rule: rule,
                   lift: v,
                 ),
                 child: child,
@@ -286,7 +347,17 @@ class _KitLiftState extends State<KitLift> with SingleTickerProviderStateMixin {
               body = KitLiftGlyphShadow(
                 shadow: chrome ? AppShadows.liftTypeChrome : t.liftType,
                 lift: v,
-                child: child,
+                child: rule == null
+                    ? child
+                    : CustomPaint(
+                        painter: KitLiftShadowPainter(
+                          shadows: const [],
+                          radius: BorderRadius.zero,
+                          rule: rule,
+                          lift: v,
+                        ),
+                        child: child,
+                      ),
               );
           }
         }
@@ -302,7 +373,7 @@ class _KitLiftState extends State<KitLift> with SingleTickerProviderStateMixin {
       },
     );
 
-    return Focus(
+    final target = Focus(
       canRequestFocus: false,
       skipTraversal: true,
       includeSemantics: false,
@@ -330,20 +401,128 @@ class _KitLiftState extends State<KitLift> with SingleTickerProviderStateMixin {
         ),
       ),
     );
+    return room > 0 ? KitSideRoom(room: room, child: target) : target;
+  }
+}
+
+/// Side room pulled back (§49, F-227): [child] is laid out [room] wider on
+/// each side than this box and painted [room] to its left — web's `width:
+/// calc(100% + 2r); margin-inline: -r` (or an inline control's padding and
+/// equal negative margin). So a box the child draws past its words, its
+/// divider and its hitbox reach [room] out, and nothing beside it moves.
+class KitSideRoom extends SingleChildRenderObjectWidget {
+  final double room;
+
+  const KitSideRoom({super.key, required this.room, super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderSideRoom(room);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    covariant RenderObject renderObject,
+  ) {
+    (renderObject as _RenderSideRoom).room = room;
+  }
+}
+
+class _RenderSideRoom extends RenderShiftedBox {
+  _RenderSideRoom(this._room) : super(null);
+
+  double _room;
+  set room(double v) {
+    if (v == _room) return;
+    _room = v;
+    markNeedsLayout();
+  }
+
+  BoxConstraints _inner(BoxConstraints c) => BoxConstraints(
+    minWidth: c.minWidth + 2 * _room,
+    maxWidth: c.maxWidth + 2 * _room,
+    minHeight: c.minHeight,
+    maxHeight: c.maxHeight,
+  );
+
+  Size _outer(BoxConstraints c, Size inner) => c.constrain(
+    Size(math.max(0, inner.width - 2 * _room), inner.height),
+  );
+
+  @override
+  void performLayout() {
+    final c = child;
+    if (c == null) {
+      size = constraints.smallest;
+      return;
+    }
+    c.layout(_inner(constraints), parentUsesSize: true);
+    size = _outer(constraints, c.size);
+    (c.parentData! as BoxParentData).offset = Offset(-_room, 0);
+  }
+
+  @override
+  Size computeDryLayout(covariant BoxConstraints constraints) {
+    final c = child;
+    if (c == null) return constraints.smallest;
+    return _outer(constraints, c.getDryLayout(_inner(constraints)));
+  }
+
+  @override
+  double? computeDryBaseline(
+    covariant BoxConstraints constraints,
+    TextBaseline baseline,
+  ) => child?.getDryBaseline(_inner(constraints), baseline);
+
+  @override
+  double computeMinIntrinsicWidth(double height) => math.max(
+    0,
+    (child?.getMinIntrinsicWidth(height) ?? 0) - 2 * _room,
+  );
+
+  @override
+  double computeMaxIntrinsicWidth(double height) => math.max(
+    0,
+    (child?.getMaxIntrinsicWidth(height) ?? 0) - 2 * _room,
+  );
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      child?.getMinIntrinsicHeight(width + 2 * _room) ?? 0;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      child?.getMaxIntrinsicHeight(width + 2 * _room) ?? 0;
+
+  // The hitbox reaches the room too, as the widened control's does on web.
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    final reach = Rect.fromLTRB(-_room, 0, size.width + _room, size.height);
+    if (!reach.contains(position)) return false;
+    if (hitTestChildren(result, position: position) || hitTestSelf(position)) {
+      result.add(BoxHitTestEntry(this, position));
+      return true;
+    }
+    return false;
   }
 }
 
 /// Box shadows cast OUTSIDE a rounded box only, as CSS paints `box-shadow` —
 /// Flutter's [BoxDecoration] would also darken a box with no fill from
 /// inside. [lift] scales every shadow's alpha (0 at rest draws nothing).
-/// [fill] is the row face's `--surface`, under the target; [inset] the
-/// chrome pair's 1px inner top light.
+/// [fill] is the row face's `--surface` (the ghost face's `--hover`), under
+/// the target; [edge] the `--lift-edge` hairline, 1px outside the box and
+/// over the shadows (first in CSS's list); [inset] the chrome pair's 1px
+/// inner top light; [rule] a ruled row's divider, drawn at REST across the
+/// box's foot and fading as it lifts — its divider giving way to the edge.
 class KitLiftShadowPainter extends CustomPainter {
   final List<BoxShadow> shadows;
   final BorderRadius radius;
   final double lift;
   final Color? fill;
   final Color? inset;
+  final Color? edge;
+  final Color? rule;
 
   /// The shadows' box, when it is not the painter's own (a §36 plate reaches
   /// past its row).
@@ -355,6 +534,8 @@ class KitLiftShadowPainter extends CustomPainter {
     required this.lift,
     this.fill,
     this.inset,
+    this.edge,
+    this.rule,
     this.outset = EdgeInsets.zero,
   });
 
@@ -362,6 +543,13 @@ class KitLiftShadowPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final r = rule;
+    if (r != null && lift < 1) {
+      canvas.drawRect(
+        Rect.fromLTWH(0, size.height - 1, size.width, 1),
+        Paint()..color = _scaled(r, 1 - lift),
+      );
+    }
     if (lift <= 0) return;
     final rect = outset.inflateRect(Offset.zero & size);
     final box = radius.toRRect(rect);
@@ -382,6 +570,10 @@ class KitLiftShadowPainter extends CustomPainter {
         p.maskFilter = MaskFilter.blur(BlurStyle.normal, s.blurSigma);
       }
       canvas.drawRRect(shape, p);
+    }
+    final e = edge;
+    if (e != null) {
+      canvas.drawDRRect(box.inflate(1), box, Paint()..color = _scaled(e, lift));
     }
     canvas.restore();
     final f = fill;
@@ -408,6 +600,8 @@ class KitLiftShadowPainter extends CustomPainter {
       old.radius != radius ||
       old.fill != fill ||
       old.inset != inset ||
+      old.edge != edge ||
+      old.rule != rule ||
       old.outset != outset ||
       !identical(old.shadows, shadows);
 }

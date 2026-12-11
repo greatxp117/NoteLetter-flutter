@@ -7168,6 +7168,196 @@ void main() {
       await LocalFlags.setSourceView('list');
     }
   });
+
+  testWidgets(
+      'on the iPhone: a finger held on a ghost button (Letter settings) and on '
+      'the reader\'s Favorite each shows a faint tinted box with a hairline '
+      'edge under the lift shadow while it rises, and nothing at rest moves; '
+      'a finger held on a line of Kind in Sources and on a line of In this '
+      'volume in the reader shows a surface card with the same edge, wider '
+      'than its words, its divider gone while it is up', (tester) async {
+    // QUEUE F-227 (component-kit §49's ghost face; UI-only at 5.110.0).
+    // Xavier 2026-12-10: "when I hover over the buttons on the side menu,
+    // they go from having no border to having some border and a slight
+    // difference. I want you to add that style to all of the other buttons
+    // that … have no border but still have a hitbox." Then rows too.
+    Future<void> waitFor(Finder f, String what) async {
+      for (var i = 0; i < 60 && f.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(f, findsWidgets, reason: 'never drew $what');
+    }
+
+    /// The KitLift under or around [target].
+    Finder liftOf(Finder target) {
+      final under = find.descendant(
+          of: target, matching: find.byType(KitLift), matchRoot: true);
+      return under.evaluate().isNotEmpty
+          ? under.first
+          : find
+              .ancestor(
+                  of: target, matching: find.byType(KitLift), matchRoot: true)
+              .first;
+    }
+
+    /// Where [target] sits in the line or row that holds its lift — not on
+    /// the screen: the page may scroll between two reads (a jump released by
+    /// the finger, a section mounting above), and that is not the control
+    /// moving.
+    Offset inItsLine(Finder target) {
+      final line = find
+          .ancestor(
+              of: liftOf(target),
+              matching: find.byWidgetPredicate((w) => w is Flex || w is Wrap))
+          .first;
+      return tester.getTopLeft(target) - tester.getTopLeft(line);
+    }
+
+    /// The lift box nearest [target]: its painter, its painted rect, and the
+    /// largest rise any Transform under its KitLift draws.
+    ({KitLiftShadowPainter paint, Rect box, double rise}) read(
+        Finder target) {
+      final lift = liftOf(target);
+      final custom = find
+          .descendant(
+              of: lift,
+              matching: find.byWidgetPredicate((w) =>
+                  w is CustomPaint && w.painter is KitLiftShadowPainter))
+          .first;
+      var rise = 0.0;
+      for (final e in find
+          .descendant(of: lift, matching: find.byType(Transform))
+          .evaluate()) {
+        final y = -(e.widget as Transform).transform.getTranslation().y;
+        if (y > rise) rise = y;
+      }
+      return (
+        paint: (tester.widget<CustomPaint>(custom)).painter!
+            as KitLiftShadowPainter,
+        box: tester.getRect(custom),
+        rise: rise,
+      );
+    }
+
+    Future<TestGesture> hold(Finder target, String what) async {
+      await waitFor(target, what);
+      await tester.ensureVisible(target.first);
+      await pumpFor(tester, total: const Duration(milliseconds: 400));
+      final g = await tester.startGesture(tester.getCenter(target.first));
+      await pumpFor(tester, total: const Duration(milliseconds: 500));
+      return g;
+    }
+
+    Future<void> ghost(Finder target, String what) async {
+      await waitFor(target, what);
+      await tester.ensureVisible(target.first);
+      await pumpFor(tester, total: const Duration(milliseconds: 400));
+      final t = Tokens.of(tester.element(target.first));
+      final rest = read(target.first);
+      final words = inItsLine(target.first);
+      expect(rest.paint.lift, 0, reason: '$what draws nothing at rest');
+      expect(rest.rise, closeTo(0, 0.05));
+      final g = await hold(target, what);
+      final up = read(target.first);
+      expect(up.rise, closeTo(AppMotion.liftRise, 0.05),
+          reason: '$what rises under a held finger');
+      expect(up.paint.lift, closeTo(1, 0.001));
+      expect(up.paint.fill, t.hover, reason: '$what: the faint --hover box');
+      expect(up.paint.edge, t.border,
+          reason: '$what: the --lift-edge hairline');
+      expect(up.paint.shadows, t.shadowLift,
+          reason: '$what: under the lift shadow');
+      debugPrint('DEVICE-RUN F-227 $what: rise ${up.rise.toStringAsFixed(2)}, '
+          'fill ${up.paint.fill}, edge ${up.paint.edge}, '
+          'box ${up.box.width.toStringAsFixed(1)}×'
+          '${up.box.height.toStringAsFixed(1)}');
+      await g.cancel();
+      await pumpFor(tester, total: const Duration(milliseconds: 600));
+      expect(read(target.first).paint.lift, 0, reason: '$what settles');
+      expect(inItsLine(target.first), words,
+          reason: 'nothing at rest moved: $what');
+    }
+
+    Future<void> row(Finder words, String what) async {
+      await waitFor(words, what);
+      // On screen first: the hold's own ensureVisible would otherwise scroll
+      // the sheet between the two reads, which is not the row moving.
+      await tester.ensureVisible(words.first);
+      await pumpFor(tester, total: const Duration(milliseconds: 400));
+      final t = Tokens.of(tester.element(words.first));
+      final rest = inItsLine(words.first);
+      final g = await hold(words, what);
+      final up = read(words.first);
+      expect(up.rise, closeTo(AppMotion.liftRise, 0.05),
+          reason: '$what rises under a held finger');
+      expect(up.paint.lift, closeTo(1, 0.001));
+      expect(up.paint.fill, t.surface, reason: '$what: a surface card');
+      expect(up.paint.edge, t.border, reason: '$what: the same hairline edge');
+      final w = tester.getRect(words.first);
+      expect(up.box.left, lessThan(w.left - 4),
+          reason: '$what: the card reaches past its words');
+      expect(up.box.width, greaterThan(w.width),
+          reason: '$what: wider than its words');
+      // The divider is drawn at (1 − lift): none while it is up.
+      expect(up.paint.rule == null || up.paint.lift >= 1, isTrue,
+          reason: '$what: its divider gives way while it is up');
+      debugPrint('DEVICE-RUN F-227 $what: rise ${up.rise.toStringAsFixed(2)}, '
+          'card ${up.box.left.toStringAsFixed(1)}..'
+          '${up.box.right.toStringAsFixed(1)} over words '
+          '${w.left.toStringAsFixed(1)}..${w.right.toStringAsFixed(1)}, '
+          'rule ${up.paint.rule}');
+      await g.cancel();
+      await pumpFor(tester, total: const Duration(milliseconds: 600));
+      expect(inItsLine(words.first), rest,
+          reason: 'nothing at rest moved: $what');
+      expect(read(words.first).paint.lift, 0);
+    }
+
+    final router = await pumpApp(tester);
+
+    // ── A ghost button: Letter settings ──────────────────────────────────
+    router.go('/letters');
+    await pumpFor(tester, total: const Duration(seconds: 2));
+    await ghost(find.byKey(const ValueKey('d-letters-settings')),
+        'Letter settings');
+
+    // ── A line of Kind in Sources (the running head's sheet) ─────────────
+    router.go('/sources');
+    await pumpFor(tester, total: const Duration(seconds: 2));
+    await _dropHead(tester);
+    await row(
+        find
+            .descendant(
+                of: find.byType(KitFacet), matching: find.text('Documents'))
+            .hitTestable(),
+        'a line of Kind');
+    await tester.tap(find.byKey(const ValueKey('d-peek')));
+    await pumpFor(tester, total: const Duration(milliseconds: 750));
+
+    // ── A line of In this volume in the reader ───────────────────────────
+    router.go('/reader/seed-doc-pdf-complete');
+    await pumpFor(tester, total: const Duration(seconds: 3));
+    await _dropHead(tester);
+    await row(
+        find
+            .descendant(
+                of: find.byType(KitContents), matching: find.text('Manuscript'))
+            .hitTestable(),
+        'a line of In this volume');
+    await tester.tap(find.byKey(const ValueKey('d-peek')));
+    await pumpFor(tester, total: const Duration(milliseconds: 750));
+
+    // ── The reader's Favorite ────────────────────────────────────────────
+    await _readerJump(tester, 'Manuscript');
+    final fav = find.byWidgetPredicate((w) =>
+        w is KitReadFootAction &&
+        w.key is ValueKey<String> &&
+        (w.key! as ValueKey<String>).value.startsWith('ms-fav-'));
+    await waitFor(fav, "the reader's Favorite");
+    await ghost(
+        find.descendant(of: fav.first, matching: find.byType(Text)).first,
+        "the reader's Favorite");
+  });
 }
 
 /// Drive's and Notion's listings and the import, stood in (F-157). Notion's

@@ -78,6 +78,10 @@ class Tokens {
       _p(AppShadows.liftLight, AppShadows.liftDark);
   Shadow get liftType => _p(AppShadows.liftTypeLight, AppShadows.liftTypeDark);
 
+  /// `--lift-edge` — the 1px hairline in this theme's [border] that a ghost,
+  /// a row and a plate show while they are up (component-kit §49).
+  BoxShadow get liftEdge => AppShadows.liftEdge(border);
+
   // ── Primary CTA (brick) ──────────────────────────────────────────────────
   Color get accent => _p(AppColors.primary, AppColors.primaryDark);
   Color get accentHover =>

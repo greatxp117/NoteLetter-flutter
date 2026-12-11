@@ -10,7 +10,11 @@
 //     motion, the chrome pair, a whole and the targets inside it;
 //   - that every kit press target composes it (one KitLift, never a copy);
 //   - that no press-shrink is left: a control that scaled under a press
-//     lifts instead.
+//     lifts instead;
+//   - F-227: the ghost face (a control that draws nothing at rest shows its
+//     hitbox while it is up — `--hover`, `--lift-edge`, the lift shadow), the
+//     edge on the row face and the plate, a ruled row's rule giving way, and
+//     side room given back, so nothing at rest moves.
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -510,6 +514,317 @@ void main() {
       await tester.pumpWidget(_host(
           KitRowHover(onTap: () {}, label: 'A letter', child: _box)));
       expect(liftIn(KitRowHover), findsOneWidget);
+    });
+  });
+
+  group('F-227: the ghost face, the edge, side room', () {
+    KitLiftShadowPainter painterIn(WidgetTester tester, Finder of) => tester
+        .widgetList<CustomPaint>(
+            find.descendant(of: of, matching: find.byType(CustomPaint)))
+        .map((c) => c.painter)
+        .whereType<KitLiftShadowPainter>()
+        .first;
+
+    Finder liftIn(Finder of) =>
+        find.descendant(of: of, matching: find.byType(KitLift));
+
+    test('--lift-edge is `0 0 0 1px var(--border)` in every block, and the '
+        'Tokens pair reads the theme\'s border', () {
+      final v = _values('--lift-edge');
+      expect(v.length, greaterThanOrEqualTo(2), reason: ':root and .dark');
+      for (final e in v) {
+        expect(e, '0 0 0 1px var(--border)');
+      }
+      final border = _values('--border');
+      expect(_a8(_rgba(border[0])), _a8(Tokens.light.border));
+      expect(_a8(_rgba(border[1])), _a8(Tokens.dark.border));
+      for (final t in [Tokens.light, Tokens.dark]) {
+        expect(t.liftEdge.color, t.border);
+        expect(t.liftEdge.spreadRadius, 1);
+        expect(t.liftEdge.blurRadius, 0);
+        expect(t.liftEdge.offset, Offset.zero);
+      }
+      final hover = _values('--hover');
+      expect(_a8(_rgba(hover[0])), _a8(Tokens.light.hover));
+      expect(_a8(_rgba(hover[1])), _a8(Tokens.dark.hover));
+    });
+
+    testWidgets('a ghost shows nothing at rest; up, the tint, the edge and '
+        'the shadow — both themes', (tester) async {
+      for (final b in [Brightness.light, Brightness.dark]) {
+        await tester.pumpWidget(_host(
+            const KitLift(face: KitLiftFace.ghost, child: _box), b: b));
+        final t = b == Brightness.light ? Tokens.light : Tokens.dark;
+        var p = painterIn(tester, find.byType(KitLift));
+        expect(p.lift, 0, reason: 'nothing at rest');
+        final g =
+            await tester.startGesture(tester.getCenter(find.byType(KitLift)));
+        await _settle(tester);
+        p = painterIn(tester, find.byType(KitLift));
+        expect(p.lift, closeTo(1, 0.001));
+        expect(p.fill, t.hover, reason: '--hover');
+        expect(p.edge, t.border, reason: '--lift-edge');
+        expect(p.shadows, t.shadowLift, reason: '--lift-shadow');
+        expect(_read(tester).rise, closeTo(5, 0.01), reason: 'it still lifts');
+        await g.up();
+        await _settle(tester);
+      }
+    });
+
+    testWidgets('a ghost under a mouse paints the same box', (tester) async {
+      await tester.pumpWidget(
+          _host(const KitLift(face: KitLiftFace.ghost, child: _box)));
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(find.byType(KitLift)));
+      await _settle(tester);
+      final p = painterIn(tester, find.byType(KitLift));
+      expect(p.lift, closeTo(1, 0.001));
+      expect(p.edge, Tokens.light.border);
+    });
+
+    testWidgets('never on the chrome: there a ghost casts the chrome pair '
+        'alone', (tester) async {
+      await tester.pumpWidget(_host(const KitLiftChrome(
+          child: KitLift(face: KitLiftFace.ghost, child: _box))));
+      final g =
+          await tester.startGesture(tester.getCenter(find.byType(KitLift)));
+      await _settle(tester);
+      final p = painterIn(tester, find.byType(KitLift));
+      expect(p.shadows, AppShadows.liftChrome);
+      expect(p.fill, isNull);
+      expect(p.edge, isNull);
+      await g.up();
+    });
+
+    testWidgets('the row face takes the edge; a ruled row\'s rule is drawn at '
+        'rest and gives way while it is up', (tester) async {
+      await tester.pumpWidget(_host(KitLift(
+          face: KitLiftFace.row, rule: Tokens.light.rule, child: _box)));
+      var p = painterIn(tester, find.byType(KitLift));
+      expect(p.rule, Tokens.light.rule);
+      expect(p.lift, 0, reason: 'at rest: the rule, nothing else');
+      final g =
+          await tester.startGesture(tester.getCenter(find.byType(KitLift)));
+      await _settle(tester);
+      p = painterIn(tester, find.byType(KitLift));
+      expect(p.lift, closeTo(1, 0.001), reason: 'the rule is drawn at 1 − lift');
+      expect(p.fill, Tokens.light.surface);
+      expect(p.edge, Tokens.light.border);
+      await g.up();
+    });
+
+    testWidgets('side room: the box reaches past the words, the words and the '
+        'column do not move, and the hitbox reaches it too', (tester) async {
+      const words = Key('words');
+      var taps = 0;
+      await tester.pumpWidget(_host(SizedBox(
+        width: 200,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(key: Key('above'), height: 20),
+            KitDTap(
+              lift: KitLiftFace.row,
+              liftRoom: 10,
+              liftRule: Tokens.light.rule,
+              onTap: () => taps++,
+              builder: (context, hover, focus) =>
+                  const SizedBox(key: words, height: 30),
+            ),
+          ],
+        ),
+      )));
+      final column = tester.getRect(find.byKey(const Key('above')));
+      final w = tester.getRect(find.byKey(words));
+      expect(w.left, column.left, reason: 'the words stay on the column');
+      expect(w.width, column.width);
+      final box = tester.getRect(find.descendant(
+          of: find.byType(KitLift),
+          matching: find.byWidgetPredicate((x) =>
+              x is CustomPaint && x.painter is KitLiftShadowPainter)).first);
+      expect(box.left, column.left - 10, reason: '10 of room before');
+      expect(box.right, column.right + 10, reason: 'and 10 after');
+      // Where the parent reaches past it (a line among lines), the room is
+      // part of the hitbox, as the widened control's is on web.
+      await tester.pumpWidget(_host(SizedBox(
+        width: 300,
+        child: Row(children: [
+          const SizedBox(width: 40, height: 30),
+          Expanded(
+            child: KitDTap(
+              lift: KitLiftFace.row,
+              liftRoom: 10,
+              onTap: () => taps++,
+              builder: (context, hover, focus) =>
+                  const SizedBox(key: words, height: 30),
+            ),
+          ),
+        ]),
+      )));
+      final at = tester.getRect(find.byKey(words));
+      await tester.tapAt(Offset(at.left - 5, at.center.dy));
+      expect(taps, 1, reason: 'the room is part of the hitbox');
+    });
+
+    testWidgets('a ghost button, an icon button and the phone bar\'s items '
+        'are on the ghost face', (tester) async {
+      await tester.pumpWidget(_host(Column(mainAxisSize: MainAxisSize.min,
+          children: [
+            KitButton.ghost('Letter settings', onPressed: () {}),
+            KitIconButton(Icons.refresh, onPressed: () {}),
+            KitButton('Send now', onPressed: () {}),
+          ])));
+      expect(tester.widget<KitLift>(liftIn(find.byType(KitButton).first)).face,
+          KitLiftFace.ghost);
+      expect(tester.widget<KitLift>(liftIn(find.byType(KitIconButton))).face,
+          KitLiftFace.ghost);
+      expect(tester.widget<KitLift>(liftIn(find.byType(KitButton).last)).face,
+          KitLiftFace.ground, reason: 'a filled button keeps its ground');
+
+      await tester.pumpWidget(_host(SizedBox(
+          width: 390,
+          child: KitTabBar(route: '/', onGo: (_) {}, onAdd: () {}))));
+      for (final tab in ['Home', 'Library', 'Letters']) {
+        final item = find.byKey(ValueKey('d-tab-$tab'));
+        expect(tester.widget<KitDTap>(item).lift, KitLiftFace.ghost,
+            reason: tab);
+      }
+    });
+
+    testWidgets('a ghost button draws no tint of its own: the lift paints it '
+        '(once, not twice)', (tester) async {
+      await tester.pumpWidget(_host(
+          KitButton.ghost('Letter settings', onPressed: () {})));
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(find.byType(KitButton)));
+      await _settle(tester);
+      final own = tester
+          .widgetList<Container>(find.descendant(
+              of: find.byType(KitButton), matching: find.byType(Container)))
+          .map((c) => (c.decoration as BoxDecoration?)?.color)
+          .whereType<Color>()
+          .where((c) => c.a > 0);
+      expect(own, isEmpty);
+      expect(painterIn(tester, find.byType(KitButton)).fill,
+          Tokens.light.hover);
+    });
+
+    testWidgets('the reader\'s Favorite and Mark as read: ghosts with 8 of '
+        'side room given back', (tester) async {
+      await tester.pumpWidget(_host(Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          KitReadFootAction('Favorite',
+              key: const Key('fav'),
+              glyph: Icons.star_border_rounded,
+              color: Tokens.light.fgSubtle,
+              toggled: false,
+              onTap: () {}),
+          KitReadFootAction('Mark as read',
+              key: const Key('mark'),
+              color: Tokens.light.fgSubtle,
+              onTap: () {}),
+        ],
+      )));
+      for (final k in ['fav', 'mark']) {
+        final c = find.byKey(Key(k));
+        expect(tester.widget<KitLift>(liftIn(c)).face, KitLiftFace.ghost);
+        final room = tester.widget<KitSideRoom>(
+            find.descendant(of: c, matching: find.byType(KitSideRoom)));
+        expect(room.room, 8);
+        // Its footprint is its words; its box reaches 8 past them.
+        final foot = tester.getRect(c);
+        final box = tester.getRect(find.descendant(
+            of: c,
+            matching: find.byWidgetPredicate((x) =>
+                x is CustomPaint && x.painter is KitLiftShadowPainter)).first);
+        expect(box.width, foot.width + 16, reason: k);
+        expect(box.left, foot.left - 8, reason: k);
+      }
+      // Held, it shows its box.
+      final g = await tester.startGesture(tester.getCenter(find.byKey(const Key('fav'))));
+      await _settle(tester);
+      expect(painterIn(tester, find.byKey(const Key('fav'))).lift,
+          closeTo(1, 0.001));
+      await g.up();
+    });
+
+    testWidgets('a line of the contents and of a filter list, and a shelf: '
+        'the row face, 10 of side room, the rule giving way', (tester) async {
+      final sec = KitSections(['a', 'b']);
+      await tester.pumpWidget(_host(SizedBox(
+        width: 300,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          KitContents(items: const [
+            KitContentsItem('a', 'Summary'),
+            KitContentsItem('b', 'Manuscript'),
+          ], sections: sec),
+          KitFacet(
+            label: 'Kind',
+            value: 'all',
+            onChanged: (_) {},
+            items: const [
+              KitFacetItem('all', 'All'),
+              KitFacetItem('pdf', 'Documents'),
+            ],
+          ),
+          KitShelfRows(children: [
+            KitShelfRow(title: 'Recipes', count: '2', onTap: () {}),
+          ]),
+        ]),
+      )));
+      for (final f in [
+        find.ancestor(of: find.text('Manuscript'), matching: find.byType(KitDTap)),
+        find.ancestor(of: find.text('Documents'), matching: find.byType(KitDTap)),
+        find.ancestor(of: find.text('Recipes'), matching: find.byType(KitDTap)),
+      ]) {
+        final tap = tester.widget<KitDTap>(f.first);
+        expect(tap.lift, KitLiftFace.row);
+        expect(tap.liftRoom, 10);
+        expect(tap.liftRule, Tokens.light.rule,
+            reason: 'its divider is the lift\'s, so it can give way');
+      }
+      // Docked as lines, a Kind line has no rule to give way.
+      await tester.pumpWidget(_host(SizedBox(
+        width: 300,
+        child: KitSheetScope(
+          lines: true,
+          dock: true,
+          child: KitFacet(
+            label: 'Kind',
+            value: 'all',
+            onChanged: (_) {},
+            items: const [
+              KitFacetItem('all', 'All'),
+              KitFacetItem('pdf', 'Documents'),
+            ],
+          ),
+        ),
+      )));
+      final line = tester.widget<KitDTap>(find
+          .ancestor(of: find.text('Documents'), matching: find.byType(KitDTap))
+          .first);
+      expect(line.lift, KitLiftFace.row);
+      expect(line.liftRoom, 10);
+      expect(line.liftRule, isNull);
+    });
+
+    testWidgets('§36\'s plate takes the edge too', (tester) async {
+      await tester.pumpWidget(_host(
+          KitRowHover(onTap: () {}, label: 'A letter', child: _box)));
+      final g = await tester
+          .startGesture(tester.getCenter(find.byType(KitRowHover)));
+      await _settle(tester);
+      final p = painterIn(tester, find.byType(KitRowHover));
+      expect(p.fill, Tokens.light.surface);
+      expect(p.edge, Tokens.light.border);
+      expect(p.lift, closeTo(1, 0.001));
+      await g.up();
     });
   });
 

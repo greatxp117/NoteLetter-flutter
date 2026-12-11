@@ -126,6 +126,14 @@ class KitDTap extends StatefulWidget {
   final KitLiftFace? lift;
   final BorderRadius liftRadius;
 
+  /// [KitLift.room] — side room for a part whose words would touch the box
+  /// its lift shows (a ghost, a row), given straight back (F-227).
+  final double liftRoom;
+
+  /// [KitLift.rule] — a ruled row's divider, which gives way to the row
+  /// face's edge while it is up. The part draws no rule of its own.
+  final Color? liftRule;
+
   const KitDTap({
     super.key,
     required this.builder,
@@ -136,6 +144,8 @@ class KitDTap extends StatefulWidget {
     this.enabled = true,
     this.lift,
     this.liftRadius = BorderRadius.zero,
+    this.liftRoom = 0,
+    this.liftRule,
   });
 
   @override
@@ -149,6 +159,8 @@ class _KitDTapState extends State<KitDTap> {
   @override
   Widget build(BuildContext context) {
     final on = widget.enabled && widget.onTap != null;
+    final room = widget.lift == null ? 0.0 : widget.liftRoom;
+    final built = widget.builder(context, _hover && on, _focus && on);
     final child = FocusableActionDetector(
       enabled: on,
       mouseCursor: on ? SystemMouseCursors.click : SystemMouseCursors.basic,
@@ -166,16 +178,22 @@ class _KitDTapState extends State<KitDTap> {
         behavior: HitTestBehavior.opaque,
         onTap: on ? widget.onTap : null,
         child: widget.lift == null
-            ? widget.builder(context, _hover && on, _focus && on)
+            ? built
             : KitLift(
                 face: widget.lift!,
                 radius: widget.liftRadius,
                 enabled: on,
-                child: widget.builder(context, _hover && on, _focus && on),
+                rule: widget.liftRule,
+                child: room > 0
+                    ? Padding(
+                        padding: EdgeInsets.symmetric(horizontal: room),
+                        child: built,
+                      )
+                    : built,
               ),
       ),
     );
-    return Semantics(
+    final part = Semantics(
       button: true,
       enabled: on,
       selected: widget.selected,
@@ -184,6 +202,8 @@ class _KitDTapState extends State<KitDTap> {
       excludeSemantics: widget.label != null,
       child: child,
     );
+    // The room OUTSIDE the detector, so the hitbox reaches it too.
+    return room > 0 ? KitSideRoom(room: room, child: part) : part;
   }
 }
 
@@ -299,7 +319,10 @@ class KitDBackControl extends StatelessWidget {
   }) {
     final t = Tokens.of(context);
     return KitDTap(
-      lift: KitLiftFace.type,
+      // §49's ghost face (`.src-back`, F-227): its 8 each side and 44 tall
+      // are a hitbox past the words, shown while it is up.
+      lift: KitLiftFace.ghost,
+      liftRadius: AppRadius.smR,
       onTap: onTap,
       label: label,
       builder: (context, hover, focus) {
@@ -1160,7 +1183,8 @@ class KitRowHover extends StatelessWidget {
       onTap: onTap,
       label: label,
       // §49's plate face: while the row is up its plate becomes the surface
-      // and casts the lift shadow, and the row rises with it.
+      // with the `--lift-edge` hairline (F-227) and casts the lift shadow,
+      // and the row rises with it.
       builder: (context, hover, focus) => KitLift.builder(
         enabled: onTap != null,
         child: builder?.call(context, hover) ?? child!,
@@ -1181,6 +1205,9 @@ class KitRowHover extends StatelessWidget {
                         shadows: KitLift.shadowOf(context),
                         radius: AppRadius.smR,
                         fill: t.surface,
+                        edge: KitLiftChrome.of(context)
+                            ? null
+                            : t.liftEdge.color,
                         lift: lift,
                       ),
                     ),

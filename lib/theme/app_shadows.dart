@@ -111,5 +111,13 @@ class AppShadows {
   static const Shadow liftTypeChrome =
       Shadow(color: Color(0xBF000000), offset: Offset(0, 4), blurRadius: 6);
 
+  /// `--lift-edge`: `0 0 0 1px var(--border)` — the hairline of every box a
+  /// lift SHOWS (F-227): the ghost face (a control that draws nothing at rest
+  /// shows its hitbox while it is up), the row face and §36's plate. It reads
+  /// the theme's `--border`, which flips, so it is built from the pair
+  /// (`Tokens.liftEdge`), never spelled here. Drawn ahead of the lift shadow.
+  static BoxShadow liftEdge(Color border) =>
+      BoxShadow(color: border, spreadRadius: 1);
+
   static Color ink(double opacity) => _ink.withValues(alpha: opacity);
 }

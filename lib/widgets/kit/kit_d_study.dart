@@ -194,7 +194,11 @@ class KitStudyQuestions extends StatelessWidget {
                 final on = marked == i;
                 final done = it.grade != null;
                 return KitDTap(
+                  // §49's row face (`.rx-nav-b`, F-227): 10 of side room,
+                  // the rule giving way to the edge while it is up.
                   lift: KitLiftFace.row,
+                  liftRoom: 10,
+                  liftRule: t.rule,
                   key: ValueKey('d-q-$i'),
                   label: '${i + 1} ${it.title}${done ? ', ${it.grade}' : ''}',
                   selected: on,
@@ -206,10 +210,10 @@ class KitStudyQuestions extends StatelessWidget {
                     clipBehavior: Clip.none,
                     children: [
                       Container(
-                        padding: EdgeInsets.symmetric(vertical: dock ? 11 : 9),
-                        decoration: BoxDecoration(
-                          border: Border(bottom: BorderSide(color: t.rule)),
-                          borderRadius: focus ? BorderRadius.circular(3) : null,
+                        // The rule's 1px under the text, as its border was.
+                        padding: EdgeInsets.only(
+                          top: dock ? 11 : 9,
+                          bottom: (dock ? 11 : 9) + 1,
                         ),
                         foregroundDecoration: focus
                             ? BoxDecoration(

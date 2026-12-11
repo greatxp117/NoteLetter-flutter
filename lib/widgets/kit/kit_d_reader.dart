@@ -4,9 +4,13 @@ import 'package:flutter/widgets.dart';
 import '../../models/document.dart';
 import '../../models/tag.dart';
 import '../../theme/app_colors.dart';
+import '../../theme/app_radius.dart';
+import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_busy_mark.dart';
 import 'kit_controls.dart';
+import 'kit_lift.dart';
 import 'kit_d_covers.dart';
 import 'kit_d_frame.dart';
 import 'kit_d_parts.dart';
@@ -541,6 +545,120 @@ class KitOriginTag extends StatelessWidget {
       ),
       child: Text(label.toUpperCase(),
           style: KitText.monoCaps(context, letterSpacing: 0.08)),
+    );
+  }
+}
+
+/// A passage foot's quiet control (web `.ms-readmark`, `.ms-fav`; reader.md
+/// §Reading state, §Favorite a passage): an optional 13px [glyph] 4 before
+/// the word, sans 12/16 in [color] (`--fg-muted` under a fine pointer), 6
+/// above and below; held at the token while [busy], the quill writing the
+/// ellipsis after the word. [toggled] is Favorite's pressed state.
+///
+/// §49's ghost face (F-227): it draws nothing at rest, and its words touch
+/// its own sides, so it gains 8 of side room and gives it straight back —
+/// while it is up its box shows past the words (the tint, the edge, the lift
+/// shadow) and nothing at rest moves.
+class KitReadFootAction extends StatefulWidget {
+  final String label;
+  final IconData? glyph;
+  final Color? glyphColor;
+  final Color color;
+  final bool busy;
+  final bool? toggled;
+  final VoidCallback onTap;
+
+  const KitReadFootAction(
+    this.label, {
+    super.key,
+    required this.color,
+    required this.onTap,
+    this.glyph,
+    this.glyphColor,
+    this.busy = false,
+    this.toggled,
+  });
+
+  /// `.ms-fav` / `.ms-readmark`: `padding: 6px var(--s-2); margin-inline:
+  /// calc(-1 * var(--s-2))`.
+  static const double room = AppSpacing.s2;
+
+  @override
+  State<KitReadFootAction> createState() => _KitReadFootActionState();
+}
+
+class _KitReadFootActionState extends State<KitReadFootAction> {
+  bool _hover = false;
+  bool _focus = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    final on = !widget.busy;
+    final fg = _hover && on ? t.fgMuted : widget.color;
+    final g = widget.glyph;
+    return Semantics(
+      button: true,
+      toggled: widget.toggled,
+      enabled: on,
+      child: Opacity(
+        opacity: widget.busy ? AppSpacing.heldOpacity : 1,
+        // The room outside the detector, so the hitbox reaches it too.
+        child: KitSideRoom(
+          room: KitReadFootAction.room,
+          child: FocusableActionDetector(
+            enabled: on,
+            mouseCursor:
+                on ? SystemMouseCursors.click : SystemMouseCursors.basic,
+            onShowHoverHighlight: (v) => setState(() => _hover = v),
+            onShowFocusHighlight: (v) => setState(() => _focus = v),
+            actions: {
+              ActivateIntent: CallbackAction<ActivateIntent>(
+                onInvoke: (_) {
+                  if (on) widget.onTap();
+                  return null;
+                },
+              ),
+            },
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: on ? widget.onTap : null,
+              child: KitLift(
+                face: KitLiftFace.ghost,
+                radius: AppRadius.smR,
+                enabled: on,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: KitReadFootAction.room,
+                    vertical: 6,
+                  ),
+                  // Foreground: a focus ring never moves the words.
+                  foregroundDecoration: _focus
+                      ? BoxDecoration(
+                          borderRadius: AppRadius.smR,
+                          border: Border.all(color: t.accent, width: 2),
+                        )
+                      : null,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (g != null) ...[
+                        Icon(g, size: 13, color: widget.glyphColor ?? fg),
+                        const SizedBox(width: AppSpacing.s1),
+                      ],
+                      Text(
+                        widget.label,
+                        style: KitText.small(context, color: fg, height: 16),
+                      ),
+                      if (widget.busy) KitBusyMark(size: 12, color: fg),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

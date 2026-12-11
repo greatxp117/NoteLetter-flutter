@@ -23,6 +23,7 @@ import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_lift.dart';
 import 'kit_shell.dart' show KitQuill;
 import 'kit_text.dart';
 
@@ -581,6 +582,18 @@ class KitLetterAttribution extends StatelessWidget {
 /// [register]: the card becomes a ruled register — no surface, border or
 /// radius, a 1px `--fg` rule over the rows (direction D's *Readings sent*,
 /// `.dp-letters .d-main .archive-list`).
+/// The rule under a row of [KitLetterRowList]; null under the last.
+class _LetterRowRule extends InheritedWidget {
+  final Color? rule;
+  const _LetterRowRule({required this.rule, required super.child});
+
+  static Color? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_LetterRowRule>()?.rule;
+
+  @override
+  bool updateShouldNotify(_LetterRowRule old) => old.rule != rule;
+}
+
 class KitLetterRowList extends StatelessWidget {
   final List<Widget> rows;
   final bool register;
@@ -608,13 +621,11 @@ class KitLetterRowList extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // The rule is each row's own (§49, F-227): a row that lifts takes
+          // it up with it and lets it give way to the edge.
           for (var i = 0; i < rows.length; i++)
-            DecoratedBox(
-              decoration: BoxDecoration(
-                border: i == rows.length - 1
-                    ? null
-                    : Border(bottom: BorderSide(color: t.rule)),
-              ),
+            _LetterRowRule(
+              rule: i == rows.length - 1 ? null : t.rule,
               child: rows[i],
             ),
         ],
@@ -671,15 +682,13 @@ class KitLetterRow extends StatefulWidget {
 }
 
 class _KitLetterRowState extends State<KitLetterRow> {
-  bool _hover = false;
-
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     final compact = MediaQuery.sizeOf(context).width < AppSpacing.compactWidth;
     final gap = SizedBox(width: compact ? 12 : 18);
+    final rule = _LetterRowRule.of(context);
     final row = Container(
-      color: _hover && widget.onTap != null ? t.hover : null,
       padding: compact
           ? const EdgeInsets.symmetric(horizontal: 16, vertical: 14)
           : const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
@@ -791,15 +800,31 @@ class _KitLetterRowState extends State<KitLetterRow> {
         ],
       ),
     );
-    if (widget.onTap == null) return row;
+    // §49's row face (`.letter-row`, F-227): a surface card with the edge
+    // while it is up, its rule giving way. Its own padding is its room.
+    if (widget.onTap == null) {
+      return rule == null
+          ? row
+          : CustomPaint(
+              painter: KitLiftShadowPainter(
+                  shadows: const [],
+                  radius: BorderRadius.zero,
+                  rule: rule,
+                  lift: 0),
+              child: row,
+            );
+    }
     return MouseRegion(
       cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
       child: GestureDetector(
         onTap: widget.onTap,
         behavior: HitTestBehavior.opaque,
-        child: row,
+        child: KitLift(
+          face: KitLiftFace.row,
+          radius: AppRadius.smR,
+          rule: rule,
+          child: row,
+        ),
       ),
     );
   }

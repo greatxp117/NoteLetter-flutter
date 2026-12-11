@@ -638,13 +638,15 @@ class KitQaFoot extends StatelessWidget {
       VoidCallback onTap, {
       IconData? icon,
     }) => KitDTap(
-      lift: KitLiftFace.type,
+      // §49's ghost face (`.qa-more`, F-227): its padded hitbox, `--hover`
+      // and all, shows while it is up.
+      lift: KitLiftFace.ghost,
+      liftRadius: AppRadius.xsR,
       label: label,
       onTap: onTap,
       builder: (context, hover, focus) => Container(
         padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
         decoration: BoxDecoration(
-          color: hover ? t.hover : null,
           borderRadius: AppRadius.xsR,
           border: focus ? Border.all(color: t.accent, width: 2) : null,
         ),

@@ -205,8 +205,9 @@ Future<void> _holdOne(WidgetTester tester, _Hold h) async {
   // Mark as read's frame is of an UNREAD passage: the dwell clock is paused
   // before the reader opens, or it would count the subject read mid-hold.
   // Favorite's frame stands beside that passage's Mark as read, so the same.
-  ManuscriptPanel.debugPauseDwell =
-      h.state == 'mark-as-read' || h.state == 'favorite';
+  ManuscriptPanel.debugPauseDwell = h.state == 'mark-as-read' ||
+      h.state == 'favorite' ||
+      h.state == 'lift-favorite';
   // F-144 (folds F-133, 5.29.0 ADR-186): the AI-off frames are of an account
   // that switched generative AI off — written through the endpoint (its one
   // writer, the shim's fn_ai_settings) BEFORE the route opens, so the page's
@@ -426,7 +427,7 @@ Future<void> leaveState(WidgetTester tester, String holdState) async {
       await LocalFlags.setSourceView('list');
     case 'priority-high':
       await _pressPriority(tester, 'Default');
-    case 'mark-as-read' || 'favorite':
+    case 'mark-as-read' || 'favorite' || 'lift-favorite':
       ManuscriptPanel.debugPauseDwell = false;
     case 'edit-drag':
       final held = _heldDrag;
@@ -628,6 +629,16 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
     //   letters-row-lift  · /letters  lift-letters-row  a §36 letter row
     //   reader-image-set-lift · /reader/shot-image-set  lift-image-set
     // The Library frames are over tool/seed_recipe_and_sources.py, as web's.
+    // F-227's, the ghost face and the row face's edge, over the canonical
+    // seed alone (nothing written):
+    //   ghost-button-lift    · /letters  lift-ghost-button  Letter settings
+    //   reader-favorite-lift · /reader/seed-doc-pdf-complete  lift-favorite
+    //                          the first passage's Favorite (dwell paused)
+    //   facet-row-lift       · /sources  lift-facet-row  a line of Kind in
+    //                          the running head (Documents)
+    //   contents-row-lift    · /reader/seed-doc-pdf-complete
+    //                          lift-contents-row  a line of In this volume
+    //                          in the running head (Manuscript)
     case 'lift-cover':
     case 'lift-switch':
       await LocalFlags.setSourceView('grid');
@@ -685,6 +696,36 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
               of: find.byType(KitLetterArchiveRow),
               matching: find.byType(KitRowHover)),
           'letter row');
+      return;
+    case 'lift-ghost-button':
+      await _holdLift(tester, find.byKey(const ValueKey('d-letters-settings')),
+          'ghost button (Letter settings)');
+      return;
+    case 'lift-favorite':
+      await _readerJump(tester, 'Manuscript');
+      await settle();
+      final fav = find.byWidgetPredicate((w) =>
+          w is KitReadFootAction &&
+          w.key is ValueKey<String> &&
+          (w.key! as ValueKey<String>).value.startsWith('ms-fav-'));
+      await _holdLift(tester, fav, "the reader's Favorite");
+      return;
+    case 'lift-facet-row':
+    case 'lift-contents-row':
+      final peek = find.byKey(const ValueKey('d-peek'));
+      for (var i = 0; i < 60 && peek.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      await tester.tap(peek);
+      await settle();
+      final facet = holdState == 'lift-facet-row';
+      await _holdLift(
+          tester,
+          find.descendant(
+              of: find.byType(facet ? KitFacet : KitContents),
+              matching: find.text(facet ? 'Documents' : 'Manuscript')),
+          facet ? 'line of Kind' : 'line of In this volume',
+          scroll: false);
       return;
     case 'lift-image-set':
       await _readerJump(tester, 'Original');

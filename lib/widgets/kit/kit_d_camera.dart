@@ -1030,16 +1030,21 @@ class KitFlowButton extends StatelessWidget {
     final link = _role == _FlowButtonRole.link;
     final h = primary ? 48.0 : 44.0;
     final tap = KitDTap(
-      lift: KitLiftFace.ground,
+      // §49 (F-227): the primary stands on its ground; a ghost, which draws
+      // nothing at rest, shows its hitbox while it is up (its `--hover`
+      // included); the quiet link is words, on the type face.
+      lift: primary
+          ? KitLiftFace.ground
+          : link
+          ? KitLiftFace.type
+          : KitLiftFace.ghost,
       liftRadius: AppRadius.controlR(h),
       label: label,
       enabled: !held,
       onTap: onTap,
       builder: (context, hover, focus) {
         final fg = primary ? t.accentFg : (hover ? t.fg : t.fgMuted);
-        final bg = primary
-            ? (hover ? t.accentHover : t.accent)
-            : (!link && hover ? t.hover : null);
+        final bg = primary ? (hover ? t.accentHover : t.accent) : null;
         return Container(
           height: h,
           padding: EdgeInsets.symmetric(horizontal: link ? 12 : 14),

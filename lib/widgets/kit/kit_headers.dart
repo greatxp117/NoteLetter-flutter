@@ -8,7 +8,8 @@ import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_d_pages.dart' show KitDGroupHeads, KitDGroupHead;
-import 'kit_d_parts.dart' show KitPanelScope;
+import 'kit_d_parts.dart' show KitDTap, KitPanelScope;
+import 'kit_lift.dart';
 import 'kit_controls.dart';
 import 'kit_text.dart';
 

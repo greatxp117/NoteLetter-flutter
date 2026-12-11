@@ -8,6 +8,7 @@ import '../../models/tag.dart';
 import '../../shared/passage_figure.dart';
 import '../../shared/shelf_tree.dart';
 import '../../theme/app_colors.dart';
+import '../../theme/app_radius.dart';
 import '../../theme/app_shadows.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
@@ -788,7 +789,11 @@ class _CatSub extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         KitDTap(
-          lift: KitLiftFace.type,
+          // §49's ghost face (`.cat-sub-h`, F-227): the sub-heading spans its
+          // column, so its box reaches 8 past each end while it is up.
+          lift: KitLiftFace.ghost,
+          liftRadius: AppRadius.smR,
+          liftRoom: 8,
           label: kid.title,
           onTap: onOpen,
           builder: (context, hover, focus) => Padding(

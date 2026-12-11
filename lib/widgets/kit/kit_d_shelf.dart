@@ -50,8 +50,8 @@ class KitShelfSwatch extends StatelessWidget {
 
 /// One shelf in a sheet (web `.lx-shelf`): an 8×11 swatch of its colour, its
 /// title in serif 16 `--fg-muted`, its count in mono 11 `--fg-subtle` at the
-/// trailing edge, `8px 0` over a 1px `--rule`. [sub] (a sub-shelf in tree
-/// order) is set 18 in and italic. [on] is the current one: `--fg` 600 with
+/// trailing edge, `8px 10px` (side room, given back) over a 1px `--rule`.
+/// [sub] (a sub-shelf in tree order) is set 18 in and italic. [on] is the current one: `--fg` 600 with
 /// the 6px accent dot 16 to its left. [create] is *New sub-shelf*'s form
 /// (`.dp-new`): the `+` instead of a swatch, italic `--fg-muted`, gap 8, no
 /// count. Stacked or in the running head the rows run as lines ([KitShelfRows]
@@ -100,7 +100,11 @@ class KitShelfRow extends StatelessWidget {
     final lines = scope?.lines ?? false;
     final dock = scope?.dock ?? false;
     return KitDTap(
+      // §49's row face (`.lx-shelf`, F-227): a surface card with the edge
+      // while it is up, 10 of side room past its words, its rule giving way.
       lift: KitLiftFace.row,
+      liftRoom: 10,
+      liftRule: lines ? null : t.rule,
       label: title,
       selected: create ? null : on,
       onTap: () {
@@ -147,16 +151,12 @@ class KitShelfRow extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             Container(
+              // A ruled row keeps its rule's 1px under the text.
               padding: EdgeInsets.only(
                 left: sub && !dock ? 18 : 0,
                 top: lines ? (dock ? 10 : 6) : 8,
-                bottom: lines ? (dock ? 10 : 6) : 8,
+                bottom: lines ? (dock ? 10 : 6) : 8 + 1,
               ),
-              decoration: lines
-                  ? null
-                  : BoxDecoration(
-                      border: Border(bottom: BorderSide(color: t.rule)),
-                    ),
               child: body,
             ),
             if (on)

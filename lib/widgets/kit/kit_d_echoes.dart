@@ -197,7 +197,10 @@ class _EchoHead extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     return KitDTap(
-      lift: KitLiftFace.type,
+      // §49's row face (F-227): its words run to its edges, so it lifts as a
+      // surface card with the edge, 10 of side room past them.
+      lift: KitLiftFace.row,
+      liftRoom: 10,
       onTap: onTap,
       label: 'Show passage $n in the manuscript',
       builder: (context, hover, focus) {

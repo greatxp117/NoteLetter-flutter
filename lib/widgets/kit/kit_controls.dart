@@ -206,9 +206,16 @@ class _KitButtonState extends State<KitButton> {
         fg = t.criticalFg;
         shadow = AppShadows.s1;
       case KitButtonVariant.ghost:
+        // §49's ghost face paints its `--hover` while it is up (F-227) — a
+        // pointer's hover included, so the box draws none of its own; on the
+        // chrome, which paints its own, it keeps it.
         final ink = widget.ink;
-        bg = _hover
-            ? (ink == null ? t.hover : t.surface)
+        bg = !_hover
+            ? const Color(0x00000000)
+            : ink != null
+            ? t.surface
+            : KitLiftChrome.of(context)
+            ? t.hover
             : const Color(0x00000000);
         fg = ink ?? (_hover ? t.fg : t.fgMuted);
       case KitButtonVariant.dangerText:
@@ -313,9 +320,14 @@ class _KitButtonState extends State<KitButton> {
       // it had before this Stack existed (a loose Stack would let a button a
       // flow stretches shrink back to its label).
       // §49: it lifts toward the hand, the focus ring riding on it — the
-      // box casts (ground), or a quiet text button's words do (type).
+      // box casts (ground), a quiet text button's words do (type), and a
+      // ghost, which draws nothing at rest, shows its hitbox (ghost).
       child: KitLift(
-        face: quiet ? KitLiftFace.type : KitLiftFace.ground,
+        face: quiet
+            ? KitLiftFace.type
+            : widget.variant == KitButtonVariant.ghost
+            ? KitLiftFace.ghost
+            : KitLiftFace.ground,
         radius: AppRadius.controlR(_height),
         enabled: !disabled,
         child: Stack(
@@ -779,7 +791,11 @@ class _KitIconButtonState extends State<KitIconButton> {
       onExit: (_) => setState(() => _hover = false),
       child: GestureDetector(
         onTap: widget.onPressed,
+        // §49's ghost face (F-227): nothing drawn at rest, its hitbox shown
+        // while it is up — the lift paints the `--hover` a pointer's hover
+        // used to. On the chrome, which paints its own, the hover stays.
         child: KitLift(
+          face: KitLiftFace.ghost,
           radius: AppRadius.controlR(_size),
           enabled: widget.onPressed != null && !widget.busy,
           child: Container(
@@ -787,7 +803,9 @@ class _KitIconButtonState extends State<KitIconButton> {
           height: _size,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: _hover ? t.hover : const Color(0x00000000),
+            color: _hover && KitLiftChrome.of(context)
+                ? t.hover
+                : const Color(0x00000000),
             borderRadius: AppRadius.controlR(_size),
           ),
           child: widget.busy

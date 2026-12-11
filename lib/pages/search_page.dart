@@ -752,7 +752,7 @@ class _TrySearching extends StatelessWidget {
   }
 }
 
-/// `.hx-prompt` — `6px 2px`, the arrow (sans 13 `--accent-text`) 9 before
+/// `.hx-prompt` — `6px 2px` (and 8 of side room), the arrow (sans 13 `--accent-text`) 9 before
 /// the italic serif 17/24 in `--fg-muted`, `--fg` under a fine pointer; a 2px
 /// accent focus ring.
 class _Prompt extends StatelessWidget {
@@ -764,7 +764,11 @@ class _Prompt extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     return KitDTap(
-      lift: KitLiftFace.type,
+      // §49's ghost face (F-227): `6px 10px` pulled back 8, so its box shows
+      // past the arrow and the words while it is up and nothing moves.
+      lift: KitLiftFace.ghost,
+      liftRadius: AppRadius.smR,
+      liftRoom: 8,
       label: text,
       onTap: onTap,
       builder: (context, hover, focus) => Container(

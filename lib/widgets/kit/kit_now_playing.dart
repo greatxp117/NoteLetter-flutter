@@ -7,6 +7,7 @@ import '../../services/now_playing.dart';
 import '../../theme/app_radius.dart';
 import '../../theme/tokens.dart';
 import 'kit_failure.dart';
+import 'kit_lift.dart';
 import 'kit_shell.dart' show KitQuill;
 import 'kit_text.dart';
 
@@ -86,7 +87,13 @@ class _Bar extends StatelessWidget {
                 button: true,
                 label: 'Open $title',
                 excludeSemantics: true,
-                child: Material(
+                // §49's row face (`.np-open`, F-227): a surface card with the
+                // edge while it is up, 6 of side room past its own 4.
+                child: KitLift(
+                  face: KitLiftFace.row,
+                  radius: AppRadius.smR,
+                  room: 6,
+                  child: Material(
                   type: MaterialType.transparency,
                   child: InkWell(
                     key: const ValueKey('np-open'),
@@ -120,6 +127,7 @@ class _Bar extends StatelessWidget {
                       ),
                     ),
                   ),
+                ),
                 ),
               ),
             ),
@@ -232,14 +240,20 @@ class _Btn extends StatelessWidget {
         excludeSemantics: true,
         child: Tooltip(
           message: tooltip,
-          child: Material(
-            type: MaterialType.transparency,
-            shape: const CircleBorder(),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: onTap,
-              child: SizedBox(
-                  width: 36, height: 36, child: Center(child: child)),
+          // §49's ghost face (`.np-btn`, F-227): its round hitbox shows while
+          // it is up.
+          child: KitLift(
+            face: KitLiftFace.ghost,
+            radius: BorderRadius.circular(18),
+            child: Material(
+              type: MaterialType.transparency,
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: onTap,
+                child: SizedBox(
+                    width: 36, height: 36, child: Center(child: child)),
+              ),
             ),
           ),
         ),
@@ -264,7 +278,10 @@ class _Play extends StatelessWidget {
       excludeSemantics: true,
       child: Tooltip(
         message: label,
-        child: Material(
+        // §49: the accent disc casts the lift shadow (ground).
+        child: KitLift(
+          radius: BorderRadius.circular(20),
+          child: Material(
           key: const ValueKey('np-play'),
           color: t.accent,
           shape: const CircleBorder(),
@@ -284,6 +301,7 @@ class _Play extends StatelessWidget {
               ),
             ),
           ),
+        ),
         ),
       ),
     );

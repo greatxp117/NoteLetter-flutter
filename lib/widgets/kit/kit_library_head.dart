@@ -79,32 +79,32 @@ class KitSetupChecklist extends StatelessWidget {
           child: Icon(Icons.chevron_right, size: 14, color: t.fgSubtle),
         );
 
-    Widget hide() => Semantics(
-          button: true,
+    // §49's ghost face (`.onboard-hide`, F-227): its hitbox shows while it
+    // is up.
+    Widget hide() => KitDTap(
+          lift: KitLiftFace.ghost,
+          liftRadius: AppRadius.xsR,
           label: 'Hide setup checklist',
-          excludeSemantics: true,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onHide,
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.s1),
-              child: Text('Hide',
-                  style: KitText.ui(context, color: t.fgSubtle)
-                      .copyWith(fontSize: 12)),
-            ),
+          onTap: onHide,
+          builder: (context, hover, focus) => Padding(
+            padding: const EdgeInsets.all(AppSpacing.s1),
+            child: Text('Hide',
+                style: KitText.ui(context, color: hover ? t.fg : t.fgSubtle)
+                    .copyWith(fontSize: 12)),
           ),
         );
 
-    Widget disclose(List<Widget> children) => Semantics(
-          button: true,
+    // §49's ghost face (`.onboard-disclose`, F-227): its caret and count
+    // touch its sides, so its box reaches `--s-2` past them, given back.
+    Widget disclose(List<Widget> children) => KitDTap(
+          lift: KitLiftFace.ghost,
+          liftRadius: AppRadius.smR,
+          liftRoom: AppSpacing.s2,
           expanded: expanded,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => onExpanded(!expanded),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.s1),
-              child: Row(mainAxisSize: MainAxisSize.min, children: children),
-            ),
+          onTap: () => onExpanded(!expanded),
+          builder: (context, hover, focus) => Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.s1),
+            child: Row(mainAxisSize: MainAxisSize.min, children: children),
           ),
         );
 
@@ -248,17 +248,9 @@ class _SetupStepRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    return Semantics(
-      button: !step.done,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: step.done ? null : step.onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.s1, vertical: AppSpacing.s2),
-          decoration: BoxDecoration(
-            border: last ? null : Border(bottom: BorderSide(color: t.border)),
-          ),
+    final content = Container(
+          padding: EdgeInsets.fromLTRB(AppSpacing.s1, AppSpacing.s2,
+              AppSpacing.s1, AppSpacing.s2 + (last ? 0 : 1)),
           child: Row(
             children: [
               Container(
@@ -292,8 +284,33 @@ class _SetupStepRow extends StatelessWidget {
                 Icon(Icons.chevron_right, size: 14, color: t.fgSubtle),
             ],
           ),
+        );
+    // §49's row face (`.onboard-step`, F-227): a surface card with the edge
+    // while it is up, `--s-2` of side room past its own `--s-1`, its rule
+    // giving way. A done step is not pressed: the same room and rule, still.
+    if (step.done) {
+      return KitSideRoom(
+        room: AppSpacing.s2,
+        child: CustomPaint(
+          painter: KitLiftShadowPainter(
+            shadows: const [],
+            radius: BorderRadius.zero,
+            rule: last ? null : t.border,
+            lift: 0,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s2),
+            child: content,
+          ),
         ),
-      ),
+      );
+    }
+    return KitDTap(
+      lift: KitLiftFace.row,
+      liftRoom: AppSpacing.s2,
+      liftRule: last ? null : t.border,
+      onTap: step.onTap,
+      builder: (context, hover, focus) => content,
     );
   }
 }

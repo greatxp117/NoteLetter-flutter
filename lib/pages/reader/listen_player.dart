@@ -243,7 +243,12 @@ class ListenPlayerCard extends StatelessWidget {
   /// `replay`, mirrored for forward.
   Widget _skip(BuildContext context, ReaderUi ui, {required bool back}) {
     final glyph = Icon(Icons.replay, size: 26, color: ui.muted);
-    return IconButton(
+    // §49's ghost face (F-227): a round hitbox with nothing drawn at rest,
+    // shown while it is up.
+    return KitLift(
+      face: KitLiftFace.ghost,
+      radius: BorderRadius.circular(24),
+      child: IconButton(
       tooltip: back ? 'Back 15s' : 'Forward 15s',
       onPressed: () => view
           .seek(view.time.inMilliseconds / 1000 + (back ? -15 : 15)),
@@ -256,6 +261,7 @@ class ListenPlayerCard extends StatelessWidget {
                   fontSize: 8, letterSpacing: 0, color: ui.muted)),
         ),
       ]),
+      ),
     );
   }
 }

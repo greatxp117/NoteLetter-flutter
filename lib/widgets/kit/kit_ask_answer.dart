@@ -572,9 +572,13 @@ class KitAskNewConversation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
+    // §49's row face (`.ask-rail-new`, F-227): a surface card with the edge
+    // while it is up, 12 of side room given back, its rule giving way.
     return KitDTap(
-      lift: KitLiftFace.ground,
+      lift: KitLiftFace.row,
       liftRadius: AppRadius.smR,
+      liftRoom: 12,
+      liftRule: t.rule,
       key: const ValueKey('ask-new'),
       selected: active,
       onTap: () {
@@ -584,10 +588,7 @@ class KitAskNewConversation extends StatelessWidget {
       builder: (context, hover, focus) {
         final ink = active || hover ? t.fg : t.fgMuted;
         return Container(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: t.rule)),
-          ),
+          padding: const EdgeInsets.only(top: 10, bottom: 11),
           foregroundDecoration: focus
               ? BoxDecoration(
                   border: Border.all(color: t.accent, width: 2),
@@ -861,7 +862,9 @@ class _AskConvoButton extends StatelessWidget {
       child: Opacity(
         opacity: enabled ? 1 : AppSpacing.heldOpacity,
         child: KitDTap(
-          lift: KitLiftFace.ground,
+          // §49's ghost face (`.convo-act`, F-227): the hitbox, its `--hover`
+          // included, shows while it is up.
+          lift: KitLiftFace.ghost,
           liftRadius: AppRadius.smR,
           onTap: action.onPressed,
           enabled: enabled,
@@ -871,7 +874,6 @@ class _AskConvoButton extends StatelessWidget {
             height: 24,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: hover ? t.hover : null,
               borderRadius: AppRadius.smR,
               border: focus ? Border.all(color: t.accent, width: 2) : null,
             ),

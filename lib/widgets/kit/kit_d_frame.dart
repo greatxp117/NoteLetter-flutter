@@ -907,7 +907,9 @@ class KitSettingsPanel extends StatelessWidget {
                 Transform.translate(
                   offset: const Offset(10, 0),
                   child: KitDTap(
-                    lift: KitLiftFace.ground,
+                    // §49's ghost face (`.d-pnl-x`, F-227): the round hitbox,
+                    // its `--hover` included, shows while it is up.
+                    lift: KitLiftFace.ghost,
                     liftRadius: BorderRadius.circular(999),
                     onTap: onClose,
                     label: 'Close',
@@ -917,7 +919,6 @@ class KitSettingsPanel extends StatelessWidget {
                       height: 36,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: hover ? t.hover : null,
                         shape: BoxShape.circle,
                         border: focus
                             ? Border.all(color: t.accent, width: 2)
@@ -1281,7 +1282,12 @@ class KitContents extends StatelessWidget {
                   final it = items[i];
                   final on = sections.current == it.id;
                   return KitDTap(
-                    lift: KitLiftFace.type,
+                    // §49's row face (F-227): a line of the contents lifts as
+                    // a surface card with the edge, 10 of side room past its
+                    // words, its rule giving way while it is up.
+                    lift: KitLiftFace.row,
+                    liftRoom: 10,
+                    liftRule: t.rule,
                     // A hold or a device run finds a row by its section id.
                     key: ValueKey('d-contents-${it.id}'),
                     label: '${KitD.numeral(i)} ${it.label}',
@@ -1295,11 +1301,10 @@ class KitContents extends StatelessWidget {
                       clipBehavior: Clip.none,
                       children: [
                         Container(
-                          padding: EdgeInsets.symmetric(
-                            vertical: dock ? 11 : 9,
-                          ),
-                          decoration: BoxDecoration(
-                            border: Border(bottom: BorderSide(color: t.rule)),
+                          // The rule's 1px under the text, as its border was.
+                          padding: EdgeInsets.only(
+                            top: dock ? 11 : 9,
+                            bottom: (dock ? 11 : 9) + 1,
                           ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -1555,7 +1560,12 @@ class KitFacet extends StatelessWidget {
       return Opacity(
         opacity: it.disabled ? AppSpacing.heldOpacity : 1,
         child: KitDTap(
-          lift: KitLiftFace.type,
+          // §49's row face (`.lx-tab`, F-227): a line of a filter list lifts
+          // as a surface card with the edge, 10 of side room past its words;
+          // a ruled line's rule gives way while it is up.
+          lift: KitLiftFace.row,
+          liftRoom: 10,
+          liftRule: lines ? null : t.rule,
           label: it.label,
           selected: on,
           enabled: !it.disabled,
@@ -1595,14 +1605,11 @@ class KitFacet extends StatelessWidget {
               clipBehavior: Clip.none,
               children: [
                 Container(
-                  padding: EdgeInsets.symmetric(
-                    vertical: lines ? (dock ? 10 : 6) : 8,
+                  // A ruled line keeps its rule's 1px under the text.
+                  padding: EdgeInsets.only(
+                    top: lines ? (dock ? 10 : 6) : 8,
+                    bottom: lines ? (dock ? 10 : 6) : 8 + 1,
                   ),
-                  decoration: lines
-                      ? null
-                      : BoxDecoration(
-                          border: Border(bottom: BorderSide(color: t.rule)),
-                        ),
                   child: text,
                 ),
                 if (on)
@@ -2171,7 +2178,10 @@ class _KitRunningHeadState extends State<KitRunningHead> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             KitDTap(
-              lift: KitLiftFace.type,
+              // §49's ghost face (`.d-peek`, F-227): the whole bar is its
+              // hitbox, shown while it is up.
+              lift: KitLiftFace.ghost,
+              liftRadius: AppRadius.mdR,
               key: const ValueKey('d-peek'),
               onTap: () => _set(!_open),
               expanded: _open,
