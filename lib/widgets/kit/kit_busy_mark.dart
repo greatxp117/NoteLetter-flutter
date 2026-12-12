@@ -10,8 +10,11 @@ import 'kit_shell.dart' show KitQuill;
 ///
 /// It follows the label (`Text('Saving'), KitBusyMark(...)`), and a busy label
 /// types no "…" of its own: the quill writes it. [size] is the label's size
-/// (1em); the mark is 1.7em wide and 1em tall, the quill 1em square with its nib
-/// on the dot it is writing, the dots 0.15em, 0.3em apart, on the baseline. It
+/// (1em); the mark is 1.4em wide and 1em tall, the quill 0.72em square — as
+/// tall as the label's capitals (Geist's cap height is 0.71em; ADR-237
+/// addendum 2, Xavier 2026-12-11: "the plume should be the same size as the
+/// letters") — its top on the cap line and its nib on the baseline at the dot
+/// it is writing, the dots 0.15em, 0.3em apart, on the baseline. It
 /// carries its own small gap after the word; [solo] drops it, for an icon-only
 /// control whose icon it replaces. [dots] draws the three dots alone in an 11
 /// square, for a switch's knob or a swatch's face, where there is no room for
@@ -36,7 +39,7 @@ class KitBusyMark extends StatefulWidget {
   /// unless [solo]. A row that measures its children counts this, never a
   /// number of its own (row_width_rounding_test).
   static double widthFor(double size, {bool solo = false}) =>
-      (solo ? 1.7 : 2.0) * size;
+      (solo ? 1.4 : 1.7) * size;
 
   @override
   State<KitBusyMark> createState() => _KitBusyMarkState();
@@ -139,7 +142,7 @@ class _KitBusyMarkState extends State<KitBusyMark>
     return Padding(
       padding: EdgeInsets.only(left: widget.solo ? 0 : 0.3 * em),
       child: SizedBox(
-        width: 1.7 * em,
+        width: 1.4 * em,
         height: em,
         child: Stack(clipBehavior: Clip.none, children: [
           for (var i = 0; i < 3; i++)
@@ -153,10 +156,14 @@ class _KitBusyMarkState extends State<KitBusyMark>
                 return _dot(0.15 * em, o, s);
               }(),
             ),
+          // The box is centred on the label, so its top stands 0.875em over
+          // the baseline (web's `vertical-align: -0.125em`): the quill's top
+          // on the cap line is 0.875 − 0.72 = 0.155em down. Its path fills its
+          // box, so at 1em it stood 1.05em over the baseline.
           Positioned(
             left: (0.06 + (t == null ? 0 : _quillAt(t))) * em,
-            top: -0.18 * em,
-            child: KitQuill(size: em, color: widget.color),
+            top: 0.155 * em,
+            child: KitQuill(size: 0.72 * em, color: widget.color),
           ),
         ]),
       ),

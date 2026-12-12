@@ -40,6 +40,29 @@ class KitD {
   /// §30: at 1024 or less the app header and tab bar carry the page's tools.
   static const double chromeMax = 1024;
 
+  /// §30: the system status bar where the shell is drawn — the top of the
+  /// screen is the plum chrome, so its glyphs are light in both themes
+  /// (Xavier 2026-12-11: "the status bar text should be white"). The shell's
+  /// header is not a Material `AppBar`, so nothing else said so, and iOS drew
+  /// black glyphs on plum. Android's navigation bar is left as it is.
+  static const SystemUiOverlayStyle statusBarOnChrome = SystemUiOverlayStyle(
+    statusBarColor: Color(0x00000000),
+    statusBarBrightness: Brightness.dark, // iOS: the bar is dark
+    statusBarIconBrightness: Brightness.light, // Android: light icons
+  );
+
+  /// A page on `--bg`, outside the shell (sign-in, the landing, the share
+  /// page): the glyphs follow the theme. The app's root says it, because a
+  /// style once set stays until a region says otherwise: without it, signing
+  /// out from the shell would leave white glyphs on paper.
+  static SystemUiOverlayStyle statusBarOnGround(Brightness theme) =>
+      SystemUiOverlayStyle(
+        statusBarColor: const Color(0x00000000),
+        statusBarBrightness: theme,
+        statusBarIconBrightness:
+            theme == Brightness.dark ? Brightness.light : Brightness.dark,
+      );
+
   /// §29: a page container this narrow stacks the sheet above the column.
   static const double stackMax = 860;
 

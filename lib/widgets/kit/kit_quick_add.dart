@@ -190,12 +190,16 @@ class KitQaLinkRow extends StatelessWidget {
   }
 }
 
-/// `.qa-noterow` (5.105.0, ADR-297; sources.md §Quick add · Write a note) —
-/// the link row's frame around kit §46's field: the edit glyph, a sans field
-/// (14/20, `--fg`) that starts one line tall and grows to about seven (172)
-/// before it scrolls, and *Save note* (`.btn-secondary`), held while the
-/// field is empty, over the cap or out — then *Saving*, the mark after it.
-/// Enter is a new line: a note is often more than one.
+/// `.qa-noterow` (5.105.0, ADR-297; sources.md §Quick add 3n) — kit §46's
+/// composer in the link row's frame: the sans field (14/20, `--fg`) spans the
+/// card, three lines tall while empty and growing to about seven (172) before
+/// it scrolls, and under it, 6 apart, a bar with *Save note*
+/// (`.btn-secondary`) at its trailing edge, held while the field is empty,
+/// over the cap or out — then *Saving*, the mark after it. No glyph leads the
+/// field: beside a three-line field the pen and the button took a column
+/// each, and on a phone the words had half the card (Xavier 2026-12-11: "the
+/// horizontal space could be used more effectively"). Enter is a new line: a
+/// note is often more than one.
 class KitQaNoteRow extends StatelessWidget {
   final TextEditingController controller;
   final FocusNode focusNode;
@@ -231,103 +235,85 @@ class KitQaNoteRow extends StatelessWidget {
         final held = busy || v.isEmpty || v.length > maxChars;
         return AnimatedContainer(
           duration: KitD.dur(context, AppMotion.durFast),
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
           decoration: BoxDecoration(
             color: t.surface,
             borderRadius: AppRadius.smR,
             border: Border.all(color: focusNode.hasFocus ? t.accent : t.border),
           ),
-          // The pen is centred on the field (`.qa-noterow .qa-link-ico {
-          // align-self: center }`) and Save sits on its last line: the field
-          // is three lines tall while empty (kit §46), so the two part.
-          child: Stack(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  const SizedBox(width: 16 + 9),
-                  Expanded(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 172),
-                      child: Semantics(
-                        label: 'Write a note',
-                        child: TextField(
-                          controller: controller,
-                          focusNode: focusNode,
-                          // Three lines while empty (kit §46, Xavier 2026-12-10:
-                          // one line read as a one-line input).
-                          minLines: 3,
-                          maxLines: null,
-                          textInputAction: TextInputAction.newline,
-                          style: style,
-                          cursorColor: t.accent,
-                          decoration: InputDecoration(
-                            isCollapsed: true,
-                            contentPadding: const EdgeInsets.symmetric(vertical: 11),
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            filled: false,
-                            hintText: placeholder,
-                            hintMaxLines: 3,
-                            hintStyle: style.copyWith(color: t.fgSubtle),
-                          ),
-                        ),
-                      ),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 172),
+                child: Semantics(
+                  label: 'Write a note',
+                  child: TextField(
+                    controller: controller,
+                    focusNode: focusNode,
+                    // Three lines while empty (kit §46, Xavier 2026-12-10:
+                    // one line read as a one-line input).
+                    minLines: 3,
+                    maxLines: null,
+                    textInputAction: TextInputAction.newline,
+                    style: style,
+                    cursorColor: t.accent,
+                    decoration: InputDecoration(
+                      isCollapsed: true,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 7),
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      filled: false,
+                      hintText: placeholder,
+                      hintMaxLines: 3,
+                      hintStyle: style.copyWith(color: t.fgSubtle),
                     ),
                   ),
-                  const SizedBox(width: 9),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 7),
-                    child: Opacity(
-                      opacity: held && !busy ? AppSpacing.heldOpacity : 1,
-                      child: KitDTap(
-                        lift: KitLiftFace.ground,
-                        liftRadius: AppRadius.controlR(30),
-                        label: 'Save note',
-                        enabled: !held,
-                        onTap: held ? null : onSave,
-                        builder: (context, hover, focus) => AnimatedContainer(
-                          duration: KitD.dur(context, AppMotion.durFast),
-                          height: 30,
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: hover ? t.secondaryHover : t.secondary,
-                            borderRadius: AppRadius.controlR(30),
-                            border: focus
-                                ? Border.all(color: t.accent, width: 2)
-                                : null,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                busy ? 'Saving' : 'Save note',
-                                maxLines: 1,
-                                style: TextStyle(
-                                  fontFamily: AppTheme.fontSans,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w500,
-                                  color: t.secondaryFg,
-                                ),
-                              ),
-                              if (busy) KitBusyMark(size: 12, color: t.secondaryFg),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
-              PositionedDirectional(
-                start: 0,
-                top: 0,
-                bottom: 0,
-                child: Center(
-                  child: KitGlyph(Icons.edit_outlined,
-                      size: 16, color: t.fgSubtle),
+              const SizedBox(height: 6),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: Opacity(
+                  opacity: held && !busy ? AppSpacing.heldOpacity : 1,
+                  child: KitDTap(
+                    lift: KitLiftFace.ground,
+                    liftRadius: AppRadius.controlR(30),
+                    label: 'Save note',
+                    enabled: !held,
+                    onTap: held ? null : onSave,
+                    builder: (context, hover, focus) => AnimatedContainer(
+                      duration: KitD.dur(context, AppMotion.durFast),
+                      height: 30,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: hover ? t.secondaryHover : t.secondary,
+                        borderRadius: AppRadius.controlR(30),
+                        border:
+                            focus ? Border.all(color: t.accent, width: 2) : null,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            busy ? 'Saving' : 'Save note',
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontFamily: AppTheme.fontSans,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: t.secondaryFg,
+                            ),
+                          ),
+                          // The label's size (kit §6.1): 14, as web's `.btn`.
+                          if (busy) KitBusyMark(size: 14, color: t.secondaryFg),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ],

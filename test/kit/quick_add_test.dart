@@ -477,9 +477,12 @@ void main() {
         of: find.byType(KitQaNoteRow), matching: find.byType(TextField));
 
     // Xavier 2026-12-10, on his iPhone: "the quick notes should be
-    // multiple-line input". One line tall read as a one-line input.
+    // multiple-line input". One line tall read as a one-line input. And
+    // 2026-12-11: "the horizontal space could be used more effectively" —
+    // the pen and Save note beside a three-line field left it half the card.
     testWidgets('the field is three lines tall while empty, Enter is a new '
-        'line, and the pen is centred on it (kit §46)', (tester) async {
+        'line, and it spans the card with Save note in a bar under it '
+        '(sources.md §Quick add 3n)', (tester) async {
       await pumpBody(tester);
       final f = tester.widget<TextField>(noteField());
       expect(f.minLines, 3);
@@ -488,15 +491,23 @@ void main() {
       final field = tester.getRect(noteField());
       expect(field.height, greaterThanOrEqualTo(3 * 20.0),
           reason: 'three 20-tall lines, empty');
-      final pen = tester.getCenter(find.descendant(
+      expect(find.descendant(
           of: find.byType(KitQaNoteRow),
-          matching: find.byIcon(Icons.edit_outlined)));
-      expect((pen.dy - field.center.dy).abs(), lessThan(2),
-          reason: '`.qa-noterow .qa-link-ico { align-self: center }`');
-      final save = tester.getRect(find.descendant(
-          of: find.byType(KitQaNoteRow), matching: find.text('Save note')));
-      expect(save.center.dy, greaterThan(field.center.dy),
-          reason: 'Save sits on the last line, not the middle');
+          matching: find.byIcon(Icons.edit_outlined)), findsNothing,
+          reason: 'no glyph leads the field');
+      final row = tester.getRect(find.byType(KitQaNoteRow));
+      expect(field.left - row.left, closeTo(12 + 1, 1),
+          reason: 'the field starts at the card\'s padding');
+      expect(row.right - field.right, closeTo(12 + 1, 1),
+          reason: 'and runs to its other side');
+      final save = tester.getRect(find.ancestor(
+          of: find.descendant(
+              of: find.byType(KitQaNoteRow), matching: find.text('Save note')),
+          matching: find.byType(AnimatedContainer)).first);
+      expect(save.top, greaterThanOrEqualTo(field.bottom + 6 - 0.5),
+          reason: 'Save note sits in a bar 6 under the field');
+      expect(save.right, closeTo(field.right, 0.5),
+          reason: 'at the bar\'s trailing edge');
     });
 
     testWidgets('a note files in the request: its row says where it went, '

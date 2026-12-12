@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'state/theme_notifier.dart';
 import 'theme/app_theme.dart';
 import 'widgets/app_toast.dart';
+import 'widgets/kit/kit_d_parts.dart' show KitD;
 import 'widgets/kit/kit_keyboard.dart';
 import 'widgets/shelves_read_scope.dart';
 
@@ -22,9 +24,14 @@ class NoteLetterApp extends StatelessWidget {
       // state, above every route and overlay. Kit §44 (F-210): the on-screen
       // keyboard goes down on a tap on nothing and on a drag, app-wide. The
       // on-screen channel's toasts (F-213, ADR-014) stand above every route.
-      builder: (context, child) => KitKeyboardDismissal(
-        child: ShelvesReadScope(
-          child: ActivityToastHost(child: child ?? const SizedBox.shrink()),
+      // §30: a page outside the shell is on --bg, and the status bar's glyphs
+      // follow the theme; the shell's own region says light on its chrome.
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: KitD.statusBarOnGround(Theme.of(context).brightness),
+        child: KitKeyboardDismissal(
+          child: ShelvesReadScope(
+            child: ActivityToastHost(child: child ?? const SizedBox.shrink()),
+          ),
         ),
       ),
       // The themes are built from the semantic tokens in `theme/app_theme.dart`.

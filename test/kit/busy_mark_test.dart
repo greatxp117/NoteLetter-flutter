@@ -46,16 +46,35 @@ void main() {
           reason: 'the ellipsis stays written: it says the label goes on');
     });
 
-    testWidgets('is the label\'s size: 1.7em by 1em, its gap before it',
+    testWidgets('is the label\'s size: 1.4em by 1em, its gap before it',
         (tester) async {
       await _pump(tester, const KitBusyMark(size: 20, color: Color(0xFF000000)));
-      expect(tester.getSize(find.byType(KitBusyMark)), const Size(40, 20));
-      expect(KitBusyMark.widthFor(20), 40);
+      expect(tester.getSize(find.byType(KitBusyMark)), const Size(34, 20));
+      expect(KitBusyMark.widthFor(20), 34);
       await _pump(tester,
           const KitBusyMark(size: 20, color: Color(0xFF000000), solo: true));
-      expect(tester.getSize(find.byType(KitBusyMark)), const Size(34, 20),
+      expect(tester.getSize(find.byType(KitBusyMark)), const Size(28, 20),
           reason: 'solo: it stands in an icon\'s place, no gap');
-      expect(KitBusyMark.widthFor(20, solo: true), 34);
+      expect(KitBusyMark.widthFor(20, solo: true), 28);
+    });
+
+    // ADR-237 addendum 2 (Xavier 2026-12-11, on his iPhone: "the plume should
+    // be the same size as the letters"): the quill was 1em and stood 1.05em
+    // over the baseline, half as tall again as the capitals.
+    testWidgets('the quill is as tall as the label\'s capitals: 0.72em, its '
+        'top on the cap line', (tester) async {
+      await _pump(tester, const KitBusyMark(
+          size: 20, color: Color(0xFF000000), solo: true));
+      final qs = tester.getSize(quill());
+      expect(qs.width, closeTo(0.72 * 20, 0.001));
+      expect(qs.height, closeTo(0.72 * 20, 0.001));
+      final box = tester.getTopLeft(find.byType(KitBusyMark));
+      final q = tester.getTopLeft(quill());
+      // The box's top is 0.875em over the baseline; the cap line is 0.72em.
+      expect(q.dy - box.dy, closeTo(0.155 * 20, 0.01));
+      // The quill's last step still ends inside the mark: .06 + .6 + .72.
+      expect((0.06 + 0.6) * 20 + 14.4,
+          lessThanOrEqualTo(tester.getSize(find.byType(KitBusyMark)).width));
     });
 
     testWidgets('a knob draws the dots alone', (tester) async {

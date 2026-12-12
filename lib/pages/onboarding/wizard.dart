@@ -386,10 +386,10 @@ class _OnboardingWizardState extends State<OnboardingWizard> {
     // the screen. It is not an error and nothing fails; the first capture of
     // this pair simply had it under all of it.
     // The status bar sits on the chrome head, so its glyphs are LIGHT in both
-    // themes. Outside the shell's Scaffold nothing set it, and the light
-    // theme's default drew black glyphs on plum.
+    // themes (§30, the shell's own style). Outside the shell's Scaffold
+    // nothing set it, and the light theme's default drew black glyphs on plum.
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: KitD.statusBarOnChrome,
       child: Material(
         color: t.chrome,
         // On a phone the footer is the bottom of the screen, so the home

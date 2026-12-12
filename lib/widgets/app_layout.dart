@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -51,14 +52,17 @@ class AppLayout extends StatelessWidget {
       ),
     );
     final wide = MediaQuery.sizeOf(context).width > KitD.chromeMax;
+    // §30: the status bar is on the plum chrome here, so its glyphs are light.
+    Widget onChrome(Widget scaffold) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: KitD.statusBarOnChrome, child: scaffold);
     if (wide) {
-      return Scaffold(
+      return onChrome(Scaffold(
         backgroundColor: t.chrome,
         body: KitShell(rail: const Sidebar(), child: shelled),
-      );
+      ));
     }
     final route = GoRouterState.of(context).uri.path;
-    return Scaffold(
+    return onChrome(Scaffold(
       backgroundColor: t.chrome,
       appBar: const _Header(),
       drawer: const NavDrawer(),
@@ -69,7 +73,7 @@ class AppLayout extends StatelessWidget {
         onGo: (path) => context.go(path),
         onAdd: () => QuickAdd.show(context),
       ),
-    );
+    ));
   }
 }
 

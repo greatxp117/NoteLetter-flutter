@@ -1,0 +1,94 @@
+// Component kit §30 (Xavier 2026-12-11, on his iPhone: "the status bar text
+// should be white"). Where the shell is drawn the top of the screen is the plum
+// chrome, so the status bar's glyphs are light in both themes; the shell's
+// header is not a Material AppBar, so nothing said so and iOS drew black glyphs
+// on plum. A page outside the shell is on --bg and its glyphs follow the theme,
+// which the app's root has to say: a style once set stays until a region says
+// otherwise, so signing out from the shell would leave white glyphs on paper.
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:flutter_app/app.dart';
+import 'package:flutter_app/state/review_inbox.dart';
+import 'package:flutter_app/state/theme_notifier.dart';
+import 'package:flutter_app/widgets/app_layout.dart';
+
+void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  Future<GoRouter> pumpApp(WidgetTester tester, Size size,
+      {Brightness platform = Brightness.light}) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.platformBrightnessTestValue = platform;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    final router = GoRouter(routes: [
+      GoRoute(
+          path: '/',
+          builder: (_, _) => const Scaffold(body: Text('signed out'))),
+      GoRoute(
+          path: '/library',
+          builder: (_, _) => const AppLayout(child: Text('library'))),
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider<ThemeNotifier>(create: (_) => ThemeNotifier()),
+        ChangeNotifierProvider<ReviewInbox>(
+            create: (_) => ReviewInbox(
+                  docs: () => Stream.value(const []),
+                  holds: () => Stream.value(const []),
+                  suggestions: () => Stream.value(const []),
+                  tasks: () => Stream.value(const []),
+                )),
+      ],
+      child: NoteLetterApp(router: router),
+    ));
+    await tester.pumpAndSettle();
+    return router;
+  }
+
+  void expectLightGlyphs(String why) {
+    final s = SystemChrome.latestStyle;
+    expect(s?.statusBarBrightness, Brightness.dark, reason: 'iOS: $why');
+    expect(s?.statusBarIconBrightness, Brightness.light, reason: 'Android: $why');
+  }
+
+  void expectDarkGlyphs(String why) {
+    final s = SystemChrome.latestStyle;
+    expect(s?.statusBarBrightness, Brightness.light, reason: 'iOS: $why');
+    expect(s?.statusBarIconBrightness, Brightness.dark, reason: 'Android: $why');
+  }
+
+  // The phone's layout. The wide one is wrapped by the same `onChrome` in
+  // AppLayout; its rail needs the whole app's notifiers to build here.
+  {
+    testWidgets('on a phone the shell draws light glyphs on its chrome, in the '
+        'light theme too, and a page on --bg follows the theme',
+        (tester) async {
+      final router = await pumpApp(tester, const Size(390, 844));
+      expectDarkGlyphs('a light page outside the shell: dark glyphs on paper');
+      router.go('/library');
+      await tester.pumpAndSettle();
+      expectLightGlyphs('the shell: the plum chrome is at the top');
+      router.go('/');
+      await tester.pumpAndSettle();
+      expectDarkGlyphs('signed out again: the glyphs went back to the page\'s');
+    });
+  }
+
+  testWidgets('in the dark theme a page on --bg has light glyphs too',
+      (tester) async {
+    final router = await pumpApp(tester, const Size(390, 844),
+        platform: Brightness.dark);
+    expectLightGlyphs('a dark page');
+    router.go('/library');
+    await tester.pumpAndSettle();
+    expectLightGlyphs('the shell');
+  });
+}
