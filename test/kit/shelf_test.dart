@@ -147,21 +147,4 @@ void main() {
     expect(find.text('3 volumes · 42 passages'), findsOneWidget);
   });
 
-  for (final width in [600.0, 390.0]) {
-    testWidgets('source cards: two columns at 720, one at 460 ($width)',
-        (tester) async {
-      await _pumpAt(
-          tester,
-          width,
-          KitSourceCardGrid(cards: [
-            for (final b in _books)
-              KitSourceCard(book: b, kindLabel: 'PDFs', date: 'Jun 15'),
-          ]));
-      expect(tester.takeException(), isNull);
-      final a = tester.getRect(find.byType(KitSourceCard).at(0));
-      final b = tester.getRect(find.byType(KitSourceCard).at(1));
-      expect(a.top == b.top, width > 460,
-          reason: '.src-cards: 1fr 1fr at ≤720, 1fr at ≤460');
-    });
-  }
 }

@@ -46,12 +46,6 @@ Future<void> _at(WidgetTester tester, double width, Widget child) async {
 }
 
 void main() {
-  test('§6.4: the chapter opening lead badge is 34×42, mono 9', () {
-    expect(KitBadgeSize.header.width, 34);
-    expect(KitBadgeSize.header.height, 42);
-    expect(KitBadgeSize.header.fontSize, 9);
-  });
-
   group('sources.md: a processing document is a card, its stage a pill', () {
     testWidgets('queued: the stage is the pill, the subtitle is the type',
         (tester) async {

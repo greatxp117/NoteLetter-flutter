@@ -5,7 +5,9 @@ import 'package:provider/provider.dart';
 
 import '../services/now_playing.dart';
 import '../shared/search_focus.dart';
+import '../state/documents_notifier.dart';
 import '../state/review_inbox.dart';
+import '../state/tags_notifier.dart';
 import '../theme/tokens.dart';
 import 'kit/kit.dart';
 import 'nav_drawer.dart';
@@ -101,7 +103,13 @@ class _HeaderState extends State<_Header> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<ReviewInbox>().start();
+      if (!mounted) return;
+      context.read<ReviewInbox>().start();
+      // §33's home-shelf lookup (ADR-306) reads the one documents and one
+      // tags subscription app-wide, as web's App does; the rail that opens
+      // them is not built on a phone until the drawer is.
+      context.read<DocumentsNotifier?>()?.start();
+      context.read<TagsNotifier?>()?.start();
     });
   }
 

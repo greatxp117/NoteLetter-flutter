@@ -278,7 +278,6 @@ class _SuggestionCard extends StatelessWidget {
           onPressed: busy ? null : () => onResolve('decline')),
     ];
     return KitProcCard(
-      kind: '',
       mark: SizedBox(
         width: 32,
         child: KitCheckbox(

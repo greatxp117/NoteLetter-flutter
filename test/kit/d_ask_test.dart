@@ -433,9 +433,10 @@ void main() {
           expect(qt.text.toPlainText(), _dried,
               reason: 'the passage\'s own characters, no quotation marks');
           expect(_italic(qt.text), isTrue, reason: 'serif italic');
-          // The register: index, badge, title, the whole excerpt, actions.
+          // The register: index, the source as its object (§33 Cover lead,
+          // ADR-306), title, the whole excerpt, actions.
           expect(find.byType(KitAskCitation), findsNWidgets(5));
-          expect(find.byType(KitFileBadge), findsNWidgets(5));
+          expect(find.byType(KitCoverLead), findsNWidgets(5));
           expect(find.text('Open'), findsNWidgets(5));
           // L5035: *Open* opens the source, so it wears the book, as Open
           // source does everywhere (search.md §Action glyphs, 4.105.1); the

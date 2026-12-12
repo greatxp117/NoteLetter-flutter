@@ -483,7 +483,7 @@ void main() {
             const ChapterOpening(title: 'Activity'),
             // Every optional part at once.
             ChapterOpening(
-              mark: const KitFileBadge('pdf', size: KitBadgeSize.header),
+              mark: const KitCoverLead(id: 'm1', type: 'pdf'),
               folio: 'Deep study · 3 programs',
               title: 'On the *nature* of doctrine',
               standfirst: 'A reading drawn from your library.',
@@ -672,9 +672,9 @@ void main() {
             KitTag('Filter', variant: KitTagVariant.ghost),
             KitStatusPill('Connected', positive: true),
             KitStatusPill('Idle'),
-            KitFileBadge('pdf'),
-            KitFileBadge('epub', size: KitBadgeSize.header),
-            KitFileBadge('web', size: KitBadgeSize.inline),
+            KitCoverLead(id: 'c1', type: 'pdf'),
+            KitCoverLead(id: 'c2', type: 'epub', size: KitCoverLeadSize.small),
+            KitCoverLead(id: 'c3', type: 'article', size: KitCoverLeadSize.line),
           ],
         ),
       );
@@ -703,7 +703,7 @@ void main() {
     testWidgets('§4.1: the count shows wide and is dropped on a phone',
         (tester) async {
       const row = KitSourceRow(
-        leading: KitFileBadge('pdf'),
+        leading: KitCoverLead(id: 'r1', type: 'pdf'),
         title: 'Church Dogmatics',
         subtitle: 'Theology · 412 passages',
         count: '412',
@@ -789,7 +789,7 @@ void main() {
             KitRowList(
               rows: [
                 const KitSourceRow(
-                  leading: KitFileBadge('pdf'),
+                  leading: KitCoverLead(id: 'r1', type: 'pdf'),
                   title: 'Church Dogmatics',
                   subtitle: 'Karl Barth',
                   count: '412',

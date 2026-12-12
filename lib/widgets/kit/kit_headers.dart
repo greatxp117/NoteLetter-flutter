@@ -68,7 +68,7 @@ double _obStand(BuildContext context) =>
     MediaQuery.sizeOf(context).width <= 460 ? 17 : 19;
 
 class ChapterOpening extends StatelessWidget {
-  /// Opens the folio row — a [KitFileBadge] or a seal.
+  /// Opens the folio row — a source's object (§33 [KitCoverLead]) or a seal.
   final Widget? mark;
 
   /// Mono caps at `--accent-text` (ADR-069). Carries the screen's count.

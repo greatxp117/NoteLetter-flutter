@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 
 import '../../models/document.dart';
@@ -328,57 +329,117 @@ class KitCover extends StatelessWidget {
   }
 }
 
-/// §33 **Cover lead** (5.59.0, ADR-213; web `CoverLead`) — the object at a
-/// row's size, for a row that names a source without being §32's register row:
-/// an import row, a held import, a file in the cloud picker. 30 wide, 7/10.
-/// Its words are hidden, because they cannot be read at this width and the row
-/// says them, and its ribbon is not drawn. [shelf] is the home shelf's colour
-/// (resolved for the theme) when a document exists; null is ink. Before a
-/// document exists [type] is what the file will become
-/// (`ImportJob.sourceType`, `mimeSourceType`); once one does, the document's own `type`.
+/// §33 Cover lead's three widths (ADR-306) — one per host, web `CoverLead`'s
+/// `size` (`.cvl`, `.cvl-s`, `.cvl-l`).
+enum KitCoverLeadSize {
+  /// 30 — a row that names a source: an import row, a held import, a file in
+  /// the cloud picker, Quick Add's and onboarding's rows, the source sheet's
+  /// head, an Ask citation, a program's picks and sources, the map
+  /// inspector's identity.
+  row(30),
+
+  /// 22 — a dense row or one line of text: a Quick Search result, a Search
+  /// passage's meta row, a readings day's passage head, an Activity line, a
+  /// volume in the map's lists and hover card.
+  small(22),
+
+  /// 16 — only inside a pill: the map's relation chips.
+  line(16);
+
+  const KitCoverLeadSize(this.width);
+  final double width;
+}
+
+/// §33 **Cover lead** (5.59.0, ADR-213; every host since ADR-306; web
+/// `CoverLead`) — the object at a row's size, and **the one mark for a
+/// source** wherever a row, a line or a chip names one without being §32's
+/// register row. §6.4's plate is retired: nothing else stands for a source.
+///
+/// Its words are hidden, because they cannot be read at these widths and the
+/// row says them, but its **title is set**: two short lines where the title
+/// stands, so a cloth object reads as a book with its title on it and never
+/// as a blank block in its shelf's colour (in a brick shelf, the red box
+/// again). Its ribbon is not drawn. Below 30 the radii and the shadow shrink
+/// and the seal is not drawn.
+///
+/// [shelf] is a cloth the host already holds, resolved for the theme. Left
+/// null, the document's home shelf is looked up app-wide ([KitHomeShelf]), so
+/// a host that reads no shelves still draws it; a source on no shelf, and a
+/// row whose document does not exist yet, are ink. Before a document exists
+/// [type] is what it will become (`uploadSourceType`, `mimeSourceType`,
+/// `pendingCoverType`); once one does, the document's own `type`.
 class KitCoverLead extends StatelessWidget {
   final String id;
   final String type;
   final Color? shelf;
+  final KitCoverLeadSize size;
 
-  static const double width = 30;
-
-  const KitCoverLead(
-      {super.key, required this.id, required this.type, this.shelf});
+  const KitCoverLead({
+    super.key,
+    required this.id,
+    required this.type,
+    this.shelf,
+    this.size = KitCoverLeadSize.row,
+  });
 
   @override
   Widget build(BuildContext context) {
     final dark = Tokens.of(context).isDark;
-    final (k, _) = kitCoverOf(type);
-    final cloth = kitCoverCloth(shelf, kitCoverHash(id) % 4, dark: dark);
+    final (k, label) = kitCoverOf(type);
+    final home = shelf ?? KitHomeShelf.of(context, id, dark: dark);
+    final cloth = kitCoverCloth(home, kitCoverHash(id) % 4, dark: dark);
+    final w = size.width;
+    // Web hands the cover `{id, type}` alone, so its hidden words are
+    // "Untitled", the label for the author and no date — laid out, as
+    // `visibility: hidden` lays them out, so the set title stands where web's
+    // does.
+    final f = _F(
+        w: w, cloth: cloth, label: label, title: 'Untitled', by: label,
+        date: '', lead: true);
     return ExcludeSemantics(
       child: SizedBox(
-        width: width,
-        child: AspectRatio(
-          aspectRatio: 7 / 10,
-          child: LayoutBuilder(builder: (context, box) {
-            final f = _F(
-                w: box.maxWidth,
-                cloth: cloth,
-                label: '',
-                title: '',
-                by: '',
-                date: '');
-            return _frame(f, k,
-                dark: dark, lift: 0, unread: false, lead: true);
-          }),
-        ),
+        width: w,
+        height: f.h,
+        child: _frame(f, k, dark: dark, lift: 0, unread: false),
       ),
     );
   }
 }
 
+/// The shelf each document lives on, for a §33 Cover lead not handed its
+/// cloth (ADR-306; web `shared/homeShelf.js`). A row that names a source — a
+/// search result, a citation, an activity line, a program's pick — draws it
+/// in its home shelf's cloth, and none of those screens holds the shelves:
+/// `HomeShelfScope` (`widgets/home_shelf_scope.dart`) fills this once, at the
+/// app's root, from `kitShelfModel(…).homeOf`. Outside it (a bare widget
+/// test) every lead is ink, as §33 says of a source with no home.
+class KitHomeShelf extends InheritedWidget {
+  /// Document id → its home shelf's stored colour NAME (null: a shelf with
+  /// none). Unshelved documents, and ids that are no document, are absent.
+  final Map<String, String?> colorOf;
+
+  const KitHomeShelf({super.key, required this.colorOf, required super.child});
+
+  /// The home shelf's colour for [docId], resolved for the theme; null is ink.
+  static Color? of(BuildContext context, String docId, {required bool dark}) {
+    final w = context.dependOnInheritedWidgetOfExactType<KitHomeShelf>();
+    return AppColors.shelfColor(w?.colorOf[docId], dark: dark);
+  }
+
+  // A documents snapshot rebuilds the scope; a lead redraws only when a home
+  // actually moved.
+  @override
+  bool updateShouldNotify(KitHomeShelf old) => !mapEquals(old.colorOf, colorOf);
+}
+
 /// A cover's geometry and words: `w` the cover's width, `h` its height, `em`
-/// the reference's `10.4cqi`.
+/// the reference's `10.4cqi`. [lead]: a §33 Cover lead — the words hidden,
+/// the title set, the ribbon never drawn.
 class _F {
   final double w;
   final Color cloth;
   final String label, title, by, date;
+  final bool lead;
 
   const _F({
     required this.w,
@@ -387,25 +448,39 @@ class _F {
     required this.title,
     required this.by,
     required this.date,
+    this.lead = false,
   });
 
   double get h => w * 10 / 7;
   double get em => w * 0.104;
+
+  /// A lead below a row's 30 (`.cvl-s`, `.cvl-l`): the radii and the shadow
+  /// shrink, and the seal (a 2px speck) is not drawn.
+  bool get small => lead && w < 30;
 }
 
+// `.cvl-s .cv` 1/3/3/1, `.cvl-s .cv-flat` 2 (a print is flat too).
+BorderRadius _smallRadiusOf(String k) =>
+    k == 'print' || _flat.contains(k)
+        ? BorderRadius.circular(2)
+        : const BorderRadius.only(
+            topLeft: Radius.circular(1),
+            bottomLeft: Radius.circular(1),
+            topRight: Radius.circular(3),
+            bottomRight: Radius.circular(3),
+          );
+
 Widget _frame(_F f, String k,
-    {required bool dark,
-    required double lift,
-    required bool unread,
-    bool lead = false}) {
-  final radius = _radiusOf(k);
-  // §33 Cover lead: one small shadow, `0 1px 2px rgba(20,23,31,.28)`.
-  final rest = lead
+    {required bool dark, required double lift, required bool unread}) {
+  final radius = f.small ? _smallRadiusOf(k) : _radiusOf(k);
+  // §33 Cover lead: one small shadow, `0 1px 2px rgba(20,23,31,.28)`; below
+  // 30, `0 1px 1.5px rgba(20,23,31,.26)`.
+  final rest = f.lead
       ? [
           BoxShadow(
-              color: _a(_ink, 0.28),
+              color: _a(_ink, f.small ? 0.26 : 0.28),
               offset: const Offset(0, 1),
-              blurRadius: 2),
+              blurRadius: f.small ? 1.5 : 2),
         ]
       : dark
       ? [
@@ -441,8 +516,11 @@ Widget _frame(_F f, String k,
   final shadows =
       lift <= 0 ? rest : BoxShadow.lerpList(rest, lifted, lift.clamp(0, 1))!;
 
-  // Below a legible size there is nothing to draw but the cloth.
-  final drawn = f.w >= 24;
+  // Below a legible size a cover has nothing to draw but the cloth. A lead
+  // draws its object at every width (ADR-306): a document's band, a
+  // notebook's page, a cassette — at 22 and 16 as at 30, or the bare cloth is
+  // the plain block in its shelf's colour the plate's retirement removed.
+  final drawn = f.lead || f.w >= 24;
   return DecoratedBox(
     decoration: BoxDecoration(borderRadius: radius, boxShadow: shadows),
     child: ClipRRect(
@@ -612,15 +690,73 @@ Widget _eyebrow(_F f,
     style: AppTheme.mono(
         fontSize: size, letterSpacing: 0.2 * size, height: 1.2, color: c),
   );
-  if (icon == null) return text;
-  return Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Icon(icon, size: size, color: c),
-      SizedBox(width: 0.4 * size),
-      Flexible(child: text),
-    ],
+  if (icon == null) return _hidden(f, text);
+  return _hidden(
+    f,
+    Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: size, color: c),
+        SizedBox(width: 0.4 * size),
+        Flexible(child: text),
+      ],
+    ),
   );
+}
+
+/// `.cvl .cv-eb, .cvl .cv-a { visibility: hidden }` — a lead's words keep
+/// their place and draw nothing. An empty one takes no place at all, as an
+/// empty flex item has no height (web's lead has no date to print).
+Widget _hidden(_F f, Widget words, {bool empty = false}) {
+  if (!f.lead) return words;
+  if (empty) return const SizedBox.shrink();
+  return Opacity(opacity: 0, child: words);
+}
+
+/// ADR-306: a lead's title is SET (`.cvl .cv-t::after`) — the words hidden in
+/// their place, and over their top a box `max(3px, 15%)` of the cover's width
+/// tall holding two bars `max(1px, 30%)` of it thick: 84% of the title's
+/// width at its top, 56% at its foot, from the start (centred on a book).
+/// Paper at .8 on cloth; ink at .4 on a paper face ([onPaper]: a notebook's
+/// page, a document's band, a typescript, a slide, a print's margin, a
+/// cassette's label — the objects whose title is printed in ink).
+Widget _set(_F f, Widget title,
+    {required bool onPaper, bool centred = false}) {
+  if (!f.lead) return title;
+  final box = math.max(3.0, 0.15 * f.w);
+  final bar = math.max(1.0, 0.3 * box);
+  final color = onPaper ? _a(_ink, 0.4) : _a(_paper, 0.8);
+  Widget line(double share) => FractionallySizedBox(
+        widthFactor: share,
+        child: SizedBox(height: bar, child: ColoredBox(color: color)),
+      );
+  return LayoutBuilder(builder: (context, c) {
+    final hidden = Opacity(opacity: 0, child: title);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        // The title spans its column as web's block does; a book's centres
+        // and shrinks to its words (`.cv-epub .cv-in { align-items: center }`).
+        if (centred || !c.maxWidth.isFinite)
+          hidden
+        else
+          SizedBox(width: c.maxWidth, child: hidden),
+        Positioned(
+          key: const ValueKey('cover-set-title'),
+          top: 0,
+          left: 0,
+          right: 0,
+          height: box,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment:
+                centred ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+            children: [line(0.84), line(0.56)],
+          ),
+        ),
+      ],
+    );
+  });
 }
 
 /// `.cv-t` — serif 600, line-height 1.16, clamped (5 lines; 3 in a caption),
@@ -651,7 +787,8 @@ Widget _title(
     style = style.copyWith(
         shadows: [Shadow(color: _shade(0.25), offset: const Offset(0, 1))]);
   }
-  return _Clamp(f.title, style: style, lines: lines, align: align);
+  return _set(f, _Clamp(f.title, style: style, lines: lines, align: align),
+      onPaper: color == _ink, centred: align == TextAlign.center);
 }
 
 /// `.cv-a` — serif italic .8em, one line, ellipsis.
@@ -659,15 +796,19 @@ Widget _authorSerif(_F f, String s,
         {double size = 0.8,
         Color color = _paper,
         TextAlign align = TextAlign.start}) =>
-    _oneLine(
-      s,
-      AppTheme.serif(
-          fontSize: size * f.em,
-          fontStyle: FontStyle.italic,
-          height: 1.25,
-          letterSpacing: 0, // `.cv` sets none, as the title
-          color: color),
-      align: align,
+    _hidden(
+      f,
+      _oneLine(
+        s,
+        AppTheme.serif(
+            fontSize: size * f.em,
+            fontStyle: FontStyle.italic,
+            height: 1.25,
+            letterSpacing: 0, // `.cv` sets none, as the title
+            color: color),
+        align: align,
+      ),
+      empty: s.isEmpty,
     );
 
 /// `.cv-a` set in mono — `.cv-flat .cv-a` (.54em, .1em, caps, opacity .94, §33)
@@ -681,14 +822,18 @@ Widget _authorMono(
   Color color = _paper,
   double opacity = 0.94,
 }) =>
-    _oneLine(
-      caps ? s.toUpperCase() : s,
-      AppTheme.mono(
-        fontSize: size * f.em,
-        letterSpacing: tracking * size * f.em,
-        height: 1.25,
-        color: _a(color, color.a * opacity),
+    _hidden(
+      f,
+      _oneLine(
+        caps ? s.toUpperCase() : s,
+        AppTheme.mono(
+          fontSize: size * f.em,
+          letterSpacing: tracking * size * f.em,
+          height: 1.25,
+          color: _a(color, color.a * opacity),
+        ),
       ),
+      empty: s.isEmpty,
     );
 
 Widget _oneLine(String s, TextStyle style, {TextAlign align = TextAlign.start}) =>
@@ -702,8 +847,11 @@ Widget _oneLine(String s, TextStyle style, {TextAlign align = TextAlign.start}) 
       style: style,
     );
 
-/// `.cv-seal` — the feather, 1em, at .7.
-Widget _seal(_F f) => KitQuill(size: f.em, color: _a(_paper, 0.7));
+/// `.cv-seal` — the feather, 1em, at .7. Not drawn on a lead below 30
+/// (`.cvl-s .cv-seal { display: none }`): a 2px speck.
+Widget _seal(_F f) => f.small
+    ? const SizedBox.shrink()
+    : KitQuill(size: f.em, color: _a(_paper, 0.7));
 
 /// A title clamped to [lines] AND to the lines its slot can hold: CSS clips an
 /// overfull flex column silently, where a Flutter column would overflow — so a
@@ -818,8 +966,9 @@ List<Widget> _epub(_F f) {
                   ],
                 ),
               ),
-              SizedBox(height: 0.4 * e),
-              _seal(f),
+              // `.cv-epub .cv-seal { margin-top: .4em }` — the margin is the
+              // seal's own, and goes with it below 30.
+              if (!f.small) ...[SizedBox(height: 0.4 * e), _seal(f)],
             ],
           ),
         ),
@@ -968,17 +1117,21 @@ List<Widget> _typescript(_F f) {
                 children: [
                   _eyebrow(f, color: _inkSoft, opacity: 1),
                   SizedBox(height: 0.55 * e),
-                  _fill(_Clamp(
-                    f.title.toUpperCase(),
-                    lines: 5,
-                    align: TextAlign.start,
-                    style: AppTheme.mono(
-                      fontSize: 0.72 * e,
-                      fontWeight: FontWeight.w500,
-                      height: 1.42,
-                      letterSpacing: 0.05 * 0.72 * e,
-                      color: _ink,
+                  _fill(_set(
+                    f,
+                    _Clamp(
+                      f.title.toUpperCase(),
+                      lines: 5,
+                      align: TextAlign.start,
+                      style: AppTheme.mono(
+                        fontSize: 0.72 * e,
+                        fontWeight: FontWeight.w500,
+                        height: 1.42,
+                        letterSpacing: 0.05 * 0.72 * e,
+                        color: _ink,
+                      ),
                     ),
+                    onPaper: true,
                   )),
                   SizedBox(height: 0.55 * e),
                   _authorMono(f, f.by, color: _inkSoft, opacity: 1),

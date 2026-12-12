@@ -20,7 +20,7 @@ void main() {
           home: Scaffold(body: SingleChildScrollView(child: w))));
 
   Widget card({bool failed = false}) => KitProcCard(
-        kind: 'pdf',
+        mark: const KitCoverLead(id: 'j1', type: 'pdf'),
         title: 'old-notes.pdf',
         subtitle: 'Google Drive · /Docs/old-notes.pdf',
         failed: failed,

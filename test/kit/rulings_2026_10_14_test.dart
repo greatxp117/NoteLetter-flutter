@@ -190,18 +190,6 @@ void main() {
           reason: 'no Passages stat for a count never taken');
       expect(find.textContaining('indexed and searchable'), findsNothing);
       expect(find.textContaining('Open it to read'), findsOneWidget);
-      await tester.pumpWidget(MaterialApp(
-        theme: AppTheme.light,
-        home: Scaffold(
-          body: KitSourceCard(
-            book: const KitBook(id: 'b1', title: 'Never counted', kind: 'pdf'),
-            kindLabel: 'PDF',
-            date: 'Jul 1',
-          ),
-        ),
-      ));
-      await tester.pump();
-      expect(find.textContaining('passage'), findsNothing);
     });
   });
 

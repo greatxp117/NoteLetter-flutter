@@ -519,6 +519,7 @@ class _ChatPageState extends State<ChatPage> {
             index: i + 1,
             title: m.citations[i].title,
             excerpt: m.citations[i].excerpt,
+            documentId: m.citations[i].documentId,
             sourceType: m.citations[i].sourceType,
             marked: _marked == '${m.id}:${i + 1}',
             actions: _citeActions(m.citations[i], from),

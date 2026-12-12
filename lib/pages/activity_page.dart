@@ -270,11 +270,14 @@ class _ActivityPageState extends State<ActivityPage> {
                                 tone: r.tone,
                                 chip: r.chip,
                                 subject: r.subject,
-                                badge: r.badgeKind == null
+                                // `[chip · subject · cover]` (ADR-306): the
+                                // document as its object, at a line's 22.
+                                cover: r.coverType == null
                                     ? null
-                                    : KitFileBadge(
-                                        kitDocKind(r.badgeKind!),
-                                        size: KitBadgeSize.inline,
+                                    : KitCoverLead(
+                                        id: r.docId!,
+                                        type: r.coverType!,
+                                        size: KitCoverLeadSize.small,
                                       ),
                                 detail: r.detail,
                                 time: r.time,
@@ -560,7 +563,11 @@ class _ActivityRow {
   final String chip;
   final String subject;
   final String? detail;
-  final String? badgeKind;
+
+  /// A document row's subject as its object (§33 Cover lead, ADR-306): its
+  /// `type` and its id (the home shelf's cloth). Null on an event row.
+  final String? coverType;
+  final String? docId;
   final String time;
   final String bucket;
   final bool live;
@@ -585,7 +592,8 @@ class _ActivityRow {
     required this.chip,
     required this.subject,
     this.detail,
-    this.badgeKind,
+    this.coverType,
+    this.docId,
     required this.time,
     required this.bucket,
     required this.live,
@@ -602,7 +610,8 @@ class _ActivityRow {
         chip: chip,
         subject: subject,
         detail: detail,
-        badgeKind: badgeKind,
+        coverType: coverType,
+        docId: docId,
         time: time,
         bucket: bucket,
         live: live,
@@ -626,7 +635,7 @@ class _ActivityRow {
     _Kind kind;
     String subject;
     String? detail;
-    String? badgeKind;
+    String? coverType;
     var live = false;
     // A stalled run is drawn Stalled, as the Sources row and For your review
     // draw it (activity.md §The row, ruled by Xavier 2026-10-14) — it was
@@ -671,7 +680,7 @@ class _ActivityRow {
         live = true;
       }
       subject = item.title.isEmpty ? 'Untitled' : item.title;
-      badgeKind = item.type;
+      coverType = item.type;
     } else {
       kind = _kindFor(item.type);
       subject = item.title.isEmpty ? item.type : item.title;
@@ -702,7 +711,8 @@ class _ActivityRow {
       chip: kind.chip,
       subject: subject,
       detail: detail,
-      badgeKind: badgeKind,
+      coverType: coverType,
+      docId: coverType == null ? null : item.id,
       time: _clock(item.createdAt),
       bucket: _bucketOf(item.createdAt),
       live: live,

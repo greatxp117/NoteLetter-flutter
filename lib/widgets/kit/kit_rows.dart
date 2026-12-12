@@ -93,7 +93,7 @@ class KitRowList extends StatelessWidget {
   }
 }
 
-/// §4.1 — one row: **[file badge · title + subtitle · count · date]**.
+/// §4.1 — one row: **[cover lead · title + subtitle · count · date]**.
 class KitSourceRow extends StatefulWidget {
   final Widget? leading;
   final String title;
@@ -329,10 +329,10 @@ class KitTimelineRow extends StatefulWidget {
   final String chip;
   final String subject;
 
-  /// The optional third part of the line — a [KitFileBadge] naming what kind
-  /// of thing the subject is. `[chip · subject · badge]` is the whole anatomy;
-  /// the badge is optional, its **position** is not.
-  final Widget? badge;
+  /// The optional third part of the line — the subject as its object, §33's
+  /// Cover lead at 22 (ADR-306). `[chip · subject · cover]` is the whole
+  /// anatomy; the cover is optional, its **position** is not.
+  final Widget? cover;
   final String? detail;
   final String time;
   final VoidCallback? onTap;
@@ -356,7 +356,7 @@ class KitTimelineRow extends StatefulWidget {
     this.tone = KitNodeTone.ink,
     required this.chip,
     required this.subject,
-    this.badge,
+    this.cover,
     this.detail,
     required this.time,
     this.onTap,
@@ -524,7 +524,7 @@ class _KitTimelineRowState extends State<KitTimelineRow>
                               decorationColor: t.linkDecor,
                             ),
                           ),
-                          if (widget.badge != null) widget.badge!,
+                          if (widget.cover != null) widget.cover!,
                           if (widget.live)
                             _RunningLabel(
                               color: nodeColor,
@@ -1164,13 +1164,13 @@ class KitAddedList extends StatelessWidget {
   }
 }
 
-/// One thing a run added (`.ob-urow`): its [badge], the [name] (sans 13.5/500,
-/// one line), the [sub] line saying where it stands (sans 12 `--fg-muted`), a
-/// 3px bar while it uploads — [progress] is the client's own measured PUT, or
+/// One thing a run added (`.ob-urow`): its [cover] (§33 Cover lead, 30), the
+/// [name] (sans 13.5/500, one line), the [sub] line saying where it stands
+/// (sans 12 `--fg-muted`), a 3px bar while it uploads — [progress] is the client's own measured PUT, or
 /// null for web's still 35% — and the state pill (§6.3: *Added* on the
 /// positive chip, *Uploading* / *Failed* sunken). No remove: web's has none.
 class KitAddedRow extends StatelessWidget {
-  final Widget badge;
+  final Widget cover;
   final String name;
   final String sub;
   final String state;
@@ -1180,7 +1180,7 @@ class KitAddedRow extends StatelessWidget {
 
   const KitAddedRow({
     super.key,
-    required this.badge,
+    required this.cover,
     required this.name,
     required this.sub,
     required this.state,
@@ -1196,7 +1196,7 @@ class KitAddedRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       child: Row(
         children: [
-          badge,
+          cover,
           const SizedBox(width: 12),
           Expanded(
             child: Column(

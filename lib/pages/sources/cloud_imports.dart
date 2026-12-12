@@ -397,7 +397,6 @@ class _ImportJobRowState extends State<ImportJobRow> {
             : '(fetching name…)';
 
     final card = KitProcCard(
-      kind: kitDocKind(doc?.type ?? job.sourceType),
       mark: KitCoverLead(
         id: doc?.id ?? job.id,
         type: doc?.type ?? job.sourceType,

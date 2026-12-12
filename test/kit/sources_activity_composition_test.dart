@@ -70,30 +70,6 @@ void main() {
         reason: '`.proc-error-actions { justify-content: flex-end }` ≤720');
   });
 
-  testWidgets('platform badges take no tint; pdf and web keep theirs',
-      (tester) async {
-    BoxDecoration decoOf(String kind) => tester
-        .widget<Container>(find
-            .descendant(
-                of: find.byWidgetPredicate(
-                    (w) => w is KitFileBadge && w.kind == kind),
-                matching: find.byType(Container))
-            .first)
-        .decoration as BoxDecoration;
-    await _pump(
-        tester,
-        const Wrap(children: [
-          KitFileBadge('youtube'),
-          KitFileBadge('podcast'),
-          KitFileBadge('pdf'),
-          KitFileBadge('web'),
-        ]));
-    expect(decoOf('youtube').color, const Color(0x00000000));
-    expect(decoOf('podcast').color, const Color(0x00000000));
-    expect(decoOf('pdf').color, Tokens.light.accentChipBg);
-    expect(decoOf('web').color, Tokens.light.surfaceSunken);
-  });
-
   testWidgets('the timeline spine runs through the nodes\' centres',
       (tester) async {
     await _pump(

@@ -207,14 +207,15 @@ class _CohesivePassageCardState extends State<_CohesivePassageCard> {
           children: [
             Row(
               children: [
-                // The plate reads the DOCUMENT's type, falling back to the
-                // passage's `source_type` — the same pair the reference passes,
-                // and both are in the one kind vocabulary (§6.4.1).
-                KitFileBadge(
-                  kitDocKind(p.document.type == 'unknown'
+                // The source as its object (§33 Cover lead at 22, ADR-306),
+                // read from the DOCUMENT's type, falling back to the passage's
+                // `source_type` — the same pair the reference passes.
+                KitCoverLead(
+                  id: p.documentId,
+                  type: p.document.type == 'unknown'
                       ? p.sourceType
-                      : p.document.type),
-                  size: KitBadgeSize.inline,
+                      : p.document.type,
+                  size: KitCoverLeadSize.small,
                 ),
                 const SizedBox(width: 10),
                 Expanded(

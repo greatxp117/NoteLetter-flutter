@@ -89,7 +89,7 @@ class KitCloudScope extends InheritedWidget {
 }
 
 /// `.proc-row`: a `--surface` card (1px `--border`, `--r-md`, `--shadow-1`)
-/// whose top line is a 32×40 File badge, the title (serif 15/500, one line)
+/// whose top line leads with its [mark], the title (serif 15/500, one line)
 /// over a mono 11 `--fg-subtle` subtitle, and the trailing [pill]; beneath it
 /// [foot] — the progress strip while working, the ruled attention strip when
 /// the row needs a person. Below the compact width the pill drops under the
@@ -101,10 +101,9 @@ class KitCloudScope extends InheritedWidget {
 /// set-link controls ahead of the pill, 12 apart, wrapping under the title on a
 /// phone as the pill does.
 class KitProcCard extends StatelessWidget {
-  final String kind;
-
-  /// Replaces the File badge in the 32×40 slot — §22's kind mark.
-  final Widget? mark;
+  /// What leads the row: the source as its object (§33 Cover lead, ADR-306 —
+  /// never the retired plate), a suggestion's checkbox, §22's kind mark.
+  final Widget mark;
   final String title;
   final String subtitle;
 
@@ -135,13 +134,12 @@ class KitProcCard extends StatelessWidget {
 
   const KitProcCard({
     super.key,
-    required this.kind,
+    required this.mark,
     required this.title,
     required this.subtitle,
     required this.pill,
     required this.foot,
     this.failed = false,
-    this.mark,
     this.subtitleLeading,
     this.actions = const [],
     this.titleSpans,
@@ -227,7 +225,7 @@ class KitProcCard extends StatelessWidget {
                   ? CrossAxisAlignment.start
                   : CrossAxisAlignment.center,
               children: [
-                mark ?? KitFileBadge(kind, size: KitBadgeSize.proc),
+                mark,
                 const SizedBox(width: 14),
                 Expanded(child: info),
                 if (!compact) ...[
@@ -246,7 +244,7 @@ class KitProcCard extends StatelessWidget {
 
 /// `.proc-row` as the reorganize sheet lists a section (web
 /// `ReorganizeSheet.jsx`; F-235): [KitProcCard]'s card, with a checkbox where
-/// the file badge stands (`.proc-main`'s 32 column, 14 to the text), the title
+/// its mark stands (`.proc-main`'s 32 column, 14 to the text), the title
 /// (serif 15/500, one line) over the mono 11 `--fg-subtle` line, the three
 /// centred on one another; no pill. Beneath, while the section is chosen,
 /// [controls] — 30 in from the content edge, 10 apart, wrapping — on the
@@ -536,7 +534,6 @@ class KitReviewRow extends StatelessWidget {
           : null,
     );
     return KitProcCard(
-      kind: '',
       mark: mark,
       title: title,
       subtitle: detail,

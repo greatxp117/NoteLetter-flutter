@@ -529,13 +529,17 @@ class _InFlightRow extends StatelessWidget {
           'Uploading'
         ),
     };
+    // The object it will become (§33 Cover lead, ADR-306; web onboarding's
+    // `type`): a link its detected type, a playlist YouTube's screen; a set —
+    // the one row whose MIME is `image/*` — its stack of prints; a file by
+    // its MIME and then its extension. No document exists yet: ink.
+    final type = file.linkType != null
+        ? pendingCoverType(file.linkType!)
+        : file.mimeType == 'image/*'
+            ? 'image_set'
+            : uploadSourceType(name: file.name, mimeType: file.mimeType);
     return KitAddedRow(
-      // A link draws the kind its detected type makes — a playlist as
-      // YouTube, not NOTE (web QuickAdd `pendingBadgeKind`). A file keeps
-      // NOTE: its kind is the server's to decide.
-      badge: KitFileBadge(
-          file.linkType == null ? 'note' : pendingBadgeKind(file.linkType!),
-          size: KitBadgeSize.inline),
+      cover: KitCoverLead(id: file.id, type: type),
       name: file.name.isEmpty ? 'Untitled' : file.name,
       sub: sub,
       state: state,

@@ -144,22 +144,7 @@ String? uploadRejection({
   // and the class selects it (4.13.0, ADR-049) — the same ordering as the
   // server, where `_classify_upload` runs ahead of the size check so a refused
   // upload leaves no state behind.
-  final classes = <(bool, List<String>, String)>[
-    (mime == 'application/pdf', ['pdf'], 'pdf'),
-    (mime.contains('word'), ['docx'], 'docx'),
-    (mime.contains('presentation'), ['pptx'], 'pptx'),
-    (mime == _epubMime, ['epub'], 'epub'),
-    (mime.startsWith('image/'), imageExts, 'image'),
-    (
-      mime.startsWith('audio/'),
-      [...audioExts, 'mp4', 'webm', '3gp'],
-      'audio'
-    ),
-    (mime.startsWith('video/'), videoExts, 'video'),
-    (mime == 'text/plain', [...textExts, ''], 'plain'),
-  ];
-
-  for (final (matches, exts, docType) in classes) {
+  for (final (matches, exts, docType) in _mimeClasses(mime)) {
     if (matches) {
       if (ext.isNotEmpty && !exts.contains(ext)) {
         return '“$name” is declared as $mime but has a .$ext extension.';
@@ -170,24 +155,63 @@ String? uploadRejection({
 
   // MIME unhelpful (empty / octet-stream / vendor type) — the extension
   // decides, exactly as on the server. This branch is why a .pdf the picker
-  // declined to type still uploads. Video is listed after audio for the same
-  // reason `_EXT_FALLBACK` is: `.mp4`/`.webm`/`.3gp` are absent from
-  // [audioExts], so an untyped one resolves to video.
-  final byExt = <(List<String>, String)>[
-    (['pdf'], 'pdf'),
-    (['docx'], 'docx'),
-    (['pptx'], 'pptx'),
-    (['epub'], 'epub'),
-    (imageExts, 'image'),
-    (textExts, 'plain'),
-    (audioExts, 'audio'),
-    (videoExts, 'video'),
-  ];
-  for (final (exts, docType) in byExt) {
+  // declined to type still uploads.
+  for (final (exts, docType) in _extClasses) {
     if (exts.contains(ext)) return tooBig(docType);
   }
 
   return '“$name” isn’t a supported file type. $uploadAcceptHelp.';
+}
+
+// The classes an upload resolves to, by declared MIME and then by extension —
+// one declaration, read by [uploadRejection] and by [uploadSourceType] (web
+// `mimeClasses` / `EXT_CLASSES`, `uploadTypes.js`).
+List<(bool, List<String>, String)> _mimeClasses(String mime) => [
+      (mime == 'application/pdf', ['pdf'], 'pdf'),
+      (mime.contains('word'), ['docx'], 'docx'),
+      (mime.contains('presentation'), ['pptx'], 'pptx'),
+      (mime == _epubMime, ['epub'], 'epub'),
+      (mime.startsWith('image/'), imageExts, 'image'),
+      (
+        mime.startsWith('audio/'),
+        [...audioExts, 'mp4', 'webm', '3gp'],
+        'audio'
+      ),
+      (mime.startsWith('video/'), videoExts, 'video'),
+      (mime == 'text/plain', [...textExts, ''], 'plain'),
+    ];
+
+// Video is listed after audio for the same reason the server's `_EXT_FALLBACK`
+// is: `.mp4`/`.webm`/`.3gp` are absent from [audioExts], so an untyped one
+// resolves to video.
+const List<(List<String>, String)> _extClasses = [
+  (['pdf'], 'pdf'),
+  (['docx'], 'docx'),
+  (['pptx'], 'pptx'),
+  (['epub'], 'epub'),
+  (imageExts, 'image'),
+  (textExts, 'plain'),
+  (audioExts, 'audio'),
+  (videoExts, 'video'),
+];
+
+/// The document `type` an upload will become — the object its row draws
+/// while no document exists yet (component-kit §33 Cover lead, ADR-306; web
+/// `uploadSourceType`). Read from the same classes as the refusal, by MIME and
+/// then by extension; a file neither names falls to `plain`, the backend's own
+/// default (`_mime_to_source_type`). The retired plate guessed PDF or NOTE
+/// from `mime.contains('pdf')`, so a Word file, an EPUB and a recording all
+/// read NOTE.
+String uploadSourceType({required String name, String mimeType = ''}) {
+  final mime = mimeType.split(';').first.trim().toLowerCase();
+  for (final (matches, _, docType) in _mimeClasses(mime)) {
+    if (matches) return docType;
+  }
+  final ext = _extOf(name);
+  for (final (exts, docType) in _extClasses) {
+    if (exts.contains(ext)) return docType;
+  }
+  return 'plain';
 }
 
 /// The one sentence every set-making surface carries, verbatim (5.10.0,

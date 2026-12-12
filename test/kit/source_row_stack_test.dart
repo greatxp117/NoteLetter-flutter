@@ -42,9 +42,9 @@ Future<void> _loadFonts() async {
 }
 
 Widget _row({required bool wide}) => KitSourceRow(
-      leading: const KitFileBadge('pdf'),
-      title: 'taxes.pdf',
-      subtitle: 'Already imported · /Docs/Finance/taxes.pdf',
+      leading: const KitCoverLead(id: 'r1', type: 'pdf'),
+      title: 'taxes-2025.pdf',
+      subtitle: 'Already imported · /Docs/Finance/taxes-2025.pdf',
       wideTrailing: wide,
       trailing: Wrap(
         crossAxisAlignment: WrapCrossAlignment.center,
@@ -90,10 +90,10 @@ void main() {
       'title into a sliver', (tester) async {
     await _pump(tester, 402, _row(wide: true));
     expect(tester.takeException(), isNull);
-    expect(_lines(tester, 'taxes.pdf'), 1,
+    expect(_lines(tester, 'taxes-2025.pdf'), 1,
         reason: 'the title keeps the row\'s width (F-45: `taxes.pd` / `f`)');
 
-    final title = tester.getRect(find.text('taxes.pdf'));
+    final title = tester.getRect(find.text('taxes-2025.pdf'));
     final sub = tester.getRect(find.textContaining('Already imported'));
     final view = tester.getRect(find.text('View'));
     final again = tester.getRect(find.text('Import again'));
@@ -108,7 +108,7 @@ void main() {
 
   testWidgets('wide, the controls stay beside the title', (tester) async {
     await _pump(tester, 1024, _row(wide: true));
-    final title = tester.getRect(find.text('taxes.pdf'));
+    final title = tester.getRect(find.text('taxes-2025.pdf'));
     final view = tester.getRect(find.text('View'));
     expect(view.left, greaterThan(title.right));
     expect(view.top, lessThan(title.bottom + 20));
@@ -117,8 +117,10 @@ void main() {
   testWidgets('without the flag the phone row is the defect itself',
       (tester) async {
     // The control: the same row inline at 402 wraps its title. If this ever
-    // stops wrapping, the case above proves nothing.
+    // stops wrapping, the case above proves nothing. (The row's lead is the
+    // 30-wide cover since ADR-306; the 36-wide plate's 6px were what wrapped
+    // `taxes.pdf`, so the title is longer.)
     await _pump(tester, 402, _row(wide: false));
-    expect(_lines(tester, 'taxes.pdf'), greaterThan(1));
+    expect(_lines(tester, 'taxes-2025.pdf'), greaterThan(1));
   });
 }

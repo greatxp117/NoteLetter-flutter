@@ -138,14 +138,17 @@ class KitFormLede extends StatelessWidget {
   }
 }
 
-/// `.st-row` — one row of a form's list: a mono step number, a file plate, a
+/// `.st-row` — one row of a form's list: a mono step number, the source as
+/// its object ([cover], §33 Cover lead, 30; the plate until ADR-306), a
 /// title over a sans 12 line, a mono count, then the row's own controls.
 /// 12/14 padding, 14 between parts. [plain] sets the title in the UI sans
 /// (`.st-row-t.plain`, 13.5/600) — a document named in a setting rather than
 /// listed as a source.
 class KitFormRow extends StatelessWidget {
   final String? number;
-  final String? kind;
+
+  /// A [KitCoverLead] — a program's pick or source (`study.md`).
+  final Widget? cover;
   final String? title;
   final bool plain;
   final String? subtitle;
@@ -163,7 +166,7 @@ class KitFormRow extends StatelessWidget {
   const KitFormRow({
     super.key,
     this.number,
-    this.kind,
+    this.cover,
     this.title,
     this.plain = false,
     this.subtitle,
@@ -223,7 +226,7 @@ class KitFormRow extends StatelessWidget {
               style: KitText.monoMeta(context,
                   fontSize: 12, letterSpacing: 0, color: t.accentText)),
         ),
-      if (kind != null) KitFileBadge(kind!, size: KitBadgeSize.form),
+      ?cover,
     ];
     final tail = <Widget>[
       if (count_ != null)

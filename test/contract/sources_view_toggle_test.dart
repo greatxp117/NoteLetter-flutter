@@ -77,7 +77,6 @@ void main() {
     expect(find.text('1 volume'), findsOneWidget);
     expect(find.byType(KitLibWall), findsNothing);
     expect(find.byType(KitShelfView), findsNothing);
-    expect(find.byType(KitSourceCard), findsNothing);
   });
 
   testWidgets('Grid is written under nl-source-view, then drawn',

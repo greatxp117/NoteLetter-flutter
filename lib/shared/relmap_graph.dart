@@ -52,7 +52,7 @@ class MapNode {
   final String id;
   final String label;
 
-  /// A volume's document `type`, for its §6.4 plate.
+  /// A volume's document `type`, for its object (§33 Cover lead).
   final String? type;
 
   /// A shelf's colour token.

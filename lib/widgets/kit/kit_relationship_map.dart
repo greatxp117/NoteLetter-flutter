@@ -26,6 +26,7 @@ import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_controls.dart';
+import 'kit_d_covers.dart' show KitCoverLead, KitCoverLeadSize;
 import 'kit_d_format.dart' show kitThousands;
 import 'kit_frame.dart' show KitScrollView;
 
@@ -404,13 +405,16 @@ Color _nodeColor(Tokens t, MapNode n) => n.isShelf
           t.fgSubtle) // pair-ok: a shelf's stored colour is a fixed data token
     : t.fgMuted;
 
-/// A shelf's §6.2 dot (with its hairline), or a volume's §6.4 plate.
+/// A shelf's §6.2 dot (with its hairline), or a volume as its object — §33's
+/// Cover lead (ADR-306): 22 in a list and the hover card, 16 inside a
+/// relation's pill, a row's 30 as the inspector's identity.
 class _NodeMark extends StatelessWidget {
   final MapNode node;
-  final KitBadgeSize badge;
+  final KitCoverLeadSize size;
   final double dot;
 
-  const _NodeMark(this.node, {this.badge = KitBadgeSize.mapChip, this.dot = 9});
+  const _NodeMark(this.node,
+      {this.size = KitCoverLeadSize.small, this.dot = 9});
 
   @override
   Widget build(BuildContext context) {
@@ -426,7 +430,7 @@ class _NodeMark extends StatelessWidget {
         ),
       );
     }
-    return KitFileBadge(kitDocKind(node.type ?? ''), size: badge);
+    return KitCoverLead(id: node.id, type: node.type ?? '', size: size);
   }
 }
 
@@ -713,7 +717,7 @@ class _Inspector extends StatelessWidget {
     final ident = Row(
       mainAxisSize: compact ? MainAxisSize.max : MainAxisSize.min,
       children: [
-        _NodeMark(node, badge: KitBadgeSize.mapIdentity, dot: 14),
+        _NodeMark(node, size: KitCoverLeadSize.row, dot: 14),
         const SizedBox(width: 11),
         Flexible(
           child: Column(
@@ -922,7 +926,7 @@ class _RelationChipState extends State<_RelationChip> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _NodeMark(widget.node, badge: KitBadgeSize.mapRelation),
+              _NodeMark(widget.node, size: KitCoverLeadSize.line),
               const SizedBox(width: 7),
               Text(
                 widget.node.label,
@@ -2217,7 +2221,7 @@ class _HoverCard extends StatelessWidget {
     );
     Widget row(MapNode n, TextStyle style, {bool small = false}) => Row(
       children: [
-        _NodeMark(n, badge: KitBadgeSize.mapRelation, dot: 9),
+        _NodeMark(n, dot: 9),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
@@ -2318,7 +2322,7 @@ class _HoverCard extends StatelessWidget {
       body = [
         Row(
           children: [
-            _NodeMark(node, badge: KitBadgeSize.mapRelation),
+            _NodeMark(node),
             const SizedBox(width: 8),
             Expanded(
               child: Text(

@@ -6,7 +6,7 @@ import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_lift.dart';
-import 'kit_controls.dart' show KitFileBadge, KitBadgeSize;
+import 'kit_d_covers.dart' show KitCoverLead;
 import 'kit_d_parts.dart' show KitD, KitDTap;
 import 'kit_provider_logo.dart';
 import 'kit_shell.dart' show KitGlyph;
@@ -369,9 +369,10 @@ class KitQaAdded extends StatelessWidget {
 /// Where a quick-add row stands (`.ustate`).
 enum KitQaState { uploading, filed, error }
 
-/// `.qa-urow` — one source going to the library: its plate (28 wide, the
-/// form size), its name (serif 14/500, one line), the line under it (mono
-/// 10.5 `--fg-subtle`: *uploading… n%*, the refusal's own words, or *added —
+/// `.qa-urow` — one source going to the library: the object it will become
+/// (§33 Cover lead, 30 wide; the 28-wide plate until ADR-306), its name
+/// (serif 14/500, one line), the line under it (mono 10.5 `--fg-subtle`:
+/// *uploading… n%*, the refusal's own words, or *added —
 /// indexing will begin shortly*), a 3px bar while it uploads — determinate
 /// only on committed bytes ([pct]), otherwise indeterminate — and the state
 /// chip. On `--surface-raised`, 1px `--border`, `--r-sm`, padded 10 12.
@@ -381,7 +382,14 @@ enum KitQaState { uploading, filed, error }
 /// critical text, where web's falls through to the positive chip (F-152's
 /// report, FOUND).
 class KitQaRow extends StatelessWidget {
-  final String kind;
+  /// The row's own id — a cover's cloth depth; no document exists yet, so the
+  /// cover is ink (§33 Cover lead, ADR-306).
+  final String id;
+
+  /// The document `type` the row will become: an upload's
+  /// (`uploadSourceType`), a link's detected type (`pendingCoverType`), a set's
+  /// `image_set`, a note's `plain`.
+  final String type;
   final String name;
   final String line;
   final KitQaState state;
@@ -396,7 +404,8 @@ class KitQaRow extends StatelessWidget {
 
   const KitQaRow({
     super.key,
-    required this.kind,
+    required this.id,
+    required this.type,
     required this.name,
     required this.line,
     required this.state,
@@ -423,10 +432,8 @@ class KitQaRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          SizedBox(
-            width: 28,
-            child: KitFileBadge(kind, size: KitBadgeSize.form),
-          ),
+          // `.qa-urow`'s 30px column: the object it will become.
+          KitCoverLead(id: id, type: type),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

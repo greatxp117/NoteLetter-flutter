@@ -142,9 +142,17 @@ class QuickAdd extends StatefulWidget {
 /// One source this opening is sending. [rowId] is the notifier's row once it
 /// exists; [refusal] is a refusal at the door, which makes no row.
 class _Item {
-  _Item(this.name, this.kind, {this.playlist = false, this.note = false});
+  _Item(this.name, this.type, {this.playlist = false, this.note = false})
+      : id = 'qa-${_next++}';
+  static int _next = 0;
+
+  /// The row's own id, a cover's cloth depth — no document exists yet.
+  final String id;
   final String name;
-  final String kind;
+
+  /// The document `type` it will become — the object its row draws (§33
+  /// Cover lead, ADR-306; web QuickAdd's `type`).
+  final String type;
   final bool playlist;
 
   /// A note (5.105.0): filed in the request, so its row stands on its own
@@ -238,7 +246,8 @@ class _QuickAddState extends State<QuickAdd> {
 
   void _addFile(PlatformFile f) {
     final mime = _mime(f);
-    final item = _Item(f.name, kitDocKind(mime.contains('pdf') ? 'pdf' : 'note'));
+    final item =
+        _Item(f.name, uploadSourceType(name: f.name, mimeType: mime));
     setState(() => _items.insert(0, item));
     // The same words the server would use, without the round trip; the server
     // still decides, and its message still reaches the row.
@@ -289,7 +298,7 @@ class _QuickAddState extends State<QuickAdd> {
     // Taken now, before the frames are read: the row stays live meanwhile.
     final tagIds = _chosen.ids;
     final weight = _weighed.weight;
-    final item = _Item('${frames.length} images — one source', 'note');
+    final item = _Item('${frames.length} images — one source', 'image_set');
     setState(() => _items.insert(0, item));
     final images =
         <({String name, int size, Uint8List bytes, String mimeType})>[];
@@ -321,7 +330,7 @@ class _QuickAddState extends State<QuickAdd> {
     final type = detectUrlType(v);
     final bare = v.replaceFirst(RegExp(r'^https?://'), '');
     final item = _Item(bare.length <= 44 ? bare : bare.substring(0, 44),
-        pendingBadgeKind(type ?? 'article'),
+        pendingCoverType(type ?? 'article'),
         playlist: type == playlistType);
     setState(() => _items.insert(0, item));
     _link.clear();
@@ -343,7 +352,8 @@ class _QuickAddState extends State<QuickAdd> {
     if (v.isEmpty || v.length > noteMaxChars || _noteSaving) return;
     final collapsed = v.replaceAll(RegExp(r'\s+'), ' ');
     final item = _Item(
-        collapsed.length <= 44 ? collapsed : collapsed.substring(0, 44), 'note',
+        collapsed.length <= 44 ? collapsed : collapsed.substring(0, 44),
+        'plain',
         note: true);
     setState(() {
       _noteSaving = true;
@@ -405,7 +415,8 @@ class _QuickAddState extends State<QuickAdd> {
               ? KitQaState.filed
               : KitQaState.uploading;
       return KitQaRow(
-        kind: it.kind,
+        id: it.id,
+        type: it.type,
         name: it.name,
         line: switch (state) {
           KitQaState.uploading => 'filing…',
@@ -437,7 +448,8 @@ class _QuickAddState extends State<QuickAdd> {
       KitQaState.filed => f?.note ?? 'added — indexing will begin shortly',
     };
     return KitQaRow(
-      kind: it.kind,
+      id: it.id,
+      type: it.type,
       name: it.name,
       line: line,
       state: state,

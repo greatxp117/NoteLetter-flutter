@@ -13,6 +13,7 @@ import 'package:flutter_app/shared/playlist.dart';
 import 'package:flutter_app/state/upload_notifier.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/file_uploader.dart';
+import 'package:flutter_app/widgets/kit/kit.dart' show KitCoverLead, kitCoverOf;
 
 import 'fixtures.dart';
 
@@ -161,10 +162,12 @@ void main() {
       expect(playlistAdded(_answerOf()), isNot(contains('yt-dlp')));
     });
 
-    test('a pending playlist draws the YouTube badge, not NOTE', () {
-      expect(pendingBadgeKind('youtube_playlist'), 'youtube');
-      expect(pendingBadgeKind('youtube'), 'youtube');
-      expect(pendingBadgeKind('article'), 'web');
+    test("a pending playlist draws YouTube's screen, not a notebook", () {
+      // §33 Cover lead (ADR-306): the type it will become, which is its object.
+      expect(pendingCoverType('youtube_playlist'), 'youtube');
+      expect(kitCoverOf(pendingCoverType('youtube_playlist')).$1, 'screen');
+      expect(pendingCoverType('youtube'), 'youtube');
+      expect(pendingCoverType('article'), 'article');
     });
   });
 
@@ -185,8 +188,12 @@ void main() {
       await tester.pump();
       // web's onboarding row (steps.jsx `.ob-usub`, F-190).
       expect(find.text('YouTube playlist — uploading…'), findsOneWidget);
-      expect(find.text('YT'), findsOneWidget,
-          reason: 'a playlist plates as YouTube, not NOTE');
+      expect(
+          find.byWidgetPredicate(
+              (w) => w is KitCoverLead && w.type == 'youtube'),
+          findsOneWidget,
+          reason: "a playlist draws YouTube's screen, not a notebook "
+              '(§33 Cover lead, ADR-306)');
 
       release.complete();
       for (var i = 0; i < 5; i++) {

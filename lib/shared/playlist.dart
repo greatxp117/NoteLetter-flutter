@@ -7,16 +7,15 @@
 // success, stated with the measured count the server returned, and there is no
 // single document to open. `warnings` is never rendered: it can carry yt-dlp's
 // own text, which is not a sentence we wrote.
-import '../widgets/kit/kit.dart' show kitDocKind;
-
 const String playlistType = 'youtube_playlist';
 const String playlistLabel = 'YouTube playlist';
 
-/// The badge a pending link draws. A playlist is not a document `type` — the
-/// documents it makes are `youtube` — so it draws as YouTube rather than
-/// falling through §6.4.1's table to NOTE.
-String pendingBadgeKind(String type) =>
-    kitDocKind(type == playlistType ? 'youtube' : type);
+/// The object a pending link draws (§33 Cover lead, ADR-306) — the `type` it
+/// will become (web `pendingCoverType`). A playlist is not a document `type` —
+/// the documents it makes are `youtube` — so it draws YouTube's screen rather
+/// than falling through §33's kind fallback to a notebook.
+String pendingCoverType(String type) =>
+    type == playlistType ? 'youtube' : type;
 
 /// `toLocaleString()` for a count: thousands grouped with commas.
 String _grouped(int n) =>

@@ -570,7 +570,9 @@ class _ProcessingRowState extends State<ProcessingRow> {
                 : null);
 
     return KitProcCard(
-      kind: kitDocKind(doc.type),
+      // The source as its object (§33 Cover lead, ADR-306), in its home
+      // shelf's cloth — ink until it is a finished volume on a shelf.
+      mark: KitCoverLead(id: doc.id, type: doc.type),
       title: title,
       // `.proc-sub`: the type, and the passages when there are any. The stage
       // is the pill's, never this line's.

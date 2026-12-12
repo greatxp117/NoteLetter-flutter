@@ -479,8 +479,13 @@ class _DayPassage extends StatelessWidget {
         children: [
           Row(
             children: [
-              KitFileBadge(kitDocKind(r.document.type),
-                  size: KitBadgeSize.chip),
+              // The source as its object (§33 Cover lead at 22, ADR-306).
+              // A result's document carries no id; the chunk's is the one.
+              KitCoverLead(
+                id: r.chunk.documentId,
+                type: r.document.type,
+                size: KitCoverLeadSize.small,
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(

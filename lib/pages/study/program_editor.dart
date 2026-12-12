@@ -480,7 +480,7 @@ class _ProgramEditorPageState extends State<ProgramEditorPage> {
             for (var i = 0; i < chosen.length; i++)
               KitFormRow(
                 number: '${i + 1}',
-                kind: kitDocKind(chosen[i].type),
+                cover: KitCoverLead(id: chosen[i].id, type: chosen[i].type),
                 title: chosen[i].title.isEmpty ? 'Untitled' : chosen[i].title,
                 subtitle: (chosen[i].author ?? '').trim().isEmpty
                     ? null
@@ -509,7 +509,7 @@ class _ProgramEditorPageState extends State<ProgramEditorPage> {
         KitRowList(rows: [
           for (final d in rest)
             KitFormRow(
-              kind: kitDocKind(d.type),
+              cover: KitCoverLead(id: d.id, type: d.type),
               title: d.title.isEmpty ? 'Untitled' : d.title,
               subtitle: passagesLabel(d.chunkCount),
               trailing: [
@@ -751,7 +751,10 @@ class _SourceKindPanelState extends State<SourceKindPanel> {
               final pos = p.positionFor(id);
               final held = _busy != null;
               return KitFormRow(
-                kind: d == null ? null : kitDocKind(d.type),
+                // Drawn whether or not the document is in this list (web
+                // `CoverLead v={{ id, type: d?.type }}`): an unknown type
+                // falls through its kind to the notebook.
+                cover: KitCoverLead(id: id, type: d?.type ?? ''),
                 title: d?.title ?? 'Untitled',
                 plain: true,
                 wrap: true,

@@ -158,8 +158,12 @@ void main() {
           const KitTag('Filter', variant: KitTagVariant.ghost),
           const KitStatusPill('Connected', positive: true),
           const KitStatusPill('Idle'),
-          const KitFileBadge('pdf'),
-          const KitFileBadge('epub', size: KitBadgeSize.header),
+          // §33 Cover lead (ADR-306), the plate's successor: a document's
+          // band, a book, at a row's 30 and a line's 22.
+          const KitCoverLead(id: 'g1', type: 'pdf'),
+          const KitCoverLead(id: 'g2', type: 'epub'),
+          const KitCoverLead(
+              id: 'g3', type: 'audio', size: KitCoverLeadSize.small),
         ],
       ),
       size: const Size(720, 200),

@@ -9,7 +9,7 @@ import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_lift.dart';
-import 'kit_controls.dart';
+import 'kit_d_covers.dart' show KitCoverLead;
 import 'kit_d_frame.dart';
 import 'kit_d_parts.dart';
 import 'kit_failure.dart';
@@ -453,9 +453,10 @@ class KitAskCitations extends StatelessWidget {
       );
 }
 
-/// One passage in the register: `28px 38px 1fr`, gaps `6px 14px`, `14px 0`, a
+/// One passage in the register: `28px 30px 1fr`, gaps `6px 14px`, `14px 0`, a
 /// 1px `--rule` under — the index (serif italic 22, `--accent-text`,
-/// right-aligned), the §6.4 File badge, the source's title (serif 600 16.5/22)
+/// right-aligned), the source as its object (§33 Cover lead, 30; the §6.4
+/// plate until ADR-306), the source's title (serif 600 16.5/22)
 /// over the WHOLE excerpt (serif 15.5/24, §17.2 markers inline — nothing
 /// truncates it), and under them its [actions] (*Open*, the host link), gaps
 /// `6px 18px`. [marked]: a §25 marker just pointed here — `--accent-soft`.
@@ -463,6 +464,9 @@ class KitAskCitation extends StatelessWidget {
   final int index;
   final String title;
   final String excerpt;
+
+  /// The cited document — the cover's cloth depth and home shelf.
+  final String? documentId;
   final String? sourceType;
   final bool marked;
   final List<Widget> actions;
@@ -472,6 +476,7 @@ class KitAskCitation extends StatelessWidget {
     required this.index,
     required this.title,
     required this.excerpt,
+    this.documentId,
     this.sourceType,
     this.marked = false,
     this.actions = const [],
@@ -506,14 +511,9 @@ class KitAskCitation extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 14),
-          SizedBox(
-            width: 38,
-            child: Align(
-              alignment: Alignment.topLeft,
-              child: KitFileBadge(kitDocKind(sourceType ?? ''),
-                  size: KitBadgeSize.chip),
-            ),
-          ),
+          // `.cite`'s 30px column (`28px 30px 1fr`): the source as its object
+          // (§33 Cover lead, ADR-306), in its home shelf's cloth.
+          KitCoverLead(id: documentId ?? '', type: sourceType ?? ''),
           const SizedBox(width: 14),
           Expanded(
             child: Column(

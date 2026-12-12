@@ -598,155 +598,35 @@ enum KitLetterChip {
   Widget pill() => KitStatusPill(label, positive: positive);
 }
 
-/// §6.4 — the document plate. Portrait, tinted per type, mono 9 caps.
-enum KitBadgeSize {
-  /// 26×32 — inline, in a timeline row.
-  inline(26, 32, 8),
-
-  /// 36×44 — in a source row.
-  row(36, 44, 9),
-
-  /// 34×42, mono 9 — a chapter opening's **lead** (component-kit §6.4 at
-  /// 4.98.0: `.ch-folio-row .filebadge`, the reader's header). It was 40×48
-  /// from `.reader-head .filebadge`, a dead class the reader never mounts
-  /// (ADR-131).
-  header(34, 42, 9),
-
-  /// 30×38 — on a source card (`.src-card .filebadge`).
-  card(30, 38, 9),
-
-  /// 28×34 — in a form's list (`.st-row .filebadge`, the program editor).
-  form(28, 34, 9),
-
-  /// 32×40 — on a processing card (`.proc-row .filebadge`).
-  proc(32, 40, 9),
-
-  /// Content-sized — the plate is its label and a hairline, no fixed box: a
-  /// readings-day passage card's head (`.sc-p-h .filebadge`, which sets no
-  /// width or height), where a 36×44 row plate made each quoted passage read
-  /// as a source row.
-  chip(null, null, 9),
-
-  /// 22×26, mono 7 — a volume chip on the shelf map (§24, `.rm-badge`).
-  mapChip(22, 26, 7),
-
-  /// 18×22, mono 6 — a relation chip in the map's inspector
-  /// (`.rm-badge.rm-badge-sm`).
-  mapRelation(18, 22, 6),
-
-  /// 30×38, mono 7 — the inspector's identity (`.rm-ident .rm-badge`, which
-  /// resizes the plate and keeps `.rm-badge`'s 7px).
-  mapIdentity(30, 38, 7);
-
-  /// `null` for [chip]: the plate sizes to its label.
-  final double? width;
-  final double? height;
-  final double fontSize;
-  const KitBadgeSize(this.width, this.height, this.fontSize);
-}
-
-class KitFileBadge extends StatelessWidget {
-  /// `pdf` · `epub` · `web` · `youtube` · `instagram` · `tiktok` · `podcast` · `video` · `note` — anything
-  /// else renders neutral. Build it from a document's `type` with [kitDocKind].
-  final String kind;
-  final KitBadgeSize size;
-
-  const KitFileBadge(this.kind, {super.key, this.size = KitBadgeSize.row});
-
-  /// The plate's own word, which is **not** the kind: an audio source's plate
-  /// reads AUDIO, and an unknown kind reads DOC rather than printing whatever
-  /// token was passed in. Printing the raw value is the same class of defect as
-  /// showing a user the literal status `pending_upload`.
-  ///
-  /// Keyed by every kind [kKindByType] can produce, and nothing else
-  /// (test/kit/file_badge_labels_test.dart reads both directions, and web's
-  /// `LABELS`): `video` was missing until 4.105.1's burn-down, so every
-  /// uploaded video plated as DOC — a kind the renderer never lists falls
-  /// through to the fallback with no error.
-  static const labels = <String, String>{
-    'pdf': 'PDF',
-    'epub': 'EPUB',
-    'web': 'WEB',
-    // Platform plates abbreviate (4.84.0): a plate is too narrow for a brand
-    // name; every surface with room spells it.
-    'youtube': 'YT',
-    'instagram': 'IG',
-    'tiktok': 'TT',
-    'podcast': 'AUDIO',
-    // 4.13.0 (ADR-049): its own kind, never the audio bucket — a lecture video
-    // plated AUDIO would read as a voice memo.
-    'video': 'VIDEO',
-    'note': 'NOTE',
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Tokens.of(context);
-    final k = kind.toLowerCase();
-
-    late final Color bg;
-    late final Color fg;
-    late final Color border;
-
-    switch (k) {
-      case 'pdf':
-        bg = t.accentChipBg;
-        fg = t.accentChipFg;
-        border = t.accentChipBorder;
-      case 'epub':
-        bg = t.positiveChipBg;
-        fg = t.positiveChipFg;
-        border = t.positiveChipBorder;
-      case 'web':
-      case 'note':
-        bg = t.surfaceSunken;
-        fg = t.fgMuted;
-        border = t.border;
-      // The platforms and the recordings take no tint on the reference: no
-      // `.filebadge.youtube` (… `.podcast`, `.video`) rule exists, so the
-      // plate is the base `.filebadge` — transparent, the hairline, the
-      // host's text colour (§6.4: "pdf brick, epub sage, web and note
-      // neutral"; F-79 (5)). Filled --surface-sunken here, they read as web.
-      case 'youtube':
-      case 'instagram':
-      case 'tiktok':
-      case 'podcast':
-      case 'video':
-        bg = const Color(0x00000000);
-        fg = t.fg;
-        border = t.border;
-      default:
-        bg = t.surfaceSunken;
-        fg = t.fgMuted;
-        border = t.border;
-    }
-
-    return Container(
-      width: size.width,
-      height: size.height,
-      alignment: size.width == null ? null : Alignment.center,
-      // A chip's hairline sits a breath off its glyphs; the reference's
-      // content-sized plate has none, and its border touches the letters.
-      padding: size.width == null
-          ? const EdgeInsets.symmetric(horizontal: 3, vertical: 2)
-          : null,
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: AppRadius.xsR,
-        border: Border.all(color: border),
-      ),
-      child: Text(
-        labels[k] ?? 'DOC',
-        style: AppTheme.mono(
-          fontSize: size.fontSize,
-          height: 1,
-          letterSpacing: 0.06 * size.fontSize,
-          color: fg,
-        ),
-      ),
-    );
-  }
-}
+/// §6.4.1's short word for each kind — what a narrow slot reads: the
+/// reader's Original jump and its section eyebrow (web `LABELS` / `kindLabel`,
+/// `shared/FileBadge.jsx`). The plate that first printed it, §6.4's File
+/// badge, is retired (ADR-306): a source is drawn as its object, §33's
+/// [KitCoverLead], and these words outlived it.
+///
+/// Not the kind itself: an audio source reads AUDIO, and an unknown kind reads
+/// DOC rather than printing whatever token was passed in — printing the raw
+/// value is the same class of defect as showing a user the literal status
+/// `pending_upload`. Keyed by every kind [kKindByType] can produce and nothing
+/// else (test/kit/kind_labels_test.dart reads both directions, and web's
+/// `LABELS`): `video` was missing until 4.105.1's burn-down, so every uploaded
+/// video read DOC — a kind the renderer never lists falls through to the
+/// fallback with no error.
+const kKindLabels = <String, String>{
+  'pdf': 'PDF',
+  'epub': 'EPUB',
+  'web': 'WEB',
+  // The platforms abbreviate (4.84.0): a narrow slot has no room for a brand
+  // name; every surface with room spells it.
+  'youtube': 'YT',
+  'instagram': 'IG',
+  'tiktok': 'TT',
+  'podcast': 'AUDIO',
+  // 4.13.0 (ADR-049): its own kind, never the audio bucket — a lecture video
+  // read AUDIO would pass for a voice memo.
+  'video': 'VIDEO',
+  'note': 'NOTE',
+};
 
 /// §6.5 — a 34×34 icon button. Icon 17px. [tooltip] is web's `title` +
 /// `aria-label`: shown on hover (long-press on touch) and read as the label.
@@ -2560,12 +2440,13 @@ class KitControlLabel extends StatelessWidget {
 /// declaration, read in both directions**, exactly as the web reference
 /// declares it (`src/shared/FileBadge.jsx` `KIND_BY_TYPE`).
 ///
-/// [kitDocKind] maps a backend `type` to its coarse kind for the plate;
-/// [kitTypesForKind] inverts the same table into the `sourceTypes` a chip
-/// sends. It was a `switch` until 4.40.0, which cannot be inverted — and a
-/// hand-written inverse beside it would be a second copy of the vocabulary,
-/// which is how `podcast` and `video` came to have a chip on one screen of
-/// three (ADR-064). The table is what `doc_kind_check.py` reads.
+/// [kitDocKind] maps a backend `type` to its coarse kind — what a chip, a
+/// filter and the short word read; [kitTypesForKind] inverts the same table
+/// into the `sourceTypes` a chip sends. It was a `switch` until 4.40.0,
+/// which cannot be inverted — and a hand-written inverse beside it would be a
+/// second copy of the vocabulary, which is how `podcast` and `video` came to
+/// have a chip on one screen of three (ADR-064). The table is what
+/// `doc_kind_check.py` reads.
 const Map<String, String> kKindByType = <String, String>{
   'pdf': 'pdf',
 
@@ -2585,7 +2466,7 @@ const Map<String, String> kKindByType = <String, String>{
   // note — the reader's own writing, so it files beside `plain`.
   'notes': 'note',
 
-  // A web page shares one plate with its legacy alias.
+  // A web page shares one kind with its legacy alias.
   'article': 'web',
   // Legacy alias of `article`, kept so pre-2.0 documents render (§6.4.1).
   'url': 'web',
@@ -2683,20 +2564,19 @@ String kitSourceShape({
   return 'set';
 }
 
-/// A document `type` → the plate kind ([KitFileBadge]).
+/// A document `type` → its kind (§6.4.1).
 String kitDocKind(String type) => kKindByType[type] ?? 'note';
 
-/// The badge word for a backend `type` — its KIND's, never the type itself
+/// The short word for a backend `type` — its KIND's, never the type itself
 /// (web `kindLabel`, `shared/FileBadge.jsx`). The reader's Original jump and
 /// its section eyebrow printed `type.toUpperCase()`, so an image set read
-/// "IMAGE_SET" (an enum, with its underscore) beside a header plate that says
+/// "IMAGE_SET" (an enum, with its underscore) beside a header plate that said
 /// NOTE, and a slide deck read "PPTX" where every other surface calls it a
 /// note. One word per document, whichever surface names it (§6.4.1).
 ///
 /// A statement about the file's BYTES ("A DOCX can't be displayed here") is
 /// not a name for the document and keeps the format, as on web.
-String kitKindLabel(String type) =>
-    KitFileBadge.labels[kitDocKind(type)] ?? 'DOC';
+String kitKindLabel(String type) => kKindLabels[kitDocKind(type)] ?? 'DOC';
 
 /// Every backend `type` a kind renders — the `sourceTypes` a chip should send.
 ///
@@ -3189,7 +3069,7 @@ class KitSwatch extends StatelessWidget {
 
 /// The shelf plate (`.shelf-plate`) — a 30×36 spine-shaped block in a shelf's
 /// stored colour, used as the §2.1 **lead** on a shelf's own chapter opening
-/// the way a file badge leads a document's.
+/// the way a source's object leads a document's.
 ///
 /// Carries the same hairline every swatch, dot and spine does, for the same
 /// reason.

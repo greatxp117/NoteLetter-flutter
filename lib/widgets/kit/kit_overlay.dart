@@ -62,8 +62,9 @@ class KitOverlaySheet extends StatelessWidget {
   final Widget child;
 
   /// Replaces the icon tile at the head — the source sheet leads with the
-  /// document's FILE BADGE (`.sf-mark`), which says what the source is before
-  /// the title does; a generic file glyph said nothing.
+  /// document as its object (`.sf-mark`, §33 Cover lead; the File badge until
+  /// ADR-306), which says what the source is before the title does; a
+  /// generic file glyph said nothing.
   final Widget? lead;
 
   /// Per-instance width and height — the only two values §15 lets an instance
