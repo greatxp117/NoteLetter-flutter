@@ -783,6 +783,26 @@ class FirestoreService {
     );
   }
 
+  /// A capture this reader wrote, watched (5.114.0, ADR-307; INV-45): its
+  /// fields on each change, null while it is not there. A single-document
+  /// listener — no query, no index, INV-02 via the owner rule. A note's
+  /// composer watches its own until it is answered. Web
+  /// `subscribeNoteCapture`'s `onSnapshot`.
+  Stream<Map<String, dynamic>?> subscribeCapture(String captureId) => _db
+      .collection('captures')
+      .doc(captureId)
+      .snapshots()
+      .map((snap) => snap.exists ? snap.data() : null);
+
+  /// `fn_add_note`'s answer, read once from the note a capture filed
+  /// (api/notes.md §The answer, read from the note). Null when it is gone; a
+  /// deleted note's get is refused by the owner rule, and that throws for the
+  /// caller, who says *Saved.* either way.
+  Future<NoteAnswer?> getNoteAnswer(String noteId) async {
+    final snap = await _db.collection('notes').doc(noteId).get();
+    return snap.exists ? noteAnswerFromNote(snap.data()!) : null;
+  }
+
   /// The caller's own document [docId], or null when the caller has none by
   /// that id — the original a copy names (5.51.0, ADR-202 addendum 1; the
   /// row's *In your library since…* and the Compare sheet).

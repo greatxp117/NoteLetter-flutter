@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -10,6 +11,7 @@ import 'package:provider/provider.dart';
 
 import 'package:flutter_app/shared/notes.dart';
 import 'package:flutter_app/services/api_service.dart';
+import 'package:flutter_app/services/firestore_service.dart';
 import 'package:flutter_app/shared/cloud_return.dart';
 import 'package:flutter_app/shared/upload_types.dart';
 import 'package:flutter_app/state/cloud_notifier.dart';
@@ -30,11 +32,13 @@ import 'shelves_harness.dart';
 /// through the one entry point: a refusal said under the chips, a cancelled
 /// session leaving the chip pressable, a held return moving the sheet.
 
-/// Every request, recorded; answered with [body] at [status].
+/// Every request, recorded; answered with [body] at [status], or by
+/// [answers] where a key ends the URL (a note's capture goes to Firestore).
 class _Wire implements HttpClientAdapter {
   _Wire({this.status = 201, this.body = const {'docId': 'n1'}});
   final int status;
   final Map<String, dynamic> body;
+  final answers = <String, (int, Map<String, dynamic>)>{};
   final sent = <({String path, Object? data})>[];
 
   @override
@@ -42,6 +46,9 @@ class _Wire implements HttpClientAdapter {
       Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
     final d = options.data;
     sent.add((path: options.path, data: d is String ? jsonDecode(d) : d));
+    final url = options.uri.toString();
+    final hit = answers.entries.where((e) => url.endsWith(e.key)).firstOrNull;
+    final (status, body) = hit?.value ?? (this.status, this.body);
     return ResponseBody.fromString(jsonEncode(body), status, headers: {
       Headers.contentTypeHeader: [Headers.jsonContentType],
     });
@@ -97,6 +104,31 @@ class _Cloud extends CloudNotifier {
     return answer;
   }
 }
+
+/// A note capture's watch and its note's one read (5.114.0, ADR-307).
+class _Captures extends FirestoreService {
+  _Captures() : super.stub();
+  final streams = <String, StreamController<Map<String, dynamic>?>>{};
+  final cancelled = <String>[];
+  final notes = <String, Map<String, dynamic>>{};
+
+  @override
+  Stream<Map<String, dynamic>?> subscribeCapture(String captureId) =>
+      (streams[captureId] ??= StreamController<Map<String, dynamic>?>(
+              onCancel: () => cancelled.add(captureId)))
+          .stream;
+
+  @override
+  Future<NoteAnswer?> getNoteAnswer(String noteId) async {
+    final n = notes[noteId];
+    return n == null ? null : noteAnswerFromNote(n);
+  }
+}
+
+/// A token shaped as Firebase's: a note's capture is written under its uid.
+final String _jwt = 'h.${base64Url.encode(utf8.encode(jsonEncode({
+      'user_id': 'u-1',
+    }))).replaceAll('=', '')}.s';
 
 PlatformFile _png(String name) =>
     PlatformFile(name: name, size: 4, bytes: Uint8List.fromList([1, 2, 3, 4]));
@@ -472,7 +504,7 @@ void main() {
     expect(find.text('ERROR'), findsOneWidget);
   });
 
-  group('Write a note (5.105.0, ADR-297, F-220)', () {
+  group('Write a note (5.105.0, ADR-297, F-220; a capture since 5.114.0, F-239)', () {
     Finder noteField() => find.descendant(
         of: find.byType(KitQaNoteRow), matching: find.byType(TextField));
 
@@ -510,8 +542,115 @@ void main() {
           reason: 'at the bar\'s trailing edge');
     });
 
-    testWidgets('a note files in the request: its row says where it went, '
-        'in the answer\'s terms, and the field clears', (tester) async {
+    // Since 5.114.0 (ADR-307) a note is a capture: written to
+    // captures/{id}, filed by fn_file_capture, answered on the capture.
+    String captureId() {
+      final c = wire.sent.firstWhere((r) => r.path.endsWith('documents:commit'));
+      final w = ((c.data as Map)['writes'] as List).single as Map;
+      return (w['update']['name'] as String).split('/').last;
+    }
+
+    Future<void> settle(WidgetTester tester) async {
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    Future<_Captures> asCapture() async {
+      final fs = _Captures();
+      FirestoreService.instance = fs;
+      addTearDown(FirestoreService.resetInstance);
+      ApiService.instance.tokenProvider = () async => _jwt;
+      return fs;
+    }
+
+    testWidgets('a note is a capture: Filing while it is unanswered, then '
+        'Filed with where it went, read from the note (3n)', (tester) async {
+      final fs = await asCapture();
+      await pumpBody(tester);
+      await tester.enterText(noteField(), 'Herons stand still to fish. ');
+      await tester.pump();
+      await tester.tap(find.text('Save note'));
+      await settle(tester);
+      final w = ((wire.sent.single.data as Map)['writes'] as List).single as Map;
+      expect(w['update']['fields'], {
+        'user_id': {'stringValue': 'u-1'},
+        'status': {'stringValue': 'pending'},
+        'kind': {'stringValue': 'note'},
+        'text': {'stringValue': 'Herons stand still to fish. '},
+      }, reason: 'the words as written; no shelves chosen, no tag_ids');
+      expect(wire.sent.where((r) => r.path.contains('fn_')), isEmpty);
+      expect(tester.widget<TextField>(noteField()).controller!.text, isEmpty,
+          reason: 'the write landed: the words leave the field');
+      expect(find.text('FILING'), findsOneWidget);
+      expect(find.text('filing…'), findsOneWidget);
+      final id = captureId();
+      fs.streams[id]!.add({'status': 'filing'});
+      await tester.pump();
+      expect(find.text('FILING'), findsOneWidget);
+      fs.notes[id] = {
+        'tag_ids': ['b'],
+        'chosen_tag_ids': <String>[],
+        'classified_tag_ids': ['b'],
+        'classification': 'classified',
+      };
+      fs.streams[id]!.add({'status': 'filed', 'note_id': id});
+      await settle(tester);
+      expect(find.text('Filed on Birds.'), findsOneWidget);
+      expect(find.text('FILED'), findsOneWidget);
+    });
+
+    testWidgets('refused: the row is Error with the capture\'s sentence, and '
+        'the words come back into the field', (tester) async {
+      final fs = await asCapture();
+      await pumpBody(tester);
+      await tester.enterText(noteField(), 'x');
+      await tester.pump();
+      await tester.tap(find.text('Save note'));
+      await settle(tester);
+      expect(tester.widget<TextField>(noteField()).controller!.text, isEmpty);
+      fs.streams[captureId()]!.add({
+        'status': 'refused',
+        'error_message': 'Write something to save as a note.',
+        'error_code': 'VALIDATION_ERROR',
+        'text': 'x',
+      });
+      await settle(tester);
+      expect(find.text('Write something to save as a note.'), findsOneWidget);
+      expect(find.text('ERROR'), findsOneWidget);
+      expect(tester.widget<TextField>(noteField()).controller!.text, 'x');
+    });
+
+    testWidgets('a failed write is the row\'s Error, and the words stay',
+        (tester) async {
+      await asCapture();
+      wire.answers['documents:commit'] = (503, {'error': {'code': 503}});
+      await pumpBody(tester);
+      await tester.enterText(noteField(), 'x');
+      await tester.pump();
+      await tester.tap(find.text('Save note'));
+      await settle(tester);
+      expect(find.text('ERROR'), findsOneWidget);
+      expect(tester.widget<TextField>(noteField()).controller!.text, 'x');
+      expect(wire.sent.where((r) => r.path.contains('fn_')), isEmpty);
+    });
+
+    testWidgets('closing the sheet stops the watch: a later refusal is the '
+        'capture_refused event\'s', (tester) async {
+      final fs = await asCapture();
+      await pumpBody(tester);
+      await tester.enterText(noteField(), 'x');
+      await tester.pump();
+      await tester.tap(find.text('Save note'));
+      await settle(tester);
+      final id = captureId();
+      expect(fs.streams[id]!.hasListener, isTrue);
+      await tester.pumpWidget(const SizedBox());
+      expect(fs.cancelled, [id]);
+    });
+
+    testWidgets('no capture to write (no uid): fn_add_note files it, and its '
+        'row says where it went, in the answer\'s terms', (tester) async {
       wire = _Wire(body: const {
         'noteId': 'note-1',
         'tagIds': ['b'],
@@ -524,7 +663,6 @@ void main() {
       });
       ApiService.instance.httpClientAdapter = wire;
       await pumpBody(tester);
-      expect(find.text('Save note'), findsOneWidget);
       await tester.enterText(noteField(), 'Herons stand still to fish.');
       await tester.pump();
       await tester.tap(find.text('Save note'));
@@ -539,7 +677,7 @@ void main() {
       expect(tester.widget<TextField>(noteField()).controller!.text, isEmpty);
     });
 
-    testWidgets('a refused note keeps its words, and its row is the '
+    testWidgets('fn_add_note\'s refusal keeps the words, and its row is the '
         'server\'s sentence', (tester) async {
       wire = _Wire(status: 400, body: {'error': 'A note needs words.'});
       ApiService.instance.httpClientAdapter = wire;

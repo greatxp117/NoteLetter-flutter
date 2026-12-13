@@ -252,6 +252,9 @@ class KitQaNoteRow extends StatelessWidget {
                   child: TextField(
                     controller: controller,
                     focusNode: focusNode,
+                    // The words being written stay as they are until the
+                    // write lands (kit §46 rule 2).
+                    readOnly: busy,
                     // Three lines while empty (kit §46, Xavier 2026-12-10:
                     // one line read as a one-line input).
                     minLines: 3,

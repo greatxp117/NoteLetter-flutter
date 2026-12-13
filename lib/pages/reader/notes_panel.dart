@@ -150,8 +150,7 @@ class _NotesPanelState extends State<NotesPanel> {
                 ),
             ],
       composer: KitNoteComposer(
-        onSave: (v) async => NoteAnswer.fromJson(await Api.instance
-            .addNote(v, tagIds: tagId == null ? const [] : [tagId])),
+        tagIds: tagId == null ? const [] : [tagId],
         shelves: widget.shelves,
         placeholder: shelf != null
             ? 'Write a note on ${shelf.title}…'

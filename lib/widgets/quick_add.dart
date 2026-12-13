@@ -9,11 +9,10 @@ import 'package:provider/provider.dart';
 
 import '../models/upload_file.dart';
 import '../pages/sources/sources_info_sheet.dart';
-import '../services/api.dart';
-import '../services/api_service.dart' show ApiException;
 import '../services/resumable_upload.dart';
 import '../shared/chosen_shelves.dart';
 import '../shared/cloud_return.dart';
+import '../shared/note_capture.dart';
 import '../shared/notes.dart';
 import '../shared/playlist.dart';
 import '../shared/priority.dart';
@@ -155,8 +154,9 @@ class _Item {
   final String type;
   final bool playlist;
 
-  /// A note (5.105.0): filed in the request, so its row stands on its own
-  /// answer — [filed], the sentence of where it went — never on an upload.
+  /// A note (5.105.0): its row stands on its own answer — [filed], the
+  /// sentence of where it went, once its capture is filed (5.114.0) — never
+  /// on an upload.
   final bool note;
   String? rowId;
   String? refusal;
@@ -167,12 +167,13 @@ class _QuickAddState extends State<QuickAdd> {
   final _link = TextEditingController();
   final _linkFocus = FocusNode();
 
-  /// Write a note (5.105.0, ADR-297; sources.md §Quick add). Its words stay
-  /// in the field until `fn_add_note` answers 201: a refused note is still
-  /// there to send again.
+  /// Write a note (5.105.0, ADR-297; sources.md §Quick add 3n). Since
+  /// 5.114.0 (ADR-307) a note is a capture: its words stay in the field until
+  /// that write lands, and a refusal puts them back (kit §46 rules 2 and 5).
   final _note = TextEditingController();
   final _noteFocus = FocusNode();
   bool _noteSaving = false;
+  final _notes = NoteCapture();
 
   /// Newest first, as web prepends.
   final List<_Item> _items = [];
@@ -205,6 +206,9 @@ class _QuickAddState extends State<QuickAdd> {
 
   @override
   void dispose() {
+    // Closing stops the note watches: a refusal after that is the
+    // capture_refused event's to tell, and its words stay on the capture.
+    _notes.stopAll();
     _link.dispose();
     _linkFocus.dispose();
     _note.dispose();
@@ -344,11 +348,15 @@ class _QuickAddState extends State<QuickAdd> {
     }
   }
 
-  /// A note is filed in the request (ADR-297 §Rationale): its row says where
-  /// it went, in the server's terms ([noteFiledSentence]), on this opening's
-  /// §20.3 shelves.
+  /// A note is written as a capture (5.114.0, ADR-307): the field clears
+  /// once the write lands, and the row says where the note went once its
+  /// capture is filed, in the server's terms ([noteFiledSentence] reads
+  /// `classification`, so a failed classifier is never read as "no shelf
+  /// fit"), on this opening's §20.3 shelves. A refusal is the row's Error
+  /// with the capture's sentence, and the words back in the field.
   Future<void> _saveNote() async {
-    final v = _note.text.trim();
+    final words = _note.text;
+    final v = words.trim();
     if (v.isEmpty || v.length > noteMaxChars || _noteSaving) return;
     final collapsed = v.replaceAll(RegExp(r'\s+'), ' ');
     final item = _Item(
@@ -360,21 +368,45 @@ class _QuickAddState extends State<QuickAdd> {
       _items.insert(0, item);
     });
     final shelves = context.read<TagsNotifier>().tags;
+    void settle(void Function() patch) {
+      if (mounted) setState(patch);
+    }
+
     try {
-      final res = NoteAnswer.fromJson(
-          await Api.instance.addNote(v, tagIds: _chosen.ids));
+      final out = await _notes.save(words, _chosen.ids);
       if (!mounted) return;
       setState(() {
-        item.filed = noteFiledSentence(res, shelves);
-        // Only the words that were sent leave: a reader who typed on while it
-        // was out keeps what they typed.
-        if (_note.text.trim() == v) _note.clear();
+        // Only the words that were sent leave.
+        if (_note.text == words) _note.clear();
+      });
+      if (!out.captured) {
+        // The rules refused the capture and fn_add_note saved it: its 201.
+        settle(() => item.filed = noteFiledSentence(out.res!, shelves));
+        return;
+      }
+      _notes.watch(out.id, (a, err) {
+        if (err != null || a == null) {
+          // The watch failed, not the note: it was written, so *Saved.* is
+          // true, and a refusal still reaches the reader as its event.
+          settle(() => item.filed = 'Saved.');
+          return;
+        }
+        if (a.refused) {
+          settle(() {
+            item.refusal = a.message;
+            final back = wordsBack(_note.text, a.text ?? words);
+            _note.value = TextEditingValue(
+                text: back,
+                selection: TextSelection.collapsed(offset: back.length));
+          });
+          return;
+        }
+        settle(() => item.filed = a.answer == null
+            ? 'Saved.'
+            : noteFiledSentence(a.answer!, shelves));
       });
     } catch (e) {
-      if (mounted) {
-        setState(() => item.refusal =
-            e is ApiException ? e.message : 'This note could not be saved.');
-      }
+      settle(() => item.refusal = noteFailure(e));
     } finally {
       if (mounted) setState(() => _noteSaving = false);
     }

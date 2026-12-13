@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../models/tag.dart';
 import '../../services/api_service.dart';
 import '../../services/error_text.dart';
+import '../../shared/note_capture.dart';
 import '../../shared/notes.dart';
 import '../../theme/app_radius.dart';
 import '../../theme/app_theme.dart';
@@ -22,26 +23,34 @@ String noteFailure(Object e) {
 
 /// Kit §46 · Note composer (5.105.0, ADR-297) — web `shared/NoteComposer.jsx`.
 /// A shelf's page and a Notes volume mount it; the shelves it files on are
-/// the HOST's ([onSave] sends them), and the classifier adds the rest.
+/// the HOST's ([tagIds], fixed — a shelf files on itself, Unshelved notes on
+/// none), and the classifier adds the rest.
 ///
-/// §38's field (serif italic, one line, growing to ~7) in a bordered card,
-/// because it sits in the column rather than docked at its foot; its answer
-/// is said beside *Save note*, muted.
+/// §38's field (serif italic, three lines while empty, growing to ~7) in a
+/// bordered card, because it sits in the column rather than docked at its
+/// foot; its answer is said beside *Save note*, muted.
 ///
-/// Write before you move: the field empties only once the write answers, so a
-/// refused note is still there to send again, under its refusal (§14.2). The
-/// answer is said in the server's terms ([noteFiledSentence] reads
-/// `classification`, never an empty list read as "nothing fit"). A note over
-/// the cap says so before anything is sent, and *Save note* is held.
+/// Write before you move (5.114.0, ADR-307, rule 2): *Save note* WRITES the
+/// note as a capture ([NoteCapture]), and the field empties only once that
+/// write has landed, saying *Saved.*; until then *Saving…* holds and the
+/// words stay, read-only. Where it went follows from the note the capture
+/// filed, in the server's terms ([noteFiledSentence] reads `classification`,
+/// never an empty list read as "nothing fit"). A refusal brings the words
+/// back under its sentence (§14.2, rule 5). A capture the rules refuse goes
+/// to fn_add_note, whose 201 is the answer at once. A note over the cap says
+/// so before anything is sent, and *Save note* is held.
 class KitNoteComposer extends StatefulWidget {
-  final Future<NoteAnswer> Function(String text) onSave;
+  final List<String> tagIds;
   final List<Tag> shelves;
   final String placeholder;
-  final ValueChanged<NoteAnswer>? onSaved;
+
+  /// Told once a note is filed: where it went, or null when that could not
+  /// be read (the note was saved either way).
+  final ValueChanged<NoteAnswer?>? onSaved;
 
   const KitNoteComposer({
     super.key,
-    required this.onSave,
+    this.tagIds = const [],
     required this.shelves,
     this.placeholder = 'Write a note…',
     this.onSaved,
@@ -54,9 +63,15 @@ class KitNoteComposer extends StatefulWidget {
 class _KitNoteComposerState extends State<KitNoteComposer> {
   final _text = TextEditingController();
   final _focus = FocusNode();
+  final _notes = NoteCapture();
   bool _busy = false;
   String? _error;
   String? _said;
+
+  /// The save whose answer the slot is showing. Typing clears the slot, and
+  /// a filing that answers after that is not put back over the reader's
+  /// words.
+  String? _showing;
 
   @override
   void initState() {
@@ -66,6 +81,8 @@ class _KitNoteComposerState extends State<KitNoteComposer> {
 
   @override
   void dispose() {
+    // Gone: a refusal after this is the capture_refused event's to tell.
+    _notes.stopAll();
     _text.dispose();
     _focus.dispose();
     super.dispose();
@@ -74,20 +91,55 @@ class _KitNoteComposerState extends State<KitNoteComposer> {
   String get _v => _text.text.trim();
   bool get _over => _v.length > noteMaxChars;
 
+  void Function(NoteCaptureAnswer?, Object?) _answered(
+          String id, String words) =>
+      (a, err) {
+        // The watch itself failed: the note was written, so *Saved.* stays
+        // true, and a refusal still reaches the reader as its event.
+        if (!mounted || err != null || a == null) return;
+        if (a.refused) {
+          final back = wordsBack(_text.text, a.text ?? words);
+          setState(() {
+            _text.value = TextEditingValue(
+                text: back,
+                selection: TextSelection.collapsed(offset: back.length));
+            _error = a.message;
+            if (_showing == id) {
+              _showing = null;
+              _said = null;
+            }
+          });
+          return;
+        }
+        if (_showing == id) {
+          setState(() => _said = a.answer == null
+              ? 'Saved.'
+              : noteFiledSentence(a.answer!, widget.shelves));
+        }
+        widget.onSaved?.call(a.answer);
+      };
+
   Future<void> _save() async {
-    final v = _v;
-    if (v.isEmpty || _busy || _over) return;
+    if (_v.isEmpty || _busy || _over) return;
+    final words = _text.text;
+    _showing = null;
     setState(() {
       _busy = true;
       _error = null;
       _said = null;
     });
     try {
-      final res = await widget.onSave(v);
+      final out = await _notes.save(words, widget.tagIds);
       if (!mounted) return;
-      _text.clear();
-      setState(() => _said = noteFiledSentence(res, widget.shelves));
-      widget.onSaved?.call(res);
+      if (_text.text == words) _text.clear();
+      _showing = out.id;
+      if (out.captured) {
+        setState(() => _said = 'Saved.');
+        _notes.watch(out.id, _answered(out.id, words));
+      } else {
+        setState(() => _said = noteFiledSentence(out.res!, widget.shelves));
+        widget.onSaved?.call(out.res);
+      }
     } catch (e) {
       if (mounted) setState(() => _error = noteFailure(e));
     } finally {
@@ -122,7 +174,15 @@ class _KitNoteComposerState extends State<KitNoteComposer> {
                 // Three lines while empty, and Enter is a new line: a note is
                 // often more than one (kit §46).
                 minLines: 3,
-                onChanged: (_) => setState(() => _said = null),
+                // The words being written stay as they are until the write
+                // lands.
+                readOnly: _busy,
+                onChanged: (_) => setState(() {
+                  if (_said != null) {
+                    _said = null;
+                    _showing = null;
+                  }
+                }),
               ),
             ),
             const SizedBox(height: 6),

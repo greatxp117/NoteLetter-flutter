@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/document.dart';
-import '../../shared/notes.dart';
 import '../../shared/trim_text.dart';
 import '../../models/tag.dart';
 import '../../services/api.dart';
@@ -565,9 +564,10 @@ class _ShelfPageState extends State<ShelfPage> {
               ],
             ),
             const SizedBox(height: 14),
+            // Files on this shelf: `tag_ids: [tagId]` on its capture
+            // (5.114.0); the classifier may add others, and its answer says so.
             KitNoteComposer(
-              onSave: (v) async => NoteAnswer.fromJson(
-                  await Api.instance.addNote(v, tagIds: [shelf.id])),
+              tagIds: [shelf.id],
               shelves: all,
               placeholder: 'Write a note on ${shelf.title}…',
             ),

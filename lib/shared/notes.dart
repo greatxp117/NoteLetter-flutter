@@ -2,7 +2,8 @@
 // a note it has just saved, and the time an entry is headed with. One
 // spelling, read by quick add, a shelf's composer and a Notes volume: the
 // reference's `shared/notes.js`, word for word (screens/sources.md §Quick add
-// · Write a note).
+// · Write a note). Since 5.114.0 (ADR-307) a note is written as a capture, and
+// its answer is read from the note it filed ([noteAnswerFromNote]).
 import '../models/tag.dart';
 
 /// The cap `fn_add_note` holds a note to (api/notes.md §The words). Said
@@ -88,6 +89,85 @@ class NoteAnswer {
     );
   }
 }
+
+/// `fn_add_note`'s answer, read from the note a capture filed (5.114.0,
+/// ADR-307; api/notes.md §The answer, read from the note). The note keeps the
+/// record of its writing: the chosen and the classified shelves count only
+/// while they are still among the shelves it is on, as the endpoint answers
+/// them. `classification_error` is absent on a note written before 5.114.0.
+/// Web `noteAnswerFromNote`.
+NoteAnswer noteAnswerFromNote(Map<String, dynamic> note) {
+  final on = NoteAnswer._ids(note['tag_ids']);
+  List<String> stillOn(Object? ids) =>
+      [for (final id in NoteAnswer._ids(ids)) if (on.contains(id)) id];
+  return NoteAnswer(
+    tagIds: on,
+    chosenTagIds: stillOn(note['chosen_tag_ids']),
+    classifiedTagIds: stillOn(note['classified_tag_ids']),
+    classification: note['classification'] as String?,
+    classificationError: note['classification_error'] as String?,
+  );
+}
+
+/// The id a note's words are sent under (5.114.0, ADR-307 §8): the id they
+/// were last sent under, while that write is not known to have landed, else a
+/// new one. A write can land and its answer be lost, and a second id for the
+/// same words would be a second note. Web `noteIdFor`.
+String noteIdFor(
+        ({String id, String words})? held, String words, String Function() mint) =>
+    held != null && held.words == words ? held.id : mint();
+
+/// The field once a refused note's words come back (kit §46 rule 5): after
+/// anything written since, on a new line — never over it. Web `wordsBack`.
+String wordsBack(String current, String words) {
+  if (current.isEmpty) return words;
+  return current.endsWith('\n') ? '$current$words' : '$current\n$words';
+}
+
+/// What a note capture answered (INV-45), once: `filed`, with where it went
+/// ([answer], read from the note; null when the note is gone or could not be
+/// read — then *Saved.* is still the truth), or `refused`, with the
+/// endpoint's envelope as the trigger wrote it and the words, kept on the
+/// capture. Web `subscribeNoteCapture`'s answer.
+class NoteCaptureAnswer {
+  final bool refused;
+  final NoteAnswer? answer;
+  final String message;
+  final String? code;
+  final String? requestId;
+  final String? text;
+
+  const NoteCaptureAnswer.filed(this.answer)
+      : refused = false,
+        message = '',
+        code = null,
+        requestId = null,
+        text = null;
+
+  const NoteCaptureAnswer.refused({
+    required this.message,
+    this.code,
+    this.requestId,
+    this.text,
+  })  : refused = true,
+        answer = null;
+
+  /// The capture as stored, refused: its sentence (the sweep's when it has
+  /// none), its code and reference, and the words.
+  factory NoteCaptureAnswer.fromRefused(Map<String, dynamic> c) {
+    final m = c['error_message'];
+    return NoteCaptureAnswer.refused(
+      message: m is String && m.isNotEmpty ? m : noteNotSaved,
+      code: c['error_code'] as String?,
+      requestId: c['request_id'] as String?,
+      text: c['text'] is String ? c['text'] as String : null,
+    );
+  }
+}
+
+/// A refused note capture that carries no sentence of its own (the sweep's,
+/// api/ingest.md §The capture inbox).
+const noteNotSaved = 'This note could not be saved. Save it again.';
 
 /// Where the answer says the note went, in one sentence. `classification` is
 /// the server's statement of what the classifier did; it is read, never

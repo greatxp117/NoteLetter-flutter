@@ -1486,6 +1486,10 @@ class KitGrowField extends StatelessWidget {
   final bool enabled;
   final double max;
 
+  /// The words stay as they are while a write is out (kit §46 rule 2, a
+  /// note's *Saving…*): shown, selectable, not editable.
+  final bool readOnly;
+
   /// Lines tall while empty: one for §38's composers (Ask, Support), three
   /// for §46's note (Xavier 2026-12-10: one line read as a one-line input).
   /// The placeholder wraps within them.
@@ -1501,6 +1505,7 @@ class KitGrowField extends StatelessWidget {
     this.enabled = true,
     this.max = 172,
     this.minLines = 1,
+    this.readOnly = false,
   });
 
   @override
@@ -1518,6 +1523,7 @@ class KitGrowField extends StatelessWidget {
         controller: controller,
         focusNode: focusNode,
         enabled: enabled,
+        readOnly: readOnly,
         minLines: minLines,
         maxLines: null,
         onChanged: onChanged,

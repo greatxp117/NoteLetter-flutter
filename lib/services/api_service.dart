@@ -1,3 +1,4 @@
+import 'dart:convert' show jsonDecode;
 import 'dart:io' show HttpClient, Platform;
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
@@ -239,12 +240,45 @@ class ApiService {
   /// (403), which carries no sentence a reader can act on — the caller sends
   /// the same save to its endpoint, which says why or files it (5.99.1,
   /// ADR-292 addendum 1). Offline, a 401 and a 5xx throw as any request does.
-  Future<bool> commit(Map<String, dynamic> body) async {
+  ///
+  /// [existsLanded] (a note, 5.114.0, ADR-307 §8): the id is reused while the
+  /// same words are sent again, so "already exists" — 409 `ALREADY_EXISTS`,
+  /// or a precondition failure — is the earlier write having landed.
+  Future<bool> commit(Map<String, dynamic> body,
+      {bool existsLanded = false}) async {
     try {
       await _client.post('$firestoreDocuments:commit', data: body);
       return true;
     } on DioException catch (e) {
       if (e.response?.statusCode == 403) return false;
+      if (existsLanded && _alreadyThere(e)) return true;
+      throw _handle(e);
+    }
+  }
+
+  static bool _alreadyThere(DioException e) {
+    if (e.response?.statusCode == 409) return true;
+    final body = e.response?.data;
+    final err = body is Map ? body['error'] : null;
+    return err is Map &&
+        (err['status'] == 'ALREADY_EXISTS' ||
+            err['status'] == 'FAILED_PRECONDITION');
+  }
+
+  /// One REST read of [path] under [firestoreDocuments]: its `fields`, as
+  /// Firestore's typed values. Null when it is not there — a missing document
+  /// under an owner rule that reads `resource.data` is REFUSED (403), not
+  /// absent (404), so both are "not there". Anything else throws: a read that
+  /// failed says nothing either way.
+  Future<Map<String, dynamic>?> readDocument(String path) async {
+    try {
+      final r = await _client.get('$firestoreDocuments/$path');
+      final d = r.data is String ? jsonDecode(r.data as String) : r.data;
+      final f = d is Map ? d['fields'] : null;
+      return f is Map ? Map<String, dynamic>.from(f) : <String, dynamic>{};
+    } on DioException catch (e) {
+      final s = e.response?.statusCode;
+      if (s == 403 || s == 404) return null;
       throw _handle(e);
     }
   }

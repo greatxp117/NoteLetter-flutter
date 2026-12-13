@@ -1821,8 +1821,9 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
     // The frame opens on Being catalogued with the copy on top, its line
     // read from the original's own record — so the hold waits for that line.
     // F-220 (5.105.0, ADR-297) — web theme-shots `quick-notes`: two notes
-    // written on Baking's page through its composer (kit §46) — the real
-    // fn_add_note through the shim — then Read the notes opens the shelf's
+    // written on Baking's page through its composer (kit §46) — each a note
+    // capture (5.114.0, F-239), filed by the shim's in-process
+    // fn_file_capture — then Read the notes opens the shelf's
     // Notes volume, whose entries (kit §47) are the frame. leaveState deletes
     // them through fn_delete_note.
     case 'quick-notes':

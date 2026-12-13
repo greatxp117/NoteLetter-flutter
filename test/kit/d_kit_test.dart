@@ -5,7 +5,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter_app/models/document.dart';
 import 'package:flutter_app/shared/local_flags.dart';
-import 'package:flutter_app/shared/notes.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/theme/tokens.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
@@ -1159,10 +1158,7 @@ void main() {
         tester,
         SizedBox(
           width: 300,
-          child: KitNoteComposer(
-            onSave: (_) async => const NoteAnswer(),
-            shelves: const [],
-          ),
+          child: KitNoteComposer(shelves: const []),
         ),
       );
       final g = find.byType(KitGrowField);

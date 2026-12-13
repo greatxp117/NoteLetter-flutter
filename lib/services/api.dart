@@ -41,6 +41,28 @@ String mintCaptureId([Random? random]) {
       '${h.substring(16, 20)}-${h.substring(20)}';
 }
 
+/// A `note` capture's fields (5.114.0, ADR-307; `api/notes.md` §A note as a
+/// capture), as Firestore REST's typed values: exactly the rules'
+/// `captureNote` key set but `created_at`, which the commit's `REQUEST_TIME`
+/// transform writes. The words go as written — trimming, and the empty and
+/// overlong sentences, are the core's — and the shelves only when some were
+/// chosen: an absent key is left out, never null. No priority and no pin: a
+/// note is no source. Web `noteCaptureFields`.
+Map<String, dynamic> noteCaptureFields(
+    String uid, String text, List<String>? tagIds) {
+  Map<String, dynamic> str(String v) => {'stringValue': v};
+  return {
+    'user_id': str(uid),
+    'status': str('pending'),
+    'kind': str('note'),
+    'text': str(text),
+    if (tagIds != null && tagIds.isNotEmpty)
+      'tag_ids': {
+        'arrayValue': {'values': [for (final t in tagIds) str(t)]},
+      },
+  };
+}
+
 /// The uid a Firebase ID token names (`user_id`, else `sub`), read from the
 /// token the write is signed with — the extension's `uidOf`. Null for anything
 /// that is not a readable JWT; the caller then takes the endpoint.
@@ -563,9 +585,56 @@ class Api {
 
   // ── Quick notes (5.105.0, ADR-297, INV-46) ────────────────────────────────
 
+  /// A note as a CAPTURE (5.114.0, ADR-307; `api/notes.md` §A note as a
+  /// capture): the commit [captureLink] makes — one create on `captures/{id}`,
+  /// its absence asserted by the server, `created_at` the request time — with
+  /// [noteCaptureFields]. `fn_file_capture` files it as `notes/{id}` through
+  /// `fn_add_note`'s own save, and answers on the capture.
+  ///
+  /// [id] is the caller's, minted once for these words and sent again with
+  /// them (ADR-307 §8): a write can land and its answer be lost, and a second
+  /// id would be a second note. So:
+  /// * true when it landed — "already exists" included, the earlier write;
+  /// * a 403 is read against `captures/{id}` first: the rules see a second
+  ///   create of a landed capture as an update. There and this reader's →
+  ///   true; not there → false;
+  /// * false with no uid to write under;
+  /// * throws when it was not saved, or when that read failed — it says
+  ///   nothing either way, and guessing "not there" would post the note twice.
+  ///
+  /// False means [addNote] with the same words and shelves, which refuses in
+  /// its own words or saves it (a note the rules hold too long — spaces
+  /// around it, or emoji counted in UTF-16 units — can still be saved there).
+  Future<bool> captureNote(String id, String text,
+      {List<String>? tagIds}) async {
+    final token = await _http.tokenProvider();
+    final uid = token == null ? null : tokenUid(token);
+    if (uid == null) return false;
+    final landed = await _http.commit({
+      'writes': [
+        {
+          'update': {
+            'name': 'projects/noteletter-7a111/databases/(default)/documents/'
+                'captures/$id',
+            'fields': noteCaptureFields(uid, text, tagIds),
+          },
+          'currentDocument': {'exists': false},
+          'updateTransforms': [
+            {'fieldPath': 'created_at', 'setToServerValue': 'REQUEST_TIME'},
+          ],
+        },
+      ],
+    }, existsLanded: true);
+    if (landed) return true;
+    final there = await _http.readDocument('captures/$id');
+    final owner = there?['user_id'];
+    return owner is Map && owner['stringValue'] == uid;
+  }
+
   /// A note, filed on the shelves it is about. `tagIds` is sent only when
   /// some were chosen (the host's shelf, or §20.3's): the key set is closed,
-  /// and an empty list would say "none" where nothing was said.
+  /// and an empty list would say "none" where nothing was said. Since 5.114.0
+  /// the fallback of a [captureNote] the rules refused.
   Future<Map<String, dynamic>> addNote(String text, {List<String>? tagIds}) =>
       _http.post('/fn_add_note', data: {
         'text': text,
