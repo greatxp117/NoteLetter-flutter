@@ -200,8 +200,15 @@ class _SplitShelfSheetState extends State<SplitShelfSheet> {
     }
   }
 
+  /// `.qa-body`'s inset, as the re-shelve review's (the §15 sheet scrolls
+  /// its body and leaves the inset to it).
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+        child: _body(context),
+      );
+
+  Widget _body(BuildContext context) {
     final lede = KitText.reviewLede(context);
     final em = KitText.reviewEm(context);
     final title = widget.title;
