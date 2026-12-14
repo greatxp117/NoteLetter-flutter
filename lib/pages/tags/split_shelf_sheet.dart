@@ -30,6 +30,7 @@ import 'package:flutter/material.dart';
 import '../../services/api_service.dart';
 import '../../shared/trim_text.dart';
 import '../../theme/app_colors.dart';
+import '../../theme/app_radius.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/kit/kit.dart';
@@ -47,26 +48,45 @@ class SplitShelfSheet extends StatefulWidget {
       {super.key,
       required this.title,
       required this.proposal,
-      required this.apply});
+      required this.apply,
+      this.onBusy});
 
   final String title;
   final Map<String, dynamic> proposal;
   final ApplySplit apply;
 
-  static Future<bool?> showStored(BuildContext context,
-          {required String title,
-          required Map<String, dynamic> proposal,
-          required ApplySplit apply}) =>
-      showModalBottomSheet<bool>(
-        context: context,
-        // Over the whole screen, as KitOverlay's sheet is: on the shell's own
-        // navigator it sat between the app header and a live tab bar (kit §30).
-        useRootNavigator: true,
-        isScrollControlled: true,
-        backgroundColor: Tokens.of(context).surface,
-        builder: (_) =>
-            SplitShelfSheet(title: title, proposal: proposal, apply: apply),
-      );
+  /// Held while the apply is out, so the §15 sheet cannot be dismissed
+  /// under it (web's `onBusy`).
+  final ValueChanged<bool>? onBusy;
+
+  /// The stored proposal's review in a §15 sheet, as web's `ShelfForm`
+  /// draws `SplitReview` (Xavier 2026-12-14, found by the `review-split`
+  /// frame): *Split {shelf}* under the stack glyph, *Nothing changes until
+  /// you create the shelves.* It had been a bare bottom sheet whose ground
+  /// was read once at open, so a theme change while it was open left the
+  /// light theme's text on the dark ground.
+  static Future<void> showStored(BuildContext context,
+      {required String title,
+      required Map<String, dynamic> proposal,
+      required ApplySplit apply,
+      NavigatorState? navigator}) {
+    final holding = ValueNotifier<bool>(false);
+    return KitOverlaySheet.show(
+      context,
+      icon: KitStackGlyph.icon,
+      title: 'Split $title',
+      subtitle: 'Nothing changes until you create the shelves.',
+      width: 560,
+      holding: holding,
+      navigator: navigator,
+      builder: (_) => SplitShelfSheet(
+        title: title,
+        proposal: proposal,
+        apply: apply,
+        onBusy: (b) => holding.value = b,
+      ),
+    ).whenComplete(holding.dispose);
+  }
 
   @override
   State<SplitShelfSheet> createState() => _SplitShelfSheetState();
@@ -125,11 +145,22 @@ class _SplitShelfSheetState extends State<SplitShelfSheet> {
       ]);
   }
 
+  /// The parts the apply sends: kept, and named (web's `chosen`).
+  List<_Part> get _chosen => [
+        for (final p in _parts)
+          if (!p.skip && trimText(p.title.text).isNotEmpty) p
+      ];
+
+  void _busy(bool b) {
+    _saving = b;
+    widget.onBusy?.call(b);
+  }
+
   Future<void> _apply() async {
-    final kept = _parts.where((p) => !p.skip).toList();
-    if (kept.length < 2) return;
+    final kept = _chosen;
+    if (kept.length < 2 || _saving) return;
     setState(() {
-      _saving = true;
+      _busy(true);
       _error = null;
     });
     try {
@@ -150,12 +181,13 @@ class _SplitShelfSheetState extends State<SplitShelfSheet> {
               .length;
       if (away > 0) {
         setState(() {
-          _saving = false;
+          _busy(false);
           _summary = (((res['created'] as List?) ?? const []).length, away);
         });
         return;
       }
-      Navigator.pop(context, true);
+      _busy(false);
+      Navigator.pop(context);
     } catch (e) {
       if (!mounted) return;
       // Surfaced inline (§14.2), never swallowed — the ADR-022 lesson: a client
@@ -163,155 +195,202 @@ class _SplitShelfSheetState extends State<SplitShelfSheet> {
       // indistinguishable. The message is the SERVER's, verbatim.
       setState(() {
         _error = _message(e);
-        _saving = false;
+        _busy(false);
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final kept = _parts.where((p) => !p.skip).length;
-    final moving = _parts
-        .where((p) => !p.skip)
-        .fold<int>(0, (n, p) => n + p.documentIds.length);
+    final lede = KitText.reviewLede(context);
+    final em = KitText.reviewEm(context);
+    final title = widget.title;
 
-    return Padding(
-      padding: EdgeInsets.only(
-          left: AppSpacing.s5,
-          right: AppSpacing.s5,
-          top: AppSpacing.s5,
-          bottom: MediaQuery.of(context).viewInsets.bottom + AppSpacing.s5),
-      child: KitScrollView.secondary(
-        reason: 'a sheet over the shelf, not the screen\'s scroll',
-        child: Column(
+    // `.bf-review`: one column, 14 apart.
+    Widget column(List<Widget> children) => Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Split “${widget.title}”', style: KitText.h4(context)),
-            const SizedBox(height: 6),
-            if (_summary != null) ...[
-              Text(
-                'Created ${_summary!.$1} ${_summary!.$1 == 1 ? 'shelf' : 'shelves'}. '
-                '${_summary!.$2} ${_summary!.$2 == 1 ? 'source had' : 'sources had'} '
-                'left “${widget.title}” since this was suggested and '
-                '${_summary!.$2 == 1 ? 'was' : 'were'} not moved.',
-                style: KitText.reviewLede(context),
-              ),
-              const SizedBox(height: AppSpacing.s4),
-              Align(
-                alignment: Alignment.centerRight,
-                child: KitButton.primary('Done',
-                    onPressed: () => Navigator.pop(context, true)),
-              ),
-            ] else if (_parts.isEmpty) ...[
-              // A 200 with no parts is "this shelf already looks coherent",
-              // not a failure — so there is nothing to confirm.
-              KitRowNote(_rationale ??
-                  'This shelf already looks coherent — nothing to split.'),
-              const SizedBox(height: AppSpacing.s4),
-              Align(
-                alignment: Alignment.centerRight,
-                child: KitButton.ghost('Close',
-                    onPressed: () => Navigator.pop(context, false)),
-              ),
-            ] else ...[
-              KitRowNote(
-                'Every part is editable, and any part can be skipped — its '
-                'volumes stay where they are. The shelf itself is kept either '
-                'way.',
-              ),
-              if (_documentCount > 200) ...[
-                const SizedBox(height: 6),
-                KitRowNote('This proposal covers the 200 most recent of '
-                    '$_documentCount volumes.'),
-              ],
-              const SizedBox(height: 14),
-              for (final part in _parts) _partCard(part),
-              if (_unassigned > 0)
-                Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.s1),
-                  child: KitRowNote(
-                      '${_unassigned == 1 ? '1 volume stays' : '$_unassigned volumes stay'} '
-                      'on “${widget.title}”.'),
-                ),
-              const SizedBox(height: 14),
-              // States what will happen before it happens, in volumes rather
-              // than parts, because that is what the reader is deciding about.
-              KitRowNote(
-                kept < 2
-                    ? 'Keep at least two parts to split.'
-                    : '${moving == 1 ? '1 volume moves' : '$moving volumes move'} into '
-                        '$kept new shelves. “${widget.title}” is kept.',
-              ),
-              if (_error != null) ...[
-                const SizedBox(height: AppSpacing.s2),
-                KitFailureInline(_error!),
-              ],
-              const SizedBox(height: AppSpacing.s3),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  KitButton.ghost('Cancel',
-                      onPressed: _saving
-                          ? null
-                          : () => Navigator.pop(context, false)),
-                  const SizedBox(width: AppSpacing.s2),
-                  KitButton.primary(
-                    _saving ? 'Splitting' : 'Create $kept shelves',
-                    busy: _saving,
-                    onPressed: (_saving || kept < 2) ? null : _apply,
-                  ),
-                ],
-              ),
+            for (var i = 0; i < children.length; i++) ...[
+              if (i > 0) const SizedBox(height: 14),
+              children[i],
             ],
+          ],
+        );
+
+    final summary = _summary;
+    if (summary != null) {
+      final (created, away) = summary;
+      return column([
+        Text.rich(
+          TextSpan(children: [
+            const TextSpan(text: 'Created '),
+            TextSpan(text: '$created', style: em),
+            TextSpan(
+                text: ' ${created == 1 ? 'shelf' : 'shelves'}. $away '
+                    '${away == 1 ? 'source had' : 'sources had'} left '),
+            TextSpan(text: title, style: em),
+            TextSpan(
+                text: ' since this was suggested and '
+                    '${away == 1 ? 'was' : 'were'} not moved.'),
+          ]),
+          style: lede,
+        ),
+        _actions([
+          KitButton.primary('Done', onPressed: () => Navigator.pop(context)),
+        ]),
+      ]);
+    }
+
+    if (_parts.isEmpty) {
+      // A proposal with no parts is "this shelf already looks coherent",
+      // not a failure — so there is nothing to confirm.
+      return column([
+        Text(_rationale ?? 'This shelf already looks coherent — nothing to split.',
+            style: _hint(context)),
+        _actions([
+          KitButton.ghost('Close', onPressed: () => Navigator.pop(context)),
+        ]),
+      ]);
+    }
+
+    final chosen = _chosen.length;
+    final moving = _chosen.fold<int>(0, (n, p) => n + p.documentIds.length);
+    final stay = _documentCount - moving;
+    final covered =
+        _parts.fold<int>(0, (n, p) => n + p.documentIds.length) + _unassigned;
+    final unconsidered = _documentCount - covered;
+
+    return column([
+      Text.rich(
+        TextSpan(children: [
+          TextSpan(text: title, style: em),
+          TextSpan(
+              text: ' could become '
+                  '${kitCounted(_parts.length, 'shelf', 'shelves')}.'),
+        ]),
+        style: lede,
+      ),
+      if (_rationale != null && _rationale!.isNotEmpty)
+        Text(_rationale!, style: _hint(context)),
+      for (final part in _parts) _partBox(part),
+      // States what will happen before it happens, in volumes rather than
+      // parts, because that is what the reader is deciding about.
+      Text(
+        '$moving of $_documentCount '
+        '${_documentCount == 1 ? 'volume moves' : 'volumes move'}; '
+        '$stay stay${stay == 1 ? 's' : ''} on “$title”, which is kept either '
+        'way — you can delete it separately afterwards.'
+        '${unconsidered <= 0 ? '' : unconsidered == 1 ? ' The oldest volume wasn’t considered and stays where it is.' : ' The $unconsidered oldest volumes weren’t considered and stay where they are.'}',
+        style: _hint(context),
+      ),
+      if (_error != null) KitFailureInline(_error!),
+      _actions([
+        KitButton.primary(
+          _saving
+              ? 'Splitting'
+              : 'Create ${kitCounted(chosen, 'shelf', 'shelves')}',
+          busy: _saving,
+          onPressed: (_saving || chosen < 2) ? null : _apply,
+        ),
+        KitButton.ghost('Not now',
+            onPressed: _saving ? null : () => Navigator.pop(context)),
+      ]),
+    ]);
+  }
+
+  /// `.ss-split-hint` — sans 13/1.5 at `--fg-muted`.
+  static TextStyle _hint(BuildContext context) =>
+      KitText.ui(context, color: Tokens.of(context).fgMuted, height: 19.5);
+
+  /// `.split-actions` — the primary, then Not now, 8 apart.
+  Widget _actions(List<Widget> buttons) =>
+      Wrap(spacing: 8, runSpacing: 8, children: buttons);
+
+  /// `.split-part`: the name on its §35 label, its count and Skip on one
+  /// line, the description under it — `--surface`, a hairline, 11/12 in.
+  Widget _partBox(_Part part) {
+    final t = Tokens.of(context);
+    final n = part.documentIds.length;
+    final live = !part.skip && !_saving;
+    return Opacity(
+      opacity: part.skip ? 0.45 : 1,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        decoration: BoxDecoration(
+          color: t.surface,
+          border: Border.all(color: t.border),
+          borderRadius: AppRadius.smR,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                // The part's name is written on its own §35 label, in the
+                // colour the new shelf gets (2026-12-13).
+                Expanded(
+                  child: KitShelfNameField(
+                    controller: part.title,
+                    color: AppColors.shelfColor(part.color, dark: t.isDark), // pair-ok: a shelf's stored colour is a fixed data token
+                    placeholder: 'Name for this shelf',
+                    enabled: live,
+                    semanticsLabel: 'Name for part ${part.index + 1}',
+                  ),
+                ),
+                const SizedBox(width: 9),
+                Text(n == 1 ? '1 volume' : '$n volumes',
+                    style: KitText.monoMeta(context,
+                        fontSize: 10, letterSpacing: 0.06)),
+                const SizedBox(width: 9),
+                _Drop(
+                  part.skip ? 'Include' : 'Skip',
+                  onTap: _saving
+                      ? null
+                      : () => setState(() => part.skip = !part.skip),
+                ),
+              ],
+            ),
+            const SizedBox(height: 7),
+            KitTextField(
+              controller: part.description,
+              face: KitFieldFace.sans,
+              enabled: live,
+              placeholder: 'What belongs on this shelf…',
+            ),
           ],
         ),
       ),
     );
   }
+}
 
-  Widget _partCard(_Part part) {
-    final n = part.documentIds.length;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.s3),
-      child: Opacity(
-        opacity: part.skip ? 0.45 : 1,
-        child: KitCard(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // The part's name is written on its own §35 label, in the
-              // colour the new shelf gets (2026-12-13; a dot before a plain
-              // field until then).
-              KitShelfNameField(
-                controller: part.title,
-                color: AppColors.shelfColor(part.color, dark: Tokens.of(context).isDark), // pair-ok: a shelf's stored colour is a fixed data token
-                placeholder: 'Name for this shelf',
-                enabled: !_saving,
-                semanticsLabel: 'Name for this shelf',
-              ),
-              const SizedBox(height: 7),
-              KitTextField(
-                controller: part.description,
-                placeholder: 'What belongs on this shelf…',
-              ),
-              const SizedBox(height: 7),
-              Row(
-                children: [
-                  Expanded(
-                    child: KitRowNote(
-                        n == 1 ? '1 volume' : '$n volumes'),
-                  ),
-                  KitButton.ghost(
-                    part.skip ? 'Include' : 'Skip',
-                    onPressed: _saving
-                        ? null
-                        : () => setState(() => part.skip = !part.skip),
-                  ),
-                ],
-              ),
-            ],
+/// `.split-part-drop` — Skip / Include: sans 12 at `--fg-muted` in a
+/// hairline box, 3/9 in, the small radius.
+class _Drop extends StatelessWidget {
+  const _Drop(this.label, {this.onTap});
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Opacity(
+          opacity: onTap == null ? AppSpacing.heldOpacity : 1,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+            decoration: BoxDecoration(
+              border: Border.all(color: t.border),
+              borderRadius: AppRadius.xsR,
+            ),
+            child: Text(label, style: KitText.small(context, height: 18)),
           ),
         ),
       ),

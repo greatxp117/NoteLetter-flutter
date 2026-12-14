@@ -51,7 +51,9 @@ void main() {
         if (!RegExp(r'useRootNavigator:\s*true').hasMatch(args)) wrong.add(f.key);
       }
     }
-    expect(seen, greaterThanOrEqualTo(2), reason: 'the reader read nothing');
+    // One call is left, the kit's docked §15 sheet (kit_overlay.dart): the
+    // stored split review moved into KitOverlaySheet on 2026-12-14.
+    expect(seen, greaterThanOrEqualTo(1), reason: 'the reader read nothing');
     expect(wrong, isEmpty,
         reason: 'on the shell navigator the sheet sits under the tab bar');
   });

@@ -39,6 +39,7 @@ import 'package:flutter_app/firebase_options.dart';
 import 'package:flutter_app/router.dart';
 import 'package:flutter_app/shared/local_flags.dart';
 import 'package:flutter_app/pages/sources/sync_folder_picker.dart';
+import 'package:flutter_app/pages/letter_settings_page.dart' show LetterDrawFrom;
 import 'package:flutter_app/widgets/kit/kit.dart';
 import 'package:flutter_app/services/api.dart';
 import 'package:flutter_app/services/api_service.dart';
@@ -419,7 +420,10 @@ Future<void> leaveState(WidgetTester tester, String holdState) async {
     case 'review-reshelve':
     case 'review-syllabus':
     case 'review-reorg':
+    case 'review-split':
       await deleteReviewTask(holdState);
+    case 'sources-arrivals-grid':
+      await LocalFlags.setSourceView('list');
     // Every note the account holds, deleted through the endpoint (its volume
     // goes with its last note): no later hold draws a Notes volume.
     case 'quick-notes':
@@ -836,6 +840,35 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
       expect(open, findsWidgets,
           reason: 'the review opened with no Open source — this frame would '
               'be of the old sheet');
+      await settle();
+      return;
+    // Web's `review-split`: a stored shelf split opened from its row's
+    // Review — the split editor, each part's name typed on its §35 label
+    // (UI-only at 5.114.0). A split names no source, so there is no Open
+    // source to wait for; the editor's own heading says it opened.
+    case 'review-split':
+      final sid = await putReviewTask(holdState);
+      final srow = find.byKey(ValueKey('task-$sid'));
+      for (var i = 0; i < 75 && srow.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(srow, findsOneWidget,
+          reason: 'For your review never listed the stored split');
+      final sreview = find.descendant(of: srow, matching: find.text('Review'));
+      await tester.ensureVisible(sreview);
+      await settle();
+      await tester.tap(sreview);
+      await settle();
+      // The §15 sheet's title, web's words (no quotes).
+      final heading = find.text('Split Finance');
+      for (var i = 0; i < 25 && heading.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(heading, findsOneWidget,
+          reason: 'the split editor did not open — this frame would be the '
+              'review list');
+      expect(find.byType(KitShelfNameField), findsWidgets,
+          reason: 'the parts drew no label to type on');
       await settle();
       return;
     // F-145: For your review in an account with nothing waiting — web's
@@ -2354,6 +2387,42 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
       }
       expect(length, findsOneWidget, reason: 'no Letter length');
       await Scrollable.ensureVisible(tester.element(length), alignment: 0.3);
+      await settle();
+      return;
+    // Web's `letter-settings-draw-from`: the shelves the letter leans on,
+    // each its §35 label (UI-only at 5.114.0), the group under the top.
+    case 'letter-settings-draw-from':
+      await settle();
+      final draw = find.byType(LetterDrawFrom, skipOffstage: false);
+      for (var i = 0; i < 40 && draw.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(draw, findsOneWidget,
+          reason: 'no Draw from — the seed account has no shelves?');
+      await Scrollable.ensureVisible(tester.element(draw),
+          alignment: 0.05, duration: Duration.zero);
+      await settle();
+      expect(
+          find.descendant(of: draw, matching: find.byType(KitShelfTag)),
+          findsWidgets,
+          reason: 'Draw from lists no labels');
+      return;
+    // Being catalogued in Grid (web `sources-arrivals-grid`): the seed's
+    // failed and skipped sources stamped, each saying its state once, beside
+    // the slips still being read (Xavier 2026-12-14).
+    case 'sources-arrivals-grid':
+      await LocalFlags.setSourceView('grid');
+      await settle();
+      final slip = find.byType(KitArrivalSlip, skipOffstage: false);
+      for (var i = 0; i < 60 && slip.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(slip, findsWidgets, reason: 'Being catalogued drew no arrivals');
+      final head = find.text('Being catalogued', skipOffstage: false);
+      await Scrollable.ensureVisible(
+          tester.element(head.evaluate().isEmpty ? slip.first : head.first),
+          alignment: 0.0,
+          duration: Duration.zero);
       await settle();
       return;
     // F-221: the Letters page's settings panel (kit §28), its Letter length

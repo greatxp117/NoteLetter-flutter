@@ -36,12 +36,13 @@ Map<String, Object?> _value(Object? v) => switch (v) {
       _ => throw ArgumentError('no REST value for $v'),
     };
 
-/// The four review shots' task ids.
+/// The review shots' task ids.
 const reviewTaskIds = {
   'review-backfill': 'tsk-shot-backfill',
   'review-reshelve': 'tsk-shot-reshelve',
   'review-syllabus': 'tsk-shot-syllabus',
   'review-reorg': 'tsk-shot-reorg',
+  'review-split': 'tsk-shot-split',
 };
 
 Map<String, Object?> _task(String shot, String uid) {
@@ -202,6 +203,41 @@ Map<String, Object?> _task(String shot, String uid) {
                   'confidence': 0.61,
                 },
               ],
+            },
+          ],
+        },
+      },
+    // Web's `review-split` (4.102.0): the split editor, each part's name on
+    // its own §35 label (UI-only at 5.114.0).
+    'review-split' => {
+        ...common,
+        'kind': 'shelf_split',
+        'params': <String, Object?>{},
+        'capture': null,
+        'subject': {
+          'type': 'shelf',
+          'id': 'seed-tag-finance',
+          'title': 'Finance',
+          'color': 'ink-400',
+        },
+        'result': {
+          'tagId': 'seed-tag-finance',
+          'title': 'Finance',
+          'documentCount': 7,
+          'rationale': 'The shelf holds household budgeting and tax paperwork.',
+          'unassignedDocumentIds': ['g', 'h'],
+          'parts': [
+            {
+              'title': 'Budgets',
+              'description': 'Planning and tracking household spending.',
+              'color': 'sage-500',
+              'documentIds': ['a', 'b', 'c'],
+            },
+            {
+              'title': 'Taxes',
+              'description': 'Returns, deductions and filing.',
+              'color': 'plum-500',
+              'documentIds': ['d', 'e'],
             },
           ],
         },
