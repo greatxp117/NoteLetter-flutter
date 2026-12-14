@@ -518,7 +518,9 @@ void main() {
     // An iPhone on its side gives its sides to the sensor housing and the
     // rounded corners (the safe area's left and right insets, 62 on a 17
     // Pro). Safari sets a page inside them; nothing here did, so the page's
-    // first letters and the menu sat under the island.
+    // first letters and the menu sat under the island. The bars' fills run
+    // to the screen's edges (Xavier, 2026-12-14: "it should extend out all
+    // the way to the edges").
     testWidgets('874×402 with 62 side insets: the bar\'s controls, the page '
         'and the tab bar stand inside the safe area', (tester) async {
       tester.view.padding = const FakeViewPadding(left: 62, right: 62, bottom: 21);
@@ -538,10 +540,21 @@ void main() {
           lessThanOrEqualTo(874 - 62));
       // The bar: 4 + 44 + 4 under its rule, over the home indicator's 21.
       expect(tester.getSize(bar).height, 53 + 21);
-      // The tab bar still runs to the screen's edges.
+      // The tab bar still runs to the screen's edges, and so does the
+      // phone's bar, its fill and its hairline (§30.1).
       expect(tester.getSize(bar).width, 874);
+      final fill = find.byKey(const ValueKey('d-bar-fill'));
+      expect(tester.getTopLeft(fill).dx, 0);
+      expect(tester.getTopRight(fill).dx, 874);
       expect(tester.getRect(rule).bottom,
           lessThanOrEqualTo(tester.getTopLeft(bar).dy - 24));
+      // The sheet drops edge to edge, its words inside the safe area.
+      await tester.tap(find.byKey(const ValueKey('d-bar-sheet')));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(fill).dx, 0);
+      expect(tester.getTopRight(fill).dx, 874);
+      expect(tester.getTopLeft(find.byType(KitContents)).dx,
+          greaterThanOrEqualTo(62 + 20));
     });
 
     testWidgets('the short-screen rule needs both: 1024×500 is short, '

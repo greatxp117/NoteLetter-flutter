@@ -69,32 +69,56 @@ class KitShell extends StatelessWidget {
 /// A phone on its side gives its sides to the sensor housing and the rounded
 /// corners (the safe area's left and right insets; F-240, ADR-308). Safari
 /// sets a page inside them, and nothing here did: the page's first letters
-/// stood under the island. The ground runs under them; the page is set
-/// inside them, and takes them out of what it is handed, so nothing inside
-/// sets them twice.
+/// stood under the island.
+///
+/// **A ground runs under them; what is read stands inside them** (§30.1,
+/// ADR-309). The shell sets nothing inside them itself: the phone's bar, the
+/// Now playing bar and the dropped panels paint their fill to the screen's
+/// edges, as the tab bar does, and set their controls and words inside
+/// [sidesOf]; a D page sets its column inside them. The shell takes them out
+/// of what it hands down, so nothing inside sets them twice. A screen in the
+/// shell that is not a D page ([inset], `/branding`) is set inside them here.
 class KitShellCompact extends StatelessWidget {
   final Widget child;
 
-  const KitShellCompact({super.key, required this.child});
+  /// Set the whole child inside the side insets: a screen that is not a D
+  /// page, and so sets nothing inside them itself.
+  final bool inset;
+
+  const KitShellCompact({super.key, required this.child, this.inset = false});
+
+  /// The side insets the compact shell took out of the [MediaQuery] it hands
+  /// down: zero outside it, and inside an [inset] shell.
+  static EdgeInsets sidesOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_Sides>()?.sides ??
+      EdgeInsets.zero;
 
   @override
   Widget build(BuildContext context) {
     final side = MediaQuery.paddingOf(context);
+    final sides = EdgeInsets.only(left: side.left, right: side.right);
+    final Widget handed = MediaQuery.removePadding(
+      context: context,
+      removeLeft: true,
+      removeRight: true,
+      child: inset ? child : _Sides(sides: sides, child: child),
+    );
     return ColoredBox(
       color: Tokens.of(context).surface,
       child: KitGround(
-        child: Padding(
-          padding: EdgeInsets.only(left: side.left, right: side.right),
-          child: MediaQuery.removePadding(
-            context: context,
-            removeLeft: true,
-            removeRight: true,
-            child: child,
-          ),
-        ),
+        child: inset ? Padding(padding: sides, child: handed) : handed,
       ),
     );
   }
+}
+
+class _Sides extends InheritedWidget {
+  final EdgeInsets sides;
+
+  const _Sides({required this.sides, required super.child});
+
+  @override
+  bool updateShouldNotify(_Sides old) => old.sides != sides;
 }
 
 /// §1.2 — the chrome rail's scaffolding: brand lockup, scrollable nav region,

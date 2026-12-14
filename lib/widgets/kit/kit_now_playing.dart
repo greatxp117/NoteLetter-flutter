@@ -8,7 +8,7 @@ import '../../theme/app_radius.dart';
 import '../../theme/tokens.dart';
 import 'kit_failure.dart';
 import 'kit_lift.dart';
-import 'kit_shell.dart' show KitQuill;
+import 'kit_shell.dart' show KitQuill, KitShellCompact;
 import 'kit_text.dart';
 import 'kit_icon.dart';
 
@@ -69,13 +69,17 @@ class _Bar extends StatelessWidget {
     // Below the pane's foot on a screen with no tab bar (the reader on a
     // phone) the home indicator's inset is the bar's to keep.
     final inset = MediaQuery.paddingOf(context).bottom;
+    // A phone on its side: the fill runs to the screen's edges, as the tab
+    // bar's does; the player stands inside the safe area.
+    final sides = KitShellCompact.sidesOf(context);
     return Semantics(
       container: true,
       label: 'Now playing',
       child: Stack(clipBehavior: Clip.none, children: [
         Container(
           key: const ValueKey('np-bar'),
-          padding: EdgeInsets.fromLTRB(12, 10, 14, 10 + inset),
+          padding: EdgeInsets.fromLTRB(
+              12 + sides.left, 10, 14 + sides.right, 10 + inset),
           decoration: BoxDecoration(
             color: t.surface,
             border: Border(top: BorderSide(color: t.border)),

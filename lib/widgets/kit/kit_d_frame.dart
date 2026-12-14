@@ -19,7 +19,7 @@ import '../../theme/tokens.dart';
 import 'kit_lift.dart';
 import 'kit_d_parts.dart';
 import 'kit_frame.dart' show KitScrollView;
-import 'kit_shell.dart' show KitGlyph;
+import 'kit_shell.dart' show KitGlyph, KitShellCompact;
 import 'kit_text.dart';
 import 'kit_busy_mark.dart';
 import 'kit_icon.dart';
@@ -2255,6 +2255,9 @@ class _KitPhoneBarState extends State<KitPhoneBar> {
     final slow = KitD.dur(context, AppMotion.durSlow);
     final base = KitD.dur(context, AppMotion.durBase);
     final inset = MediaQuery.paddingOf(context).top;
+    // A phone on its side: the fill and the hairline run to the screen's
+    // edges, the controls and the words stand inside the safe area.
+    final sides = KitShellCompact.sidesOf(context);
     final x = KitD.dockX(context);
     final sheet = widget.sheet;
     final under = _open || widget.solid ? 1.0 : widget.under.clamp(0.0, 1.0);
@@ -2420,7 +2423,10 @@ class _KitPhoneBarState extends State<KitPhoneBar> {
     final row = SizedBox(
       height: KitPhoneBar.height,
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: math.max(4, x - 14)),
+        padding: EdgeInsets.only(
+          left: math.max(4, x - 14) + sides.left,
+          right: math.max(4, x - 14) + sides.right,
+        ),
         child: NavigationToolbar(
           leading: leading,
           middle: middle,
@@ -2457,7 +2463,12 @@ class _KitPhoneBarState extends State<KitPhoneBar> {
                       child: KitScrollView.secondary(
                         reason: 'the dropped sheet scrolls inside (§30)',
                         child: Padding(
-                          padding: EdgeInsets.fromLTRB(x, 20, x, 24),
+                          padding: EdgeInsets.fromLTRB(
+                            x + sides.left,
+                            20,
+                            x + sides.right,
+                            24,
+                          ),
                           child: KitSheetScope(
                             lines: true,
                             dock: true,
@@ -2477,6 +2488,7 @@ class _KitPhoneBarState extends State<KitPhoneBar> {
         ? const BorderRadius.vertical(bottom: Radius.circular(AppRadius.xl))
         : BorderRadius.zero;
     Widget bar = AnimatedContainer(
+      key: const ValueKey('d-bar-fill'),
       duration: slow,
       curve: AppMotion.easeQuill,
       decoration: BoxDecoration(
@@ -2503,8 +2515,8 @@ class _KitPhoneBarState extends State<KitPhoneBar> {
               children: [
                 row,
                 Positioned(
-                  left: 18,
-                  right: 18,
+                  left: 18 + sides.left,
+                  right: 18 + sides.right,
                   bottom: 0,
                   height: 2,
                   child: IgnorePointer(child: foot),
@@ -2826,6 +2838,7 @@ class _KitDPageState extends State<KitDPage> {
   ) {
     final t = Tokens.of(context);
     final chrome = KitD.chrome(context);
+    final sides = KitShellCompact.sidesOf(context);
     final w = c.maxWidth;
     final h = c.maxHeight;
     // At 1024 and under the panel drops from the phone's bar (§30.1).
@@ -2869,8 +2882,10 @@ class _KitDPageState extends State<KitDPage> {
               : AppRadius.xlR,
           boxShadow: AppShadows.s3,
         ),
+        // Dropped from the bar it spans the screen, as the bar does; its
+        // words stand inside the safe area.
         padding: chrome
-            ? const EdgeInsets.fromLTRB(20, 12, 20, 24)
+            ? EdgeInsets.fromLTRB(20 + sides.left, 12, 20 + sides.right, 24)
             : const EdgeInsets.fromLTRB(24, 16, 24, 24),
         child: KitSettingsPanel(
           title: s.label,
@@ -2922,11 +2937,15 @@ class _KitDPageState extends State<KitDPage> {
     final mast = KitD.phoneMast(context);
     final sheet = widget.sheet;
     final padH = phone ? 18.0 : (0.032 * size.width).clamp(20.0, 64.0);
+    // §30.1: the page spans the screen so its bar can; its column stands
+    // inside a phone's side insets (KitShellCompact hands them here).
+    final sides = KitShellCompact.sidesOf(context);
     return KitDScope(
       child: LayoutBuilder(
         key: _stack,
         builder: (context, c) {
-          final cw = math.min(c.maxWidth, 1760.0) - 2 * padH;
+          final cw =
+              math.min(c.maxWidth - sides.horizontal, 1760.0) - 2 * padH;
           final hasTools =
               widget.search ||
               widget.field != null ||
@@ -3076,6 +3095,8 @@ class _KitDPageState extends State<KitDPage> {
               Padding(
                 padding: EdgeInsets.only(
                   top: chrome ? KitPhoneBar.extent(context) : 0,
+                  left: sides.left,
+                  right: sides.right,
                 ),
                 child: KitScrollView(
                   controller: _sc,

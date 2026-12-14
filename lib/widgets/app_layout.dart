@@ -80,7 +80,7 @@ class AppLayout extends StatelessWidget {
         backgroundColor: t.chrome,
         appBar: plain ? const _Header() : null,
         drawer: const NavDrawer(),
-        body: KitShellCompact(child: shelled),
+        body: KitShellCompact(inset: plain, child: shelled),
         bottomNavigationBar: KitTabBar(
           route: route,
           aiOn: shellAiOn(context),
