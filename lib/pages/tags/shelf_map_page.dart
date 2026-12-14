@@ -88,7 +88,7 @@ class _ShelfMapPageState extends State<ShelfMapPage> {
 
   void _open(MapNode node) {
     if (node.isShelf) {
-      context.go('/shelves/${node.id}');
+      KitNav.open(context, '/shelves/${node.id}');
     } else {
       // The map is the Reader's origin: its back control reads *Shelf map*
       // (`screens/reader.md` §The way back).
@@ -166,7 +166,7 @@ class _ShelfMapPageState extends State<ShelfMapPage> {
           KitSuggestion(
             icon: KitStackGlyph.icon,
             label: 'Go to your shelves',
-            onTap: () => context.go('/shelves'),
+            onTap: () => KitNav.back(context, '/shelves'),
           ),
         ],
       );
@@ -282,7 +282,7 @@ class _ShelfMapPageState extends State<ShelfMapPage> {
       builder: (hover) => KitDPage(
         back: KitDBackControl(
           'All shelves',
-          onTap: () => context.go('/shelves'),
+          onTap: () => KitNav.back(context, '/shelves'),
         ),
         folio:
             'Shelf map · '

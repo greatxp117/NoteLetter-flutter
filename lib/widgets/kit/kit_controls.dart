@@ -21,6 +21,7 @@ import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_busy_mark.dart';
+import 'kit_haptics.dart';
 import 'kit_progress.dart';
 import 'kit_d_parts.dart' show KitDScope;
 import 'kit_d_settings.dart' show KitDSetScope;
@@ -28,6 +29,7 @@ import 'kit_lift.dart';
 import 'kit_shell.dart' show KitGlyph;
 import 'kit_text.dart';
 import 'kit_wait.dart';
+import '../../theme/app_motion.dart';
 
 part 'kit_proc.dart';
 
@@ -983,12 +985,15 @@ class KitThemeToggle extends StatelessWidget {
                   label: _items[i].$2,
                   excludeSemantics: true,
                   child: GestureDetector(
-                    onTap: () => onChanged(i),
+                    onTap: () {
+                      KitHaptics.select();
+                      onChanged(i);
+                    },
                     child: _optionTint(
                       on: i == selected,
                       enabled: true,
                       build: (up) => AnimatedContainer(
-                      duration: const Duration(milliseconds: 120),
+                      duration: AppMotion.durFast,
                       width: 30,
                       height: 26,
                       alignment: Alignment.center,
@@ -1036,7 +1041,7 @@ class KitCheckbox extends StatelessWidget {
       enabled: onChanged != null,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: onChanged,
+        onTap: KitHaptics.onSelect(onChanged),
         child: Center(
           child: Container(
             width: 13,
@@ -1247,8 +1252,8 @@ class _KitFilterChipState extends State<KitFilterChip> {
             radius: BorderRadius.circular(999),
             enabled: !disabled,
             child: AnimatedContainer(
-            duration: const Duration(milliseconds: 120),
-            curve: Curves.easeOut,
+            duration: AppMotion.durFast,
+            curve: AppMotion.easeOut,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
               color: bg,
@@ -1489,7 +1494,7 @@ class KitSegmented extends StatelessWidget {
         segments: segments,
         fill: fill,
         isOn: (i) => i == selected,
-        onTap: onChanged,
+        onTap: KitHaptics.onSelectValue(onChanged),
         groupLabel: groupLabel,
       );
 }
@@ -1604,8 +1609,8 @@ class _SegMultiD extends StatelessWidget {
               on: on,
               enabled: !held,
               build: (up) => AnimatedContainer(
-              duration: const Duration(milliseconds: 120),
-              curve: Curves.easeOut,
+              duration: AppMotion.durFast,
+              curve: AppMotion.easeOut,
               height: 26,
               padding: const EdgeInsets.symmetric(horizontal: _padX),
               alignment: Alignment.center,
@@ -1803,8 +1808,8 @@ Widget _segTrackBody(
               on: on,
               enabled: onTap != null,
               build: (up) => AnimatedContainer(
-              duration: const Duration(milliseconds: 120),
-              curve: Curves.easeOut,
+              duration: AppMotion.durFast,
+              curve: AppMotion.easeOut,
               width: 32,
               height: 30,
               alignment: Alignment.center,
@@ -1834,8 +1839,8 @@ Widget _segTrackBody(
           on: on,
           enabled: onTap != null,
           build: (up) => AnimatedContainer(
-          duration: const Duration(milliseconds: 120),
-          curve: Curves.easeOut,
+          duration: AppMotion.durFast,
+          curve: AppMotion.easeOut,
           // `.seg button { padding: 7px 10px }`. Filling no longer shares the
           // track EQUALLY (which ellipsised "Successes" on a 390pt phone,
           // F-46): [_segLines] gives each segment at least its label, the way
@@ -2073,10 +2078,15 @@ class KitSwitch extends StatelessWidget {
         child: MouseRegion(
           cursor: held ? SystemMouseCursors.basic : SystemMouseCursors.click,
           child: GestureDetector(
-            onTap: held ? null : () => onChanged!(!value),
+            onTap: held
+                ? null
+                : () {
+                    KitHaptics.select();
+                    onChanged!(!value);
+                  },
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              curve: Curves.easeOut,
+              duration: AppMotion.durBase,
+              curve: AppMotion.easeOut,
               width: _w,
               height: _h,
               decoration: BoxDecoration(
@@ -2089,8 +2099,8 @@ class KitSwitch extends StatelessWidget {
               child: Stack(
                 children: [
                   AnimatedPositioned(
-                    duration: const Duration(milliseconds: 180),
-                    curve: Curves.easeOutCubic,
+                    duration: AppMotion.durBase,
+                    curve: AppMotion.easeQuill,
                     top: 2,
                     left: value ? _w - _knob - 4 : 2,
                     child: Container(

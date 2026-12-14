@@ -20,6 +20,7 @@ import 'kit_text.dart';
 import 'kit_wait.dart';
 import 'kit_provider_logo.dart';
 import 'kit_busy_mark.dart';
+import '../../theme/app_motion.dart';
 
 part 'kit_shelf.dart';
 

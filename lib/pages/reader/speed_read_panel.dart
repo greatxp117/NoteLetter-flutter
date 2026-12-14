@@ -8,6 +8,7 @@ import '../../theme/app_spacing.dart';
 import '../../widgets/kit/kit_controls.dart' show KitKeyHint;
 import '../../widgets/kit/kit_ground.dart';
 import '../../widgets/kit/kit_text.dart';
+import '../../theme/app_motion.dart';
 
 /// Reader → Speed read panel: RSVP (one word at a time, pinned to a fixed
 /// optical-recognition point), with the full text following along beside it.
@@ -180,7 +181,7 @@ class _SpeedReadPanelState extends State<SpeedReadPanel> {
       _textScroll.jumpTo(target);
     } else {
       _textScroll.animateTo(target,
-          duration: const Duration(milliseconds: 200), curve: Curves.easeOut);
+          duration: AppMotion.durBase, curve: AppMotion.easeOut);
     }
   }
 
@@ -267,7 +268,7 @@ class _SpeedReadPanelState extends State<SpeedReadPanel> {
         onTapUp: (_) => _holdEnd(play: true),
         onTapCancel: () => _holdEnd(play: false),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration: AppMotion.durBase,
           constraints: BoxConstraints(minHeight: narrow ? 200 : 248),
           decoration: BoxDecoration(
             color: _held ? t.surfaceRaised : t.surface,

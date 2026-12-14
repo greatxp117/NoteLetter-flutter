@@ -10,6 +10,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_controls.dart';
 import 'kit_rows.dart' show KitSettingLink;
+import '../../theme/app_motion.dart';
 
 /// The manuscript's reading controls (reader.md §Reading state & typography,
 /// web `ManuscriptPanel.jsx` + `app-source.css` `.ms-type` · `.ms-progress` ·
@@ -259,8 +260,8 @@ class _TypeSegmentState extends State<_TypeSegment> {
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 120),
-            curve: Curves.easeOut,
+            duration: AppMotion.durFast,
+            curve: AppMotion.easeOut,
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
             alignment: Alignment.center,
             decoration: BoxDecoration(

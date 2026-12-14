@@ -96,7 +96,8 @@ class _AddSourcePageState extends State<AddSourcePage> {
     final homeOf = kitShelfModel(tags.tags, docs.documents).homeOf;
 
     return KitDPage(
-      back: KitDBackControl('The library', onTap: _library),
+      back: KitDBackControl('The library',
+          onTap: () => KitNav.back(context, '/sources')),
       folio: 'The library · Add a source',
       title: 'Add to Your Library',
       stand: AddSourcePage.stand,

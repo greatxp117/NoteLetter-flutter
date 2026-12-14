@@ -18,6 +18,7 @@ library;
 
 export 'kit_ask_answer.dart';
 export 'kit_busy_mark.dart';
+export 'kit_haptics.dart';
 export 'kit_cards.dart';
 export 'kit_compare.dart';
 export 'kit_composer.dart';
@@ -54,6 +55,7 @@ export 'kit_keyboard.dart';
 export 'kit_letter.dart';
 export 'kit_lift.dart';
 export 'kit_markers.dart';
+export 'kit_nav.dart';
 export 'kit_note_composer.dart';
 export 'kit_note_entry.dart';
 export 'kit_notice.dart';

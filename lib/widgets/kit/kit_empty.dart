@@ -10,6 +10,7 @@ import 'kit_controls.dart' show KitButton;
 import 'kit_d_parts.dart' show KitDScope, KitRowHover;
 import 'kit_shell.dart' show KitGlyph;
 import 'kit_text.dart';
+import '../../theme/app_motion.dart';
 
 /// §7's **mark** — the rounded chrome-filled tile holding a glyph that opens an
 /// empty state, and the seal that opens a first-run step.
@@ -408,8 +409,8 @@ class _KitSuggestionState extends State<KitSuggestion> {
       child: GestureDetector(
         onTap: widget.onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOut,
+          duration: AppMotion.durBase,
+          curve: AppMotion.easeOut,
           padding:
               const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
           decoration: BoxDecoration(

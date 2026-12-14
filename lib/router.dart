@@ -6,6 +6,7 @@ import 'shared/cloud_return.dart';
 import 'shared/leave_guard.dart';
 import 'state/auth_notifier.dart';
 import 'widgets/app_layout.dart';
+import 'widgets/kit/kit_nav.dart';
 import 'widgets/support_shell.dart';
 import 'pages/landing_page.dart';
 import 'site/signin_page.dart';
@@ -80,8 +81,10 @@ String? widgetLinkLocation(Uri uri) {
   final path = uri.path.isEmpty ? '/' : uri.path;
   final query = Map<String, String>.of(uri.queryParameters);
   if (path == '/search') query['focus'] = '1';
-  return Uri(path: path, queryParameters: query.isEmpty ? null : query)
-      .toString();
+  return Uri(
+    path: path,
+    queryParameters: query.isEmpty ? null : query,
+  ).toString();
 }
 
 GoRouter createRouter(AuthNotifier authNotifier) {
@@ -147,8 +150,8 @@ void attachAnalytics(GoRouter router) {
 /// `reader`, and an id must not decide what is measured.
 String? screenViewKey(String? pattern, String? provider) =>
     Analytics.providerStems.containsKey(pattern)
-        ? '$pattern=$provider'
-        : pattern;
+    ? '$pattern=$provider'
+    : pattern;
 
 /// **The route table itself**, separated from [createRouter] so INV-22's gate
 /// can walk it.
@@ -157,6 +160,15 @@ String? screenViewKey(String? pattern, String? provider) =>
 /// works: a gate reading a second declaration of the routes would go green on a
 /// table the app does not use. Kept a function rather than a `const` because
 /// `ShellRoute`/`GoRoute` builders are closures.
+/// §40 Phone (ADR-309): a page you drill into is PUSHED — the platform's
+/// slide and back gesture, on its own paper ([KitPushPage]). Every other route
+/// is a destination and changes plainly (the theme's zero transitions).
+Page<void> _pushed(GoRouterState state, Widget child) => KitPushPage<void>(
+  key: state.pageKey,
+  name: state.matchedLocation,
+  child: child,
+);
+
 List<RouteBase> appRoutes() {
   return [
     GoRoute(path: '/landing', builder: (context, state) => const LandingPage()),
@@ -196,12 +208,15 @@ List<RouteBase> appRoutes() {
           // target the daily letter, the cohesive reading and search all hand
           // out. It was parsed by nothing on this client until 4.40.0, so
           // every one of those links opened the document at its top.
-          builder: (context, state) => ReaderPage(
-            docId: state.pathParameters['docId']!,
-            passageId: state.uri.queryParameters['p'],
-            // `?from=` is the screen the Reader was opened from (4.65.0,
-            // ADR-101) — its back control names that screen and returns there.
-            from: state.uri.queryParameters['from'],
+          pageBuilder: (context, state) => _pushed(
+            state,
+            ReaderPage(
+              docId: state.pathParameters['docId']!,
+              passageId: state.uri.queryParameters['p'],
+              // `?from=` is the screen the Reader was opened from (4.65.0,
+              // ADR-101) — its back control names that screen and returns there.
+              from: state.uri.queryParameters['from'],
+            ),
           ),
         ),
         ShellRoute(
@@ -227,8 +242,8 @@ List<RouteBase> appRoutes() {
             GoRoute(
               path: '/search',
               // `focus=1` is the widget's link (widgetLinkLocation).
-              builder: (context, state) => SearchPage(
-                  focus: state.uri.queryParameters['focus'] == '1'),
+              builder: (context, state) =>
+                  SearchPage(focus: state.uri.queryParameters['focus'] == '1'),
             ),
             GoRoute(
               path: '/activity',
@@ -278,10 +293,13 @@ List<RouteBase> appRoutes() {
             // — never in the address; without one it is a plain new program.
             GoRoute(
               path: '/study/new',
-              builder: (context, state) => ProgramEditorPage(
-                seed: state.extra is StudySeed
-                    ? state.extra as StudySeed
-                    : null,
+              pageBuilder: (context, state) => _pushed(
+                state,
+                ProgramEditorPage(
+                  seed: state.extra is StudySeed
+                      ? state.extra as StudySeed
+                      : null,
+                ),
               ),
             ),
             // How Deep Study Works (5.45.0). Declared before `/study/:programId`
@@ -289,18 +307,23 @@ List<RouteBase> appRoutes() {
             // auto-id — is never this name.
             GoRoute(
               path: '/study/how-it-works',
-              builder: (context, state) => const StudyHowPage(),
+              pageBuilder: (context, state) =>
+                  _pushed(state, const StudyHowPage()),
             ),
             GoRoute(
               path: '/study/session/:sessionId',
-              builder: (context, state) => SessionPlayerPage(
-                sessionId: state.pathParameters['sessionId']!,
+              pageBuilder: (context, state) => _pushed(
+                state,
+                SessionPlayerPage(
+                  sessionId: state.pathParameters['sessionId']!,
+                ),
               ),
             ),
             GoRoute(
               path: '/study/:programId',
-              builder: (context, state) => ProgramEditorPage(
-                programId: state.pathParameters['programId'],
+              pageBuilder: (context, state) => _pushed(
+                state,
+                ProgramEditorPage(programId: state.pathParameters['programId']),
               ),
             ),
             GoRoute(
@@ -309,7 +332,8 @@ List<RouteBase> appRoutes() {
             ),
             GoRoute(
               path: '/settings/notifications',
-              builder: (context, state) => const NotificationSettingsPage(),
+              pageBuilder: (context, state) =>
+                  _pushed(state, const NotificationSettingsPage()),
             ),
             GoRoute(
               // The camera roll's settings were a Settings sub-screen until
@@ -332,7 +356,8 @@ List<RouteBase> appRoutes() {
             // ahead of any `/sources/:x` form. Quick add's *More options →*.
             GoRoute(
               path: '/sources/add',
-              builder: (context, state) => const AddSourcePage(),
+              pageBuilder: (context, state) =>
+                  _pushed(state, const AddSourcePage()),
             ),
             // A connected service's own page, what *Manage* opens (5.59.0,
             // ADR-213; sources.md §A service's page). The provider is the
@@ -341,8 +366,10 @@ List<RouteBase> appRoutes() {
             // Library in its place.
             GoRoute(
               path: '/sources/:provider',
-              builder: (context, state) =>
-                  ServicePage(provider: state.pathParameters['provider']!),
+              pageBuilder: (context, state) => _pushed(
+                state,
+                ServicePage(provider: state.pathParameters['provider']!),
+              ),
             ),
             GoRoute(
               path: '/sources',
@@ -365,8 +392,10 @@ List<RouteBase> appRoutes() {
             GoRoute(
               path: '/connect/:provider',
               redirect: (context, state) => holdConnectReturn(state),
-              builder: (context, state) =>
-                  ConnectPage(provider: state.pathParameters['provider']),
+              pageBuilder: (context, state) => _pushed(
+                state,
+                ConnectPage(provider: state.pathParameters['provider']),
+              ),
             ),
             GoRoute(
               path: '/branding',
@@ -390,7 +419,8 @@ List<RouteBase> appRoutes() {
             // it was a section inside /settings until F-05.
             GoRoute(
               path: '/letters/settings',
-              builder: (context, state) => const LetterSettingsPage(),
+              pageBuilder: (context, state) =>
+                  _pushed(state, const LetterSettingsPage()),
             ),
             // Shelves (F-08). `/shelves` and `/shelves/:id` are the
             // reference's own routes; `/tags` stays as a redirect because it
@@ -407,16 +437,21 @@ List<RouteBase> appRoutes() {
             // where a shelf id would reach analytics' page_location (INV-25b).
             GoRoute(
               path: '/shelves/map',
-              builder: (context, state) => ShelfMapPage(
-                focusShelfId: state.extra is String
-                    ? state.extra as String
-                    : null,
+              pageBuilder: (context, state) => _pushed(
+                state,
+                ShelfMapPage(
+                  focusShelfId: state.extra is String
+                      ? state.extra as String
+                      : null,
+                ),
               ),
             ),
             GoRoute(
               path: '/shelves/:shelfId',
-              builder: (context, state) =>
-                  ShelfPage(shelfId: state.pathParameters['shelfId']!),
+              pageBuilder: (context, state) => _pushed(
+                state,
+                ShelfPage(shelfId: state.pathParameters['shelfId']!),
+              ),
             ),
             GoRoute(path: '/tags', redirect: (context, state) => '/shelves'),
             // Support (4.18.0, ADR-054; spec/screens/support.md). `from` is the
@@ -424,8 +459,10 @@ List<RouteBase> appRoutes() {
             // the shell, which is the only thing that knows it.
             GoRoute(
               path: supportRoute,
-              builder: (context, state) =>
-                  SupportPage(fromRoute: state.uri.queryParameters['from']),
+              pageBuilder: (context, state) => _pushed(
+                state,
+                SupportPage(fromRoute: state.uri.queryParameters['from']),
+              ),
             ),
           ],
         ),

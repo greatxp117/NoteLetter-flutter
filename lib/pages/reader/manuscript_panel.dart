@@ -31,6 +31,7 @@ import 'dwell.dart';
 import '../../services/firestore_service.dart';
 import '../../state/tags_notifier.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/app_motion.dart';
 
 /// One editable passage. `chunkId == null` marks a passage created by a split
 /// (sent to `fn_update_content` with `chunkId: null` so the backend mints one).
@@ -375,7 +376,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
         .clamp(pos.minScrollExtent, pos.maxScrollExtent)
         .toDouble();
     pos.animateTo(target,
-        duration: const Duration(milliseconds: 420), curve: Curves.easeOut);
+        duration: AppMotion.durSlow, curve: AppMotion.easeOut);
   }
 
   /// Scroll to the anchor once, after the frame that first laid it out.
@@ -401,7 +402,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
       // A shared slide is where the document OPENS, not a movement to watch;
       // a letter's passage is a jump the reader should see happen.
       _reveal(ctx,
-              toPassage ? const Duration(milliseconds: 320) : Duration.zero)
+              toPassage ? AppMotion.durSlow : Duration.zero)
           .then((_) => _holdAnchor(key));
       if (toPassage) _flashAnchor();
     });
@@ -424,7 +425,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
     final viewport = ro == null ? null : RenderAbstractViewport.maybeOf(ro);
     if (ro == null || position == null || viewport == null) {
       return Scrollable.ensureVisible(ctx,
-          duration: duration, curve: Curves.easeOut, alignment: _anchorAlignment);
+          duration: duration, curve: AppMotion.easeOut, alignment: _anchorAlignment);
     }
     final top = viewport.getOffsetToReveal(ro, 0.0).offset;
     final to = (top - _anchorAlignment * position.viewportDimension)
@@ -434,7 +435,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
       position.jumpTo(to);
       return Future.value();
     }
-    return position.animateTo(to, duration: duration, curve: Curves.easeOut);
+    return position.animateTo(to, duration: duration, curve: AppMotion.easeOut);
   }
 
   /// Where a landing put the page, held while the page ABOVE the passage is
@@ -1859,7 +1860,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
     final narrow = MediaQuery.sizeOf(context).width <= 680;
     return Stack(children: [
       AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+        duration: AppMotion.durBase,
         width: double.infinity,
         padding: narrow
             ? const EdgeInsets.symmetric(horizontal: 24, vertical: 30)

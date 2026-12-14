@@ -409,7 +409,7 @@ class _LettersPageState extends State<LettersPage> {
 
   void _openPanel() {
     if (!KitPageTools.instance.openSettings('letter')) {
-      context.go('/letters/settings');
+      KitNav.open(context, '/letters/settings');
     }
   }
 
@@ -526,7 +526,7 @@ class _LettersPageState extends State<LettersPage> {
             label: 'Add a delivery address',
             short: 'Address',
             icon: Icons.arrow_forward,
-            onPressed: () => context.go('/letters/settings'),
+            onPressed: () => KitNav.open(context, '/letters/settings'),
           );
 
     // What Send now answered, under the masthead: while a cooldown runs its
@@ -609,7 +609,7 @@ class _LettersPageState extends State<LettersPage> {
           write: (patch) => _writeSettings(settings, patch),
           onEverySetting: () {
             close();
-            GoRouter.maybeOf(context)?.go('/letters/settings');
+            GoRouter.maybeOf(context)?.push('/letters/settings');
           },
           switchRow: scheduleRow,
           notice: scheduleNotice,

@@ -311,7 +311,8 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
       const KitContentsItem('add', 'Add a channel'),
     ];
     return KitDPage(
-      back: KitDBackControl('Settings', onTap: () => context.go('/settings')),
+      back: KitDBackControl('Settings',
+          onTap: () => KitNav.back(context, '/settings')),
       // On a phone the folio stands under the back control (web's phone
       // frame), rather than wrapping beside it.
       crumbStacks: true,

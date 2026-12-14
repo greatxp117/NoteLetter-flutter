@@ -21,7 +21,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/widgets.dart';
-import 'package:go_router/go_router.dart';
 
 import '../models/study.dart';
 import '../services/api.dart';
@@ -181,8 +180,8 @@ class _StudyPageState extends State<StudyPage> {
     }
   }
 
-  void _newProgram() => context.go('/study/new');
-  void _openHow() => context.go('/study/how-it-works');
+  void _newProgram() => KitNav.open(context, '/study/new');
+  void _openHow() => KitNav.open(context, '/study/how-it-works');
 
   @override
   Widget build(BuildContext context) {
@@ -269,7 +268,7 @@ class _StudyPageState extends State<StudyPage> {
                       sub: newest.programTitle.isEmpty
                           ? 'Study session'
                           : newest.programTitle,
-                      onTap: () => context.go('/study/session/${newest.id}'),
+                      onTap: () => KitNav.open(context, '/study/session/${newest.id}'),
                     ),
                 ],
               ),
@@ -326,7 +325,7 @@ class _StudyPageState extends State<StudyPage> {
                                 busy: _busy[p.id],
                                 onToggle: () => _toggle(p),
                                 onStudy: () => _studyNow(p),
-                                onEdit: () => context.go('/study/${p.id}'),
+                                onEdit: () => KitNav.open(context, '/study/${p.id}'),
                                 onNew: _newProgram,
                               ),
                           ],
@@ -429,7 +428,7 @@ class _StudyPageState extends State<StudyPage> {
             ]
           : const ['No questions'],
       chip: _sessionChip(s),
-      onTap: () => context.go('/study/session/${s.id}'),
+      onTap: () => KitNav.open(context, '/study/session/${s.id}'),
     );
   }
 

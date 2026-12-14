@@ -3,6 +3,7 @@ import '../../theme/app_radius.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_controls.dart';
+import '../../theme/app_motion.dart';
 
 /// §14 — Failure (4.33.0, ADR-070).
 ///
@@ -169,7 +170,7 @@ class KitFailureInline extends StatelessWidget {
 /// under reduced motion.
 Future<void> kitRevealNearest(BuildContext context) async {
   final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-  final d = still ? Duration.zero : const Duration(milliseconds: 240);
+  final d = still ? Duration.zero : AppMotion.durBase;
   await Scrollable.ensureVisible(
     context,
     duration: d,

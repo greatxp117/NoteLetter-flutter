@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/widgets.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../models/newsletter.dart';
@@ -437,7 +436,8 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
 
     return KitDPage(
       folio: ['Letters', 'Settings', ?schedule].join(' · '),
-      back: KitDBackControl('Letters', onTap: () => context.go('/letters')),
+      back: KitDBackControl('Letters',
+          onTap: () => KitNav.back(context, '/letters')),
       // On a phone the folio cannot fit beside the crumb, so it stands under
       // it, as web's `flex-wrap` puts it (Support's fits, and stays inline).
       crumbStacks: true,

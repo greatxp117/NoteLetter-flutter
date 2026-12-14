@@ -81,6 +81,8 @@ class _ShelvesPageState extends State<ShelvesPage> {
     final aiOn = shellAiOn(context);
     final router = GoRouter.maybeOf(context);
     void go(String to, {Object? extra}) => router?.go(to, extra: extra);
+    // §40 Phone (ADR-309): a page you drill into is pushed.
+    void open(String to, {Object? extra}) => router?.push(to, extra: extra);
 
     final shelves = tags.tags;
     final loaded = !docs.loading && !tags.loading;
@@ -188,7 +190,7 @@ class _ShelvesPageState extends State<ShelvesPage> {
           KitToolButton(
             'Shelf map',
             icon: KitMapGlyph.icon,
-            onTap: () => go('/shelves/map'),
+            onTap: () => open('/shelves/map'),
           ),
       ],
       action: KitPageAction(
@@ -250,7 +252,7 @@ class _ShelvesPageState extends State<ShelvesPage> {
                     meta: known ? kitCounted(totalVols, 'volume') : null,
                     actions: [
                       if (known && shelves.isNotEmpty)
-                        KitShelvesViewToggle(onMap: () => go('/shelves/map')),
+                        KitShelvesViewToggle(onMap: () => open('/shelves/map')),
                     ],
                   ),
                   KitShelfListing(
@@ -265,7 +267,7 @@ class _ShelvesPageState extends State<ShelvesPage> {
                     onNewShelf: newShelf,
                     actions: KitShelfActions(
                       onOpenShelf: (n) =>
-                          go(n.unshelved ? '/sources' : '/shelves/${n.id}'),
+                          n.unshelved ? go('/sources') : open('/shelves/${n.id}'),
                       // Absent while generative AI is off (5.29.0, ADR-186).
                       onAsk: aiOn ? (n) => go('/ask/shelf/${n.id}') : null,
                     ),

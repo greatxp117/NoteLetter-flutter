@@ -313,7 +313,7 @@ class _ActivityPageState extends State<ActivityPage> {
       case 'letters':
         context.go('/letters');
       case 'support':
-        context.go('/support');
+        KitNav.open(context, '/support');
       case 'study':
         context.go('/study');
       default:

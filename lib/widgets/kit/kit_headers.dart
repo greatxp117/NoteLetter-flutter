@@ -12,6 +12,7 @@ import 'kit_d_parts.dart' show KitDTap, KitPanelScope;
 import 'kit_lift.dart';
 import 'kit_controls.dart';
 import 'kit_text.dart';
+import '../../theme/app_motion.dart';
 
 part 'kit_library_head.dart';
 

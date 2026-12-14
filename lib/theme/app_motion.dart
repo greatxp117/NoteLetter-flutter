@@ -33,4 +33,13 @@ class AppMotion {
   /// [easeQuill]. The same at every size: a chip and a cover move alike.
   static const double liftRise = 5;
   static const double liftTurn = -0.5;
+
+  /// §49 *On touch* (ADR-309, the phone form) — what a FINGER gets instead of
+  /// the lift: a box or an object settles to [pressSettle] about its centre; a
+  /// control that is only words or an icon dims to [pressDim] (a native bar
+  /// button's press); under reduced motion a settle dims to [pressDimSettle]
+  /// instead of moving. On over [durFast], off over [durBase], [easeOut].
+  static const double pressSettle = 0.97;
+  static const double pressDim = 0.4;
+  static const double pressDimSettle = 0.7;
 }

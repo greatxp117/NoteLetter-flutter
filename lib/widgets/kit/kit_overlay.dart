@@ -16,6 +16,7 @@ import 'kit_lift.dart';
 import 'kit_pdf_stage.dart';
 import 'kit_shell.dart' show KitGlyph;
 import 'kit_text.dart';
+import '../../theme/app_motion.dart';
 
 /// §15.1 and §15.2 — the two viewers for a document's own bytes, and the
 /// full-size image view they both open into.
@@ -805,8 +806,8 @@ class _KitSourceSetGalleryState extends State<KitSourceSetGallery> {
       if (!mounted || box == null || position == null) return;
       position.ensureVisible(box,
           alignment: 0,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOutCubic);
+          duration: AppMotion.durSlow,
+          curve: AppMotion.easeQuill);
     });
   }
 

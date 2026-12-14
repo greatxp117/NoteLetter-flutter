@@ -6,11 +6,12 @@ import '../../theme/app_shadows.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_text.dart';
+import '../../theme/app_motion.dart';
 
 /// `--dur-fast`. Spelled the way the rest of the kit spells it — there is no
 /// duration token file, and inventing one here would put half the app's
 /// timings in a place the other half does not read.
-const Duration _durFast = Duration(milliseconds: 120);
+const Duration _durFast = AppMotion.durFast;
 
 /// §16 · Anchored popover (4.44.0, ADR-082).
 ///
@@ -159,7 +160,7 @@ class _KitAnchoredPopoverState extends State<KitAnchoredPopover> {
                 },
                 child: AnimatedContainer(
                   duration: _durFast,
-                  curve: Curves.easeOut,
+                  curve: AppMotion.easeOut,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 4,
                     vertical: 2,
@@ -243,11 +244,11 @@ class _PopoverPanelState extends State<_PopoverPanel> {
     return AnimatedOpacity(
       opacity: _in ? 1 : 0,
       duration: _durFast,
-      curve: Curves.easeOut,
+      curve: AppMotion.easeOut,
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: _in ? 1 : 0),
         duration: _durFast,
-        curve: Curves.easeOut,
+        curve: AppMotion.easeOut,
         builder: (context, v, child) =>
             Transform.translate(offset: Offset(0, 4 * (1 - v)), child: child),
         child: Stack(

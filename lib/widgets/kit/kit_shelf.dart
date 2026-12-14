@@ -245,8 +245,8 @@ class KitBookSpine extends StatelessWidget {
         child: GestureDetector(
           onTap: activate,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOut,
+            duration: AppMotion.durBase,
+            curve: AppMotion.easeOut,
             transform: Matrix4.translationValues(0, open ? -20 : 0, 0),
             width: width,
             height: height,

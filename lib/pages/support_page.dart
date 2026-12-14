@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../models/support.dart';
@@ -134,7 +133,8 @@ class _SupportPageState extends State<SupportPage> {
     return KitDPage(
       folio:
           'Support · ${read ? kitCounted(messages.length, 'message') : '— messages'}',
-      back: KitDBackControl('Settings', onTap: () => context.go('/settings')),
+      back: KitDBackControl('Settings',
+          onTap: () => KitNav.back(context, '/settings')),
       title: 'Support',
       stand:
           'Found a bug, or want something NoteLetter doesn’t do yet? Tell us '
@@ -172,7 +172,7 @@ class _SupportPageState extends State<SupportPage> {
                 KitAlsoButton(
                   'Notification channels',
                   icon: Icons.notifications_none,
-                  onTap: () => context.go('/settings/notifications'),
+                  onTap: () => KitNav.open(context, '/settings/notifications'),
                 ),
               ],
             ),

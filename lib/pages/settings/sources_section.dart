@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/cloud_integration.dart';
@@ -292,7 +291,7 @@ class _SourcesSectionState extends State<SourcesSection> {
                     // files they organize.
                     KitSettingLink(
                       'Choose organized folders',
-                      onTap: () => context.go('/sources/$p'),
+                      onTap: () => KitNav.open(context, '/sources/$p'),
                     )
                   else
                     KitSettingLink(

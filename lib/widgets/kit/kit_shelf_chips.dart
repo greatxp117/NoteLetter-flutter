@@ -20,6 +20,7 @@ import 'kit_d_parts.dart'
 import 'kit_failure.dart';
 import 'kit_keyboard.dart' show KitKeyboardRegion;
 import 'kit_busy_mark.dart';
+import '../../theme/app_motion.dart';
 
 /// One chip in a §20 row: the shelf, and whether the item has it only because
 /// its document does (the muted weight).
@@ -998,12 +999,12 @@ class _ShelfPickerPanelState extends State<_ShelfPickerPanel> {
 
     return AnimatedOpacity(
       opacity: _in ? 1 : 0,
-      duration: const Duration(milliseconds: 120),
-      curve: Curves.easeOut,
+      duration: AppMotion.durFast,
+      curve: AppMotion.easeOut,
       child: AnimatedSlide(
         offset: _in ? Offset.zero : const Offset(0, -0.02),
-        duration: const Duration(milliseconds: 120),
-        curve: Curves.easeOut,
+        duration: AppMotion.durFast,
+        curve: AppMotion.easeOut,
         child: Material(
           type: MaterialType.transparency,
           child: Container(

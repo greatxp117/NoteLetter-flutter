@@ -131,6 +131,32 @@ const _box = SizedBox(width: 120, height: 40);
   );
 }
 
+/// A mouse over [of] — what lifts a target now (a finger presses it instead,
+/// ADR-309). The caller removes it ([TestGesture.removePointer]) before the
+/// test ends or another mouse comes: the tracker holds one per device.
+Future<TestGesture> _hover(WidgetTester tester, Finder of) async {
+  final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+  await mouse.addPointer(location: Offset.zero);
+  await mouse.moveTo(tester.getCenter(of));
+  return mouse;
+}
+
+/// A finger's press on a [KitLift], read off its Transform's scale and its
+/// [KitPressDim] (ADR-309).
+({double scale, double opacity}) _pressRead(WidgetTester tester,
+    [Finder? of]) {
+  final lift = of ?? find.byType(KitLift).first;
+  final tf = tester.widget<Transform>(
+      find.descendant(of: lift, matching: find.byType(Transform)).first);
+  final m = tf.transform;
+  final op = tester.widget<KitPressDim>(
+      find.descendant(of: lift, matching: find.byType(KitPressDim)).first);
+  return (
+    scale: math.sqrt(m.entry(0, 0) * m.entry(0, 0) + m.entry(1, 0) * m.entry(1, 0)),
+    opacity: op.opacity,
+  );
+}
+
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 20; i++) {
     await tester.pump(const Duration(milliseconds: 50));
@@ -204,69 +230,122 @@ void main() {
           reason: 'it settles back when the pointer leaves');
     });
 
-    testWidgets('a press HELD past the press delay lifts it — a finger too',
+    testWidgets('a finger presses, never lifts: the box settles at once',
         (tester) async {
       await tester.pumpWidget(_host(const KitLift(child: _box)));
       final g = await tester.startGesture(tester.getCenter(find.byType(KitLift)));
-      // In steps: a lift that started at once would be drawing by the second.
-      for (var i = 0; i < 4; i++) {
-        await tester.pump(kPressTimeout ~/ 5);
-        expect(_read(tester).shadow, 0, reason: 'not before the press delay');
-      }
       await _settle(tester);
-      expect(_read(tester).rise, closeTo(5, 0.01));
+      final r = _read(tester);
+      expect(r.rise, closeTo(0, 0.01), reason: 'a finger never lifts');
+      expect(r.turn, closeTo(0, 0.01), reason: 'nor turns: that read as a wobble');
+      expect(r.shadow, 0);
+      expect(_pressRead(tester).scale, closeTo(AppMotion.pressSettle, 0.001),
+          reason: 'outside a scroller the press shows at once');
       await g.up();
       await _settle(tester);
-      expect(_read(tester).rise, closeTo(0, 0.01));
+      expect(_pressRead(tester).scale, closeTo(1, 0.001), reason: 'let go');
     });
 
-    testWidgets('a quick tap opens without a flicker', (tester) async {
-      var taps = 0;
-      await tester.pumpWidget(_host(GestureDetector(
-          onTap: () => taps++, child: const KitLift(child: _box))));
-      final g = await tester.startGesture(tester.getCenter(find.byType(KitLift)));
-      for (var i = 0; i < 4; i++) {
-        await tester.pump(kPressTimeout ~/ 5);
-        expect(_read(tester).shadow, 0, reason: 'a quick press shows nothing');
-      }
-      await g.up();
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 30));
-        expect(_read(tester).shadow, 0, reason: 'never came up');
-      }
-      expect(taps, 1, reason: 'the lift never takes the tap');
-    });
-
-    testWidgets('a finger that moves past the slop is a scroll, and lets go',
-        (tester) async {
-      await tester.pumpWidget(_host(const KitLift(child: _box)));
+    testWidgets('in a scroller a press waits out the delay; a scroll shows '
+        'nothing', (tester) async {
+      await tester.pumpWidget(_host(const SingleChildScrollView(
+          child: Column(children: [KitLift(child: _box)]))));
       final at = tester.getCenter(find.byType(KitLift));
       final g = await tester.startGesture(at);
-      await _settle(tester);
-      expect(_read(tester).rise, closeTo(5, 0.01));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(kPressTimeout ~/ 5);
+        expect(_pressRead(tester).scale, 1, reason: 'not before the delay');
+      }
       await g.moveTo(at + const Offset(0, kTouchSlop + 4));
       await _settle(tester);
-      expect(_read(tester).rise, closeTo(0, 0.01));
+      expect(_pressRead(tester).scale, closeTo(1, 0.001),
+          reason: 'a finger that moved past the slop is a scroll');
       await g.up();
+      await _settle(tester);
+      expect(_pressRead(tester).scale, closeTo(1, 0.001));
     });
 
-    testWidgets('disabled — or held — never lifts', (tester) async {
+    testWidgets('a quick tap in a scroller still answers once, and the tap '
+        'goes through', (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(_host(SingleChildScrollView(
+          child: Column(children: [
+        GestureDetector(onTap: () => taps++, child: const KitLift(child: _box)),
+      ]))));
+      final g = await tester.startGesture(tester.getCenter(find.byType(KitLift)));
+      await tester.pump(kPressTimeout ~/ 5);
+      expect(_pressRead(tester).scale, 1, reason: 'too quick to have shown');
+      await g.up();
+      await tester.pump();
+      expect(_pressRead(tester).scale, closeTo(AppMotion.pressSettle, 0.002),
+          reason: 'the tap shows the press as it lets go');
+      await _settle(tester);
+      expect(_pressRead(tester).scale, closeTo(1, 0.001), reason: 'and fades');
+      expect(taps, 1, reason: 'the press never takes the tap');
+    });
+
+    testWidgets('disabled — or held — never lifts and never presses',
+        (tester) async {
       await tester.pumpWidget(_host(const KitLift(enabled: false, child: _box)));
       final g = await tester.startGesture(tester.getCenter(find.byType(KitLift)));
       await _settle(tester);
       expect(_read(tester).shadow, 0);
+      expect(_pressRead(tester).scale, 1);
       await g.up();
+      final m = await _hover(tester, find.byType(KitLift));
+      await _settle(tester);
+      expect(_read(tester).shadow, 0);
+      await m.removePointer();
     });
 
     testWidgets('reduced motion: nothing moves, the shadow still comes',
         (tester) async {
       await tester.pumpWidget(_host(const KitLift(child: _box), still: true));
-      final g = await tester.startGesture(tester.getCenter(find.byType(KitLift)));
+      final m = await _hover(tester, find.byType(KitLift));
       await _settle(tester);
       final r = _read(tester);
       expect(r.rise, 0);
       expect(r.turn, 0);
       expect(r.shadow, 1);
+      await m.removePointer();
+    });
+
+    testWidgets('reduced motion: a finger\'s settle is a dim', (tester) async {
+      await tester.pumpWidget(_host(const KitLift(child: _box), still: true));
+      final g = await tester.startGesture(tester.getCenter(find.byType(KitLift)));
+      await _settle(tester);
+      final p = _pressRead(tester);
+      expect(p.scale, 1);
+      expect(p.opacity, closeTo(AppMotion.pressDimSettle, 0.001));
+      await g.up();
+    });
+
+    testWidgets('a ghost or a word dims under a finger; a row lights',
+        (tester) async {
+      for (final face in [KitLiftFace.ghost, KitLiftFace.type]) {
+        await tester.pumpWidget(_host(KitLift(face: face, child: _box)));
+        final g =
+            await tester.startGesture(tester.getCenter(find.byType(KitLift)));
+        await _settle(tester);
+        final p = _pressRead(tester);
+        expect(p.opacity, closeTo(AppMotion.pressDim, 0.001), reason: '$face');
+        expect(p.scale, 1, reason: '$face does not settle');
+        await g.up();
+        await _settle(tester);
+        expect(_pressRead(tester).opacity, 1, reason: '$face let go');
+      }
+      await tester.pumpWidget(
+          _host(const KitLift(face: KitLiftFace.row, child: _box)));
+      final g = await tester.startGesture(tester.getCenter(find.byType(KitLift)));
+      await _settle(tester);
+      final lit = tester
+          .widgetList<DecoratedBox>(find.descendant(
+              of: find.byType(KitLift), matching: find.byType(DecoratedBox)))
+          .map((d) => (d.decoration as BoxDecoration).color)
+          .whereType<Color>()
+          .toList();
+      expect(lit, contains(Tokens.light.hoverStrong),
+          reason: 'a native row lights under the finger');
       await g.up();
     });
 
@@ -274,8 +353,7 @@ void main() {
         (tester) async {
       Future<List<BoxShadow>> held(Widget w, Brightness b) async {
         await tester.pumpWidget(_host(w, b: b));
-        final g =
-            await tester.startGesture(tester.getCenter(find.byType(KitLift)));
+        final g = await _hover(tester, find.byType(KitLift));
         await _settle(tester);
         final p = tester
             .widgetList<CustomPaint>(find.descendant(
@@ -283,7 +361,7 @@ void main() {
             .map((c) => c.painter)
             .whereType<KitLiftShadowPainter>()
             .single;
-        await g.up();
+        await g.removePointer();
         await _settle(tester);
         return p.shadows;
       }
@@ -303,7 +381,8 @@ void main() {
         (tester) async {
       await tester.pumpWidget(_host(
           const KitLift(face: KitLiftFace.type, child: Text('Read the letter'))));
-      final g = await tester.startGesture(tester.getCenter(find.byType(KitLift)));
+      final m = await _hover(tester, find.byType(KitLift));
+      addTearDown(m.removePointer);
       await _settle(tester);
       final glyph = tester.widget<KitLiftGlyphShadow>(
           find.byType(KitLiftGlyphShadow));
@@ -315,14 +394,14 @@ void main() {
               matching: find.byWidgetPredicate((w) =>
                   w is CustomPaint && w.painter is KitLiftShadowPainter)),
           findsNothing);
-      await g.up();
     });
 
     testWidgets('the row face takes the surface while it is up',
         (tester) async {
       await tester.pumpWidget(
           _host(const KitLift(face: KitLiftFace.row, child: _box)));
-      final g = await tester.startGesture(tester.getCenter(find.byType(KitLift)));
+      final m = await _hover(tester, find.byType(KitLift));
+      addTearDown(m.removePointer);
       await _settle(tester);
       final p = tester
           .widgetList<CustomPaint>(find.byType(CustomPaint))
@@ -331,7 +410,6 @@ void main() {
           .single;
       expect(p.fill, Tokens.light.surface);
       expect(p.lift, closeTo(1, 0.001));
-      await g.up();
     });
 
     testWidgets('a WHOLE lifts when a target inside is up; they never alone',
@@ -344,7 +422,8 @@ void main() {
           SizedBox(width: 60, height: 40),
         ]),
       )));
-      final g = await tester.startGesture(tester.getCenter(find.byKey(inner)));
+      final m = await _hover(tester, find.byKey(inner));
+      addTearDown(m.removePointer);
       await _settle(tester);
       expect(_read(tester, find.byType(KitLift).first).rise, closeTo(5, 0.01));
       expect(
@@ -352,6 +431,23 @@ void main() {
               of: find.byKey(inner), matching: find.byType(Transform)),
           findsNothing,
           reason: 'the target inside draws no lift of its own');
+    });
+
+    testWidgets('a finger on a WHOLE: the whole holds still', (tester) async {
+      const inner = Key('inner');
+      await tester.pumpWidget(_host(const KitLift(
+        whole: true,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          KitLift(key: inner, child: SizedBox(width: 60, height: 40)),
+          SizedBox(width: 60, height: 40),
+        ]),
+      )));
+      final g = await tester.startGesture(tester.getCenter(find.byKey(inner)));
+      await _settle(tester);
+      final whole = find.byType(KitLift).first;
+      expect(_read(tester, whole).rise, 0);
+      expect(_pressRead(tester, whole).scale, 1,
+          reason: 'the target under the finger answers inside it');
       await g.up();
     });
   });
@@ -418,8 +514,8 @@ void main() {
       return (box.decoration as BoxDecoration?)?.color;
     }
 
-    testWidgets('a finger held on List · Grid\'s option tints it, inside the '
-        'whole that lifts', (tester) async {
+    testWidgets('a finger on List · Grid\'s option tints it; the switch '
+        'holds still', (tester) async {
       await tester.pumpWidget(_host(KitSlideSwitch<String>(
         label: 'View',
         options: const [
@@ -434,10 +530,10 @@ void main() {
       expect(fillOf(tester, 'Grid'), isNot(t.hover), reason: 'at rest');
       final g = await tester.startGesture(tester.getCenter(find.text('Grid')));
       await _settle(tester);
-      expect(fillOf(tester, 'Grid'), t.hover, reason: 'held: it tints');
+      expect(fillOf(tester, 'Grid'), t.hover, reason: 'pressed: it tints');
       final whole = find.byWidgetPredicate((w) => w is KitLift && w.whole);
-      expect(_read(tester, whole).rise, closeTo(5, 0.01),
-          reason: 'the switch rises whole');
+      expect(_read(tester, whole).rise, 0,
+          reason: 'a finger never lifts the switch (ADR-309)');
       final opt = find.ancestor(of: find.text('Grid'), matching: find.byType(KitDTap));
       for (final e in find
           .descendant(of: opt.first, matching: find.byType(Transform))
@@ -557,8 +653,7 @@ void main() {
         final t = b == Brightness.light ? Tokens.light : Tokens.dark;
         var p = painterIn(tester, find.byType(KitLift));
         expect(p.lift, 0, reason: 'nothing at rest');
-        final g =
-            await tester.startGesture(tester.getCenter(find.byType(KitLift)));
+        final g = await _hover(tester, find.byType(KitLift));
         await _settle(tester);
         p = painterIn(tester, find.byType(KitLift));
         expect(p.lift, closeTo(1, 0.001));
@@ -566,7 +661,7 @@ void main() {
         expect(p.edge, t.border, reason: '--lift-edge');
         expect(p.shadows, t.shadowLift, reason: '--lift-shadow');
         expect(_read(tester).rise, closeTo(5, 0.01), reason: 'it still lifts');
-        await g.up();
+        await g.removePointer();
         await _settle(tester);
       }
     });
@@ -588,14 +683,13 @@ void main() {
         'alone', (tester) async {
       await tester.pumpWidget(_host(const KitLiftChrome(
           child: KitLift(face: KitLiftFace.ghost, child: _box))));
-      final g =
-          await tester.startGesture(tester.getCenter(find.byType(KitLift)));
+      final g = await _hover(tester, find.byType(KitLift));
       await _settle(tester);
       final p = painterIn(tester, find.byType(KitLift));
       expect(p.shadows, AppShadows.liftChrome);
       expect(p.fill, isNull);
       expect(p.edge, isNull);
-      await g.up();
+      await g.removePointer();
     });
 
     testWidgets('the row face takes the edge; a ruled row\'s rule is drawn at '
@@ -605,14 +699,13 @@ void main() {
       var p = painterIn(tester, find.byType(KitLift));
       expect(p.rule, Tokens.light.rule);
       expect(p.lift, 0, reason: 'at rest: the rule, nothing else');
-      final g =
-          await tester.startGesture(tester.getCenter(find.byType(KitLift)));
+      final g = await _hover(tester, find.byType(KitLift));
       await _settle(tester);
       p = painterIn(tester, find.byType(KitLift));
       expect(p.lift, closeTo(1, 0.001), reason: 'the rule is drawn at 1 − lift');
       expect(p.fill, Tokens.light.surface);
       expect(p.edge, Tokens.light.border);
-      await g.up();
+      await g.removePointer();
     });
 
     testWidgets('side room: the box reaches past the words, the words and the '
@@ -746,12 +839,12 @@ void main() {
         expect(box.width, foot.width + 16, reason: k);
         expect(box.left, foot.left - 8, reason: k);
       }
-      // Held, it shows its box.
-      final g = await tester.startGesture(tester.getCenter(find.byKey(const Key('fav'))));
+      // Hovered, it shows its box.
+      final g = await _hover(tester, find.byKey(const Key('fav')));
       await _settle(tester);
       expect(painterIn(tester, find.byKey(const Key('fav'))).lift,
           closeTo(1, 0.001));
-      await g.up();
+      await g.removePointer();
     });
 
     testWidgets('a line of the contents and of a filter list, and a shelf: '
@@ -817,14 +910,13 @@ void main() {
     testWidgets('§36\'s plate takes the edge too', (tester) async {
       await tester.pumpWidget(_host(
           KitRowHover(onTap: () {}, label: 'A letter', child: _box)));
-      final g = await tester
-          .startGesture(tester.getCenter(find.byType(KitRowHover)));
+      final g = await _hover(tester, find.byType(KitRowHover));
       await _settle(tester);
       final p = painterIn(tester, find.byType(KitRowHover));
       expect(p.fill, Tokens.light.surface);
       expect(p.edge, Tokens.light.border);
       expect(p.lift, closeTo(1, 0.001));
-      await g.up();
+      await g.removePointer();
     });
   });
 

@@ -220,7 +220,8 @@ class _SessionPlayerPageState extends State<SessionPlayerPage> {
   void _back() => context.go('/study');
 
   KitDBackControl get _crumb =>
-      KitDBackControl('Study programs', onTap: _back);
+      KitDBackControl('Study programs',
+          onTap: () => KitNav.back(context, '/study'));
 
   /// Every state but the session opens on the masthead too: one column, no
   /// sheet.

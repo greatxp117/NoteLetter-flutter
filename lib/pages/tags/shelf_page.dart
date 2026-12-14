@@ -429,7 +429,7 @@ class _ShelfPageState extends State<ShelfPage> {
                 count: unread
                     ? '—'
                     : kitThousands(shelfVolumes(k, docs.complete, tree).length),
-                onTap: () => context.go('/shelves/${k.id}'),
+                onTap: () => KitNav.open(context, '/shelves/${k.id}'),
               ),
             KitShelfRow.create(
               title: 'New sub-shelf',
@@ -460,7 +460,7 @@ class _ShelfPageState extends State<ShelfPage> {
               'See on map',
               icon: KitMapGlyph.icon,
               // The focus rides `extra`, never the URL (INV-25b, ADR-177).
-              onTap: () => context.go('/shelves/map', extra: shelf.id),
+              onTap: () => KitNav.open(context, '/shelves/map', extra: shelf.id),
             ),
             // §Backfill review from the shelf's own page (4.83.0, ADR-117):
             // absent with no complete source — there is nothing to read.
@@ -496,12 +496,12 @@ class _ShelfPageState extends State<ShelfPage> {
     return KitDPage(
       back: KitDBackControl(
         'All shelves',
-        onTap: () => context.go('/shelves'),
+        onTap: () => KitNav.back(context, '/shelves'),
         trail: [
           for (final c in crumbs)
             (
               c.title.isEmpty ? 'Untitled' : c.title,
-              () => context.go('/shelves/${c.id}'),
+              () => KitNav.open(context, '/shelves/${c.id}'),
             ),
         ],
       ),
@@ -733,7 +733,8 @@ class _ShelfPageState extends State<ShelfPage> {
   /// While the shelves read is out: the D frame stands, its title, sheet and
   /// column as skeleton lines (web `ShelfLoading`).
   Widget _loading(BuildContext context) => KitDPage(
-    back: KitDBackControl('All shelves', onTap: () => context.go('/shelves')),
+    back: KitDBackControl('All shelves',
+        onTap: () => KitNav.back(context, '/shelves')),
     crumbStacks: true,
     folio: 'Shelf',
     title: '',
@@ -775,7 +776,8 @@ class _ShelfPageState extends State<ShelfPage> {
   /// claim about a list this page never received (web `ShelfDetail`). [error]
   /// is the shelves read's own: only it can say a shelf is missing (F-206).
   Widget _notFound(BuildContext context, String? error) => KitDPage(
-    back: KitDBackControl('All shelves', onTap: () => context.go('/shelves')),
+    back: KitDBackControl('All shelves',
+        onTap: () => KitNav.back(context, '/shelves')),
     folio: 'Shelf',
     title: error != null ? 'Shelf' : 'Shelf Not Found',
     stand: error != null ? null : 'This shelf may have been deleted.',

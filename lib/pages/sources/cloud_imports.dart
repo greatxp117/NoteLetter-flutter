@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/document.dart';
@@ -419,7 +418,7 @@ class _ImportJobRowState extends State<ImportJobRow> {
         if (viewable)
           KitSettingLink('View',
               icon: null,
-              onTap: () => context.go(KitSourceLink.readerHref(
+              onTap: () => KitNav.open(context, KitSourceLink.readerHref(
                   job.documentId!, 'from=${Uri.encodeComponent(widget.from)}'))),
         // `canRetry` is the whole rule: error/cancelled retry, and of the
         // skips only duplicate · dismissed · plan_limit import again.

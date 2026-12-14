@@ -296,7 +296,8 @@ class _ProgramEditorPageState extends State<ProgramEditorPage> {
               _from!.title.trim().isEmpty ? 'Untitled' : _from!.title.trim(),
               onTap: _back,
             )
-          : KitDBackControl('Study programs', onTap: _close),
+          : KitDBackControl('Study programs',
+              onTap: () => KitNav.back(context, '/study')),
       // On a phone the crumb takes its own line, the folio under it.
       crumbStacks: true,
       folio: existing

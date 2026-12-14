@@ -12,6 +12,7 @@ import '../../theme/tokens.dart';
 import 'kit_controls.dart';
 import 'kit_d_parts.dart';
 import 'kit_failure.dart';
+import '../../theme/app_motion.dart';
 
 /// The words a refused note write says (web `failureDetail`): the server's
 /// sentence, the SDK's in our words, else that it did not complete.
@@ -154,7 +155,7 @@ class _KitNoteComposerState extends State<KitNoteComposer> {
     return Semantics(
       container: true,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 120),
+        duration: AppMotion.durFast,
         padding: const EdgeInsets.fromLTRB(16, 10, 14, 12),
         decoration: BoxDecoration(
           color: t.surface,

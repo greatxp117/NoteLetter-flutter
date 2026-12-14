@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../theme/app_motion.dart';
 
 class WordCycle extends StatefulWidget {
   final List<String> words;
@@ -43,11 +44,11 @@ class _WordCycleState extends State<WordCycle> {
           final offsetAnimation = Tween<Offset>(
             begin: const Offset(0, 1.0),
             end: Offset.zero,
-          ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutExpo));
+          ).animate(CurvedAnimation(parent: animation, curve: AppMotion.easeQuill));
           final outOffsetAnimation = Tween<Offset>(
             begin: const Offset(0, -1.0),
             end: Offset.zero,
-          ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutExpo));
+          ).animate(CurvedAnimation(parent: animation, curve: AppMotion.easeQuill));
 
           if (child.key == ValueKey(_index)) {
             return ClipRect(

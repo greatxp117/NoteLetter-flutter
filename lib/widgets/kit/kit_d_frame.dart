@@ -3012,7 +3012,7 @@ class _RenderHoldReveal extends RenderProxyBox {
     RenderObject? descendant,
     Rect? rect,
     Duration duration = Duration.zero,
-    Curve curve = Curves.ease,
+    Curve curve = AppMotion.easeOut,
   }) {
     if (descendant != null) return;
     super.showOnScreen(rect: rect, duration: duration, curve: curve);

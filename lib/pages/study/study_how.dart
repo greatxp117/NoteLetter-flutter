@@ -14,7 +14,6 @@ library;
 
 import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/widgets.dart';
-import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
 import '../../widgets/kit/kit.dart';
@@ -98,7 +97,7 @@ class StudyHowPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    void back() => context.go('/study');
+    void back() => KitNav.back(context, '/study');
     return KitDPage(
       back: KitDBackControl('Study programs', onTap: back),
       folio: 'Deep study · How it works',
@@ -194,7 +193,7 @@ class StudyHowPage extends StatelessWidget {
                   KitButton.primary(
                     'New program',
                     icon: Icons.add,
-                    onPressed: () => context.go('/study/new'),
+                    onPressed: () => KitNav.open(context, '/study/new'),
                   ),
                   KitButton.ghost('Back to programs', onPressed: back),
                 ],

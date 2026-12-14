@@ -159,7 +159,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 KitAlsoButton(
                   'Write to support',
                   icon: Icons.chat_bubble_outline,
-                  onTap: () => context.go('/support'),
+                  onTap: () => KitNav.open(context, '/support'),
                 ),
                 KitAlsoButton('Sign out', icon: Icons.logout, onTap: signOut),
               ],
@@ -246,7 +246,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     trailing: [
                       KitSettingLink(
                         'Edit letter settings',
-                        onTap: () => context.go('/letters/settings'),
+                        onTap: () => KitNav.open(context, '/letters/settings'),
                       ),
                     ],
                   ),
@@ -343,7 +343,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     trailing: [
                       KitSettingLink(
                         'Manage channels',
-                        onTap: () => context.go('/settings/notifications'),
+                        onTap: () => KitNav.open(context, '/settings/notifications'),
                       ),
                     ],
                   ),
@@ -572,7 +572,7 @@ class _PlanRowState extends State<_PlanRow> {
               // The glyph is the pattern's own (kit_notice.dart).
               text: summary.notice!,
               actionLabel: 'Ask about upgrading',
-              onAction: () => context.go('/support'),
+              onAction: () => KitNav.open(context, '/support'),
             ),
     );
   }

@@ -148,6 +148,8 @@ class _LibraryPageState extends State<LibraryPage> {
     final aiOn = shellAiOn(context);
     final router = GoRouter.maybeOf(context);
     void go(String to, {Object? extra}) => router?.go(to, extra: extra);
+    // §40 Phone (ADR-309): a page you drill into is pushed.
+    void open(String to, {Object? extra}) => router?.push(to, extra: extra);
     final now = DateTime.now();
 
     // ── The library ─────────────────────────────────────────────────────────
@@ -314,7 +316,7 @@ class _LibraryPageState extends State<LibraryPage> {
     final canBackfill = model.total > 0;
 
     void openLetterSettings() {
-      if (!KitPageTools.instance.openSettings()) go('/letters/settings');
+      if (!KitPageTools.instance.openSettings()) open('/letters/settings');
     }
 
     void newShelf() => showShelfSheet(
@@ -388,7 +390,7 @@ class _LibraryPageState extends State<LibraryPage> {
             KitStudyBand(
               due: due,
               now: now,
-              onOpen: () => go('/study/session/${due.id}'),
+              onOpen: () => open('/study/session/${due.id}'),
             ),
           if (!empty)
             KitHomeLower(
@@ -461,7 +463,7 @@ class _LibraryPageState extends State<LibraryPage> {
                     onNewShelf: newShelf,
                     actions: KitShelfActions(
                       onOpenShelf: (n) =>
-                          go(n.unshelved ? '/sources' : '/shelves/${n.id}'),
+                          n.unshelved ? go('/sources') : open('/shelves/${n.id}'),
                       // Absent while generative AI is off (5.29.0, ADR-186).
                       onAsk: aiOn ? (n) => go('/ask/shelf/${n.id}') : null,
                     ),
@@ -513,7 +515,7 @@ class _SetupChecklist extends StatelessWidget {
         done:
             settings != null &&
             (settings.enabled || settings.deliveryTime.isNotEmpty),
-        onTap: () => go('/letters/settings'),
+        onTap: () => KitNav.open(context, '/letters/settings'),
       ),
       if (aiOn)
         'ask': KitSetupStep(
@@ -557,7 +559,7 @@ class _LetterQuickHost extends StatelessWidget {
       write: (patch) => writeLetterSettings(settings, patch),
       onEverySetting: () {
         close();
-        router?.go('/letters/settings');
+        router?.push('/letters/settings');
       },
     );
   }

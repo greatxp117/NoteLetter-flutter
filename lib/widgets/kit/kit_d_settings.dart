@@ -18,6 +18,7 @@ import '../../theme/app_radius.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_haptics.dart';
 import 'kit_lift.dart';
 import 'kit_d_parts.dart';
 import 'kit_shell.dart' show KitGlyph;
@@ -352,7 +353,12 @@ class _KitWrapSwitchState<T> extends State<KitWrapSwitch<T>> {
       label: o.label,
       selected: on,
       enabled: !o.disabled,
-      onTap: on ? () {} : () => widget.onChanged(o.value),
+      onTap: on
+          ? () {}
+          : () {
+              KitHaptics.select();
+              widget.onChanged(o.value);
+            },
       // §49: the option under the hand — a mouse, or a finger held past the
       // press delay — only tints, inside the track that lifts whole.
       builder: (context, mouse, focus) => KitLift.builder(
@@ -545,7 +551,10 @@ class _KitObCheckState extends State<KitObCheck> {
         onExit: (_) => setState(() => _hover = false),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () => widget.onChanged(!on),
+          onTap: () {
+            KitHaptics.select();
+            widget.onChanged(!on);
+          },
           child: AnimatedContainer(
             duration: dur,
             curve: AppMotion.easeOut,

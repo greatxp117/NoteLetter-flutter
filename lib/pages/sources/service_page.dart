@@ -138,7 +138,8 @@ class _ServicePageState extends State<ServicePage> {
     final cloud = context.watch<CloudNotifier>();
     final name = _name;
     final back =
-        KitDBackControl('Library', onTap: () => context.go('/sources'));
+        KitDBackControl('Library',
+            onTap: () => KitNav.back(context, '/sources'));
     if (name == null) {
       _leave();
       return const SizedBox.shrink();

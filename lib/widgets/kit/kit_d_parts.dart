@@ -19,6 +19,7 @@ import 'kit_d_covers.dart' show kitTagCloth;
 import 'kit_shell.dart' show KitGlyph, KitMapGlyph;
 import 'kit_source_link.dart';
 import 'kit_busy_mark.dart';
+import 'kit_haptics.dart';
 import 'kit_lift.dart';
 import 'kit_progress.dart';
 import 'kit_shelf_chips.dart' show KitShelvesRead;
@@ -773,6 +774,7 @@ class _KitSlideSwitchState<T> extends State<KitSlideSwitch<T>> {
       _pressed = value;
       _hasPressed = true;
     });
+    if (value != widget.value) KitHaptics.select();
     widget.onChanged(value);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !widget.held) setState(() => _hasPressed = false);

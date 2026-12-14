@@ -13,14 +13,19 @@ import '../../theme/tokens.dart';
 
 // ── §49 Lift (UI-only at 5.110.0) ───────────────────────────────────────────
 //
-// Anything you can press answers the hand: it rises 5, turns −0.5° about its
-// centre and casts a deeper shadow, over --dur-base --ease-quill, and back the
-// same way — under a pointer that hovers, keyboard focus, and a press held
-// past the platform's press delay (a finger too, so a phone sees it; a quick
-// tap never flickers). Nothing at rest changes. Under reduced motion only the
-// shadow comes. Web's reference is one block at the end of
-// app-redesign-d.css; here it is ONE widget every kit press target composes,
-// never a per-screen copy (component-kit §49, features/object-lift.md).
+// Anything you can press answers the hand. A POINTER (a mouse, a trackpad) and
+// keyboard focus lift it: it rises 5, turns −0.5° about its centre and casts a
+// deeper shadow, over --dur-base --ease-quill, and back the same way. A FINGER
+// presses it, as a native app answers a touch (ADR-309, §49 *On touch*): a box
+// or an object settles to 0.97, a control that is only words or an icon dims,
+// a row lights — at once, or after the press delay inside a scroller so a
+// scroll shows nothing; a quick tap still shows it once, fading as it lets go.
+// A finger never lifts: rising and turning is a hover's answer, and under a
+// thumb it read as a wobble. Nothing at rest changes. Under reduced motion
+// nothing moves: the lift's shadow still comes, a settle becomes a dim.
+// Web's reference for the lift is one block at the end of app-redesign-d.css;
+// here it is ONE widget every kit press target composes, never a per-screen
+// copy (component-kit §49, features/object-lift.md, features/native-phone.md).
 
 /// How a lifted target shows its shadow — §49's faces. A target that draws
 /// its own lifted shadow — a cover's cloth pair, §36's plate — uses
@@ -150,10 +155,22 @@ class KitLift extends StatefulWidget {
       : Tokens.of(context).shadowLift;
 
   /// The matrix for a lift of [v] (0 → 1): rise, then turn, about the centre
-  /// (`translate: 0 var(--lift-rise); rotate: var(--lift-turn)`).
-  static Matrix4 matrix(double v) =>
-      Matrix4.translationValues(0, -AppMotion.liftRise * v, 0)
-        ..rotateZ(AppMotion.liftTurn * v * math.pi / 180);
+  /// (`translate: 0 var(--lift-rise); rotate: var(--lift-turn)`) — and, for a
+  /// finger's press of [press] (0 → 1), the settle to [AppMotion.pressSettle].
+  static Matrix4 matrix(double v, [double press = 0]) {
+    final m = Matrix4.translationValues(0, -AppMotion.liftRise * v, 0)
+      ..rotateZ(AppMotion.liftTurn * v * math.pi / 180);
+    if (press > 0) {
+      final k = 1 - (1 - AppMotion.pressSettle) * press;
+      m.multiply(Matrix4.diagonal3Values(k, k, 1));
+    }
+    return m;
+  }
+
+  /// A pointer of this kind presses (a finger, a pen) rather than lifting (a
+  /// mouse, a trackpad, which hover).
+  static bool touches(PointerDeviceKind kind) =>
+      kind != PointerDeviceKind.mouse && kind != PointerDeviceKind.trackpad;
 
   /// [child] moved by a lift of [v] — none under reduced motion. For the
   /// object inside a target built with `moves: false`.
@@ -170,7 +187,7 @@ class KitLift extends StatefulWidget {
   State<KitLift> createState() => _KitLiftState();
 }
 
-class _KitLiftState extends State<KitLift> with SingleTickerProviderStateMixin {
+class _KitLiftState extends State<KitLift> with TickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
     duration: AppMotion.durBase,
@@ -181,14 +198,22 @@ class _KitLiftState extends State<KitLift> with SingleTickerProviderStateMixin {
     reverseCurve: AppMotion.easeQuill.flipped,
   );
 
+  // A finger's press (ADR-309): on at --dur-fast, off at --dur-base, so it
+  // lands at once and fades as it lets go.
+  late final AnimationController _p = AnimationController(
+    vsync: this,
+    duration: AppMotion.durFast,
+    reverseDuration: AppMotion.durBase,
+  );
+
   bool _hover = false;
-  bool _held = false;
   bool _focus = false;
+  bool _pressed = false;
   Timer? _delay;
   int? _pointer;
   Offset? _downAt;
 
-  bool get _up => widget.enabled && (_hover || _held || _focus);
+  bool get _up => widget.enabled && (_hover || _focus);
 
   bool get _still => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
@@ -212,7 +237,10 @@ class _KitLiftState extends State<KitLift> with SingleTickerProviderStateMixin {
   void didUpdateWidget(KitLift old) {
     super.didUpdateWidget(old);
     if (old.enabled != widget.enabled) {
-      if (!widget.enabled) _release();
+      if (!widget.enabled) {
+        _release();
+        _p.value = 0;
+      }
       _go();
     }
   }
@@ -222,19 +250,30 @@ class _KitLiftState extends State<KitLift> with SingleTickerProviderStateMixin {
     _delay?.cancel();
     _v.dispose();
     _c.dispose();
+    _p.dispose();
     super.dispose();
   }
 
-  // A press lifts only once it has been HELD past the platform's press delay
-  // ([kPressTimeout]), so a quick tap opens or presses without a flicker; a
-  // finger that moves past the slop is a scroll, and lets go.
+  // A finger presses (ADR-309). Outside a scroller the press shows at once, as
+  // a native button does; inside one it waits out the platform's press delay
+  // ([kPressTimeout]), so a finger that is starting a scroll shows nothing,
+  // and a finger that then moves past the slop is a scroll and lets go. A tap
+  // quicker than the delay still shows the press once, fading as it lets go —
+  // a native row does the same, so no tap goes unanswered. A mouse never
+  // presses here: it has already lifted the target by hovering it.
   void _down(PointerDownEvent e) {
-    if (!widget.enabled || _pointer != null) return;
+    if (!widget.enabled || _pointer != null || !KitLift.touches(e.kind)) {
+      return;
+    }
     _pointer = e.pointer;
     _downAt = e.position;
     _delay?.cancel();
+    if (Scrollable.maybeOf(context) == null) {
+      _press(true);
+      return;
+    }
     _delay = Timer(kPressTimeout, () {
-      if (_pointer != null) _set(() => _held = true);
+      if (_pointer != null) _press(true);
     });
   }
 
@@ -245,16 +284,33 @@ class _KitLiftState extends State<KitLift> with SingleTickerProviderStateMixin {
     }
   }
 
-  void _pointerUp(PointerEvent e) {
+  void _pointerUp(PointerUpEvent e) {
+    if (e.pointer == _pointer) _release(tapped: true);
+  }
+
+  void _pointerCancel(PointerCancelEvent e) {
     if (e.pointer == _pointer) _release();
   }
 
-  void _release() {
+  void _press(bool on) {
+    if (!mounted) return;
+    setState(() => _pressed = on);
+    if (on) {
+      _p.forward();
+    } else {
+      _p.reverse();
+    }
+  }
+
+  void _release({bool tapped = false}) {
     _delay?.cancel();
     _delay = null;
     _pointer = null;
     _downAt = null;
-    if (_held) _set(() => _held = false);
+    if (!mounted) return;
+    // A tap that ended before the press showed: show it now, and let it go.
+    if (tapped && !_pressed && widget.enabled) _p.value = 1;
+    _press(false);
   }
 
   @override
@@ -280,7 +336,8 @@ class _KitLiftState extends State<KitLift> with SingleTickerProviderStateMixin {
     final rule = widget.rule;
 
     Widget lifted = inWhole
-        ? (widget.builder?.call(context, _up ? 1 : 0, widget.child) ??
+        ? (widget.builder?.call(
+                context, _up || _pressed ? 1 : 0, widget.child) ??
             (rule == null
                 ? roomed!
                 : CustomPaint(
@@ -293,10 +350,15 @@ class _KitLiftState extends State<KitLift> with SingleTickerProviderStateMixin {
                     child: roomed,
                   )))
         : AnimatedBuilder(
-      animation: _v,
+      animation: Listenable.merge([_v, _p]),
       child: inner,
       builder: (context, child) {
         final v = _c.value == 0 ? 0.0 : _v.value;
+        // A finger's press — never on a WHOLE: the target under the finger
+        // answers inside it (a picker's option tints, the card's half lights).
+        final p = widget.whole || _p.value == 0
+            ? 0.0
+            : AppMotion.easeOut.transform(_p.value);
         final Widget body;
         final b = widget.builder;
         if (b != null) {
@@ -361,14 +423,41 @@ class _KitLiftState extends State<KitLift> with SingleTickerProviderStateMixin {
               );
           }
         }
+        // A finger's press, by face (ADR-309): a box or an object settles; a
+        // ghost or a word dims, as a native bar button does; a row lights, as
+        // a native list row does. Under reduced motion a settle is a dim.
+        final face = widget.builder != null ? null : widget.face;
+        final settles = face == null || face == KitLiftFace.ground;
+        final dims = (face == KitLiftFace.ghost || face == KitLiftFace.type) ||
+            (settles && still);
+        final dimTo =
+            settles ? AppMotion.pressDimSettle : AppMotion.pressDim;
+        Widget pressed = KitPressDim(
+          opacity: dims ? 1 - (1 - dimTo) * p : 1.0,
+          child: face == KitLiftFace.row
+              ? DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: t.hoverStrong.withValues(
+                        alpha: t.hoverStrong.a * p),
+                    borderRadius: widget.radius == BorderRadius.zero
+                        ? KitLift.rowRadius
+                        : widget.radius,
+                  ),
+                  child: body,
+                )
+              : body,
+        );
         // Under reduced motion nothing moves; the shadow still comes. The
-        // Transform is always in the tree (identity at rest), so lifting never
-        // re-mounts what it holds.
-        if (!widget.moves) return body;
+        // Transform is always in the tree (identity at rest), so lifting or
+        // pressing never re-mounts what it holds. A target whose OBJECT moves
+        // ([KitLift.move]) settles whole under a finger, its line with it.
+        final press = settles && !still ? p : 0.0;
         return Transform(
           alignment: Alignment.center,
-          transform: KitLift.matrix(still ? 0 : v),
-          child: body,
+          transform: widget.moves
+              ? KitLift.matrix(still ? 0 : v, press)
+              : KitLift.matrix(0, press),
+          child: pressed,
         );
       },
     );
@@ -396,12 +485,32 @@ class _KitLiftState extends State<KitLift> with SingleTickerProviderStateMixin {
           onPointerDown: _down,
           onPointerMove: _move,
           onPointerUp: _pointerUp,
-          onPointerCancel: _pointerUp,
+          onPointerCancel: _pointerCancel,
           child: lifted,
         ),
       ),
     );
     return room > 0 ? KitSideRoom(room: room, child: target) : target;
+  }
+}
+
+/// A finger's dim (ADR-309, §49 *On touch*): an opacity of its own type, not
+/// an [Opacity] or a [FadeTransition]. A control's held dimming is the Opacity
+/// under it (§6.1 Held) and a running fade is what "steady" checks look for;
+/// the press is neither, and must never be read as either. At 1 it paints its
+/// child directly, as [Opacity] does.
+class KitPressDim extends SingleChildRenderObjectWidget {
+  final double opacity;
+
+  const KitPressDim({super.key, required this.opacity, super.child});
+
+  @override
+  RenderOpacity createRenderObject(BuildContext context) =>
+      RenderOpacity(opacity: opacity);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderOpacity renderObject) {
+    renderObject.opacity = opacity;
   }
 }
 

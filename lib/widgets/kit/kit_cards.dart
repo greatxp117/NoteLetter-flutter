@@ -11,6 +11,7 @@ import 'kit_letter.dart' show KitVersal;
 import 'kit_shell.dart' show KitGlyph;
 import 'kit_provider_logo.dart';
 import 'kit_text.dart';
+import '../../theme/app_motion.dart';
 
 /// §5.1 — the base card: `--surface`, 1px `--border`, `--r-md`, and **shadow on
 /// hover, not at rest**.
@@ -46,8 +47,8 @@ class _KitCardState extends State<KitCard> {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     final card = AnimatedContainer(
-      duration: const Duration(milliseconds: 120),
-      curve: Curves.easeOut,
+      duration: AppMotion.durFast,
+      curve: AppMotion.easeOut,
       padding: widget.padding,
       decoration: BoxDecoration(
         color: widget.onSurface ? t.bg : t.surface,

@@ -75,7 +75,7 @@ class KitSetupChecklist extends StatelessWidget {
 
     Widget caret() => AnimatedRotation(
           turns: expanded ? 0.25 : 0,
-          duration: const Duration(milliseconds: 200),
+          duration: AppMotion.durBase,
           child: Icon(Icons.chevron_right, size: 14, color: t.fgSubtle),
         );
 

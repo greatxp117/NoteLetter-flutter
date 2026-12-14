@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../models/cloud_integration.dart';
@@ -769,7 +768,7 @@ class _ServiceRowState extends State<_ServiceRow> {
                 busy: _connecting,
                     onTap: _connecting ? null : () => _connect(again: true)),
               KitLibAct('Manage',
-                  onTap: () => context.go('/sources/${widget.providerId}')),
+                  onTap: () => KitNav.open(context, '/sources/${widget.providerId}')),
             ])
           : KitLibAct(_connecting ? 'Connecting' : 'Connect',
           strong: true, busy: _connecting, onTap: _connecting ? null : _connect),

@@ -7,6 +7,7 @@ import '../../theme/tokens.dart';
 import 'kit_controls.dart';
 import 'kit_d_parts.dart' show KitShelfTag;
 import 'kit_failure.dart' show KitFailureInline;
+import '../../theme/app_motion.dart';
 
 /// The **letter configuration form** — the reference's `.cfg-*` groups
 /// (`LetterSettings.jsx`, `app-responsive.css` `.cfg-*`, `app-scripture.css`
@@ -66,7 +67,7 @@ class KitConfigToggle extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onChanged == null ? null : () => onChanged!(!value),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
+          duration: AppMotion.durFast,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           decoration: BoxDecoration(
             color: value ? t.accentChipBg : t.surfaceSunken,

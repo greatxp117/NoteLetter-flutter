@@ -27,6 +27,7 @@ import '../../shared/notes.dart';
 import '../../widgets/kit/kit.dart';
 import '../tags/shelf_sheet.dart' show showShelfSheet;
 import 'reader_ui.dart';
+import '../../theme/app_motion.dart';
 
 /// What the last READ of the note said: its words as written and its
 /// shelves. No copy carries either, so Edit, Shelves and Delete read the note
@@ -116,7 +117,7 @@ class _NotesPanelState extends State<NotesPanel> {
       if (!mounted || ctx == null) return;
       _jumped = '${widget.docId}:$target';
       Scrollable.ensureVisible(ctx,
-          alignment: 0.5, duration: const Duration(milliseconds: 400));
+          alignment: 0.5, duration: AppMotion.durSlow);
       setState(() => _linked = target);
       _flash?.cancel();
       _flash = Timer(const Duration(milliseconds: 2600), () {
