@@ -7358,6 +7358,138 @@ void main() {
         find.descendant(of: fav.first, matching: find.byType(Text)).first,
         "the reader's Favorite");
   });
+
+  // F-240 (ADR-308; kit §26, §29, §30) — every screen fits the device it is
+  // on. Run on an iPad simulator (NL_SIM_NAME) for its two orientations and on
+  // the iPhone simulator for its side; the test turns the interface itself
+  // (SystemChrome) and reads which device it is on from the window.
+  testWidgets('on an iPad simulator in portrait (820×1180) and on its side '
+      '(1180×820), and an iPhone simulator on its side (844×390): the reader, '
+      'Settings and the Library open on their page — in portrait the running '
+      'head under the app header and the text first; on its side the sheet '
+      'beside the text; the phone on its side shows the masthead\'s rule and '
+      'the page above a 52pt tab bar whose labels sit beside their glyphs', (
+    tester,
+  ) async {
+    final router = await pumpApp(tester);
+    addTearDown(() => SystemChrome.setPreferredOrientations(const []));
+    Size window() =>
+        tester.view.physicalSize / tester.view.devicePixelRatio;
+    final tablet = window().shortestSide >= 600;
+    final peek = find.byKey(const ValueKey('d-peek'));
+    final rule = find.byKey(const ValueKey('d-mast-rule'));
+    final bar = find.byKey(const ValueKey('d-tabbar'));
+    const routes = {
+      '/reader/seed-doc-pdf-complete': 'the reader',
+      '/settings': 'Settings',
+      '/sources': 'the Library',
+    };
+
+    Future<void> turn(bool side) async {
+      await SystemChrome.setPreferredOrientations(side
+          ? const [DeviceOrientation.landscapeLeft]
+          : const [DeviceOrientation.portraitUp]);
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+        final w = window();
+        if (side ? w.width > w.height : w.height > w.width) break;
+      }
+      await pumpFor(tester, total: const Duration(seconds: 1));
+    }
+
+    Future<void> open(String route) async {
+      router.go(route);
+      if (route.startsWith('/reader/')) {
+        await _readerLoaded(tester);
+      } else {
+        await pumpFor(tester, total: const Duration(seconds: 3));
+      }
+      expect(find.byType(KitDPage), findsOneWidget, reason: route);
+      expect(tester.takeException(), isNull, reason: '$route threw');
+    }
+
+    // The running head's form: the line fixed under the app header, no sheet
+    // in (or above) the page, and the page's rule — its text after it — on
+    // the first screen, above the tab bar.
+    Future<void> runningHead(String route, String at) async {
+      final w = window();
+      expect(w.width, lessThanOrEqualTo(KitD.chromeMax), reason: at);
+      expect(peek, findsOneWidget, reason: '$route at $at: the running head');
+      expect(find.byType(KitSheetCard), findsNothing,
+          reason: '$route at $at: a sheet stands in the page');
+      final header = tester.getRect(find.byType(KitAppHeader));
+      expect(tester.getRect(peek).top, closeTo(header.bottom, 1),
+          reason: '$route at $at: the line is under the app header');
+      // Web gate:devices' rule: from the scroll's top, the rule ends at least
+      // 24 above the tab bar, so the page is seen on the first screen.
+      final scroll = tester.state<ScrollableState>(
+          find.ancestor(of: rule, matching: find.byType(Scrollable)).first);
+      final fromTop = tester.getRect(rule).bottom + scroll.position.pixels;
+      expect(fromTop, lessThanOrEqualTo(tester.getRect(bar).top - 24),
+          reason: '$route at $at: the masthead fills the first screen');
+      debugPrint('DEVICE-RUN F-240 $route at $at: window ${w.width.round()}×'
+          '${w.height.round()} line ${tester.getRect(peek).top.round()} rule '
+          '${fromTop.round()} bar '
+          '${tester.getRect(bar).top.round()}..${tester.getRect(bar).bottom.round()}');
+    }
+
+    if (tablet) {
+      // Portrait: the running head (820 ≤ 1024).
+      await turn(false);
+      for (final r in routes.entries) {
+        await open(r.key);
+        await runningHead(r.value, 'iPad portrait');
+        expect(KitD.short(tester.element(bar)), isFalse);
+      }
+      // On its side: no app chrome, the sheet beside the text.
+      await turn(true);
+      expect(window().width, greaterThan(KitD.chromeMax),
+          reason: 'an iPad on its side is wider than 1024');
+      for (final r in routes.entries) {
+        await open(r.key);
+        expect(peek, findsNothing, reason: '${r.value}: no running head');
+        final card = find.byType(KitSheetCard);
+        expect(card, findsOneWidget, reason: '${r.value}: the sheet');
+        final c = tester.getRect(card);
+        final m = tester.getRect(find.byType(KitMasthead));
+        expect(c.width, inInclusiveRange(239.5, 340.5),
+            reason: '${r.value}: the sheet keeps its track, beside');
+        expect(c.right, lessThan(m.right - 300),
+            reason: '${r.value}: the column stands beside the sheet');
+        expect(c.top, greaterThan(m.bottom),
+            reason: '${r.value}: under the masthead');
+        expect(c.top, lessThan(window().height),
+            reason: '${r.value}: on the first screen');
+        debugPrint('DEVICE-RUN F-240 ${r.key} iPad on its side: sheet '
+            '${c.left.round()}..${c.right.round()} under ${m.bottom.round()}');
+      }
+    } else {
+      // A phone on its side: a short screen.
+      await turn(true);
+      final w = window();
+      expect(w.height, lessThanOrEqualTo(KitD.shortMax),
+          reason: 'a phone on its side is a short screen');
+      final inset = MediaQuery.paddingOf(tester.element(bar));
+      for (final r in routes.entries) {
+        await open(r.key);
+        expect(KitD.short(tester.element(bar)), isTrue);
+        await runningHead(r.value, 'iPhone on its side');
+        expect(tester.getSize(bar).height, closeTo(53 + inset.bottom, 0.5),
+            reason: '${r.value}: 4 + 44 + 4 under the bar\'s 1px rule');
+        for (final label in ['Home', 'Library', 'Letters']) {
+          final tab = find.byKey(ValueKey('d-tab-$label'));
+          final text = find.descendant(of: tab, matching: find.text(label));
+          final glyph =
+              find.descendant(of: tab, matching: find.byType(KitGlyph));
+          expect(tester.getRect(text).left,
+              greaterThan(tester.getRect(glyph).right),
+              reason: '${r.value}: $label beside its glyph');
+          expect(tester.getCenter(text).dy,
+              closeTo(tester.getCenter(glyph).dy, 2));
+        }
+      }
+    }
+  });
 }
 
 /// Drive's and Notion's listings and the import, stood in (F-157). Notion's

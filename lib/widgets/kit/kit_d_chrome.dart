@@ -27,7 +27,8 @@ import 'kit_busy_mark.dart';
 /// and saying so in its name), the **Search pill** (opens quick search — on
 /// this client, Search with its field focused: `SearchFocus`), then
 /// the **page's settings** when the page registered any — raised while its
-/// panel is open. No wordmark. It draws the status bar's inset itself.
+/// panel is open. No wordmark. It draws the status bar's inset itself, and
+/// on a phone on its side sets its row inside the side insets (F-240).
 class KitAppHeader extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback onMenu;
   final VoidCallback onSearch;
@@ -50,12 +51,13 @@ class KitAppHeader extends StatelessWidget implements PreferredSizeWidget {
 
   Widget _header(BuildContext context) {
     final t = Tokens.of(context);
+    final inset = MediaQuery.paddingOf(context);
     return Container(
       color: t.chrome,
-      padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+      padding: EdgeInsets.only(top: inset.top),
       child: Container(
         height: 54,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+        padding: EdgeInsets.fromLTRB(10 + inset.left, 0, 10 + inset.right, 0),
         decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: t.chromeActive)),
         ),
@@ -172,6 +174,12 @@ class KitTab {
 /// Shelves takes its slot** (5.29.0, ADR-186, INV-34). The active tab is
 /// `--accent-text`; Letters is active on Letter settings, Shelves on the map
 /// and on every shelf, the Library on the connect page (5.52.0). While a D overlay is open its scrim covers the bar.
+///
+/// On a **short screen** ([KitD.short], a phone on its side, ADR-308) the bar
+/// is compact: each item a row — its label (11) beside its glyph, gap 7,
+/// `8px 4px`, at least 44 tall — the accent pill 36×26, the bar's padding 4
+/// with its sides at least the safe area's, so the bar is 52 over the bottom
+/// inset and the pane, which sits above it, keeps the rest.
 class KitTabBar extends StatelessWidget {
   final String route;
   final ValueChanged<String> onGo;
@@ -208,10 +216,19 @@ class KitTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    final bottom = MediaQuery.paddingOf(context).bottom;
+    final inset = MediaQuery.paddingOf(context);
+    final bottom = inset.bottom;
     final tabs = [home, library, null, letters, aiOn ? ask : shelves];
     final bar = Container(
-      padding: EdgeInsets.fromLTRB(6, 6, 6, 6 + bottom),
+      key: const ValueKey('d-tabbar'),
+      padding: KitD.short(context)
+          ? EdgeInsets.fromLTRB(
+              inset.left > 6 ? inset.left : 6,
+              4,
+              inset.right > 6 ? inset.right : 6,
+              4 + bottom,
+            )
+          : EdgeInsets.fromLTRB(6, 6, 6, 6 + bottom),
       decoration: BoxDecoration(
         color: t.surface,
         border: Border(top: BorderSide(color: t.border)),
@@ -323,34 +340,48 @@ class _TabItem extends StatelessWidget {
       liftRadius: AppRadius.smR,
       builder: (context, hover, focus) {
         final fg = active ? t.accentText : (hover ? t.fgMuted : t.fgSubtle);
+        final short = KitD.short(context);
+        final glyph = KitGlyph(tab.icon, size: 21, color: fg);
+        final label = Text(
+          tab.label,
+          maxLines: 1,
+          softWrap: false,
+          overflow: short ? TextOverflow.fade : null,
+          style: TextStyle(
+            fontFamily: AppTheme.fontSans,
+            fontSize: short ? 11 : 10,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.01 * (short ? 11 : 10),
+            color: fg,
+          ),
+        );
         return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+          padding: short
+              ? const EdgeInsets.symmetric(horizontal: 4, vertical: 8)
+              : const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+          constraints: BoxConstraints(minHeight: short ? 44 : 0),
           decoration: BoxDecoration(
             borderRadius: AppRadius.smR,
             border: focus ? Border.all(color: t.accent, width: 2) : null,
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                height: 30,
-                child: Center(child: KitGlyph(tab.icon, size: 21, color: fg)),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                tab.label,
-                maxLines: 1,
-                softWrap: false,
-                style: TextStyle(
-                  fontFamily: AppTheme.fontSans,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.01 * 10,
-                  color: fg,
+          // A short screen's item is a row: the label beside its glyph.
+          child: short
+              ? Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    glyph,
+                    const SizedBox(width: 7),
+                    Flexible(child: label),
+                  ],
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(height: 30, child: Center(child: glyph)),
+                    const SizedBox(height: 3),
+                    label,
+                  ],
                 ),
-              ),
-            ],
-          ),
         );
       },
     );
@@ -391,26 +422,19 @@ class _CentreAction extends StatelessWidget {
             // shadow as a button's box does (ground).
             builder: (context, hover, focus) => KitLift.builder(
               enabled: !held,
-              builder: (context, lift, _) => Container(
-              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
-              decoration: BoxDecoration(
-                borderRadius: AppRadius.smR,
-                border: focus ? Border.all(color: t.accent, width: 2) : null,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    margin: const EdgeInsets.only(bottom: 1),
-                    child: CustomPaint(
-                    painter: KitLiftShadowPainter(
-                      shadows: KitLift.shadowOf(context),
-                      radius: AppRadius.controlR(32),
-                      lift: lift,
-                    ),
-                    child: Container(
-                    width: 38,
-                    height: 30,
+              builder: (context, lift, _) {
+                // A short screen (ADR-308): a row, the pill 36×26.
+                final short = KitD.short(context);
+                final pill = CustomPaint(
+                  painter: KitLiftShadowPainter(
+                    shadows: KitLift.shadowOf(context),
+                    radius: AppRadius.controlR(32),
+                    lift: lift,
+                  ),
+                  child: Container(
+                    key: const ValueKey('d-tab-action-pill'),
+                    width: short ? 36 : 38,
+                    height: short ? 26 : 30,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: hover ? t.accentHover : t.accent,
@@ -423,25 +447,53 @@ class _CentreAction extends StatelessWidget {
                             size: 20,
                             color: t.accentFg,
                           ),
-                    ),
-                    ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    a == null ? 'Add' : a.short,
-                    maxLines: 1,
-                    softWrap: false,
-                    style: TextStyle(
-                      fontFamily: AppTheme.fontSans,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.01 * 10,
-                      color: t.fgSubtle,
-                    ),
+                );
+                final label = Text(
+                  a == null ? 'Add' : a.short,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: short ? TextOverflow.fade : null,
+                  style: TextStyle(
+                    fontFamily: AppTheme.fontSans,
+                    fontSize: short ? 11 : 10,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.01 * (short ? 11 : 10),
+                    color: t.fgSubtle,
                   ),
-                ],
-              ),
-            ),
+                );
+                return Container(
+                  padding: short
+                      ? const EdgeInsets.symmetric(horizontal: 4, vertical: 8)
+                      : const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+                  constraints: BoxConstraints(minHeight: short ? 44 : 0),
+                  decoration: BoxDecoration(
+                    borderRadius: AppRadius.smR,
+                    border:
+                        focus ? Border.all(color: t.accent, width: 2) : null,
+                  ),
+                  child: short
+                      ? Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            pill,
+                            const SizedBox(width: 7),
+                            Flexible(child: label),
+                          ],
+                        )
+                      : Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              margin: const EdgeInsets.only(bottom: 1),
+                              child: pill,
+                            ),
+                            const SizedBox(height: 2),
+                            label,
+                          ],
+                        ),
+                );
+              },
             ),
           ),
         );

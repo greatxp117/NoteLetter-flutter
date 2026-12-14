@@ -27,7 +27,7 @@ import 'kit_busy_mark.dart';
 //
 // Every D page composes [KitDPage]: the masthead (§26) with the one toolbar
 // (§27), the settings panel (§28), the sheet beside the main column (§29) —
-// which on a phone runs as the running head (§30) — and the page's tools
+// which at 1024 and under runs as the running head (§30) — and the page's tools
 // registered for the app header and the tab bar, which live outside the page.
 // Web: `src/kit/d/Page.jsx`, `Masthead.jsx`, `Panel.jsx`, `Sheet.jsx`,
 // `pageTools.js`.
@@ -251,8 +251,8 @@ String kitFolioText(String folio) => folio.replaceAll(' · ', '\u00a0· ');
 /// back control, then the folio — and at its trailing edge the page's tools),
 /// the **title** (display serif; a `*clause*` is the accent italic clause), an
 /// optional italic **standfirst**, and the **double rule**. At 1024 and under
-/// the tools leave the rail (the chrome carries them) and on a phone the folio
-/// wraps instead of truncating.
+/// the tools leave the rail (the chrome carries them) and on a phone — or a
+/// short screen, ADR-308 — the folio wraps instead of truncating.
 /// A link that ends a standfirst (web: an `a.link` inside `.ed-stand`): the
 /// standfirst's own type in `--link`, underlined in `--link-decor`. Study's
 /// *How deep study works* (5.45.0) — the masthead, not the toolbar, because
@@ -314,7 +314,10 @@ class KitMasthead extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    final phone = KitD.phone(context);
+    // §26's phone metrics are a phone's AND a short screen's (a phone on its
+    // side, ADR-308); the source page's stacked crumb is a phone's alone.
+    final phone = KitD.phoneMast(context);
+    final narrow = KitD.phone(context);
     return LayoutBuilder(
       builder: (context, c) {
         final cw = c.maxWidth;
@@ -334,7 +337,7 @@ class KitMasthead extends StatelessWidget {
         );
         // The crumb: the back control's 8px of side padding is taken back out,
         // as web's `margin: -14px -8px` does, so its text sits on the edge.
-        final stacked = back != null && phone && crumbStacks;
+        final stacked = back != null && narrow && crumbStacks;
         final lead = back == null
             ? folioText
             : stacked
@@ -422,7 +425,7 @@ class KitMasthead extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               keyedLead,
-              const SizedBox(height: 14),
+              SizedBox(height: phone ? 10 : 14),
               Align(
                 alignment: Alignment.centerLeft,
                 child: SizedBox(
@@ -520,6 +523,7 @@ class KitMasthead extends StatelessWidget {
               ),
             ?byline,
             Container(
+              key: const ValueKey('d-mast-rule'),
               height: 6,
               margin: EdgeInsets.only(top: phone ? 22 : 30),
               decoration: BoxDecoration(
@@ -1999,8 +2003,8 @@ class KitSheetCard extends StatelessWidget {
 /// names it. It is mounted only while [on] and for a beat after, so a page at
 /// its top draws one back control, and the row folds rather than jumps; while
 /// folding it answers nothing. The same label, the same tap, and a sub-shelf's
-/// whole trail; no separator after the last link. [dock]: the phone's dropped
-/// sheet, whose sides are 20 rather than 24.
+/// whole trail; no separator after the last link. [dock]: the running head's
+/// dropped sheet, whose sides are its gutter ([KitD.dockX]) rather than 24.
 class KitSheetBack extends StatefulWidget {
   final bool on;
   final KitDBackControl back;
@@ -2049,7 +2053,7 @@ class _KitSheetBackState extends State<KitSheetBack> {
     if (!widget.on && !_here) return const SizedBox.shrink();
     final t = Tokens.of(context);
     final b = widget.back;
-    final side = widget.dock ? 20.0 : 24.0;
+    final side = widget.dock ? KitD.dockX(context) : 24.0;
     return ClipRect(
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: widget.on ? 1 : 0),
@@ -2091,7 +2095,8 @@ class _KitSheetBackState extends State<KitSheetBack> {
   }
 }
 
-/// §30 — the running head: on a phone the sheet leaves the page and runs as
+/// §30 — the running head: at a window of 1024 or less (ADR-308) the sheet
+/// leaves the page and runs as
 /// ONE line fixed under the app header, saying where the reader is; tapping it
 /// drops the sheet down from it, the line staying as its head. The line, the
 /// scrim, Escape, or choosing a row the page names folds it. Folded, its body
@@ -2149,6 +2154,9 @@ class _KitRunningHeadState extends State<KitRunningHead> {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     final slow = KitD.dur(context, AppMotion.durSlow);
+    // Web `--dock-x`: 20 on a phone, the masthead's gutter above 680, so the
+    // line's first glyph stands over the page's first letter (ADR-308).
+    final x = KitD.dockX(context);
     final bar = AnimatedContainer(
       duration: slow,
       curve: AppMotion.easeQuill,
@@ -2189,7 +2197,7 @@ class _KitRunningHeadState extends State<KitRunningHead> {
                 children: [
                   Container(
                     constraints: const BoxConstraints(minHeight: 46),
-                    padding: const EdgeInsets.fromLTRB(18, 0, 14, 0),
+                    padding: EdgeInsets.fromLTRB(x - 2, 0, x - 6, 0),
                     decoration: focus
                         ? BoxDecoration(
                             border: Border.all(color: t.accent, width: 2),
@@ -2256,8 +2264,7 @@ class _KitRunningHeadState extends State<KitRunningHead> {
                               child: KitScrollView.secondary(
                                 reason: 'the dropped sheet scrolls inside (§30)',
                                 child: Padding(
-                                  padding:
-                                      const EdgeInsets.fromLTRB(20, 20, 20, 24),
+                                  padding: EdgeInsets.fromLTRB(x, 20, x, 24),
                                   child: KitSheetScope(
                                     lines: true,
                                     dock: true,
@@ -2314,8 +2321,9 @@ class _KitRunningHeadState extends State<KitRunningHead> {
 
 /// §26–§30 — the D frame every page composes: the masthead (folio or crumb,
 /// title, standfirst, rule) with the one toolbar, the sheet beside the main
-/// column (one column, the sheet above, when the container is 860 or
-/// narrower; the running head on a phone), the settings panel, and the page's
+/// column (one column, the sheet above, when the container is 640 or
+/// narrower; the running head at a window of 1024 or less, ADR-308), the
+/// settings panel, and the page's
 /// tools registered for the chrome. The primary scroller ends with the shell's
 /// support footer (INV-22) and is the one [sections] follows.
 class KitDPage extends StatefulWidget {
@@ -2620,6 +2628,8 @@ class _KitDPageState extends State<KitDPage> {
     final size = MediaQuery.sizeOf(context);
     final phone = size.width <= KitD.phoneMax;
     final chrome = size.width <= KitD.chromeMax;
+    // §26's phone metrics: a phone, or a short screen (ADR-308).
+    final mast = KitD.phoneMast(context);
     final sheet = widget.sheet;
     final padH = phone ? 18.0 : (0.032 * size.width).clamp(20.0, 64.0);
     return KitDScope(
@@ -2656,7 +2666,7 @@ class _KitDPageState extends State<KitDPage> {
                 : KitDBackControl(
                     widget.back!.label,
                     onTap: widget.back!.onTap,
-                    separator: !phone,
+                    separator: !mast,
                     trail: widget.back!.trail,
                   ),
             tools: tools,
@@ -2682,8 +2692,12 @@ class _KitDPageState extends State<KitDPage> {
                   dock: widget.dock!,
                   child: widget.child,
                 );
+          // Wherever the running head is drawn — a window of 1024 or less
+          // (ADR-308; 680 until then) — the sheet is not in the page and the
+          // main column takes the grid's whole width. Wider, the sheet stays
+          // beside the column down to a 640 container.
           Widget grid;
-          if (sheet == null || phone) {
+          if (sheet == null || chrome) {
             grid = main;
           } else if (cw <= KitD.stackMax) {
             grid = Column(
@@ -2699,8 +2713,8 @@ class _KitDPageState extends State<KitDPage> {
               ],
             );
           } else {
-            final sheetW = (0.24 * cw).clamp(272.0, 340.0);
-            final gap = (0.034 * cw).clamp(32.0, 56.0);
+            final sheetW = (0.24 * cw).clamp(240.0, 340.0);
+            final gap = (0.034 * cw).clamp(24.0, 56.0);
             grid = Row(
               key: _grid,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -2733,23 +2747,23 @@ class _KitDPageState extends State<KitDPage> {
               child: Padding(
                 padding: EdgeInsets.fromLTRB(
                   padH,
-                  phone ? 26 : 40,
+                  mast ? 26 : 40,
                   padH,
-                  phone ? 40 : 88,
+                  mast ? 40 : 88,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     masthead,
                     ?widget.under,
-                    SizedBox(height: phone ? 26 : widget.gridTop),
+                    SizedBox(height: mast ? 26 : widget.gridTop),
                     grid,
                   ],
                 ),
               ),
             ),
           );
-          final dock = phone && sheet != null;
+          final dock = chrome && sheet != null;
           return Stack(
             children: [
               Padding(

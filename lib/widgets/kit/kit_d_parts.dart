@@ -34,11 +34,20 @@ import 'kit_shelf_chips.dart' show KitShelvesRead;
 class KitD {
   KitD._();
 
-  /// §30: at 680 or less the sheet becomes the running head.
+  /// §30: at 680 or less the page takes a phone's metrics — what is a phone's
+  /// own: the gutter, the rows that stack, the tracks that fill. The running
+  /// head is [chromeMax]'s, not this (680 until ADR-308).
   static const double phoneMax = 680;
 
-  /// §30: at 1024 or less the app header and tab bar carry the page's tools.
+  /// §30: at 1024 or less the app header and tab bar carry the page's tools
+  /// AND the sheet is the running head (ADR-308): a phone either way up, a
+  /// foldable open, a tablet in portrait. One breakpoint decides both, so a
+  /// page drawn under the app header never draws its sheet in the page.
   static const double chromeMax = 1024;
+
+  /// §30 (ADR-308): a window this short, at [chromeMax] or narrower, is a
+  /// **short screen** — a phone on its side.
+  static const double shortMax = 500;
 
   /// §30: the system status bar where the shell is drawn — the top of the
   /// screen is the plum chrome, so its glyphs are light in both themes
@@ -63,8 +72,10 @@ class KitD {
             theme == Brightness.dark ? Brightness.light : Brightness.dark,
       );
 
-  /// §29: a page container this narrow stacks the sheet above the column.
-  static const double stackMax = 860;
+  /// §29: wider than [chromeMax], a page container this narrow stacks the
+  /// sheet above the column (860 until ADR-308: an iPad on its side keeps its
+  /// sheet beside the text).
+  static const double stackMax = 640;
 
   /// §32: a column this narrow drops a register row's author and shelf.
   static const double regNarrow = 760;
@@ -72,8 +83,31 @@ class KitD {
   static bool phone(BuildContext context) =>
       MediaQuery.sizeOf(context).width <= phoneMax;
 
+  /// The app chrome — and the running head (§30, ADR-308).
   static bool chrome(BuildContext context) =>
       MediaQuery.sizeOf(context).width <= chromeMax;
+
+  /// §30's short screen (ADR-308): at most [chromeMax] wide and [shortMax]
+  /// tall. It takes the compact tab bar and the phone's masthead.
+  static bool short(BuildContext context) {
+    final s = MediaQuery.sizeOf(context);
+    return s.width <= chromeMax && s.height <= shortMax;
+  }
+
+  /// §26's phone metrics — a phone, or a short screen whatever its width
+  /// (web's `(max-width:680px),(max-width:1024px) and (max-height:500px)`):
+  /// the masthead (rail, folio, title, standfirst, rule), the page's 26 above
+  /// and 40 below, the grid's 26 and a section's 56. The gutter is not in it.
+  static bool phoneMast(BuildContext context) =>
+      phone(context) || short(context);
+
+  /// §30's running-head gutter (web `--dock-x`): 20 on a phone; above 680 the
+  /// masthead's own gutter, `clamp(20, 3.2% of the window, 64)`, so the
+  /// line's first glyph stands over the page's first letter (ADR-308).
+  static double dockX(BuildContext context) {
+    final w = MediaQuery.sizeOf(context).width;
+    return w <= phoneMax ? 20 : (0.032 * w).clamp(20.0, 64.0);
+  }
 
   /// §40: all of D's motion is off when the platform asks for reduced motion.
   static bool still(BuildContext context) =>
@@ -576,8 +610,9 @@ class KitSecHead extends StatelessWidget {
     this.margin = true,
   });
 
-  /// The space above every section after the first.
-  static double gap(BuildContext context) => KitD.phone(context) ? 56 : 72;
+  /// The space above every section after the first (56 on a phone and on a
+  /// short screen, web's `.rx-sec-d` in the §26 phone block, ADR-308).
+  static double gap(BuildContext context) => KitD.phoneMast(context) ? 56 : 72;
 
   @override
   Widget build(BuildContext context) {

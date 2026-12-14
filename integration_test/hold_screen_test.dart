@@ -26,7 +26,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show SystemChannels;
+import 'package:flutter/services.dart'
+    show DeviceOrientation, SystemChannels, SystemChrome;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:go_router/go_router.dart';
@@ -235,6 +236,16 @@ Future<void> _holdOne(WidgetTester tester, _Hold h) async {
   if (h.state == 'service-drive-picked') {
     await _configDrive({'access': {'stringValue': 'picked'}});
   }
+  // F-240 (ADR-308): `side` holds the screen on its side — an iPad's
+  // 1180×820, a phone's short screen — turned before the route opens, as
+  // every-device's frames are taken. leaveState turns it back.
+  if (h.state == 'side') {
+    await SystemChrome.setPreferredOrientations(
+        const [DeviceOrientation.landscapeLeft]);
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+  }
   router.go(route);
   for (var i = 0; i < 30; i++) {
     await tester.pump(const Duration(milliseconds: 200));
@@ -356,6 +367,7 @@ const int _dragPointer = 9142;
 Future<void> leaveState(WidgetTester tester, String holdState) async {
   // The player closed: no later hold in a batch draws the bar.
   if (holdState == 'now-playing') await NowPlaying.instance.stop();
+  if (holdState == 'side') await SystemChrome.setPreferredOrientations(const []);
   // Generative AI back on: every later hold in the batch is of an account
   // that never switched it off.
   if (holdState.startsWith('ai-off')) {
@@ -616,6 +628,7 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
 
   switch (holdState) {
     case '':
+    case 'side':
       return;
     // §49 Lift (F-225) — web's gate:lift frames, each a finger held on one
     // press target (web hovers it; a phone has no hover).

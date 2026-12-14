@@ -1,0 +1,440 @@
+// F-240 (ADR-308; component-kit §26, §29, §30) — every screen fits the device
+// it is on. Web measures it with `gate:devices` (every route on seventeen
+// screens); here the kit's three rules are asserted at the item's sizes, in
+// the shell the app draws at each (the compact shell — app header, pane, tab
+// bar — at 1024 and under; the rail and the inset pane wider), with the
+// BUNDLED faces loaded, since the test font draws every glyph a full em wide.
+//
+//   1. The running head is the WINDOW's at 1024 (was 680): a tablet in
+//      portrait and a phone on its side draw the line under the app header,
+//      never the sheet in the page, and the main column takes the width.
+//   2. Wider than 1024 the sheet stays beside the column — track
+//      clamp(240, 24%, 340), gap clamp(24, 3.4%, 56) — down to a 640
+//      container (an iPad on its side: 1180 leaves an ~836 container).
+//   3. A short screen (≤1024 wide, ≤500 tall): the masthead's phone metrics
+//      and the compact tab bar (52, each label beside its glyph), so the
+//      first screen shows the page — the masthead's rule above the tab bar.
+//   Above 680 the line and the dropped sheet take the masthead's gutter.
+//
+// Each group fails on the pre-ADR-308 rule (mutation-proven when written).
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:flutter_app/shared/local_flags.dart';
+import 'package:flutter_app/theme/app_spacing.dart';
+import 'package:flutter_app/theme/app_theme.dart';
+import 'package:flutter_app/widgets/kit/kit.dart';
+
+Future<void> _loadFonts() async {
+  const faces = {
+    'Geist': [
+      'Geist-Light.ttf',
+      'Geist-Regular.ttf',
+      'Geist-Medium.ttf',
+      'Geist-SemiBold.ttf',
+      'Geist-Bold.ttf',
+    ],
+    'Geist Mono': ['GeistMono-Regular.ttf', 'GeistMono-Medium.ttf'],
+    'Source Serif 4': [
+      'SourceSerif4-Variable.ttf',
+      'SourceSerif4-Italic-Variable.ttf',
+    ],
+  };
+  for (final e in faces.entries) {
+    final loader = FontLoader(e.key);
+    for (final f in e.value) {
+      loader.addFont(rootBundle.load('assets/fonts/$f'));
+    }
+    await loader.load();
+  }
+  final icons = FontLoader('MaterialIcons')
+    ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
+  await icons.load();
+}
+
+const _items = [
+  KitContentsItem('recent', 'Recently added', count: '12'),
+  KitContentsItem('shelves', 'The shelves'),
+];
+
+/// The page's gutter at a window [w] wide (§26: 18 on a phone, else
+/// `clamp(20px, 3.2vw, 64px)`).
+double _padH(double w) => w <= 680 ? 18 : (0.032 * w).clamp(20.0, 64.0);
+
+/// A D page with a sheet — the source page's shape: a folio, a title, a
+/// two-line standfirst, Contents, Figures and Also — whose main column is
+/// keyed so its width can be read.
+Widget _page(KitSections sec) => KitDPage(
+  folio: '§ Library · 41 sources · 6 shelves',
+  title: 'Good evening, *reader*',
+  stand:
+      'Everything you have added, in the order it arrived, with what you '
+      'have read of each.',
+  sections: sec,
+  sheet: KitDSheet(
+    label: 'On this page',
+    foldOnPick: true,
+    peek: KitSecPeek(items: _items, sections: sec),
+    body: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const KitDLabel('Contents', first: true),
+        KitContents(items: _items, sections: sec),
+        const KitFigures(rows: [('Sources', '41'), ('Unread', '—')]),
+        KitSheetAlso(
+          children: [
+            KitAlsoButton('Open the map', icon: Icons.map_outlined, onTap: () {}),
+          ],
+        ),
+      ],
+    ),
+  ),
+  child: Column(
+    key: const ValueKey('main-col'),
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      KitSecHead(key: sec.keyOf('recent'), n: 0, title: 'Recently added'),
+      const SizedBox(height: 1200),
+      KitSecHead(key: sec.keyOf('shelves'), n: 1, title: 'The shelves'),
+      const SizedBox(height: 600),
+    ],
+  ),
+);
+
+void main() {
+  setUpAll(_loadFonts);
+
+  setUp(() {
+    KitPageTools.instance.reset();
+    SharedPreferences.setMockInitialValues({});
+    LocalFlags.resetForTest();
+    LocalFlags.sourceView.value = 'list';
+  });
+
+  /// The app's shell at [size] (`AppLayout`): wider than 1024 the rail
+  /// (260) beside the inset pane; at 1024 and under the app header over the
+  /// pane and the tab bar at its foot. [pane] replaces the page (to set a
+  /// container width).
+  Future<void> pumpShell(
+    WidgetTester tester,
+    Size size, {
+    Brightness b = Brightness.light,
+    Widget? pane,
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final page = pane ?? _page(KitSections(['recent', 'shelves']));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: b == Brightness.dark ? AppTheme.dark : AppTheme.light,
+        home: size.width > KitD.chromeMax
+            ? Scaffold(
+                body: KitShell(rail: const SizedBox.expand(), child: page),
+              )
+            : Scaffold(
+                appBar: KitAppHeader(onMenu: () {}, onSearch: () {}),
+                body: KitShellCompact(child: page),
+                bottomNavigationBar: KitTabBar(
+                  route: '/',
+                  onGo: (_) {},
+                  onAdd: () {},
+                  aiOn: true,
+                ),
+              ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.takeException(), isNull, reason: 'threw at $size');
+  }
+
+  final peek = find.byKey(const ValueKey('d-peek'));
+  final main = find.byKey(const ValueKey('main-col'));
+  final rule = find.byKey(const ValueKey('d-mast-rule'));
+  final bar = find.byKey(const ValueKey('d-tabbar'));
+
+  // ── 1 · the running head is the window's at 1024 ─────────────────────────
+  group('§30 the running head at a window of 1024 or less (ADR-308)', () {
+    for (final size in const [
+      Size(820, 1180), // an iPad in portrait
+      Size(844, 390), // a phone on its side
+      Size(1024, 1366), // an iPad Pro 13" in portrait
+      Size(717, 512), // a foldable open on its side
+      Size(390, 844), // a phone: unchanged
+    ]) {
+      testWidgets('${size.width.toInt()}×${size.height.toInt()}: the line '
+          'under the app header, no sheet in the page, the column the width', (
+        tester,
+      ) async {
+        for (final b in Brightness.values) {
+          await pumpShell(tester, size, b: b);
+          expect(peek, findsOneWidget, reason: 'the running head ($b)');
+          expect(
+            find.byType(KitSheetCard),
+            findsNothing,
+            reason: 'no sheet stands in (or above) the page',
+          );
+          // The line is fixed under the app header (54).
+          expect(tester.getTopLeft(peek).dy, 54);
+          // The page's scroller starts under the line: nothing hides there.
+          expect(
+            tester.getTopLeft(find.byType(KitMasthead)).dy,
+            greaterThanOrEqualTo(tester.getBottomLeft(peek).dy),
+          );
+          // The main column takes the grid's whole width.
+          expect(
+            tester.getSize(main).width,
+            closeTo(size.width - 2 * _padH(size.width), 0.5),
+          );
+        }
+      });
+    }
+  });
+
+  // ── 2 · wider than 1024 the sheet stays beside the column ────────────────
+  group('§29 the sheet beside the column down to a 640 container', () {
+    for (final size in const [
+      Size(1180, 820), // an iPad on its side: an ~836 container
+      Size(1366, 1024), // an iPad Pro on its side
+      Size(1440, 900), // the desktop window
+    ]) {
+      testWidgets('${size.width.toInt()}×${size.height.toInt()}: beside, track '
+          'clamp(240, 24%, 340), gap clamp(24, 3.4%, 56)', (tester) async {
+        await pumpShell(tester, size);
+        expect(peek, findsNothing);
+        final card = find.byType(KitSheetCard);
+        expect(card, findsOneWidget);
+        // The pane: the window less the rail and the shell's inset.
+        final pane = size.width - AppSpacing.railWidth - AppSpacing.shellInset;
+        final cw = pane - 2 * _padH(size.width);
+        final track = (0.24 * cw).clamp(240.0, 340.0);
+        final gap = (0.034 * cw).clamp(24.0, 56.0);
+        expect(tester.getSize(card).width, closeTo(track, 0.5));
+        final sheetRight = tester.getTopRight(card).dx;
+        final mainLeft = tester.getTopLeft(main).dx;
+        expect(mainLeft - sheetRight, closeTo(gap, 0.5), reason: 'beside');
+        expect(
+          tester.getTopLeft(card).dy,
+          closeTo(tester.getTopLeft(main).dy, 0.5),
+          reason: 'top-aligned, not stacked',
+        );
+        expect(
+          tester.getSize(main).width,
+          closeTo(cw - track - gap, 0.5),
+        );
+      });
+    }
+
+    for (final (box, stacked) in const [(760.0, false), (700.0, true)]) {
+      testWidgets('a ${box.toInt()} page at 1280: '
+          '${stacked ? 'one column, the sheet above' : 'still beside'}', (
+        tester,
+      ) async {
+        await pumpShell(
+          tester,
+          const Size(1280, 900),
+          pane: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: box,
+              child: _page(KitSections(['recent', 'shelves'])),
+            ),
+          ),
+        );
+        final card = find.byType(KitSheetCard);
+        expect(card, findsOneWidget);
+        // 760 − 2 × 40.96 = 678 (> 640, beside); 700 leaves 618 (stacked).
+        if (stacked) {
+          expect(
+            tester.getBottomLeft(card).dy,
+            lessThan(tester.getTopLeft(main).dy),
+          );
+        } else {
+          expect(
+            tester.getTopRight(card).dx,
+            lessThan(tester.getTopLeft(main).dx),
+          );
+        }
+      });
+    }
+  });
+
+  // ── the line and the dropped sheet take the masthead's gutter above 680 ──
+  group('§30 the running head\'s gutter (web --dock-x)', () {
+    for (final size in const [Size(820, 1180), Size(844, 390), Size(390, 844)]) {
+      testWidgets('${size.width.toInt()}: the line\'s first glyph stands over '
+          'the page\'s first letter', (tester) async {
+        await pumpShell(tester, size);
+        final x = size.width <= 680
+            ? 20.0
+            : (0.032 * size.width).clamp(20.0, 64.0);
+        // The line: dock-x − 2 at its leading edge.
+        expect(tester.getTopLeft(find.byType(KitSecPeek)).dx, closeTo(x - 2, 0.5));
+        if (size.width > 680) {
+          // …which is where the masthead's folio starts, less 2.
+          expect(
+            tester.getTopLeft(find.byType(KitMasthead)).dx,
+            closeTo(x, 0.5),
+          );
+        }
+        // Dropped, the body is set in by dock-x.
+        await tester.tap(peek);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        final label = find.descendant(
+          of: find.byType(KitRunningHead),
+          matching: find.text('CONTENTS'),
+        );
+        expect(label, findsOneWidget);
+        expect(tester.getTopLeft(label).dx, closeTo(x, 0.5));
+      });
+    }
+  });
+
+  // ── 3 · a short screen ───────────────────────────────────────────────────
+  group('§26 + §30 a short screen (≤1024 wide, ≤500 tall)', () {
+    double titleSize(WidgetTester tester) => tester
+        .widget<Text>(
+          find.byWidgetPredicate(
+            (w) =>
+                w is Text &&
+                (w.textSpan?.toPlainText().startsWith('Good evening') ?? false),
+          ),
+        )
+        .textSpan!
+        .style!
+        .fontSize!;
+
+    for (final size in const [Size(844, 390), Size(667, 375), Size(932, 430)]) {
+      testWidgets('${size.width.toInt()}×${size.height.toInt()}: the phone\'s '
+          'masthead, a 52 tab bar with each label beside its glyph, and the '
+          'rule above the bar', (tester) async {
+        for (final b in Brightness.values) {
+          await pumpShell(tester, size, b: b);
+          expect(KitD.short(tester.element(bar)), isTrue);
+          // §26's phone metrics: title 40, the rule 22 under the standfirst.
+          expect(titleSize(tester), 40);
+          // The compact bar: 4 + 44 + 4 = 52 under its 1px rule — 53, as
+          // web draws `.mnav` (no bottom inset in the harness).
+          expect(tester.getSize(bar).height, 53);
+          for (final label in ['Home', 'Library', 'Letters', 'Ask']) {
+            final tab = find.byKey(ValueKey('d-tab-$label'));
+            final text = find.descendant(of: tab, matching: find.text(label));
+            final glyph = find.descendant(of: tab, matching: find.byType(KitGlyph));
+            expect(
+              tester.getTopLeft(text).dx,
+              greaterThanOrEqualTo(tester.getTopRight(glyph).dx + 7 - 0.5),
+              reason: '$label stands beside its glyph, 7 after it',
+            );
+            expect(
+              tester.getCenter(text).dy,
+              closeTo(tester.getCenter(glyph).dy, 1.5),
+            );
+            expect(
+              tester.widget<Text>(text).style!.fontSize,
+              11,
+            );
+            expect(tester.getSize(tab).height, greaterThanOrEqualTo(44));
+          }
+          expect(
+            tester.getSize(find.byKey(const ValueKey('d-tab-action-pill'))),
+            const Size(36, 26),
+          );
+          // The first screen shows the page: the masthead's rule ends at
+          // least 24 above the tab bar (web gate:devices' second layout
+          // rule, `fromTop > floor - 24` is red).
+          expect(
+            tester.getBottomLeft(rule).dy,
+            lessThanOrEqualTo(tester.getTopLeft(bar).dy - 24),
+            reason: 'the rule above the tab bar ($b)',
+          );
+        }
+      });
+    }
+
+    for (final size in const [Size(390, 844), Size(820, 1180)]) {
+      testWidgets('${size.width.toInt()}×${size.height.toInt()} is not short: '
+          'the tab bar keeps its column items and 38×30 pill', (tester) async {
+        await pumpShell(tester, size);
+        expect(KitD.short(tester.element(bar)), isFalse);
+        expect(tester.getSize(bar).height, greaterThan(60));
+        final tab = find.byKey(const ValueKey('d-tab-Home'));
+        final text = find.descendant(of: tab, matching: find.text('Home'));
+        final glyph = find.descendant(of: tab, matching: find.byType(KitGlyph));
+        expect(
+          tester.getTopLeft(text).dy,
+          greaterThan(tester.getBottomLeft(glyph).dy),
+          reason: 'the label under its glyph',
+        );
+        expect(tester.widget<Text>(text).style!.fontSize, 10);
+        expect(
+          tester.getSize(find.byKey(const ValueKey('d-tab-action-pill'))),
+          const Size(38, 30),
+        );
+        // A phone keeps the phone's title; a tablet in portrait its own.
+        final cw = size.width - 2 * _padH(size.width);
+        expect(
+          titleSize(tester),
+          size.width <= 680 ? 40 : (0.05 * cw).clamp(44.0, 80.0),
+        );
+      });
+    }
+
+    // An iPhone on its side gives its sides to the sensor housing and the
+    // rounded corners (the safe area's left and right insets, 62 on a 17
+    // Pro). Safari sets a page inside them; nothing here did, so the page's
+    // first letters and the menu sat under the island.
+    testWidgets('874×402 with 62 side insets: the header, the page, the line '
+        'and the tab bar stand inside the safe area', (tester) async {
+      tester.view.padding = const FakeViewPadding(left: 62, right: 62, bottom: 21);
+      addTearDown(tester.view.resetPadding);
+      await pumpShell(tester, const Size(874, 402));
+      final x = (0.032 * 874).clamp(20.0, 64.0);
+      expect(tester.getTopLeft(find.byType(KitMasthead)).dx, closeTo(62 + x, 0.5));
+      expect(tester.getTopRight(find.byType(KitMasthead)).dx,
+          closeTo(874 - 62 - x, 0.5));
+      expect(tester.getTopLeft(find.byType(KitSecPeek)).dx,
+          closeTo(62 + x - 2, 0.5));
+      expect(tester.getTopLeft(find.bySemanticsLabel('Menu')).dx,
+          greaterThanOrEqualTo(62));
+      expect(tester.getTopLeft(find.byKey(const ValueKey('d-tab-Home'))).dx,
+          greaterThanOrEqualTo(62));
+      expect(tester.getTopRight(find.byKey(const ValueKey('d-tab-Ask'))).dx,
+          lessThanOrEqualTo(874 - 62));
+      // The bar: 4 + 44 + 4 under its rule, over the home indicator's 21.
+      expect(tester.getSize(bar).height, 53 + 21);
+      // The ground and the chrome still run to the screen's edges.
+      expect(tester.getSize(find.byType(KitAppHeader)).width, 874);
+      expect(tester.getSize(bar).width, 874);
+      expect(tester.getRect(rule).bottom,
+          lessThanOrEqualTo(tester.getTopLeft(bar).dy - 24));
+    });
+
+    testWidgets('the short-screen rule needs both: 1024×500 is short, '
+        '1024×501 and 1100×400 are not', (tester) async {
+      Future<bool> at(Size s) async {
+        tester.view.physicalSize = s;
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+        late bool v;
+        await tester.pumpWidget(
+          Builder(
+            builder: (context) {
+              v = KitD.short(context);
+              return const SizedBox();
+            },
+          ),
+        );
+        return v;
+      }
+
+      expect(await at(const Size(1024, 500)), isTrue);
+      expect(await at(const Size(1024, 501)), isFalse);
+      expect(await at(const Size(1100, 400)), isFalse);
+    });
+  });
+}

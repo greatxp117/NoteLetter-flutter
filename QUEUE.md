@@ -3497,7 +3497,7 @@ a new obligation on a finished screen is a new item.
 - placed: after F-238
 
 ## F-240 · Every screen fits the device it is on: the running head from 1024 down (a tablet in portrait, a foldable open, a phone on its side), the sheet beside the column down to a 640 container wider than 1024, and a short screen's phone masthead and compact tab bar (ADR-308; kit §26, §29, §30; UI-only at 5.114.0)
-- status: open
+- status: blocked: device run + pair: no simulator could be reached 2026-12-13 (CoreSimulator wedged: the iOS 26.5 runtime's processes in uninterruptible wait, simctl hung over an hour, load ~300) — owed: tool/device_test.sh with this item's device_test on an iPad simulator (NL_SIM_NAME, 820×1180, it turns itself) and on the iPhone simulator (it turns on its side), then every-device's three Flutter frames (iPad portrait, iPad and iPhone with HOLD_STATE=side) composed as theme-shots.mjs composes web's, plus the simulator sweep; everything else landed (the kit, every_device_test 20, mutation-proven)
 - screen: every-device
 - route: /reader/seed-doc-pdf-complete
 - spec: spec/decisions/ADR-308-every-screen-fits-the-device-it-is-on.md; spec/features/every-device.md; spec/component-kit.md §26 §29 §30

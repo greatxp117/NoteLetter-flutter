@@ -24,8 +24,12 @@ import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 
 const _wide = Size(1280, 800);
-const _stacked = Size(900, 800);
 const _phone = Size(390, 844);
+
+/// A page this wide in a 1280 window: its container (700 − 2 × 40.96 = 618)
+/// is under 640, the one place the sheet still stacks (ADR-308; a 900 window
+/// stacked it until then, and now draws the running head).
+const _stackedBox = 700.0;
 
 final _row = find.byKey(const ValueKey('d-sheet-back'));
 
@@ -37,6 +41,7 @@ Future<void> _page(
   VoidCallback? onBack,
   List<(String, VoidCallback)> trail = const [],
   int sheetRows = 4,
+  double? box,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -45,7 +50,7 @@ Future<void> _page(
   await tester.pumpWidget(MaterialApp(
     theme: AppTheme.light,
     home: Scaffold(
-      body: KitDPage(
+      body: _boxed(box, KitDPage(
         folio: 'A folio',
         title: 'A page',
         back: back
@@ -73,11 +78,18 @@ Future<void> _page(
               SizedBox(height: 60, child: Text('Column row $i')),
           ],
         ),
-      ),
+      )),
     ),
   ));
   await tester.pump();
 }
+
+Widget _boxed(double? width, Widget page) => width == null
+    ? page
+    : Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(width: width, child: page),
+      );
 
 /// The page's own scroller: the outermost one.
 Finder _pageScroll() => find.byType(Scrollable).first;
@@ -202,7 +214,9 @@ void main() {
     testWidgets(
         'a static sheet draws no row, and the row is pinned inside one that '
         'scrolls', (tester) async {
-      await _page(tester, size: _stacked);
+      await _page(tester, box: _stackedBox);
+      expect(find.byKey(const ValueKey('d-peek')), findsNothing);
+      expect(find.byType(KitSheetCard), findsOneWidget, reason: 'stacked');
       await _scrollDown(tester);
       expect(_row, findsNothing, reason: 'a stacked sheet left with the crumb');
 

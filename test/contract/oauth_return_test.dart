@@ -182,6 +182,17 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 Future<void> _tap(WidgetTester tester, Finder f) async {
+  // The manifest is the page's sheet, and at this harness's 800 window the
+  // sheet is the running head (kit §30, ADR-308): a control in it is reached
+  // by dropping the line first, as a reader on a tablet in portrait does.
+  final folded = find.descendant(
+      of: find.byType(KitRunningHead), matching: f, skipOffstage: false);
+  if (folded.evaluate().isNotEmpty && f.hitTestable().evaluate().isEmpty) {
+    await tester.tap(find.byKey(const ValueKey('d-peek')));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
   await tester.ensureVisible(f);
   await tester.pump();
   await tester.tap(f);

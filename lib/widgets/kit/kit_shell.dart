@@ -64,16 +64,36 @@ class KitShell extends StatelessWidget {
 /// also overlays surfaces that bring their own colour — so a compact pane that
 /// omitted the fill let the Scaffold's chrome plum through the whole body:
 /// every screen rendered its page text, at correct `--fg`, on the desk colour.
+///
+/// A phone on its side gives its sides to the sensor housing and the rounded
+/// corners (the safe area's left and right insets; F-240, ADR-308). Safari
+/// sets a page inside them, and nothing here did: the page's first letters
+/// stood under the island. The ground runs under them; the page is set
+/// inside them, and takes them out of what it is handed, so nothing inside
+/// sets them twice.
 class KitShellCompact extends StatelessWidget {
   final Widget child;
 
   const KitShellCompact({super.key, required this.child});
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-        color: Tokens.of(context).surface,
-        child: KitGround(child: child),
-      );
+  Widget build(BuildContext context) {
+    final side = MediaQuery.paddingOf(context);
+    return ColoredBox(
+      color: Tokens.of(context).surface,
+      child: KitGround(
+        child: Padding(
+          padding: EdgeInsets.only(left: side.left, right: side.right),
+          child: MediaQuery.removePadding(
+            context: context,
+            removeLeft: true,
+            removeRight: true,
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// §1.2 — the chrome rail's scaffolding: brand lockup, scrollable nav region,

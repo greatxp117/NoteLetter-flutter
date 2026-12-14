@@ -515,8 +515,11 @@ void main() {
       ),
     );
 
-    for (final size in const [Size(1280, 900), Size(820, 900)]) {
-      testWidgets('the sheet beside (or above) the column at ${size.width}', (
+    // Wider than 1024 only: at 1024 and under the sheet is the running head
+    // (ADR-308; 820 drew it above the column until then —
+    // every_device_test.dart has the matrix).
+    for (final size in const [Size(1280, 900), Size(1180, 820)]) {
+      testWidgets('the sheet beside the column at ${size.width}', (
         tester,
       ) async {
         final sec = KitSections(['recent', 'shelves']);

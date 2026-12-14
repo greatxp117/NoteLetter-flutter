@@ -175,7 +175,17 @@ void main() {
       _doc('n1', 'complete', title: 'Before'),
       _doc('n2', 'processing', title: 'Now'),
     ]);
-    expect(find.text('Just added'), findsOneWidget);
+    // The page draws the section once; at this 800 window the running
+    // head's line names the section the reader is in too (kit §30, ADR-308).
+    expect(
+        find.descendant(
+            of: find.byType(KitScrollView), matching: find.text('Just added')),
+        findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byKey(const ValueKey('d-peek')),
+            matching: find.text('Just added')),
+        findsOneWidget);
     expect(find.text('0 OF 1 READY'), findsOneWidget);
     expect(find.byType(ProcessingRow), findsOneWidget);
     expect(find.byType(KitLibProcRow), findsOneWidget);
