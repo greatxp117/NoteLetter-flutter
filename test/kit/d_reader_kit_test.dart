@@ -8,6 +8,7 @@ import 'package:flutter_app/shared/local_flags.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/theme/tokens.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+import '../support/kit_icon_finder.dart';
 
 /// The source page's D parts (F-142; screens/reader.md §Composition, kit
 /// §26 byline slot, §29 Figures meter and skeleton, §30 running head's foot,
@@ -328,7 +329,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(KitShelfTag),
-          matching: find.byIcon(Icons.close),
+          matching: findKitIcon(Icons.close),
         ),
         findsOneWidget,
         reason: 'the remove control is inside the label (web .hx-d .ms-shelf)',
@@ -376,11 +377,11 @@ void main() {
           ]);
       await pumpBoth(tester, section());
       expect(find.text('SUMMARIES'), findsOneWidget);
-      expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
+      expect(findKitIcon(Icons.edit_outlined), findsOneWidget);
       await pumpBoth(tester, KitPanelScope(child: section()));
       expect(find.text('SUMMARIES'), findsNothing,
           reason: "the panel's own label names the group");
-      expect(find.byIcon(Icons.edit_outlined), findsNothing);
+      expect(findKitIcon(Icons.edit_outlined), findsNothing);
       expect(find.text('Summary style'), findsOneWidget);
       expect(
           find.byWidgetPredicate((w) =>

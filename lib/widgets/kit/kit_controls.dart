@@ -30,6 +30,7 @@ import 'kit_shell.dart' show KitGlyph;
 import 'kit_text.dart';
 import 'kit_wait.dart';
 import '../../theme/app_motion.dart';
+import 'kit_icon.dart';
 
 part 'kit_proc.dart';
 
@@ -521,7 +522,7 @@ class KitTag extends StatelessWidget {
                   onTap: onRemove,
                   child: removeBusy
                       ? KitBusyMark(size: 12, color: fg, solo: true)
-                      : Icon(Icons.close, size: 12, color: fg),
+                      : KitIcon(Icons.close, size: 12, color: fg),
                 ),
               ),
             ),
@@ -692,7 +693,7 @@ class _KitIconButtonState extends State<KitIconButton> {
           ),
           child: widget.busy
               ? KitBusyMark(size: 15, color: widget.color ?? t.fgMuted, solo: true)
-              : Icon(
+              : KitIcon(
             widget.icon,
             size: 17,
             color: widget.color ?? (_hover ? t.fg : t.fgMuted),
@@ -1004,7 +1005,7 @@ class KitThemeToggle extends StatelessWidget {
                         borderRadius: AppRadius.pillR(26),
                         boxShadow: i == selected ? AppShadows.s1 : null,
                       ),
-                      child: Icon(_items[i].$1,
+                      child: KitIcon(_items[i].$1,
                           size: 15, color: i == selected ? t.fg : t.fgMuted),
                     ),
                     ),
@@ -1052,7 +1053,7 @@ class KitCheckbox extends StatelessWidget {
               border: Border.all(color: value ? t.accent : t.borderStrong),
             ),
             child: value
-                ? Icon(Icons.check, size: 11, color: t.accentFg)
+                ? KitIcon(Icons.check, size: 11, color: t.accentFg)
                 : null,
           ),
         ),
@@ -1394,7 +1395,7 @@ class _DayPillBox extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (tick) ...[
-                Icon(Icons.check, size: 13, color: fg),
+                KitIcon(Icons.check, size: 13, color: fg),
                 const SizedBox(width: 6),
               ],
                 Text(
@@ -1818,7 +1819,7 @@ Widget _segTrackBody(
                 borderRadius: const BorderRadius.all(Radius.circular(4)),
                 boxShadow: on ? AppShadows.s1 : null,
               ),
-              child: Icon(s.icon, size: 16, color: on ? t.fg : t.fgMuted),
+              child: KitIcon(s.icon, size: 16, color: on ? t.fg : t.fgMuted),
             ),
             ),
           ),
@@ -1857,7 +1858,7 @@ Widget _segTrackBody(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (s.icon != null) ...[
-                Icon(s.icon, size: 14, color: on ? t.fg : t.fgMuted),
+                KitIcon(s.icon, size: 14, color: on ? t.fg : t.fgMuted),
                 const SizedBox(width: 7),
               ],
               Flexible(
@@ -2263,7 +2264,7 @@ class _KitTextFieldState extends State<KitTextField> {
       child: Row(
         children: [
           if (widget.icon != null) ...[
-            Icon(widget.icon, size: sunken ? 15 : 16, color: t.fgMuted),
+            KitIcon(widget.icon, size: sunken ? 15 : 16, color: t.fgMuted),
             SizedBox(width: sunken ? 9 : 10),
           ],
           Expanded(
@@ -2646,7 +2647,7 @@ class KitSelect<T> extends StatelessWidget {
       child: Row(
         children: [
           if (icon != null) ...[
-            Icon(icon, size: sunken ? 15 : 16, color: t.fgMuted),
+            KitIcon(icon, size: sunken ? 15 : 16, color: t.fgMuted),
             SizedBox(width: sunken ? 9 : 10),
           ],
           Expanded(

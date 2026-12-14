@@ -14,6 +14,7 @@ import 'kit_lift.dart';
 import 'kit_d_parts.dart';
 import 'kit_ground.dart';
 import 'kit_busy_mark.dart';
+import 'kit_icon.dart';
 
 // ── The camera roll in direction D (5.43.0, ADR-198; F-146) ─────────────────
 //
@@ -73,7 +74,7 @@ class KitFlowTop extends StatelessWidget {
                             ? Border.all(color: t.accent, width: 2)
                             : null,
                       ),
-                      child: Icon(
+                      child: KitIcon(
                         hides ? Icons.keyboard_arrow_down : Icons.close,
                         size: 20,
                         color: hover ? t.fg : t.fgMuted,
@@ -1060,7 +1061,7 @@ class KitFlowButton extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (icon != null) ...[
-                  Icon(icon, size: primary ? 16 : 14, color: fg),
+                  KitIcon(icon, size: primary ? 16 : 14, color: fg),
                   const SizedBox(width: AppSpacing.s2),
                 ],
               Flexible(
@@ -1235,7 +1236,7 @@ class KitFlowPanelButton extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (icon != null) ...[
-                  Icon(icon, size: 14, color: fg),
+                  KitIcon(icon, size: 14, color: fg),
                   const SizedBox(width: AppSpacing.s2),
                 ],
                 Flexible(

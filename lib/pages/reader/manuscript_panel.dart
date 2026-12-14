@@ -1920,7 +1920,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
               border: Border.all(color: t.accentChipBorder),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.edit_outlined, size: 12, color: t.accentText),
+              KitIcon(Icons.edit_outlined, size: 12, color: t.accentText),
               const SizedBox(width: 6),
               Text('EDITING',
                   style: KitText.monoCaps(context,
@@ -1995,7 +1995,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
       tooltip: 'Remove passage',
       visualDensity: VisualDensity.compact,
       onPressed: visible.length <= 1 ? null : () => _remove(i),
-      icon: Icon(Icons.delete_outline, size: 14, color: ui.criticalText),
+      icon: KitIcon(Icons.delete_outline, size: 14, color: ui.criticalText),
     );
 
     return LayoutBuilder(builder: (context, box) {
@@ -2064,7 +2064,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.vertical_align_top, size: 12, color: t.fgMuted),
+              KitIcon(Icons.vertical_align_top, size: 12, color: t.fgMuted),
               const SizedBox(width: 5),
               Text('MERGE UP', style: style),
             ]),
@@ -2090,7 +2090,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
         builder: (context, hover, focus) => Row(children: [
           Expanded(child: ui.dashedRule()),
           const SizedBox(width: 10),
-          Icon(Icons.content_cut, size: 12, color: t.fgSubtle),
+          KitIcon(Icons.content_cut, size: 12, color: t.fgSubtle),
           const SizedBox(width: 5),
           Text('SPLIT HERE',
               style: KitText.monoCaps(context, letterSpacing: 0.06)),
@@ -2355,7 +2355,7 @@ class _BoundaryGripState extends State<_BoundaryGrip> {
                 borderRadius: AppRadius.xsR,
                 border: ring ? Border.all(color: t.accent, width: 2) : null,
               ),
-              child: Icon(Icons.drag_indicator,
+              child: KitIcon(Icons.drag_indicator,
                   size: 15, color: lit ? t.fgMuted : t.fgSubtle),
             ),
           ),

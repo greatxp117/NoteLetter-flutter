@@ -17,6 +17,7 @@ import 'package:flutter_app/pages/reader/passage_boundary.dart';
 import 'package:flutter_app/services/firestore_service.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_app/widgets/kit/kit_icon.dart';
 
 class _QuietFirestore extends FirestoreService {
   _QuietFirestore() : super.stub();
@@ -163,7 +164,7 @@ void main() {
       final grip = find.byKey(const ValueKey('ms-grip-2'));
       expect(grip, findsOneWidget);
       Focus.of(tester.element(find.descendant(
-              of: grip, matching: find.byType(Icon))))
+              of: grip, matching: find.byType(KitIcon))))
           .requestFocus();
       await tester.pump();
 
@@ -175,7 +176,7 @@ void main() {
           reason: 'both passages are edited; nothing is written until Save');
       expect(
           Focus.of(tester.element(
-                  find.descendant(of: grip, matching: find.byType(Icon))))
+                  find.descendant(of: grip, matching: find.byType(KitIcon))))
               .hasFocus,
           isTrue,
           reason: 'focus stays on the grip');

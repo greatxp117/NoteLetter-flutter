@@ -14,6 +14,7 @@ import 'kit_lift.dart';
 import 'kit_shell.dart' show KitQuill;
 import 'kit_shelf_chips.dart' show KitShelvesRead;
 import 'kit_source_link.dart';
+import 'kit_icon.dart';
 
 // ── component-kit §33 — Covers (direction D) ─────────────────────────────────
 //
@@ -696,7 +697,7 @@ Widget _eyebrow(_F f,
     Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: size, color: c),
+        KitIcon(icon, size: size, color: c),
         SizedBox(width: 0.4 * size),
         Flexible(child: text),
       ],

@@ -8,6 +8,7 @@ import 'kit_controls.dart';
 import 'kit_d_parts.dart' show KitShelfTag;
 import 'kit_failure.dart' show KitFailureInline;
 import '../../theme/app_motion.dart';
+import 'kit_icon.dart';
 
 /// The **letter configuration form** — the reference's `.cfg-*` groups
 /// (`LetterSettings.jsx`, `app-responsive.css` `.cfg-*`, `app-scripture.css`
@@ -79,7 +80,7 @@ class KitConfigToggle extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.only(top: 1),
-                child: Icon(icon, size: 17, color: t.accentText),
+                child: KitIcon(icon, size: 17, color: t.accentText),
               ),
               const SizedBox(width: 11),
               Expanded(
@@ -150,7 +151,7 @@ class KitConfigHint extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Icon(icon, size: 13, color: fg),
+            child: KitIcon(icon, size: 13, color: fg),
           ),
           const SizedBox(width: 8),
           Expanded(

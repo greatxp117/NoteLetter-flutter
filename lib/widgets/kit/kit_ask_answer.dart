@@ -15,6 +15,7 @@ import 'kit_d_parts.dart';
 import 'kit_failure.dart';
 import 'kit_markers.dart';
 import 'kit_text.dart';
+import 'kit_icon.dart';
 
 // ── §25 Written answer (5.30.0, ADR-187) ────────────────────────────────────
 
@@ -597,7 +598,7 @@ class KitAskNewConversation extends StatelessWidget {
               : null,
           child: Row(
             children: [
-              Icon(Icons.add, size: 15, color: ink),
+              KitIcon(Icons.add, size: 15, color: ink),
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
@@ -877,7 +878,7 @@ class _AskConvoButton extends StatelessWidget {
               borderRadius: AppRadius.smR,
               border: focus ? Border.all(color: t.accent, width: 2) : null,
             ),
-            child: Icon(
+            child: KitIcon(
               action.icon,
               size: 14,
               color: hover
@@ -1007,7 +1008,7 @@ class KitAskPeek extends StatelessWidget {
     final t = Tokens.of(context);
     return Row(
       children: [
-        Icon(Icons.history, size: 16, color: t.fgMuted),
+        KitIcon(Icons.history, size: 16, color: t.fgMuted),
         const SizedBox(width: 9),
         Expanded(
           child: Text(
@@ -1169,7 +1170,7 @@ class _KitAskComposerState extends State<KitAskComposer> {
                             ? Border.all(color: t.fg, width: 2)
                             : null,
                       ),
-                      child: Icon(Icons.arrow_forward,
+                      child: KitIcon(Icons.arrow_forward,
                           size: 17, color: t.accentFg),
                     ),
                   ),

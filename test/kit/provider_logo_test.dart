@@ -42,7 +42,7 @@ void main() {
     expect(logo, findsOneWidget);
     expect(tester.widget<KitProviderLogo>(logo).provider, 'dropbox');
     expect(tester.getSize(logo), const Size(22, 22));
-    expect(find.byType(Icon), findsNothing,
+    expect(find.byType(KitIcon), findsNothing,
         reason: 'no generic glyph stands in for the vendor');
   });
 

@@ -9,6 +9,7 @@ import '../../widgets/kit/kit_controls.dart' show KitKeyHint;
 import '../../widgets/kit/kit_ground.dart';
 import '../../widgets/kit/kit_text.dart';
 import '../../theme/app_motion.dart';
+import '../../widgets/kit/kit_icon.dart';
 
 /// Reader → Speed read panel: RSVP (one word at a time, pinned to a fixed
 /// optical-recognition point), with the full text following along beside it.
@@ -390,7 +391,7 @@ class _SpeedReadPanelState extends State<SpeedReadPanel> {
             child: SizedBox(
               width: 40,
               height: 40,
-              child: Icon(Icons.restart_alt, size: 19, color: ui.muted),
+              child: KitIcon(Icons.restart_alt, size: 19, color: ui.muted),
             ),
           ),
         ),

@@ -33,6 +33,7 @@ import 'kit_source_link.dart';
 import 'kit_busy_mark.dart';
 import 'kit_progress.dart';
 import '../../shared/shelf_pick.dart' show libraryReadLine;
+import 'kit_icon.dart';
 
 // ── Small D type every listing uses ─────────────────────────────────────────
 
@@ -1026,7 +1027,7 @@ class _PassageBody extends StatelessWidget {
               offset: Offset(hover ? 2 / 12 : 0, 0),
               duration: KitD.dur(context, AppMotion.durFast),
               curve: AppMotion.easeOut,
-              child: Icon(Icons.arrow_forward, size: 12, color: t.fgMuted),
+              child: KitIcon(Icons.arrow_forward, size: 12, color: t.fgMuted),
             ),
           ],
         ],
@@ -1356,7 +1357,7 @@ class _LedgerRowView extends StatelessWidget {
             const SizedBox(width: 16),
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Icon(Icons.chevron_right, size: 15, color: t.fgSubtle),
+              child: KitIcon(Icons.chevron_right, size: 15, color: t.fgSubtle),
             ),
           ],
         ),

@@ -11,6 +11,7 @@ import 'kit_d_parts.dart';
 import 'kit_markers.dart';
 import 'kit_source_link.dart';
 import 'kit_text.dart';
+import 'kit_icon.dart';
 
 // ── §43 · Echo pair (5.83.0, ADR-255; screens/reader.md §Echoes) ────────────
 //
@@ -342,7 +343,7 @@ class _EchoLink extends StatelessWidget {
                     offset: Offset(hover ? 2 / 13 : 0, 0),
                     duration: KitD.dur(context, AppMotion.durFast),
                     curve: AppMotion.easeOut,
-                    child: Icon(
+                    child: KitIcon(
                       Icons.arrow_forward,
                       size: 13,
                       color: hover ? t.fg : t.fgSubtle,

@@ -16,6 +16,7 @@ import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 
 import 'sources_harness.dart';
+import '../support/kit_icon_finder.dart';
 
 /// `screens/sources.md` §Sync control — the sync-folder scope (QUEUE F-47).
 ///
@@ -141,7 +142,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.byIcon(Icons.expand_more));
+    await tester.tap(findKitIcon(Icons.expand_more));
     await tester.pump();
     return c;
   }
@@ -155,7 +156,7 @@ void main() {
     of: find.byWidgetPredicate(
       (w) => w is Semantics && w.properties.label == 'Remove folder $id',
     ),
-    matching: find.byIcon(Icons.close),
+    matching: findKitIcon(Icons.close),
   );
 
   Finder check(String name) => find.descendant(
@@ -361,7 +362,7 @@ void main() {
         ),
       ),
     ));
-    await tester.tap(find.byIcon(Icons.expand_more));
+    await tester.tap(findKitIcon(Icons.expand_more));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull,
         reason: 'a 180-character name overflowed its pill');
@@ -588,7 +589,7 @@ void main() {
       findsNothing,
       reason: 'a folder row is a checkbox and a link, never a boxed row',
     );
-    expect(find.byIcon(Icons.folder_outlined), findsNothing);
+    expect(findKitIcon(Icons.folder_outlined), findsNothing);
     expect(find.text('Cancel'), findsOneWidget);
   });
 

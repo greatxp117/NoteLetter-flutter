@@ -9,6 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/theme/tokens.dart';
 import 'package:flutter_app/widgets/app_toast.dart';
+import '../support/kit_icon_finder.dart';
+import 'package:flutter_app/widgets/kit/kit_icon.dart';
 
 Future<BuildContext> _host(WidgetTester tester, ThemeData theme) async {
   late BuildContext ctx;
@@ -29,8 +31,8 @@ Color _rule(WidgetTester tester) => tester
     .color;
 
 Color _glyph(WidgetTester tester) => tester
-    .widget<Icon>(find.descendant(
-        of: find.byType(SnackBar), matching: find.byType(Icon)))
+    .widget<KitIcon>(find.descendant(
+        of: find.byType(SnackBar), matching: find.byType(KitIcon)))
     .color!;
 
 void main() {
@@ -111,7 +113,7 @@ void main() {
             reason: '${e.key} rule');
         expect(
             tester
-                .widget<Icon>(find.descendant(of: card, matching: find.byType(Icon)).first)
+                .widget<KitIcon>(find.descendant(of: card, matching: find.byType(KitIcon)).first)
                 .color,
             e.value,
             reason: '${e.key} glyph');
@@ -127,7 +129,7 @@ void main() {
         expect(deco.color, t.surface);
         expect(tester.widget<Text>(find.text('Could not read scan.pdf')).style!.color, t.fg);
         expect(find.text('The page could not be read.'), findsOneWidget);
-        await tester.tap(find.descendant(of: card, matching: find.byIcon(Icons.close)));
+        await tester.tap(find.descendant(of: card, matching: findKitIcon(Icons.close)));
         expect(dismissed, isTrue);
       }
     });

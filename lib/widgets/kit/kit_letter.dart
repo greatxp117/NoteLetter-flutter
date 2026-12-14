@@ -26,6 +26,7 @@ import '../../theme/tokens.dart';
 import 'kit_lift.dart';
 import 'kit_shell.dart' show KitQuill;
 import 'kit_text.dart';
+import 'kit_icon.dart';
 
 /// The letter's own colours, frozen.
 ///
@@ -891,7 +892,7 @@ class _KindTag extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.menu_book_outlined, size: 11, color: t.accentChipFg),
+          KitIcon(Icons.menu_book_outlined, size: 11, color: t.accentChipFg),
           const SizedBox(width: 5),
           Text(
             label.toUpperCase(),

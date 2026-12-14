@@ -12,6 +12,7 @@ import 'kit_shell.dart' show KitGlyph;
 import 'kit_provider_logo.dart';
 import 'kit_text.dart';
 import '../../theme/app_motion.dart';
+import 'kit_icon.dart';
 
 /// §5.1 — the base card: `--surface`, 1px `--border`, `--r-md`, and **shadow on
 /// hover, not at rest**.
@@ -1097,7 +1098,7 @@ class _KitPassageActionState extends State<KitPassageAction> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(widget.icon, size: 13, color: color),
+              KitIcon(widget.icon, size: 13, color: color),
               const SizedBox(width: 5),
               _label(color),
             ],

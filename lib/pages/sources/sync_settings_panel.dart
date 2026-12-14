@@ -307,7 +307,7 @@ class _SyncSettingsPanelState extends State<SyncSettingsPanel> {
                       ],
                     ),
                   ),
-                  Icon(_open ? Icons.expand_less : Icons.expand_more,
+                  KitIcon(_open ? Icons.expand_less : Icons.expand_more,
                       size: 17, color: t.fgMuted),
                 ],
               ),

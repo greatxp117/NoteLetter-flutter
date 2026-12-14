@@ -8,6 +8,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_failure.dart';
 import 'kit_text.dart';
+import 'kit_icon.dart';
 
 /// §9 — the **Inspector rail**: a secondary column beside the main content.
 ///
@@ -96,7 +97,7 @@ class KitInspectorRail extends StatelessWidget {
                   ),
                   if (onClose != null)
                     IconButton(
-                      icon: const Icon(Icons.close, size: 17),
+                      icon: const KitIcon(Icons.close, size: 17),
                       color: t.fgMuted,
                       onPressed: onClose,
                       tooltip: 'Close',
@@ -482,7 +483,7 @@ class _RailEntryActionButton extends StatelessWidget {
             child: SizedBox(
               width: 24,
               height: 24,
-              child: Icon(action.icon, size: 14, color: t.fgSubtle),
+              child: KitIcon(action.icon, size: 14, color: t.fgSubtle),
             ),
           ),
         ),
@@ -639,7 +640,7 @@ class _RailNewControlState extends State<_RailNewControl> {
                 ),
           child: Row(
             children: [
-              Icon(Icons.add, size: 15, color: fg),
+              KitIcon(Icons.add, size: 15, color: fg),
               const SizedBox(width: 10),
               Flexible(
                 child: Text(

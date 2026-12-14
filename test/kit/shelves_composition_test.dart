@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/theme/tokens.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+import '../support/kit_icon_finder.dart';
 
 Future<void> _pump(WidgetTester tester, Widget w) async {
   tester.view.physicalSize = const Size(402, 900);
@@ -80,7 +81,7 @@ void main() {
                 icon: KitMapGlyph.icon, onPressed: () {})));
     expect(find.byType(KitMapGlyph), findsOneWidget);
     expect(tester.getSize(find.byType(KitMapGlyph)), const Size(14, 14));
-    expect(find.byIcon(KitMapGlyph.icon), findsNothing,
+    expect(findKitIcon(KitMapGlyph.icon), findsNothing,
         reason: 'the sentinel is no font glyph; drawn as Icon it is a blank');
     // Any other icon is still a Material Icon, drawn as before.
     await _pump(
@@ -88,6 +89,6 @@ void main() {
         Center(
             child: KitButton.ghost('Ask this shelf',
                 icon: Icons.forum_outlined, onPressed: () {})));
-    expect(find.byIcon(Icons.forum_outlined), findsOneWidget);
+    expect(findKitIcon(Icons.forum_outlined), findsOneWidget);
   });
 }

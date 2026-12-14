@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_app/theme/app_colors.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+import '../support/kit_icon_finder.dart';
 
 Future<void> _pump(WidgetTester tester, Widget w, {double width = 402}) async {
   tester.view.physicalSize = Size(width, 900);
@@ -44,10 +45,10 @@ void main() {
       expect(find.text(word), findsNothing, reason: 'no label text');
       expect(find.byTooltip(word), findsOneWidget);
     }
-    expect(find.byIcon(Icons.wb_sunny_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.desktop_windows_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.dark_mode_outlined), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.dark_mode_outlined));
+    expect(findKitIcon(Icons.wb_sunny_outlined), findsOneWidget);
+    expect(findKitIcon(Icons.desktop_windows_outlined), findsOneWidget);
+    expect(findKitIcon(Icons.dark_mode_outlined), findsOneWidget);
+    await tester.tap(findKitIcon(Icons.dark_mode_outlined));
     await tester.pump();
     expect(chosen, 2);
   });

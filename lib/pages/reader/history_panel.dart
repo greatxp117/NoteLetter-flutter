@@ -296,7 +296,7 @@ class _HistoryPanelState extends State<HistoryPanel> {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Icon(icon, size: 14, color: error ? t.critical : ui.subtle),
+            child: KitIcon(icon, size: 14, color: error ? t.critical : ui.subtle),
           ),
           const SizedBox(width: 12),
           Expanded(

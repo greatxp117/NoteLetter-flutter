@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_app/pages/reader/supersession_confirm.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+import '../support/kit_icon_finder.dart';
 
 Future<void> _pump(WidgetTester tester, Widget child,
     {bool reducedMotion = false}) async {
@@ -97,7 +98,7 @@ void main() {
       await _pump(tester, KitButton.primary('Saving',
           icon: Icons.check, busy: true, onPressed: () => pressed++));
       expect(find.byType(KitBusyMark), findsOneWidget);
-      expect(find.byIcon(Icons.check), findsOneWidget);
+      expect(findKitIcon(Icons.check), findsOneWidget);
       expect(tester.getTopLeft(find.byType(KitBusyMark)).dx,
           greaterThanOrEqualTo(tester.getTopRight(find.text('Saving')).dx));
       await tester.tap(find.byType(KitButton));
@@ -108,7 +109,7 @@ void main() {
       await _pump(tester, const KitButton.primary('Saving',
           icon: Icons.arrow_forward, iconTrailing: true, busy: true));
       expect(find.byType(KitBusyMark), findsOneWidget);
-      expect(find.byIcon(Icons.arrow_forward), findsNothing,
+      expect(findKitIcon(Icons.arrow_forward), findsNothing,
           reason: 'one thing after the word: an arrow and an ellipsis '
               'would say two things');
     });
@@ -143,7 +144,7 @@ void main() {
         (tester) async {
       await _pump(tester, const KitChoiceChip('My notes', on: true, busy: true));
       expect(find.byType(KitBusyMark), findsOneWidget);
-      expect(find.byIcon(Icons.check), findsOneWidget,
+      expect(findKitIcon(Icons.check), findsOneWidget,
           reason: 'a leading glyph stays (kit §6.1)');
       expect(tester.getTopLeft(find.byType(KitBusyMark)).dx,
           greaterThanOrEqualTo(tester.getTopRight(find.text('My notes')).dx));

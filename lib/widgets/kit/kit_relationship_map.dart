@@ -29,6 +29,7 @@ import 'kit_controls.dart';
 import 'kit_d_covers.dart' show KitCoverLead, KitCoverLeadSize;
 import 'kit_d_format.dart' show kitThousands;
 import 'kit_frame.dart' show KitScrollView;
+import 'kit_icon.dart';
 
 /// §24 — the Relationship map (5.25.0, ADR-177; a field of shelves from
 /// 5.107.0, ADR-300; the spread and the zooming wheel, addendum 1): a shelf is
@@ -634,7 +635,7 @@ class _SearchField extends StatelessWidget {
             left: 0,
             top: 10,
             child: IgnorePointer(
-              child: Icon(Icons.search, size: 14, color: t.fgSubtle),
+              child: KitIcon(Icons.search, size: 14, color: t.fgSubtle),
             ),
           ),
           if (session.query.text.isNotEmpty)
@@ -648,7 +649,7 @@ class _SearchField extends StatelessWidget {
                   onTap: session.query.clear,
                   child: Padding(
                     padding: const EdgeInsets.all(2),
-                    child: Icon(Icons.close, size: 14, color: t.fgSubtle),
+                    child: KitIcon(Icons.close, size: 14, color: t.fgSubtle),
                   ),
                 ),
               ),
@@ -998,7 +999,7 @@ class _SmallIconButtonState extends State<_SmallIconButton> {
                 color: _hover ? t.hover : const Color(0x00000000),
                 borderRadius: AppRadius.smR,
               ),
-              child: Icon(
+              child: KitIcon(
                 widget.icon,
                 size: widget.size,
                 color: _hover ? t.fg : t.fgMuted,
@@ -1787,7 +1788,7 @@ class _FullScreenToggle extends StatelessWidget {
               borderRadius: AppRadius.mdR,
               boxShadow: AppShadows.s1,
             ),
-            child: Icon(
+            child: KitIcon(
               on ? Icons.close_fullscreen : Icons.open_in_full,
               size: 17,
               color: t.fgMuted,

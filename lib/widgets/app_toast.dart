@@ -13,6 +13,7 @@ import '../theme/app_radius.dart';
 import '../theme/app_shadows.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
+import 'kit/kit_icon.dart';
 
 enum ToastType { success, error, info }
 
@@ -77,7 +78,7 @@ class AppToast {
                         children: [
                           Padding(
                             padding: const EdgeInsets.only(top: 1),
-                            child: Icon(iconData, color: level, size: 16),
+                            child: KitIcon(iconData, color: level, size: 16),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
@@ -310,7 +311,7 @@ class ActivityToastCard extends StatelessWidget {
                     children: [
                       Padding(
                         padding: const EdgeInsets.only(top: 1),
-                        child: Icon(glyph, color: color, size: 16),
+                        child: KitIcon(glyph, color: color, size: 16),
                       ),
                       const SizedBox(width: 10),
                       Flexible(
@@ -349,7 +350,7 @@ class ActivityToastCard extends StatelessWidget {
                           behavior: HitTestBehavior.opaque,
                           onTap: onDismiss,
                           child: ExcludeSemantics(
-                            child: Icon(Icons.close, size: 14, color: t.fgMuted),
+                            child: KitIcon(Icons.close, size: 14, color: t.fgMuted),
                           ),
                         ),
                       ),

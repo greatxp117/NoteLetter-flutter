@@ -51,7 +51,7 @@ class KitProcPill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (tone == KitProcTone.fail) ...[
-            Icon(Icons.warning_amber_rounded, size: 12, color: fg),
+            KitIcon(Icons.warning_amber_rounded, size: 12, color: fg),
             const SizedBox(width: 7),
           ],
           Text(

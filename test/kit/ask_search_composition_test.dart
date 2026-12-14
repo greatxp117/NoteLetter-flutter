@@ -90,7 +90,7 @@ void main() {
             icon: KitSparkle.icon, label: 'What have I been reading about?'));
     final sparkle = tester.widget<KitSparkle>(find.byType(KitSparkle));
     expect(sparkle.size, 15);
-    expect(find.byType(Icon), findsNothing,
+    expect(find.byType(KitIcon), findsNothing,
         reason: 'not Material\'s filled twinkle');
   });
 

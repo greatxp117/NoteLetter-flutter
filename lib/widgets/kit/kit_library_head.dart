@@ -76,7 +76,7 @@ class KitSetupChecklist extends StatelessWidget {
     Widget caret() => AnimatedRotation(
           turns: expanded ? 0.25 : 0,
           duration: AppMotion.durBase,
-          child: Icon(Icons.chevron_right, size: 14, color: t.fgSubtle),
+          child: KitIcon(Icons.chevron_right, size: 14, color: t.fgSubtle),
         );
 
     // §49's ghost face (`.onboard-hide`, F-227): its hitbox shows while it
@@ -263,7 +263,7 @@ class _SetupStepRow extends StatelessWidget {
                       color: step.done ? t.positive : t.borderStrong),
                 ),
                 child: step.done
-                    ? Icon(Icons.check, size: 13, color: t.positiveChipFg)
+                    ? KitIcon(Icons.check, size: 13, color: t.positiveChipFg)
                     : null,
               ),
               const SizedBox(width: AppSpacing.s3),
@@ -281,7 +281,7 @@ class _SetupStepRow extends StatelessWidget {
                 ),
               ),
               if (!step.done)
-                Icon(Icons.chevron_right, size: 14, color: t.fgSubtle),
+                KitIcon(Icons.chevron_right, size: 14, color: t.fgSubtle),
             ],
           ),
         );
@@ -384,7 +384,7 @@ class KitLibraryActions extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(Icons.search, size: 18, color: t.fgMuted),
+              KitIcon(Icons.search, size: 18, color: t.fgMuted),
               const SizedBox(width: 13),
               Expanded(
                 child: Text(
@@ -440,7 +440,7 @@ class KitLibraryActions extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.add, size: 16, color: t.accentFg),
+              KitIcon(Icons.add, size: 16, color: t.accentFg),
               const SizedBox(width: 9),
               Text('Add a source',
                   style: KitText.ui(context, color: t.accentFg).copyWith(

@@ -24,6 +24,7 @@ import 'kit_program_card.dart' show KitStudyChip, KitStudyMeter;
 import 'kit_shell.dart' show KitGlyph;
 import 'kit_text.dart';
 import 'kit_busy_mark.dart';
+import 'kit_icon.dart';
 
 /// Web's own breakpoint for the player and the history rows (`max-width:
 /// 900px` in `app-study.css`).
@@ -111,7 +112,7 @@ class KitStudyHistoryRow extends StatelessWidget {
     );
     final trailing = chip != null
         ? KitStudyChip(status: 'session', label: chip!)
-        : Icon(Icons.chevron_right, size: 16, color: t.fgSubtle);
+        : KitIcon(Icons.chevron_right, size: 16, color: t.fgSubtle);
     return KitRowHover(
       onTap: onTap,
       label: '$title, $date',
@@ -908,7 +909,7 @@ class KitStudyQuestionCard extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.check, size: 13, color: t.fgMuted),
+                      KitIcon(Icons.check, size: 13, color: t.fgMuted),
                       const SizedBox(width: 7),
                       Text(
                         grade ?? '',
@@ -958,7 +959,7 @@ class KitStudyQuestionCard extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
+                    KitIcon(
                       Icons.visibility_outlined,
                       size: 14,
                       color: hover ? t.fg : t.fgMuted,

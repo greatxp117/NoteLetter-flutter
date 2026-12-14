@@ -9,6 +9,7 @@ import 'package:flutter_app/pages/sources/cloud_picker.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/theme/tokens.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+import '../support/kit_icon_finder.dart';
 
 Future<void> _pump(WidgetTester tester, Widget w, {double width = 402}) async {
   tester.view.physicalSize = Size(width, 900);
@@ -33,7 +34,7 @@ void main() {
     final zone = tester.getRect(find.byType(KitDropZone));
     expect(glyph.left - zone.left, lessThan(40),
         reason: '`.dz-feather` is a block `text-align` does not centre');
-    expect(find.byType(Icon), findsNothing,
+    expect(find.byType(KitIcon), findsNothing,
         reason: 'the stroked tray, not Material\'s filled arrow');
   });
 
@@ -84,7 +85,7 @@ void main() {
           ),
         ]));
     final list = tester.getRect(find.byType(KitTimeline));
-    final node = tester.getRect(find.byIcon(Icons.check));
+    final node = tester.getRect(findKitIcon(Icons.check));
     expect(node.center.dx - list.left, closeTo(16, 1.5),
         reason: 'the row\'s -12 inset puts the 32 node flush, centred on 16');
   });

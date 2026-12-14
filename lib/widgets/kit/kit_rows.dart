@@ -21,6 +21,7 @@ import 'kit_wait.dart';
 import 'kit_provider_logo.dart';
 import 'kit_busy_mark.dart';
 import '../../theme/app_motion.dart';
+import 'kit_icon.dart';
 
 part 'kit_shelf.dart';
 
@@ -433,7 +434,7 @@ class _KitTimelineRowState extends State<KitTimelineRow>
         ),
         boxShadow: AppShadows.s1,
       ),
-      child: Icon(widget.icon, size: 15, color: nodeColor),
+      child: KitIcon(widget.icon, size: 15, color: nodeColor),
     );
 
     if (widget.live && !reduceMotion && _pulse != null) {
@@ -972,7 +973,7 @@ class _KitSettingLinkState extends State<KitSettingLink> {
                 KitBusyMark(size: 13.5, color: color)
               else if (widget.icon != null) ...[
                 const SizedBox(width: 5),
-                Icon(widget.icon, size: 14, color: color),
+                KitIcon(widget.icon, size: 14, color: color),
               ],
             ],
           ),

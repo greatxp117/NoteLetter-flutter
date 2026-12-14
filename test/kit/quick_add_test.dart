@@ -23,6 +23,7 @@ import 'package:flutter_app/widgets/kit/kit.dart';
 import 'package:flutter_app/widgets/quick_add.dart';
 
 import 'shelves_harness.dart';
+import '../support/kit_icon_finder.dart';
 
 /// Quick add (F-152; web `overlays/QuickAdd.jsx`, `image-set-choice.test.js`):
 /// the sheet's anatomy and words, the phone sheet and the wide dialog, the
@@ -525,7 +526,7 @@ void main() {
           reason: 'three 20-tall lines, empty');
       expect(find.descendant(
           of: find.byType(KitQaNoteRow),
-          matching: find.byIcon(Icons.edit_outlined)), findsNothing,
+          matching: findKitIcon(Icons.edit_outlined)), findsNothing,
           reason: 'no glyph leads the field');
       final row = tester.getRect(find.byType(KitQaNoteRow));
       expect(field.left - row.left, closeTo(12 + 1, 1),

@@ -155,7 +155,7 @@ class ReaderUi {
               alignment: Alignment.center,
               child: Padding(
                 padding: EdgeInsets.only(left: nudge),
-                child: Icon(icon, size: iconSize, color: accentFg),
+                child: KitIcon(icon, size: iconSize, color: accentFg),
               ),
             ),
           ),

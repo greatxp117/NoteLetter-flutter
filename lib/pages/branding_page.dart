@@ -28,7 +28,7 @@ class BrandingPage extends StatelessWidget {
                     color: primary.withValues(alpha: 0.1),
                     borderRadius: AppRadius.controlR(48),
                   ),
-                  child: Icon(Icons.edit_note, color: primary, size: 24),
+                  child: KitIcon(Icons.edit_note, color: primary, size: 24),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -287,7 +287,7 @@ class _PrincipleCard extends StatelessWidget {
                 color: color.withValues(alpha: 0.1),
                 borderRadius: AppRadius.controlR(36),
               ),
-              child: Icon(icon, color: color, size: 18),
+              child: KitIcon(icon, color: color, size: 18),
             ),
             const SizedBox(width: 12),
             Expanded(

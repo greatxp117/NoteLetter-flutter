@@ -54,7 +54,7 @@ class ScriptureResults extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.only(top: 2),
-                child: Icon(
+                child: KitIcon(
                   Icons.menu_book_outlined,
                   size: 13,
                   color: t.accentText,

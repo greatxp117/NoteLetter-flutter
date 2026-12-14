@@ -20,6 +20,7 @@ import 'package:flutter_app/state/search_notifier.dart';
 import 'package:flutter_app/state/tags_notifier.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+import '../support/kit_icon_finder.dart';
 
 /// Search in direction D (F-143; screens/search.md §Composition (direction
 /// D), web `SearchView.jsx`): the masthead's folio, title and standfirst in
@@ -477,7 +478,7 @@ void main() {
           findsOneWidget);
       expect(find.descendant(of: peek, matching: find.text('PASSAGES')),
           findsOneWidget);
-      expect(find.descendant(of: peek, matching: find.byIcon(Icons.tune)),
+      expect(find.descendant(of: peek, matching: findKitIcon(Icons.tune)),
           findsOneWidget);
       expect(find.descendant(of: peek, matching: find.text('2')), findsNothing,
           reason: 'no count before anything was measured');
@@ -503,7 +504,7 @@ void main() {
           reason: 'the first row\'s shelf; the second has none');
       expect(find.text('0.85'), findsOneWidget);
       expect(find.text('0.10'), findsOneWidget);
-      expect(find.byIcon(Icons.menu_book_outlined), findsNWidgets(2),
+      expect(findKitIcon(Icons.menu_book_outlined), findsNWidgets(2),
           reason: 'Open source wears the book');
       expect(find.text('Read it in context'), findsNWidgets(2));
       final mark = find.byKey(const ValueKey('search-passage-1'));

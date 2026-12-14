@@ -175,7 +175,7 @@ class _SourceFreshnessState extends State<SourceFreshness> {
         border: Border.all(color: ui.border),
       ),
       child: Row(children: [
-        Icon(Icons.info_outline, size: 15, color: ui.primary),
+        KitIcon(Icons.info_outline, size: 15, color: ui.primary),
         const SizedBox(width: 10),
         Expanded(
           child: _queued

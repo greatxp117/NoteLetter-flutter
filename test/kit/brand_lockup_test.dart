@@ -16,6 +16,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/app_layout.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+import '../support/kit_icon_finder.dart';
 
 /// The wordmark's own span — `Text.rich` wraps it in the ambient style's root.
 TextSpan wordmarkSpan(WidgetTester tester) {
@@ -37,7 +38,7 @@ void main() {
     await pump(tester, const KitBrand());
 
     expect(find.byType(KitQuill), findsOneWidget);
-    expect(find.byIcon(Icons.edit_note), findsNothing,
+    expect(findKitIcon(Icons.edit_note), findsNothing,
         reason: 'the notepad glyph is not the mark');
 
     final root = wordmarkSpan(tester);
@@ -73,7 +74,7 @@ void main() {
       ]),
     );
     expect(find.byType(KitQuill), findsOneWidget);
-    expect(find.byIcon(Icons.search), findsOneWidget);
+    expect(findKitIcon(Icons.search), findsOneWidget);
   });
 
   // Direction D (kit §30): the app header is the menu, the Search pill and the

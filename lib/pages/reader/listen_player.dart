@@ -242,7 +242,7 @@ class ListenPlayerCard extends StatelessWidget {
   /// mono "15" under it. Material has no fifteen-second glyph, so the arrow is
   /// `replay`, mirrored for forward.
   Widget _skip(BuildContext context, ReaderUi ui, {required bool back}) {
-    final glyph = Icon(Icons.replay, size: 26, color: ui.muted);
+    final glyph = KitIcon(Icons.replay, size: 26, color: ui.muted);
     // §49's ghost face (F-227): a round hitbox with nothing drawn at rest,
     // shown while it is up.
     return KitLift(

@@ -19,6 +19,7 @@ import 'package:flutter_app/services/firestore_service.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/theme/tokens.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+import '../support/kit_icon_finder.dart';
 
 class _Stub extends FirestoreService {
   _Stub(this.programs) : super.stub();
@@ -91,13 +92,13 @@ void main() {
     expect(
         find.descendant(
             of: find.byType(KitNotice),
-            matching: find.byIcon(Icons.error_outline)),
+            matching: findKitIcon(Icons.error_outline)),
         findsNothing,
         reason: 'KitNotice owns its glyph (the reference hardcodes IcoAlert)');
     expect(
         find.descendant(
             of: find.byType(KitNotice),
-            matching: find.byIcon(Icons.warning_amber_rounded)),
+            matching: findKitIcon(Icons.warning_amber_rounded)),
         findsOneWidget);
     final hintRow = find.ancestor(
         of: find.textContaining('Turning this on sends the first session'),
@@ -105,7 +106,7 @@ void main() {
     expect(
         find.descendant(
             of: hintRow.first,
-            matching: find.byIcon(Icons.warning_amber_rounded)),
+            matching: findKitIcon(Icons.warning_amber_rounded)),
         findsOneWidget);
   });
 

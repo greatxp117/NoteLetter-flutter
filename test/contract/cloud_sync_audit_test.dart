@@ -17,6 +17,7 @@ import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 
 import 'sources_harness.dart';
+import '../support/kit_icon_finder.dart';
 
 /// The cloud-sync audit, 2026-09-25 — CS-6 (TODO.md). Each group is one item
 /// that was wrong with nothing failing: a 202 read as success, a field whose
@@ -248,7 +249,7 @@ void main() {
           ),
         ),
       ));
-      await tester.tap(find.byIcon(Icons.expand_more));
+      await tester.tap(findKitIcon(Icons.expand_more));
       await tester.pump();
       return c;
     }

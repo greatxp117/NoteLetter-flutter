@@ -22,6 +22,7 @@ import 'kit_frame.dart' show KitScrollView;
 import 'kit_shell.dart' show KitGlyph;
 import 'kit_text.dart';
 import 'kit_busy_mark.dart';
+import 'kit_icon.dart';
 
 // ── Direction D's frame (component-kit §26–§30) ─────────────────────────────
 //
@@ -656,7 +657,7 @@ class KitSearchField extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(Icons.search, size: 17, color: t.fgMuted),
+            KitIcon(Icons.search, size: 17, color: t.fgMuted),
             const SizedBox(width: 11),
             Expanded(
               child: Text(
@@ -826,7 +827,7 @@ class KitSettingsButton extends StatelessWidget {
               borderRadius: AppRadius.smR,
               border: focus ? Border.all(color: t.chromeFg, width: 2) : null,
             ),
-            child: Icon(
+            child: KitIcon(
               Icons.settings_outlined,
               size: 20,
               color: settings.open || hover ? t.chromeFg : t.chromeControl,
@@ -846,7 +847,7 @@ class KitSettingsButton extends StatelessWidget {
               width: focus ? 2 : 1,
             ),
           ),
-          child: Icon(
+          child: KitIcon(
             Icons.settings_outlined,
             size: 18,
             color: settings.open ? t.accent : (hover ? t.fg : t.fgMuted),
@@ -936,7 +937,7 @@ class KitSettingsPanel extends StatelessWidget {
                             ? Border.all(color: t.accent, width: 2)
                             : null,
                       ),
-                      child: Icon(
+                      child: KitIcon(
                         Icons.close,
                         size: 18,
                         color: hover ? t.fg : t.fgMuted,
@@ -2220,7 +2221,7 @@ class _KitRunningHeadState extends State<KitRunningHead> {
                           turns: _open ? 0.5 : 0,
                           duration: slow,
                           curve: AppMotion.easeQuill,
-                          child: Icon(
+                          child: KitIcon(
                             Icons.keyboard_arrow_down,
                             size: 18,
                             color: t.fgMuted,

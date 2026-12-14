@@ -297,7 +297,7 @@ class KitBookSpine extends StatelessWidget {
                           ),
                         ),
                       ),
-                      Icon(
+                      KitIcon(
                         _kindIcon[book.kind] ??
                             Icons.insert_drive_file_outlined,
                         size: 13,
@@ -616,7 +616,7 @@ class KitBookDetail extends StatelessWidget {
                 child: SizedBox(
                   width: 30,
                   height: 30,
-                  child: Icon(Icons.close, size: 16, color: t.fgSubtle),
+                  child: KitIcon(Icons.close, size: 16, color: t.fgSubtle),
                 ),
               ),
             ),

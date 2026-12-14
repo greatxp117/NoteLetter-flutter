@@ -34,6 +34,7 @@ import 'kit_shell.dart' show KitGlyph;
 import 'kit_wait.dart' show kitWaitLabel;
 import 'kit_busy_mark.dart';
 import 'kit_progress.dart';
+import 'kit_icon.dart';
 
 // ── The cloud notices (`.lx-notices`, `.lx-notice`) ─────────────────────────
 
@@ -598,7 +599,7 @@ class _KitLibStageState extends State<KitLibStage>
           const SizedBox(width: 6),
         ],
         if (widget.tone == KitProcTone.fail) ...[
-          Icon(Icons.warning_amber_rounded, size: 11, color: fg),
+          KitIcon(Icons.warning_amber_rounded, size: 11, color: fg),
           const SizedBox(width: 6),
         ],
         Flexible(

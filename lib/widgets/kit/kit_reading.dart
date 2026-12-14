@@ -11,6 +11,7 @@ import '../../theme/tokens.dart';
 import 'kit_controls.dart';
 import 'kit_rows.dart' show KitSettingLink;
 import '../../theme/app_motion.dart';
+import 'kit_icon.dart';
 
 /// The manuscript's reading controls (reader.md §Reading state & typography,
 /// web `ManuscriptPanel.jsx` + `app-source.css` `.ms-type` · `.ms-progress` ·
@@ -525,7 +526,7 @@ class _ManuscriptImage extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.broken_image_outlined, size: 16, color: t.fgSubtle),
+              KitIcon(Icons.broken_image_outlined, size: 16, color: t.fgSubtle),
               if ((alt ?? '').isNotEmpty) ...[
                 const SizedBox(width: 4),
                 Flexible(child: Text(alt!, style: altStyle)),

@@ -33,7 +33,7 @@ TextStyle _label(WidgetTester tester) => tester
     .style!;
 
 Color? _chevron(WidgetTester tester) => tester
-    .widget<Icon>(find.descendant(of: _link, matching: find.byType(Icon)))
+    .widget<KitIcon>(find.descendant(of: _link, matching: find.byType(KitIcon)))
     .color;
 
 MouseCursor _cursor(WidgetTester tester) => tester

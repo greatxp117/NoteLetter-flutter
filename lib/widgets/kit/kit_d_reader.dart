@@ -18,6 +18,7 @@ import 'kit_failure.dart';
 import 'kit_shelf_chips.dart' show KitShelvesRead;
 import 'kit_text.dart';
 import '../../shared/shelf_pick.dart' show ShelvesRead, noShelfWord;
+import 'kit_icon.dart';
 
 // ── Direction D: the source page's own parts (`screens/reader.md`
 // §Composition; web `pages/ReaderView.jsx` and the D block at the head of
@@ -229,7 +230,7 @@ class KitReaderByline extends StatelessWidget {
                   const TextSpan(text: ' '),
                   WidgetSpan(
                     alignment: PlaceholderAlignment.middle,
-                    child: Icon(
+                    child: KitIcon(
                       Icons.open_in_new,
                       size: 11,
                       color: t.accentText,
@@ -650,7 +651,7 @@ class _KitReadFootActionState extends State<KitReadFootAction> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (g != null) ...[
-                        Icon(g, size: 13, color: widget.glyphColor ?? fg),
+                        KitIcon(g, size: 13, color: widget.glyphColor ?? fg),
                         const SizedBox(width: AppSpacing.s1),
                       ],
                       Text(

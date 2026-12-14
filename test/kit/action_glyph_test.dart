@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+import '../support/kit_icon_finder.dart';
 
 void main() {
   Future<void> pump(WidgetTester tester, Widget w) => tester.pumpWidget(
@@ -18,14 +19,14 @@ void main() {
   testWidgets('Open source draws the book', (tester) async {
     await pump(tester, KitPassageAction.openSource(onTap: () {}));
     expect(find.text('Open source'), findsOneWidget);
-    expect(find.byIcon(Icons.menu_book_outlined), findsOneWidget);
+    expect(findKitIcon(Icons.menu_book_outlined), findsOneWidget);
   });
 
   testWidgets('Open in context draws the eye, never the book', (tester) async {
     await pump(tester, KitPassageAction.openInContext(onTap: () {}));
     expect(find.text('Open in context'), findsOneWidget);
-    expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.menu_book_outlined), findsNothing);
+    expect(findKitIcon(Icons.visibility_outlined), findsOneWidget);
+    expect(findKitIcon(Icons.menu_book_outlined), findsNothing);
   });
 
   test('no page spells either action by hand', () {

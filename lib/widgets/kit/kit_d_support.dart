@@ -19,6 +19,7 @@ import 'kit_failure.dart' show KitFailureInline;
 import 'kit_text.dart';
 import 'kit_wait.dart' show KitWaitNote;
 import 'kit_busy_mark.dart';
+import 'kit_icon.dart';
 
 // ── §31 numbered sections (Letter settings) ─────────────────────────────────
 
@@ -247,7 +248,7 @@ class KitDIconPeek extends StatelessWidget {
     final t = Tokens.of(context);
     return Row(
       children: [
-        Icon(icon, size: 16, color: t.fgMuted),
+        KitIcon(icon, size: 16, color: t.fgMuted),
         const SizedBox(width: 9),
         Expanded(
           child: Text(
@@ -417,7 +418,7 @@ class _KitDComposerState extends State<KitDComposer> {
           // `IcoSend` is a right arrow (`M5 12h14M13 5l7 7-7 7`).
           child: widget.busy
               ? KitBusyMark(size: 16, color: t.accentFg, solo: true)
-              : Icon(Icons.arrow_forward, size: 17, color: t.accentFg),
+              : KitIcon(Icons.arrow_forward, size: 17, color: t.accentFg),
         ),
       ),
     );

@@ -11,6 +11,7 @@ import 'kit_d_parts.dart' show KitDScope, KitRowHover;
 import 'kit_shell.dart' show KitGlyph;
 import 'kit_text.dart';
 import '../../theme/app_motion.dart';
+import 'kit_icon.dart';
 
 /// §7's **mark** — the rounded chrome-filled tile holding a glyph that opens an
 /// empty state, and the seal that opens a first-run step.
@@ -859,7 +860,7 @@ class KitNumberedMove extends StatelessWidget {
               color: t.accentSoft,
               borderRadius: AppRadius.smR,
             ),
-            child: Icon(icon, size: 20, color: t.accent),
+            child: KitIcon(icon, size: 20, color: t.accent),
           );
 
     final content = lead == null

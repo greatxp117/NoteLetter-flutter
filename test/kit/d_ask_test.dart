@@ -23,6 +23,7 @@ import 'package:flutter_app/theme/tokens.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 
 import '../contract/sources_harness.dart' show StubTags;
+import '../support/kit_icon_finder.dart';
 
 /// Ask in direction D (F-143; `screens/ask.md` §Composition) with F-134's
 /// written answer folded in (5.30.0, kit §25) — the real [ChatPage] over a
@@ -773,7 +774,7 @@ void main() {
           }),
           size: _phone);
       final peek = find.byKey(const ValueKey('d-peek'));
-      expect(find.descendant(of: peek, matching: find.byIcon(Icons.history)),
+      expect(find.descendant(of: peek, matching: findKitIcon(Icons.history)),
           findsOneWidget);
       expect(find.descendant(of: peek, matching: find.text(_pasta)),
           findsOneWidget);

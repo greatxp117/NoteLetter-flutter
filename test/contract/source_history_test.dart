@@ -16,6 +16,7 @@ import 'package:flutter_app/services/firestore_service.dart';
 import 'package:flutter_app/services/source_history.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+import '../support/kit_icon_finder.dart';
 
 const _doc = 'doc-1';
 const _chunks = [
@@ -216,7 +217,7 @@ void main() {
       expect(find.text('ACTIVITY'), findsNWidgets(2));
       // The kit's `.history-origin` (F-191), not a pill the panel builds.
       expect(find.byType(KitOriginTag), findsNWidgets(2));
-      expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
+      expect(findKitIcon(Icons.warning_amber_rounded), findsOneWidget);
       expect(find.textContaining(RegExp(r'\d+ events?')), findsNothing);
     });
 

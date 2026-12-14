@@ -13,6 +13,7 @@ import 'kit_lift.dart';
 import 'kit_controls.dart';
 import 'kit_text.dart';
 import '../../theme/app_motion.dart';
+import 'kit_icon.dart';
 
 part 'kit_library_head.dart';
 
@@ -273,7 +274,7 @@ class KitBackControl extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.chevron_left, size: 15, color: t.fgMuted),
+              KitIcon(Icons.chevron_left, size: 15, color: t.fgMuted),
               // `.src-back` gap 6 — the reference's, not a guess.
               const SizedBox(width: 6),
               Text(
@@ -470,7 +471,7 @@ class SectionHeader extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(actionIcon, size: 13, color: t.fgMuted),
+                      KitIcon(actionIcon, size: 13, color: t.fgMuted),
                       const SizedBox(width: 6),
                       Text(
                         actionLabel!,

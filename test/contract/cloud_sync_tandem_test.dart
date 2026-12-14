@@ -27,6 +27,7 @@ import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 
 import 'sources_harness.dart';
+import '../support/kit_icon_finder.dart';
 
 /// The Flutter tandem of contracts 4.89.0–4.92.0 (the cloud-sync audit,
 /// CS-1..CS-4, ADR-123..126; QUEUE F-48). The reference is
@@ -663,7 +664,7 @@ void main() {
             ),
           ),
         ));
-        await tester.tap(find.byIcon(Icons.expand_more));
+        await tester.tap(findKitIcon(Icons.expand_more));
         await tester.pump();
       }
 

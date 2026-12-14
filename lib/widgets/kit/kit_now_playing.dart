@@ -10,6 +10,7 @@ import 'kit_failure.dart';
 import 'kit_lift.dart';
 import 'kit_shell.dart' show KitQuill;
 import 'kit_text.dart';
+import 'kit_icon.dart';
 
 /// §45 — *Now playing* (5.102.0, ADR-295; web `NowPlayingBar`, `.np-bar`).
 ///
@@ -137,7 +138,7 @@ class _Bar extends StatelessWidget {
                 tooltip: 'Back 15s',
                 semantics: 'Back 15 seconds',
                 onTap: () => np.skip(-nowPlayingSkip),
-                child: Icon(Icons.replay, size: 22, color: t.fgMuted),
+                child: KitIcon(Icons.replay, size: 22, color: t.fgMuted),
               ),
             ],
             const SizedBox(width: 12),
@@ -147,7 +148,7 @@ class _Bar extends StatelessWidget {
               tooltip: 'Close',
               semantics: 'Close the player',
               onTap: np.stop,
-              child: Icon(Icons.close, size: 18, color: t.fgMuted),
+              child: KitIcon(Icons.close, size: 18, color: t.fgMuted),
             ),
           ]),
         ),
@@ -198,7 +199,7 @@ class _Art extends StatelessWidget {
       ),
       alignment: Alignment.center,
       child: item.kind == NowPlayingKind.letter
-          ? Icon(Icons.headset_outlined, size: 18, color: t.seal)
+          ? KitIcon(Icons.headset_outlined, size: 18, color: t.seal)
           : KitQuill(size: 18, color: t.seal),
     );
     final art = item.artwork;
@@ -295,7 +296,7 @@ class _Play extends StatelessWidget {
               child: Center(
                 child: Padding(
                   padding: EdgeInsets.only(left: playing ? 0 : 2),
-                  child: Icon(playing ? Icons.pause : Icons.play_arrow,
+                  child: KitIcon(playing ? Icons.pause : Icons.play_arrow,
                       size: 18, color: t.accentFg),
                 ),
               ),

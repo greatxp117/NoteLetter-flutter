@@ -92,7 +92,7 @@ void main() {
           .widget<Opacity>(find
               .ancestor(
                   of: find.byWidgetPredicate((w) =>
-                      (w is Icon && w.icon == Icons.arrow_forward) ||
+                      (w is KitIcon && w.icon == Icons.arrow_forward) ||
                       w is KitBusyMark),
                   matching: find.byType(Opacity))
               .first)

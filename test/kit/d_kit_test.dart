@@ -8,6 +8,7 @@ import 'package:flutter_app/shared/local_flags.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/theme/tokens.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+import '../support/kit_icon_finder.dart';
 
 /// Direction D's kit (component-kit §26–§42, §1.2's compact rail and Reader's
 /// card, §13 in D) — every part pumped in BOTH themes, and the behaviour each
@@ -1120,7 +1121,7 @@ void main() {
           ),
         );
         final left = tester.getTopLeft(find.byType(KitEmptyState)).dx;
-        final mark = tester.getTopLeft(find.byIcon(Icons.inbox_outlined)).dx;
+        final mark = tester.getTopLeft(findKitIcon(Icons.inbox_outlined)).dx;
         expect(mark - left, lessThan(30), reason: 'set on the leading edge');
         expect(find.bySemanticsLabel('Add a source'), findsOneWidget);
       },

@@ -19,6 +19,7 @@ library;
 export 'kit_ask_answer.dart';
 export 'kit_busy_mark.dart';
 export 'kit_haptics.dart';
+export 'kit_icon.dart';
 export 'kit_cards.dart';
 export 'kit_compare.dart';
 export 'kit_composer.dart';

@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/theme/tokens.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+import '../support/kit_icon_finder.dart';
 
 Future<void> _loadFonts() async {
   const faces = {
@@ -69,7 +70,7 @@ void main() {
   testWidgets('a readings row carries the kind tag and sets refs in mono', (tester) async {
     await _pump(tester, 1200, _row());
     expect(find.text('READINGS'), findsOneWidget);
-    expect(find.byIcon(Icons.menu_book_outlined), findsOneWidget);
+    expect(findKitIcon(Icons.menu_book_outlined), findsOneWidget);
     final refs = tester.widget<Text>(find.text(_refs));
     expect(refs.style!.fontFamily, AppTheme.fontMono);
     expect(refs.style!.fontStyle, isNot(FontStyle.italic));

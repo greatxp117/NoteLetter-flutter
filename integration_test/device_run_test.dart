@@ -77,6 +77,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_picker.dart';
 import 'review_tasks.dart';
+import '../test/support/kit_icon_finder.dart';
 
 /// The device run (../TODO.md). Drives the real app on a real renderer against
 /// the emulator suite, because a whole class of this client's work is invisible
@@ -703,8 +704,8 @@ void main() {
     expect(find.descendant(of: page1, matching: find.byType(Image)),
         findsOneWidget,
         reason: 'the first page was never rendered');
-    expect(find.byIcon(Icons.download_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.open_in_new), findsWidgets);
+    expect(findKitIcon(Icons.download_outlined), findsOneWidget);
+    expect(findKitIcon(Icons.open_in_new), findsWidgets);
     expect(find.byTooltip('Share original'), findsOneWidget);
   });
 
@@ -1212,12 +1213,12 @@ void main() {
     // the tree at all — no Scaffold, no app bar, no drawer button. A fixed
     // pump here read as "the compact shell has no navigation".
     for (var i = 0; i < 60; i++) {
-      if (find.byIcon(Icons.menu).evaluate().isNotEmpty) break;
+      if (findKitIcon(Icons.menu).evaluate().isNotEmpty) break;
       await tester.pump(const Duration(milliseconds: 200));
     }
-    expect(find.byIcon(Icons.menu), findsOneWidget,
+    expect(findKitIcon(Icons.menu), findsOneWidget,
         reason: 'no drawer button — the compact shell has no navigation at all');
-    await tester.tap(find.byIcon(Icons.menu));
+    await tester.tap(findKitIcon(Icons.menu));
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }
@@ -1359,9 +1360,9 @@ void main() {
     // The Scaffold's own drawer button. By its ICON, not its tooltip: the
     // tooltip is a localization and this suite would then be asserting
     // MaterialLocalizations rather than the shell.
-    expect(find.byIcon(Icons.menu), findsOneWidget,
+    expect(findKitIcon(Icons.menu), findsOneWidget,
         reason: 'no drawer button — the compact shell has no navigation at all');
-    await tester.tap(find.byIcon(Icons.menu));
+    await tester.tap(findKitIcon(Icons.menu));
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }
@@ -1677,7 +1678,7 @@ void main() {
     final threadId = ask.activeId!;
     await tester.tap(find
         .descendant(
-            of: entries.first, matching: find.byIcon(Icons.edit_outlined))
+            of: entries.first, matching: findKitIcon(Icons.edit_outlined))
         .first);
     for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(milliseconds: 250));
@@ -1708,12 +1709,12 @@ void main() {
     // Delete confirms first, and the confirmation names what is lost AND what
     // is not.
     final before = ask.threads.length;
-    if (find.byIcon(Icons.delete_outline).hitTestable().evaluate().isEmpty) {
+    if (findKitIcon(Icons.delete_outline).hitTestable().evaluate().isEmpty) {
       await _dropHead(tester);
     }
     await tester.tap(find
         .descendant(
-            of: entries.first, matching: find.byIcon(Icons.delete_outline))
+            of: entries.first, matching: findKitIcon(Icons.delete_outline))
         .first);
     for (var i = 0; i < 12; i++) {
       await tester.pump(const Duration(milliseconds: 250));
@@ -3268,10 +3269,10 @@ void main() {
     final router = await pumpApp(tester);
     router.go('/');
     for (var i = 0; i < 60; i++) {
-      if (find.byIcon(Icons.menu).evaluate().isNotEmpty) break;
+      if (findKitIcon(Icons.menu).evaluate().isNotEmpty) break;
       await tester.pump(const Duration(milliseconds: 200));
     }
-    await tester.tap(find.byIcon(Icons.menu));
+    await tester.tap(findKitIcon(Icons.menu));
     await pumpFor(tester, total: const Duration(seconds: 2));
     final item = find.widgetWithText(KitNavItem, 'For your review');
     expect(item, findsOneWidget,
@@ -3701,7 +3702,7 @@ void main() {
 
     // ── the drawer: the compact rail and the Reader's card (§1.2) ──
     Future<void> openDrawer() async {
-      await tester.tap(find.byIcon(Icons.menu));
+      await tester.tap(findKitIcon(Icons.menu));
       await pumpFor(tester, total: const Duration(seconds: 2));
       expect(find.byType(KitChromeRail), findsOneWidget);
     }
@@ -6957,7 +6958,7 @@ void main() {
 
       // Its × takes it away.
       await tester.tap(
-          find.descendant(of: toast, matching: find.byIcon(Icons.close)));
+          find.descendant(of: toast, matching: findKitIcon(Icons.close)));
       await pumpFor(tester, total: const Duration(seconds: 1));
       expect(find.byType(ActivityToastCard), findsNothing);
     } finally {
@@ -7156,7 +7157,7 @@ void main() {
       // ── A rail item, on the chrome ──────────────────────────────────────
       router.go('/sources');
       await pumpFor(tester, total: const Duration(seconds: 1));
-      await tester.tap(find.byIcon(Icons.menu));
+      await tester.tap(findKitIcon(Icons.menu));
       await pumpFor(tester, total: const Duration(seconds: 1));
       final item = find.byWidgetPredicate((w) => w is KitNavItem && !w.active);
       g = await hold(item, 'a rail item');

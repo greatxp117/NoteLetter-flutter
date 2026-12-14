@@ -7,6 +7,7 @@ import '../../theme/tokens.dart';
 import 'kit_headers.dart';
 import 'kit_cards.dart';
 import 'kit_text.dart';
+import 'kit_icon.dart';
 
 /// One content image, as the manuscript rehosted it: the `data-nl-image-id`
 /// content hash, the URL that draws it, and the machine caption.
@@ -333,7 +334,7 @@ class _Ingredient extends StatelessWidget {
                 borderRadius: AppRadius.xsR,
               ),
               child: on
-                  ? Icon(Icons.check, size: 12, color: t.surface)
+                  ? KitIcon(Icons.check, size: 12, color: t.surface)
                   : null,
             ),
             Expanded(
@@ -499,7 +500,7 @@ class _StepTime extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 11, color: style.color),
+            KitIcon(icon, size: 11, color: style.color),
             const SizedBox(width: 4),
             Text(label, style: style),
           ],

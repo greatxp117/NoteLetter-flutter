@@ -11,6 +11,7 @@ import 'package:flutter_app/pages/sources_page.dart' show librarySentence;
 import 'package:flutter_app/shared/local_flags.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+import '../support/kit_icon_finder.dart';
 
 /// The Library's D kit (F-141; screens/sources.md §Composition, web
 /// `SourcesBrowse.jsx`, `kit/d/Catalogue.jsx`, `pages/sources/intake.jsx`,
@@ -360,7 +361,7 @@ void main() {
             expect(find.text('WEB CLIP'), findsOneWidget);
             expect(find.text('EMBEDDING PASSAGES'), findsOneWidget);
             expect(find.text('ERROR'), findsOneWidget);
-            expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget,
+            expect(findKitIcon(Icons.warning_amber_rounded), findsOneWidget,
                 reason: 'fail carries the alert glyph');
             expect(find.text('UPLOADING · 42%'), findsOneWidget);
             expect(find.byType(KitProgress), findsNWidgets(2),

@@ -13,6 +13,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_controls.dart';
 import 'kit_text.dart' show KitText;
+import 'kit_icon.dart';
 
 /// Required parts, **in this order** — a leading glyph at `--seal` · a sans
 /// line of copy naming the condition and the figure it was measured from ·
@@ -91,7 +92,7 @@ class KitNotice extends StatelessWidget {
     );
     final glyph = Padding(
       padding: const EdgeInsets.only(top: 2),
-      child: Icon(icon, size: 14, color: t.seal),
+      child: KitIcon(icon, size: 14, color: t.seal),
     );
     final action = actionLabel == null
         ? null
@@ -169,7 +170,7 @@ class KitReconnectBanner extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 16, color: color),
+          KitIcon(icon, size: 16, color: color),
           const SizedBox(width: 10),
           Expanded(child: Text(text, style: KitText.meta(context))),
           if (action != null) action!,

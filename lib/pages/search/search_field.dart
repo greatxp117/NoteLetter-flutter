@@ -126,7 +126,7 @@ class _SearchQueryFieldState extends State<SearchQueryField> {
           ),
           child: Row(
             children: [
-              Icon(Icons.search, size: 17, color: t.fgMuted),
+              KitIcon(Icons.search, size: 17, color: t.fgMuted),
               const SizedBox(width: 11),
               Expanded(
                 child: Semantics(
@@ -195,7 +195,7 @@ class _Clear extends StatelessWidget {
           shape: BoxShape.circle,
           border: focus ? Border.all(color: t.accent, width: 2) : null,
         ),
-        child: Icon(Icons.close, size: 15, color: hover ? t.fg : t.fgSubtle),
+        child: KitIcon(Icons.close, size: 15, color: hover ? t.fg : t.fgSubtle),
       ),
     );
   }

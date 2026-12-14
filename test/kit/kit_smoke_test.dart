@@ -11,6 +11,7 @@ import 'package:flutter_app/theme/tokens.dart';
 import 'package:flutter_app/models/document.dart';
 import 'package:flutter_app/pages/search/score_explainer.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+import '../support/kit_icon_finder.dart';
 
 /// Every kit pattern, pumped in **both themes**.
 ///
@@ -152,8 +153,8 @@ void main() {
       // Branch 3 of §Step jump: no audio and no time-parameter source, so the
       // chip renders plain. A control that looks live and does nothing is the
       // dead-endpoint defect in miniature.
-      expect(find.byIcon(Icons.headset_outlined), findsNothing);
-      expect(find.byIcon(Icons.open_in_new), findsNothing);
+      expect(findKitIcon(Icons.headset_outlined), findsNothing);
+      expect(findKitIcon(Icons.open_in_new), findsNothing);
       // The step with no `start` grows no time of its own — INV-20(c) makes
       // the backend refuse to estimate, and a client must not fill the gap.
       expect(find.text('0:00'), findsNothing);
@@ -443,7 +444,7 @@ void main() {
       // The absent icon is a REQUIRED part of this pattern: the reference
       // draws the inert state as a bare sentence, and a triangle beside it
       // says something failed when nothing has (F-09).
-      expect(find.byType(Icon), findsNothing);
+      expect(find.byType(KitIcon), findsNothing);
     });
 
     testWidgets('AccentTitle splits on a single asterisk pair', (tester) async {
@@ -1138,7 +1139,7 @@ void main() {
       // form's — an overlay a reader cannot dismiss is a trap), the group
       // label, and the entry's three lines.
       expect(find.text('CONVERSATIONS'), findsWidgets);
-      expect(find.byIcon(Icons.close), findsWidgets);
+      expect(findKitIcon(Icons.close), findsWidgets);
       expect(find.text('TODAY'), findsWidgets);
       expect(find.text('New conversation'), findsWidgets);
       expect(find.text('and about tax invoices?'), findsWidgets);
@@ -1266,8 +1267,8 @@ void main() {
           ),
         ),
       );
-      expect(find.byIcon(Icons.edit_outlined), findsWidgets);
-      expect(find.byIcon(Icons.delete_outline), findsWidgets);
+      expect(findKitIcon(Icons.edit_outlined), findsWidgets);
+      expect(findKitIcon(Icons.delete_outline), findsWidgets);
       // The entry WITH actions has dropped its time; the one without keeps it.
       expect(find.text('8:18 PM'), findsNothing);
       expect(find.text('Sep 3'), findsWidgets);
@@ -1694,7 +1695,7 @@ void main() {
       // Its lifecycle belongs to the condition: it leaves when the backend
       // says so. A close control would hide a live state and put the surface
       // in disagreement with the notification already sent.
-      expect(find.byIcon(Icons.close), findsNothing);
+      expect(findKitIcon(Icons.close), findsNothing);
     });
 
     testWidgets('a notice with no remedy is still a notice', (tester) async {
@@ -1748,16 +1749,16 @@ void main() {
       expect(find.text('II'), findsOneWidget);
       expect(find.text('Receive a daily letter'), findsOneWidget);
       expect(find.text('A few passages from your own library.'), findsOneWidget);
-      expect(find.byIcon(Icons.mail_outline), findsOneWidget);
+      expect(findKitIcon(Icons.mail_outline), findsOneWidget);
     });
   });
 
   group('§7 mark', () {
     testWidgets('the chrome tile, and the sealed form', (tester) async {
       await pumpBoth(tester, const KitMark(Icons.edit_note, size: 72));
-      expect(find.byIcon(Icons.edit_note), findsOneWidget);
+      expect(findKitIcon(Icons.edit_note), findsOneWidget);
       await pumpBoth(tester, const KitMark.seal(Icons.edit_note));
-      expect(find.byIcon(Icons.edit_note), findsOneWidget);
+      expect(findKitIcon(Icons.edit_note), findsOneWidget);
     });
   });
 

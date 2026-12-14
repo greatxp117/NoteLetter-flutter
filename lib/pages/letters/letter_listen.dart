@@ -156,7 +156,7 @@ class _LetterListenState extends State<LetterListen> {
         itemKey: _key,
         player: widget.player,
         child: ListenPlayerCard(
-          seal: Icon(Icons.headset_outlined, size: 24, color: t.seal),
+          seal: KitIcon(Icons.headset_outlined, size: 24, color: t.seal),
           eyebrow: letterReadAloud.toUpperCase(),
           title: letterTitle(widget.letter),
           view: view,

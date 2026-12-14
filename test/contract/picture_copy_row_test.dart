@@ -47,6 +47,7 @@ import 'package:flutter_app/widgets/kit/kit.dart';
 
 import 'fixtures.dart';
 import 'sweep_fakes.dart';
+import '../support/kit_icon_finder.dart';
 
 /// Records every request; answers `fn_get_raw_document_url` with a signed URL
 /// per document (or [rawUrl]'s answer), everything else 200.
@@ -230,7 +231,7 @@ void main() {
         expect(_muted(), findsOneWidget);
         expect(copyRowOpacity, 0.55, reason: 'web COPY_STYLE, the import\'s skipped row');
         expect(find.text('ALREADY IN YOUR LIBRARY'), findsWidgets);
-        expect(find.byIcon(Icons.warning_amber_rounded), findsNothing,
+        expect(findKitIcon(Icons.warning_amber_rounded), findsNothing,
             reason: 'no alert glyph on a copy');
         expect(find.textContaining('Couldn’t be read'), findsNothing);
         expect(find.text(failedWord.toUpperCase()), findsNothing);
@@ -546,7 +547,7 @@ void main() {
       await _pumpRow(tester, doc);
       expect(_muted(), findsNothing);
       expect(find.text(failedWord.toUpperCase()), findsOneWidget);
-      expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
+      expect(findKitIcon(Icons.warning_amber_rounded), findsOneWidget);
       expect(find.text('Index it anyway'), findsOneWidget);
       expect(find.text('Add anyway'), findsNothing);
       expect(find.text(compareLabel), findsNothing);

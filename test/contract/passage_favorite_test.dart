@@ -33,6 +33,7 @@ import 'package:flutter_app/widgets/kit/kit_busy_mark.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fixtures.dart';
+import 'package:flutter_app/widgets/kit/kit_icon.dart';
 
 const _stamp = 1765380000000;
 
@@ -153,8 +154,8 @@ void main() {
 
   Finder fav(String id) => find.byKey(ValueKey('ms-fav-$id'));
   bool isOn(WidgetTester tester, String id) {
-    final icon = tester.widget<Icon>(
-        find.descendant(of: fav(id), matching: find.byType(Icon)));
+    final icon = tester.widget<KitIcon>(
+        find.descendant(of: fav(id), matching: find.byType(KitIcon)));
     final on = icon.icon == Icons.star_rounded;
     final toggled = tester
         .getSemantics(fav(id))
@@ -208,7 +209,7 @@ void main() {
           findsOneWidget);
       expect(tester.getSemantics(fav('c1')).flagsCollection.isEnabled,
           Tristate.isFalse);
-      expect(find.descendant(of: fav('c1'), matching: find.byType(Icon)),
+      expect(find.descendant(of: fav('c1'), matching: find.byType(KitIcon)),
           findsOneWidget,
           reason: 'a leading glyph stays: the star keeps its place');
       final busy =

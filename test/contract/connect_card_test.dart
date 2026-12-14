@@ -14,6 +14,7 @@ import 'package:flutter_app/theme/tokens.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 
 import 'sources_harness.dart';
+import '../support/kit_icon_finder.dart';
 
 /// One connect-card pattern (ruled 2026-10-08: "web's fixed card",
 /// component-kit §5.1, `screens/sources.md` §Composition).
@@ -114,7 +115,7 @@ void main() {
           ),
         ),
       ));
-      expect(find.byIcon(Icons.cloud_outlined), findsOneWidget);
+      expect(findKitIcon(Icons.cloud_outlined), findsOneWidget);
       expect(find.text('OneDrive'), findsOneWidget);
       expect(find.text('Files & folders'), findsOneWidget);
       expect(_pill('Connect', positive: false), findsOneWidget);

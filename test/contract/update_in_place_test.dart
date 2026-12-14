@@ -29,6 +29,7 @@ import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 
 import 'sources_harness.dart';
+import '../support/kit_icon_finder.dart';
 
 class _Recorder implements HttpClientAdapter {
   _Recorder(this.reply);
@@ -152,7 +153,7 @@ void main() {
           ),
         ),
       ));
-      await tester.tap(find.byIcon(Icons.expand_more));
+      await tester.tap(findKitIcon(Icons.expand_more));
       await tester.pump();
       expect(find.text('Update changed files automatically'), findsOneWidget);
       expect(

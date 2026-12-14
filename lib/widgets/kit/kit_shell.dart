@@ -10,6 +10,7 @@ import 'kit_cards.dart' show kitFigure;
 import 'kit_ground.dart';
 import 'kit_text.dart';
 import 'kit_provider_logo.dart';
+import 'kit_icon.dart';
 
 /// §1.1 — the app shell: a **chrome rail** and an inset **main pane**.
 ///
@@ -632,7 +633,7 @@ class KitGlyph extends StatelessWidget {
                                 provider: KitProviderLogo.providerOf(icon)!,
                                 size: size)
                             : null;
-    if (painted == null) return Icon(icon, size: size, color: color);
+    if (painted == null) return KitIcon(icon, size: size, color: color);
     // Laid out as [Icon] lays out: its own box at [size], the glyph centred
     // in whatever a parent forces it to fill. A bare painted box took a
     // tile's tight 36 and drew the sheet's 18 mark at 36, over its own tile
@@ -688,7 +689,7 @@ class _KitAppBarButtonState extends State<KitAppBarButton> {
                 color: _hover ? t.chromeActive : const Color(0x00000000),
                 borderRadius: AppRadius.smR,
               ),
-              child: Icon(widget.icon,
+              child: KitIcon(widget.icon,
                   size: 20, color: _hover ? t.chromeFg : t.chromeControl),
             ),
           ),
@@ -782,7 +783,7 @@ class _KitRailAddButtonState extends State<KitRailAddButton> {
                 color: _hover ? t.chromeActive : const Color(0x00000000),
                 borderRadius: AppRadius.smR,
               ),
-              child: Icon(
+              child: KitIcon(
                 Icons.add,
                 size: 14,
                 color: _hover ? t.chromeFg : t.chromeLabel,
@@ -1040,7 +1041,7 @@ class _KitRailCardState extends State<KitRailCard> {
                 children: [
                   Row(
                     children: [
-                      Icon(widget.icon, size: 15, color: t.chromeFg),
+                      KitIcon(widget.icon, size: 15, color: t.chromeFg),
                       const SizedBox(width: 10),
                       Text(
                         widget.label,

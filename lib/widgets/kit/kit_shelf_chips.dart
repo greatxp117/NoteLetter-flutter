@@ -21,6 +21,7 @@ import 'kit_failure.dart';
 import 'kit_keyboard.dart' show KitKeyboardRegion;
 import 'kit_busy_mark.dart';
 import '../../theme/app_motion.dart';
+import 'kit_icon.dart';
 
 /// One chip in a §20 row: the shelf, and whether the item has it only because
 /// its document does (the muted weight).
@@ -187,7 +188,7 @@ class _KitShelfChipEditorState extends State<KitShelfChipEditor>
               },
               child: widget.busy && _pressed == c.shelf.id
                   ? KitBusyMark(size: 10, color: t.fgSubtle, solo: true)
-                  : Icon(Icons.close, size: 10, color: t.fgSubtle),
+                  : KitIcon(Icons.close, size: 10, color: t.fgSubtle),
             ),
           ),
         ],
@@ -219,7 +220,7 @@ class _KitShelfChipEditorState extends State<KitShelfChipEditor>
             },
             child: widget.busy && _pressed == c.shelf.id
                 ? KitBusyMark(size: 10, color: t.fgSubtle, solo: true)
-                : Icon(Icons.close, size: 10, color: t.fgSubtle),
+                : KitIcon(Icons.close, size: 10, color: t.fgSubtle),
           ),
         ),
       ),
@@ -260,7 +261,7 @@ class _KitShelfChipEditorState extends State<KitShelfChipEditor>
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.add, size: 11, color: d ? t.fgMuted : t.fgSubtle),
+                KitIcon(Icons.add, size: 11, color: d ? t.fgMuted : t.fgSubtle),
                 const SizedBox(width: 4),
                 Text('Shelf', style: d ? _tagStyleD(t) : _chipStyle(t.fgSubtle)),
                 if (widget.busy && _pressed == 'add')
@@ -759,7 +760,7 @@ class _KitShelfSelectState extends State<KitShelfSelect>
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Icon(Icons.keyboard_arrow_down,
+                      KitIcon(Icons.keyboard_arrow_down,
                           size: 14, color: t.fgSubtle),
                     ],
                   ),
@@ -1087,7 +1088,7 @@ class _ShelfPickerPanelState extends State<_ShelfPickerPanel> {
             BoxDecoration(border: Border(bottom: BorderSide(color: t.rule))),
         child: Row(
           children: [
-            Icon(Icons.search, size: 14, color: t.fgSubtle),
+            KitIcon(Icons.search, size: 14, color: t.fgSubtle),
             const SizedBox(width: 9),
             Expanded(
               child: Focus(
@@ -1248,7 +1249,7 @@ class _ShelfPickerPanelState extends State<_ShelfPickerPanel> {
   /// The chosen row's trailing check — 14px at `--fg-muted`.
   List<Widget> _check(Tokens t) => [
         const SizedBox(width: 9),
-        Icon(Icons.check, key: const ValueKey('shelf-pick-check'), size: 14, color: t.fgMuted),
+        KitIcon(Icons.check, key: const ValueKey('shelf-pick-check'), size: 14, color: t.fgMuted),
       ];
 
   Widget _createRow(Tokens t, String name) => Row(
@@ -1258,7 +1259,7 @@ class _ShelfPickerPanelState extends State<_ShelfPickerPanel> {
             height: 18,
             decoration:
                 BoxDecoration(color: t.accentSoft, shape: BoxShape.circle),
-            child: Icon(Icons.add, size: 12, color: t.accentText),
+            child: KitIcon(Icons.add, size: 12, color: t.accentText),
           ),
           const SizedBox(width: 9),
           Expanded(
@@ -1567,7 +1568,7 @@ class _KitSubShelfChipState extends State<KitSubShelfChip> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (widget.isNew)
-                  Icon(Icons.add, size: 12, color: t.fgMuted)
+                  KitIcon(Icons.add, size: 12, color: t.fgMuted)
                 else
                   _Dot(
                       size: 9,

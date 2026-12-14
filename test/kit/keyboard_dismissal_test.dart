@@ -21,6 +21,7 @@ import 'package:flutter_app/models/tag.dart';
 import 'package:flutter_app/state/theme_notifier.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+import '../support/kit_icon_finder.dart';
 
 /// Whether a text field is being edited.
 bool get _editing => KitKeyboard.editing() != null;
@@ -418,7 +419,7 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.byType(KitKeyboardRegion),
-          matching: find.byIcon(Icons.search),
+          matching: findKitIcon(Icons.search),
         ),
       );
       await tester.pump();

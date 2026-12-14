@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+import '../support/kit_icon_finder.dart';
 
 Future<void> _loadFonts() async {
   const faces = {
@@ -96,7 +97,7 @@ void main() {
       expect(add.center.dy, greaterThan(field.dy));
       expect(add.width, closeTo(width - 40, 0.5), reason: 'full width');
       // The glyph and the label, centred together in the bar.
-      final glyph = tester.getRect(find.byIcon(Icons.add));
+      final glyph = tester.getRect(findKitIcon(Icons.add));
       final label = tester.getRect(find.text('Add a source'));
       expect(((glyph.left + label.right) / 2 - width / 2).abs(), lessThan(1));
     });

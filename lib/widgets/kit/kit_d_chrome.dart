@@ -13,6 +13,7 @@ import 'kit_d_frame.dart';
 import 'kit_d_parts.dart';
 import 'kit_shell.dart';
 import 'kit_busy_mark.dart';
+import 'kit_icon.dart';
 
 // ── Direction D's app chrome (component-kit §1.2 compact rail, §30) ─────────
 //
@@ -136,7 +137,7 @@ class _SearchPill extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(Icons.search, size: 17, color: fg),
+              KitIcon(Icons.search, size: 17, color: fg),
               const SizedBox(width: 9),
               Expanded(
                 child: Text(
@@ -749,7 +750,7 @@ class _CardMain extends StatelessWidget {
                   turns: hover ? 60 / 360 : 0,
                   duration: KitD.dur(context, AppMotion.durSlow),
                   curve: AppMotion.easeQuill,
-                  child: Icon(
+                  child: KitIcon(
                     Icons.settings_outlined,
                     size: 16,
                     color: t.chromeFg,
@@ -865,7 +866,7 @@ class _CardStub extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(
+              KitIcon(
                 Icons.timeline_outlined,
                 size: 14,
                 color: card.activityLit ? t.chromeUnread : fg,

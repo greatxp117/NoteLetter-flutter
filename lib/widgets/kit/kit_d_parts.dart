@@ -23,6 +23,7 @@ import 'kit_haptics.dart';
 import 'kit_lift.dart';
 import 'kit_progress.dart';
 import 'kit_shelf_chips.dart' show KitShelvesRead;
+import 'kit_icon.dart';
 
 // ── Direction D's small shared parts (component-kit §31–§39) ────────────────
 //
@@ -405,7 +406,7 @@ class KitDBackControl extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (chevron) ...[
-                Icon(Icons.chevron_left, size: 15, color: fg),
+                KitIcon(Icons.chevron_left, size: 15, color: fg),
                 const SizedBox(width: 6),
               ],
               Flexible(

@@ -656,11 +656,11 @@ class _StepRow extends StatelessWidget {
         ),
       ),
       child: done
-          ? Icon(Icons.check, size: 14, color: t.chromeFg)
+          ? KitIcon(Icons.check, size: 14, color: t.chromeFg)
           : active && s.number == null
           ? KitQuill(size: 12, color: t.chrome)
           : s.number == null
-          ? Icon(Icons.check, size: 14, color: t.chromeSubtle)
+          ? KitIcon(Icons.check, size: 14, color: t.chromeSubtle)
           : Text(
               s.number!,
               style: KitText.monoFigure(
