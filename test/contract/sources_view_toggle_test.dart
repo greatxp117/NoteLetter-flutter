@@ -263,9 +263,12 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.byType(KitArrivalSlip), findsNWidgets(2));
-    // The stamp and, since 2026-12-13, the stage both say it (web
-    // `ArrivalCover`: the stage's word is `FAILED_WORD` too).
-    expect(find.text('COULDN’T BE READ'), findsNWidgets(2));
+    // The stamp says it, once: a stamped slip draws no stage (Xavier
+    // 2026-12-14, web `ArrivalCover`), though the stage's word is
+    // `FAILED_WORD` too.
+    expect(find.text('COULDN’T BE READ'), findsOneWidget);
+    expect(find.byType(KitLibStage), findsOneWidget,
+        reason: 'only the slip still being read draws its stage');
   });
 
   testWidgets('loading: skeleton lines, the dash, no sentence', (tester) async {

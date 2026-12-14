@@ -46,7 +46,8 @@ Document _doc(String id, String status, [Map<String, dynamic> extra = const {}])
       ...extra,
     });
 
-Future<void> _row(WidgetTester tester, Document d, {bool dismissible = false}) async {
+Future<void> _row(WidgetTester tester, Document d,
+    {bool dismissible = false, ProcessingLook look = ProcessingLook.row}) async {
   tester.view.physicalSize = const Size(1200, 900);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -56,7 +57,7 @@ Future<void> _row(WidgetTester tester, Document d, {bool dismissible = false}) a
       theme: AppTheme.light,
       home: Scaffold(
         body: SingleChildScrollView(
-          child: ProcessingRow(doc: d, dismissible: dismissible),
+          child: ProcessingRow(doc: d, dismissible: dismissible, look: look),
         ),
       ),
     ),
@@ -121,6 +122,51 @@ void main() {
       final row = tester.widget<KitLibProcRow>(find.byType(KitLibProcRow));
       expect(row.lead, isA<KitCoverLead>());
       expect(row.sub, 'Added today · from example.com');
+    });
+  });
+
+  // Xavier 2026-12-14: Grid's failed slip said Couldn’t be read twice, on the
+  // stamp and again as the stage under it, once the row's stage took the
+  // stamp's word. A stamped slip says its state once (web
+  // source-row-object.test.js, 'a stamped slip in Grid says its state once').
+  group('a stamped slip in Grid says its state once', () {
+    final stamped = <String, (Document, String)>{
+      'error': (_doc('e', 'error'), failedWord),
+      'skipped': (_doc('s', 'skipped', {'skip_reason': 'faces'}), failedWord),
+      'stalled': (
+        _doc('t', 'processing', {
+          'processing_stage': 'extraction',
+          'processing_stalls_at': 1000,
+          'error_message': null,
+        }),
+        'Stalled'
+      ),
+      'a copy': (
+        _doc('c', 'skipped', {
+          'skip_reason': 'already_in_library',
+          'error_message': 'This picture is already in your library as “x”.',
+        }),
+        'Already in your library'
+      ),
+    };
+    for (final MapEntry(key: k, value: (d, word)) in stamped.entries) {
+      testWidgets('$k: the stamp, and no stage word under it', (tester) async {
+        await _row(tester, d, look: ProcessingLook.arrival);
+        final slip = tester.widget<KitArrivalSlip>(find.byType(KitArrivalSlip));
+        expect(slip.stamp, word);
+        expect(find.byType(KitLibStage), findsNothing);
+        expect(find.text(word.toUpperCase()), findsOneWidget);
+        expect(find.text(word), findsNothing);
+      });
+    }
+
+    testWidgets('a slip still being read keeps its bar and its stage',
+        (tester) async {
+      await _row(tester, _doc('q', 'queued', {'error_message': null}),
+          look: ProcessingLook.arrival);
+      final slip = tester.widget<KitArrivalSlip>(find.byType(KitArrivalSlip));
+      expect(slip.stamp, isNull);
+      expect(find.byType(KitLibStage), findsOneWidget);
     });
   });
 

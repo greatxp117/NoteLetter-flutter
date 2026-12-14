@@ -905,6 +905,10 @@ class KitLibProcRow extends StatelessWidget {
 /// reader ([attention]), a [stamp] (*Couldn’t be read*, *Stalled*) — then its
 /// [stage], [message], wait, refusal and [actions] under the slip, 7 apart.
 ///
+/// A stamped slip says its state once, on the stamp: the [stage] under it read
+/// the same words again, so it is drawn only when there is no [stamp] (web
+/// `ArrivalCover`, UI-only at 5.114.0; Xavier 2026-12-14).
+///
 /// [muted] (5.50.0, ADR-202; web `.lx-arr-copy`): a copy of a picture the
 /// library already holds still needs the reader, but is not a failure — its
 /// slip keeps the plain `--border` edge and its stamp takes `--fg-muted`,
@@ -1063,8 +1067,7 @@ class KitArrivalSlip extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         slip,
-        const SizedBox(height: 7),
-        stage,
+        if (stamp == null) ...[const SizedBox(height: 7), stage],
         if (attention && message != null) ...[
           const SizedBox(height: 7),
           KitLibProcMessage(message!, small: true),

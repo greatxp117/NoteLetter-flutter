@@ -676,8 +676,9 @@ extension on _ProcessingRowState {
 /// A copy's Compare control (5.51.0, replacing 5.50.0's *View*).
 const compareLabel = 'Compare';
 
-/// What a source that failed or was skipped says, as its stage and as its
-/// arrival's stamp — one word for both (web `FAILED_WORD`).
+/// What a source that failed or was skipped says, as its row's stage and as
+/// its arrival's stamp — one word for both (web `FAILED_WORD`). A stamped
+/// arrival draws no stage, so the word is never said twice on one slip.
 const failedWord = 'Couldn’t be read';
 
 /// *In your library since Oct 12 · from your camera roll* — one quiet line

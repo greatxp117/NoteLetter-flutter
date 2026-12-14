@@ -235,11 +235,15 @@ void main() {
         expect(find.textContaining('Couldn’t be read'), findsNothing);
         expect(find.text(failedWord.toUpperCase()), findsNothing);
         expect(find.text(_after().errorMessage!), findsOneWidget);
-        expect(tester.widget<KitLibStage>(find.byType(KitLibStage)).tone, KitProcTone.wait);
         if (look == ProcessingLook.arrival) {
           final slip = tester.widget<KitArrivalSlip>(find.byType(KitArrivalSlip));
           expect(slip.muted, isTrue, reason: 'web .lx-arr-copy: the stamp in muted ink');
           expect(slip.stamp, 'Already in your library');
+          // The stamp says it once: a stamped slip draws no stage (2026-12-14).
+          expect(find.byType(KitLibStage), findsNothing);
+          expect(find.text('ALREADY IN YOUR LIBRARY'), findsOneWidget);
+        } else {
+          expect(tester.widget<KitLibStage>(find.byType(KitLibStage)).tone, KitProcTone.wait);
         }
       });
 
