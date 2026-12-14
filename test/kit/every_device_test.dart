@@ -8,8 +8,9 @@
 //   1. The running head is the WINDOW's at 1024 (was 680): a tablet in
 //      portrait and a phone on its side draw the line under the app header,
 //      never the sheet in the page, and the main column takes the width.
-//   2. Wider than 1024 the sheet stays beside the column — track
-//      clamp(240, 24%, 340), gap clamp(24, 3.4%, 56) — down to a 640
+//   2. Wider than 1024 the sheet stays beside the column — a desk's own track
+//      clamp(272, 24%, 340), gap clamp(32, 3.4%, 56); 240, gap clamp(24, 3.4%,
+//      56) in a tight container (≤860) — down to a 640
 //      container (an iPad on its side: 1180 leaves an ~836 container).
 //   3. A short screen (≤1024 wide, ≤500 tall): the masthead's phone metrics
 //      and the compact tab bar (52, each label beside its glyph), so the
@@ -203,7 +204,7 @@ void main() {
       Size(1440, 900), // the desktop window
     ]) {
       testWidgets('${size.width.toInt()}×${size.height.toInt()}: beside, track '
-          'clamp(240, 24%, 340), gap clamp(24, 3.4%, 56)', (tester) async {
+          '240 in a tight container, a desk\'s own track wider', (tester) async {
         await pumpShell(tester, size);
         expect(peek, findsNothing);
         final card = find.byType(KitSheetCard);
@@ -211,8 +212,11 @@ void main() {
         // The pane: the window less the rail and the shell's inset.
         final pane = size.width - AppSpacing.railWidth - AppSpacing.shellInset;
         final cw = pane - 2 * _padH(size.width);
-        final track = (0.24 * cw).clamp(240.0, 340.0);
-        final gap = (0.034 * cw).clamp(24.0, 56.0);
+        // A desk keeps its own track (272–340, gap 32–56); a tight container
+        // (≤860) narrows to 240, gap 24–56 (ADR-308).
+        final tight = cw <= 860;
+        final track = tight ? 240.0 : (0.24 * cw).clamp(272.0, 340.0);
+        final gap = (0.034 * cw).clamp(tight ? 24.0 : 32.0, 56.0);
         expect(tester.getSize(card).width, closeTo(track, 0.5));
         final sheetRight = tester.getTopRight(card).dx;
         final mainLeft = tester.getTopLeft(main).dx;

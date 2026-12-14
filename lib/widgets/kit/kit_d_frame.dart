@@ -2713,8 +2713,12 @@ class _KitDPageState extends State<KitDPage> {
               ],
             );
           } else {
-            final sheetW = (0.24 * cw).clamp(240.0, 340.0);
-            final gap = (0.034 * cw).clamp(24.0, 56.0);
+            // A desk is as it was (272–340, gap 32–56); a tight container
+            // (861 down to 641: an iPad on its side) keeps the sheet beside the
+            // column at 240, gap 24–56 (ADR-308, web's @container hx ≤860).
+            final tight = cw <= KitD.tightMax;
+            final sheetW = tight ? 240.0 : (0.24 * cw).clamp(272.0, 340.0);
+            final gap = (0.034 * cw).clamp(tight ? 24.0 : 32.0, 56.0);
             grid = Row(
               key: _grid,
               crossAxisAlignment: CrossAxisAlignment.start,

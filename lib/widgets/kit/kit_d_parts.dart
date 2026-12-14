@@ -77,6 +77,10 @@ class KitD {
   /// sheet beside the text).
   static const double stackMax = 640;
 
+  /// A container of this width or less (and wider than [stackMax]) keeps the
+  /// sheet beside the column at 240 (ADR-308): web's `@container hx ≤860`.
+  static const double tightMax = 860;
+
   /// §32: a column this narrow drops a register row's author and shelf.
   static const double regNarrow = 760;
 
