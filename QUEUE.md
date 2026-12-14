@@ -3512,7 +3512,7 @@ a new obligation on a finished screen is a new item.
 - placed: after F-239
 
 ## F-241 · A pin that failed says so: couldn't be read, it won't be carried, and it takes no place among the carried (screens/letters.md §Pinned sources 4; UI-only at 5.114.0)
-- status: open
+- status: done 2026-12-14
 - screen: letters-pinned-failed
 - route: /letters
 - spec: spec/screens/letters.md §Pinned sources; spec/features/a-failed-pin-says-so.md
