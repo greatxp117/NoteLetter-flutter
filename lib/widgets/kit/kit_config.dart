@@ -5,6 +5,7 @@ import '../../theme/app_radius.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_controls.dart';
+import 'kit_d_parts.dart' show KitShelfTag;
 import 'kit_failure.dart' show KitFailureInline;
 
 /// The **letter configuration form** — the reference's `.cfg-*` groups
@@ -303,10 +304,10 @@ class KitConfigStatic extends StatelessWidget {
 }
 
 /// `.src-toggle` — one row of a choose-from list inside a config group
-/// (letter settings' **Draw from**): an 8px dot in the shelf's stored colour
-/// (with the hairline every dot carries), the name in sans 14, a [KitSwitch]
-/// at the end; 9px of vertical padding and a `--rule` between rows, none
-/// above the first.
+/// (letter settings' **Draw from**): the shelf's §35 cloth label (an 8px dot
+/// and a sans 14 name until 2026-12-13, `features/shelf-chooser-label.md`),
+/// a [KitSwitch] at the end; 9px of vertical padding and a `--rule` between
+/// rows, none above the first.
 class KitSourceToggle extends StatelessWidget {
   /// A `/tags.color` token name; an unknown value resolves muted.
   final String? colorToken;
@@ -334,25 +335,12 @@ class KitSourceToggle extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(
-              color:
-                  AppColors.shelfColor(colorToken, dark: t.isDark) ??
-                  t.fgSubtle,
-              shape: BoxShape.circle,
-              border: Border.all(color: t.border, width: 0.5),
-            ),
-          ),
-          const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontFamily: AppTheme.fontSans,
-                fontSize: 14,
-                color: t.fg,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: KitShelfTag(
+                title: label,
+                color: AppColors.shelfColor(colorToken, dark: t.isDark), // pair-ok: a shelf's stored colour is a fixed data token
               ),
             ),
           ),

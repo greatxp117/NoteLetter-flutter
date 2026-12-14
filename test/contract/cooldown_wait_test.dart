@@ -164,6 +164,10 @@ Widget _app(Widget child) => MaterialApp(
 /// The KitButton whose whole label (suffix included) is [label].
 Finder _button(String label) => find.widgetWithText(KitButton, label);
 
+/// A register row's action whose whole label (suffix included) is [label] —
+/// the source row is one since 2026-12-13 (`source-row-object`).
+Finder _act(String label) => find.widgetWithText(KitLibAct, label);
+
 /// The same for a `.set-link` — an import job row's controls (F-102).
 Finder _link(String label) => find.widgetWithText(KitSettingLink, label);
 
@@ -804,10 +808,10 @@ void main() {
       ApiService.instance.httpClientAdapter =
           _Canned((_) => (429, _envelope(sentence, 'RATE_LIMITED', 240)));
       await pumpRow(tester, doc('doc-9', 'error'));
-      await tester.tap(_button('Retry'));
+      await tester.tap(_act('Retry'));
       await tester.pumpAndSettle();
 
-      expect(_button('Retry · 4:00'), findsOneWidget);
+      expect(_act('Retry · 4:00'), findsOneWidget);
       expect(
           find.ancestor(
               of: find.text(sentence), matching: find.byType(KitWaitNote)),
@@ -820,7 +824,7 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await step(tester, const Duration(seconds: 2));
       await pumpRow(tester, doc('doc-9', 'error'));
-      expect(_button('Retry · 3:58'), findsOneWidget);
+      expect(_act('Retry · 3:58'), findsOneWidget);
       expect(find.text(sentence), findsOneWidget);
     });
 
@@ -849,11 +853,11 @@ void main() {
         ])),
       ));
       await tester.pumpAndSettle();
-      expect(_button('Retry'), findsNWidgets(2));
+      expect(_act('Retry'), findsNWidgets(2));
 
-      await tester.tap(_button('Retry').last); // pressed on review
+      await tester.tap(_act('Retry').last); // pressed on review
       await tester.pumpAndSettle();
-      expect(_button('Retry · 4:00'), findsNWidgets(2),
+      expect(_act('Retry · 4:00'), findsNWidgets(2),
           reason: 'both rows hold, at the same second');
       expect(
           find.ancestor(
@@ -861,10 +865,10 @@ void main() {
           findsNWidgets(2));
 
       await step(tester, const Duration(seconds: 90));
-      expect(_button('Retry · 2:30'), findsNWidgets(2));
+      expect(_act('Retry · 2:30'), findsNWidgets(2));
       await step(tester, const Duration(seconds: 150));
       await tester.pumpAndSettle();
-      expect(_button('Retry'), findsNWidgets(2));
+      expect(_act('Retry'), findsNWidgets(2));
       expect(find.text(sentence), findsNothing);
     });
 
@@ -881,7 +885,7 @@ void main() {
           .retryDocument('doc-3')
           .then<Object?>((_) => null, onError: (Object x) => x));
       await pumpRow(tester, doc('doc-3', 'skipped'));
-      expect(_button('Index it anyway · 2:00'), findsOneWidget);
+      expect(_act('Index it anyway · 2:00'), findsOneWidget);
     });
 
     testWidgets('a row whose document is not waiting is untouched',
@@ -889,9 +893,9 @@ void main() {
       Cooldowns.instance.arm(WaitKey.documentRetry('doc-other'),
           const ApiException(429, 'x', retryAfterS: 99));
       await pumpRow(tester, doc('doc-9', 'error'));
-      final b = _button('Retry');
+      final b = _act('Retry');
       expect(b, findsOneWidget);
-      expect(tester.widget<KitButton>(b).wait, 0);
+      expect(tester.widget<KitLibAct>(b).wait, 0);
       expect(find.byType(KitFailureInline), findsNothing);
     });
 
@@ -901,7 +905,7 @@ void main() {
       ApiService.instance.httpClientAdapter =
           _Canned((_) => (429, _envelope(sentence, 'RATE_LIMITED', 299)));
       await pumpRow(tester, doc('doc-9', 'error'), edited: true);
-      await tester.tap(_button('Retry'));
+      await tester.tap(_act('Retry'));
       await tester.pumpAndSettle();
       await tester.tap(_button('Retry and replace'));
       await tester.pumpAndSettle();
@@ -918,7 +922,7 @@ void main() {
       // slot says the wait for as long as it runs (web ProcRow).
       await tester.tap(find.text('Keep it as it is'));
       await tester.pumpAndSettle();
-      expect(_button('Retry · 4:59'), findsOneWidget);
+      expect(_act('Retry · 4:59'), findsOneWidget);
       expect(find.text(sentence), findsOneWidget);
     });
   });

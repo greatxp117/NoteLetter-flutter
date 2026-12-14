@@ -258,6 +258,28 @@ class _SuggestionCard extends StatelessWidget {
       if (s.type == 'move' && s.fromPath != null) 'from ${s.fromPath}',
       if (s.reason.isNotEmpty) s.reason,
     ].join(' · ');
+    // In a ledger scope (the Library's services, For your review) the card is
+    // a flat row, and its actions are the row's quiet words with the
+    // decision strong (web `:is(.lx-cloud,.dp-review) .proc-retry` /
+    // `.proc-remove`; F-234).
+    final ledger = KitCloudScope.maybeOf(context) != null;
+    final words = KitLibActs(children: [
+      if (s.type == 'reorganize')
+        KitLibAct('Review plan…',
+            strong: true,
+            onTap: busy || s.documentId == null
+                ? null
+                : () => context.push('/reader/${s.documentId}'))
+      else
+        KitLibAct(
+            busy && resolving == 'approve:${s.id}' ? 'Working' : 'Approve',
+            strong: true,
+            busy: busy && resolving == 'approve:${s.id}',
+            onTap: busy ? null : () => onResolve('approve')),
+      KitLibAct('Decline',
+          busy: busy && resolving == 'decline:${s.id}',
+          onTap: busy ? null : () => onResolve('decline')),
+    ]);
     final actions = [
       // `reorganize` never executes from here (INV-13): the plan opens in
       // the reader, where its sheet is.
@@ -310,13 +332,16 @@ class _SuggestionCard extends StatelessWidget {
       // `.proc-error-actions` with no strip: under the row, at its end on a
       // phone.
       foot: Padding(
-        padding: EdgeInsets.only(left: compact ? 0 : 30, bottom: 14),
-        child: Wrap(
-          alignment: compact ? WrapAlignment.end : WrapAlignment.start,
-          spacing: 6,
-          runSpacing: 6,
-          children: actions,
-        ),
+        padding: EdgeInsets.only(
+            left: compact && !ledger ? 0 : 30, bottom: ledger ? 2 : 14),
+        child: ledger
+            ? words
+            : Wrap(
+                alignment: compact ? WrapAlignment.end : WrapAlignment.start,
+                spacing: 6,
+                runSpacing: 6,
+                children: actions,
+              ),
       ),
     );
   }

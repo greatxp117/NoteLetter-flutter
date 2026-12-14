@@ -520,8 +520,10 @@ class KitLibGrid extends StatelessWidget {
 
 /// A document's stage in the pipeline: mono 10.5/`.12em` caps — `work` with
 /// a pulsing dot in `--fg-muted`, `wait` in `--fg-subtle`, `fail` in
-/// `--critical-text` with the alert glyph, `done` in `--positive-text`. The
-/// dot holds still under reduced motion.
+/// `--critical-text` with the alert glyph, `done` in `--positive-text`, `hold`
+/// (a proposal that needs the reader, *Needs you*) in `--warning` (web
+/// `.lx-stage.hold`; F-234 — it had drawn in `--fg-muted`, the colour of work
+/// that needs nobody). The dot holds still under reduced motion.
 class KitLibStage extends StatefulWidget {
   final String label;
   final KitProcTone tone;
@@ -570,7 +572,8 @@ class _KitLibStageState extends State<KitLibStage>
       KitProcTone.fail => t.criticalText,
       KitProcTone.done => t.positiveText,
       KitProcTone.wait => t.fgSubtle,
-      KitProcTone.work || KitProcTone.hold => t.fgMuted,
+      KitProcTone.hold => t.warning,
+      KitProcTone.work => t.fgMuted,
     };
     final dot = Container(
       width: 6,
@@ -662,9 +665,20 @@ class KitLibProcMessage extends StatelessWidget {
 /// [actions]. A container 720 or wider runs it as
 /// `104px minmax(0,1.5fr) minmax(150px,.9fr) auto`; narrower, word and stage
 /// share the first line and the title takes the next.
+///
+/// The title's place (web `.lx-proc-tt`) can carry a quiet [sub] line under
+/// the title (a task's detail; a source's arrival line), a [titleWidget] in
+/// the title's stead (a shelf task's §35 label), and a [lead] before both: a
+/// source is drawn as its object (§33's Cover lead at row 30, UI-only at
+/// 5.114.0, 2026-12-13; `features/source-row-object.md`). With a lead, what
+/// runs under the title (the sentence, the wait, the refusal, the actions,
+/// and on a phone the bar) starts under the NAME, 44 in (30 + 14).
 class KitLibProcRow extends StatelessWidget {
   final String word;
   final String title;
+  final Widget? titleWidget;
+  final String? sub;
+  final Widget? lead;
   final Widget stage;
   final Widget? bar;
   final String? message;
@@ -681,6 +695,9 @@ class KitLibProcRow extends StatelessWidget {
     super.key,
     required this.word,
     required this.title,
+    this.titleWidget,
+    this.sub,
+    this.lead,
     required this.stage,
     this.bar,
     this.message,
@@ -705,17 +722,56 @@ class KitLibProcRow extends StatelessWidget {
         color: t.fgSubtle,
       ),
     );
-    final titleText = Text(
-      title,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: AppTheme.serif(
-        fontSize: 16.5,
-        height: 22 / 16.5,
-        fontWeight: FontWeight.w500,
-        color: t.fg,
-      ),
-    );
+    final Widget name = titleWidget ??
+        Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppTheme.serif(
+            fontSize: 16.5,
+            height: 22 / 16.5,
+            fontWeight: FontWeight.w500,
+            color: t.fg,
+          ),
+        );
+    // `.lx-proc-sub`: sans 12.5/18 `--fg-muted`, one line, 1 under the title.
+    final Widget named = sub == null
+        ? (titleWidget == null
+            ? name
+            : Align(alignment: Alignment.centerLeft, child: name))
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              name,
+              const SizedBox(height: 1),
+              Text(
+                sub!,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: AppTheme.fontSans,
+                  fontSize: 12.5,
+                  height: 18 / 12.5,
+                  color: t.fgMuted,
+                ),
+              ),
+            ],
+          );
+    // `.lx-src-tt`: the object, 14, then the name over its line.
+    final Widget titleText = lead == null
+        ? named
+        : Row(
+            children: [
+              lead!,
+              const SizedBox(width: 14),
+              Expanded(child: named),
+            ],
+          );
+    final double inset = lead == null ? 0 : 44;
+    Widget inUnder(Widget w) =>
+        inset == 0 ? w : Padding(padding: EdgeInsets.only(left: inset), child: w);
     final msg = message == null ? null : KitLibProcMessage(message!);
     return LayoutBuilder(
       builder: (context, c) {
@@ -739,11 +795,17 @@ class KitLibProcRow extends StatelessWidget {
             const SizedBox(height: 4),
             titleText,
             if (attention) ...[
-              if (msg != null) ...[const SizedBox(height: 4), msg],
-              ?note,
-              if (wait != null) ...[const SizedBox(height: 4), wait!],
-              if (refusal != null) ...[const SizedBox(height: 4), refusal!],
-              if (actions != null) ...[const SizedBox(height: 8), actions!],
+              if (msg != null) ...[const SizedBox(height: 4), inUnder(msg)],
+              if (note != null) inUnder(note!),
+              if (wait != null) ...[const SizedBox(height: 4), inUnder(wait!)],
+              if (refusal != null) ...[
+                const SizedBox(height: 4),
+                inUnder(refusal!),
+              ],
+              if (actions != null) ...[
+                const SizedBox(height: 8),
+                inUnder(actions!),
+              ],
             ] else ...[
               if (bar != null || actions != null) ...[
                 const SizedBox(height: 4),
@@ -755,7 +817,7 @@ class KitLibProcRow extends StatelessWidget {
                       child: bar == null
                           ? const SizedBox.shrink()
                           : Padding(
-                              padding: const EdgeInsets.only(top: 2),
+                              padding: EdgeInsets.only(top: 2, left: inset),
                               child: bar!,
                             ),
                     ),
@@ -781,7 +843,7 @@ class KitLibProcRow extends StatelessWidget {
             ),
           );
         }
-        const indent = 104.0 + 22;
+        final indent = 104.0 + 22 + inset;
         Widget under(Widget w, [double top = 3]) => Padding(
           padding: EdgeInsets.only(left: indent, top: top),
           child: w,

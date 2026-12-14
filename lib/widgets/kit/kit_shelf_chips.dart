@@ -580,7 +580,8 @@ mixin _PickerAnchor<W extends StatefulWidget> on State<W> {
 /// for a host that picks one shelf or none (the re-shelve review's per-source
 /// choice). Mirrors the reference's `shared/ShelfSelect.jsx`.
 ///
-/// Required parts: a **trigger** — the chosen shelf's dot and title, or the
+/// Required parts: a **trigger** — the chosen shelf's §35 label (a dot and a
+/// title until 2026-12-13), or the
 /// host's [none] label in `--fg-muted`, and a trailing chevron; its accessible
 /// name is [label] ("Shelf for {source}") · pressing it opens §20.1's panel
 /// over **every** shelf, the chosen one checked · a **none row** first while
@@ -618,7 +619,9 @@ class KitShelfSelect extends StatefulWidget {
   });
 
   /// `.shelf-select-trigger` — 32 high, at least 180 wide.
-  static const double height = 32;
+  /// 36 (32 until 2026-12-13): it holds the chosen shelf's 26px §35 label
+  /// 4 in from its border (`features/shelf-chooser-label.md`).
+  static const double height = 36;
   static const double minWidth = 180;
 
   @override
@@ -723,7 +726,7 @@ class _KitShelfSelectState extends State<KitShelfSelect>
                   height: KitShelfSelect.height,
                   constraints:
                       const BoxConstraints(minWidth: KitShelfSelect.minWidth),
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  padding: const EdgeInsets.only(left: 4, right: 10),
                   decoration: BoxDecoration(
                     color: t.surface,
                     borderRadius:
@@ -736,25 +739,22 @@ class _KitShelfSelectState extends State<KitShelfSelect>
                         ? [BoxShadow(color: t.accentSoft, spreadRadius: 4)]
                         : null,
                   ),
+                  // The chosen shelf's §35 label, or the label's unshelved
+                  // state under the host's none word (2026-12-13).
                   child: Row(
                     children: [
-                      if (chosen != null)
-                        _Dot(
-                            size: 8,
-                            color: AppColors.shelfColor(chosen.color, dark: t.isDark) ?? t.fgSubtle, // pair-ok: a shelf's stored colour is a fixed data token
-                            hairline: t.border)
-                      else
-                        _NoneDot(ring: t.borderStrong),
-                      const SizedBox(width: 8),
                       Expanded(
-                        child: Text(
-                          chosen?.title ?? widget.none,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              fontFamily: AppTheme.fontSans,
-                              fontSize: 13,
-                              color: chosen == null ? t.fgMuted : t.fg),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: chosen != null
+                              ? KitShelfTag(
+                                  title: chosen.title,
+                                  bounded: true,
+                                  color: AppColors.shelfColor(chosen.color, dark: t.isDark)) // pair-ok: a shelf's stored colour is a fixed data token
+                              : KitShelfTag(
+                                  noneWord: widget.none,
+                                  inset: true,
+                                  bounded: true),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -1171,34 +1171,49 @@ class _ShelfPickerPanelState extends State<_ShelfPickerPanel> {
         ),
       );
 
+  /// Each shelf is its §35 label (2026-12-13, `shelf-chooser-label`): the
+  /// label the choice puts on the item. The ancestor path stays a muted
+  /// prefix OUTSIDE it, and gives way first; the matched run is 700 on the
+  /// label's 500.
   Widget _shelfRow(Tokens t, PickRow r) {
     final title = r.shelf.title;
     final m = r.match;
-    final base = _rowStyle(t);
+    final path = _tree.parent[r.shelf.id] != null
+        ? '${_tree.pathLabel(r.shelf.id)}$shelfPathSep'
+        : null;
+    final tag = KitShelfTag(
+      title: title,
+      bounded: true,
+      color: AppColors.shelfColor(r.shelf.color, dark: t.isDark), // pair-ok: a shelf's stored colour is a fixed data token
+      name: Text.rich(TextSpan(children: [
+        TextSpan(text: title.substring(0, m.start)),
+        TextSpan(
+            text: title.substring(m.start, m.end),
+            style: const TextStyle(fontWeight: FontWeight.w700)),
+        TextSpan(text: title.substring(m.end)),
+      ])),
+    );
     return Row(
       children: [
-        _Dot(
-            size: 8,
-            color: AppColors.shelfColor(r.shelf.color, dark: t.isDark) ?? t.fgSubtle, // pair-ok: a shelf's stored colour is a fixed data token
-            hairline: t.border),
-        const SizedBox(width: 9),
         Expanded(
-          child: Text.rich(
-            TextSpan(style: base, children: [
-              // The ancestor path, muted and never matched (5.28.0). `--fg-muted`
-              // for the count's reason below.
-              if (_tree.parent[r.shelf.id] != null)
-                TextSpan(
-                    text: '${_tree.pathLabel(r.shelf.id)}$shelfPathSep',
-                    style: TextStyle(color: t.fgMuted)),
-              TextSpan(text: title.substring(0, m.start)),
-              TextSpan(
-                  text: title.substring(m.start, m.end),
-                  style: const TextStyle(fontWeight: FontWeight.w600)),
-              TextSpan(text: title.substring(m.end)),
-            ]),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          child: Row(
+            children: [
+              // `--fg-muted` for the count's reason below; muted, never
+              // matched (5.28.0). Capped, so a deep path gives way before
+              // the shelf's own label does.
+              if (path != null) ...[
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 112),
+                  child: Text(path,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                      style: _rowStyle(t).copyWith(color: t.fgMuted)),
+                ),
+                const SizedBox(width: 4),
+              ],
+              Flexible(child: tag),
+            ],
           ),
         ),
         // Only a stored count is a figure (ADR-109). `--fg-muted`, not
@@ -1214,16 +1229,16 @@ class _ShelfPickerPanelState extends State<_ShelfPickerPanel> {
     );
   }
 
-  /// §20.2's none row: a hollow dot and the none label in `--fg-muted`.
+  /// §20.2's none row: the none word as the label's unshelved state, its
+  /// hollow spine in line with the shelves' (2026-12-13).
   Widget _noneRow(Tokens t) => Row(
         children: [
-          _NoneDot(ring: t.borderStrong),
-          const SizedBox(width: 9),
           Expanded(
-            child: Text(widget.none!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: _rowStyle(t).copyWith(color: t.fgMuted)),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: KitShelfTag(
+                  noneWord: widget.none!, inset: true, bounded: true),
+            ),
           ),
           if (widget.selected == '') ..._check(t),
         ],
@@ -1286,22 +1301,6 @@ class _Dot extends StatelessWidget {
           color: color,
           shape: BoxShape.circle,
           border: Border.all(color: hairline, width: 1),
-        ),
-      );
-}
-
-/// §20.2's none dot — no fill, a 1px `--border-strong` ring.
-class _NoneDot extends StatelessWidget {
-  final Color ring;
-  const _NoneDot({required this.ring});
-
-  @override
-  Widget build(BuildContext context) => Container(
-        width: 8,
-        height: 8,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: ring, width: 1),
         ),
       );
 }

@@ -135,7 +135,7 @@ class _Session extends ChangeNotifier {}
 Future<List<String>> _pumpRow(
   WidgetTester tester,
   Document doc, {
-  ProcessingLook look = ProcessingLook.card,
+  ProcessingLook look = ProcessingLook.row,
   CameraSweepHost? host,
   Future<bool?> Function(String)? editCheck,
 }) async {
@@ -233,14 +233,9 @@ void main() {
         expect(find.byIcon(Icons.warning_amber_rounded), findsNothing,
             reason: 'no alert glyph on a copy');
         expect(find.textContaining('Couldn’t be read'), findsNothing);
-        expect(find.text('ERROR'), findsNothing);
+        expect(find.text(failedWord.toUpperCase()), findsNothing);
         expect(find.text(_after().errorMessage!), findsOneWidget);
-        if (look == ProcessingLook.card) {
-          expect(tester.widget<KitProcCard>(find.byType(KitProcCard)).failed, isFalse);
-          expect(tester.widget<KitProcPill>(find.byType(KitProcPill)).tone, KitProcTone.wait);
-        } else {
-          expect(tester.widget<KitLibStage>(find.byType(KitLibStage)).tone, KitProcTone.wait);
-        }
+        expect(tester.widget<KitLibStage>(find.byType(KitLibStage)).tone, KitProcTone.wait);
         if (look == ProcessingLook.arrival) {
           final slip = tester.widget<KitArrivalSlip>(find.byType(KitArrivalSlip));
           expect(slip.muted, isTrue, reason: 'web .lx-arr-copy: the stamp in muted ink');
@@ -539,13 +534,14 @@ void main() {
   });
 
   group('a plain skipped row is unchanged', () {
-    testWidgets('Error, the glyph, Index it anyway, its own source', (tester) async {
+    // Couldn’t be read, not Error (2026-12-13, `source-row-object`).
+    testWidgets('Couldn’t be read, the glyph, Index it anyway, its own source', (tester) async {
       final doc = Document.fromJson('s1', {
         'user_id': 'u1', 'title': 'beach.jpg', 'type': 'image', 'status': 'skipped',
         'skip_reason': 'no_text_content', 'error_message': 'No text was found.'});
       await _pumpRow(tester, doc);
       expect(_muted(), findsNothing);
-      expect(find.text('ERROR'), findsOneWidget);
+      expect(find.text(failedWord.toUpperCase()), findsOneWidget);
       expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
       expect(find.text('Index it anyway'), findsOneWidget);
       expect(find.text('Add anyway'), findsNothing);

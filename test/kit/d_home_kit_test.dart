@@ -775,7 +775,13 @@ void main() {
           expect(find.text('§ —'), findsOneWidget);
           expect(find.text('LEAD'), findsOneWidget);
           expect(find.text('MUTED'), findsOneWidget);
-          expect(find.text('INNER'), findsOneWidget);
+          // A sub-shelf is its §35 label, never a mono caps word
+          // (2026-12-13, `shelf-named-is-its-label`).
+          expect(find.text('INNER'), findsNothing);
+          expect(
+              find.descendant(
+                  of: find.byType(KitShelfTag), matching: find.text('Inner')),
+              findsOneWidget);
           expect(find.text('Unshelved'), findsOneWidget);
           expect(find.text('1 volume · 4 passages · 1 unread'), findsOneWidget);
           expect(find.text('What leads.'), findsOneWidget);

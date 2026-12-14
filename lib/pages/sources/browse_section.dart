@@ -21,12 +21,14 @@ import '../../shared/stalled.dart';
 
 /// **The processing rules** a source in the pipeline carries — its stage, its
 /// one primary, Remove, Cancel and the source itself (`screens/sources.md`
-/// §Document processing) — in ONE place, drawn three ways: For your review's
-/// card ([ProcessingLook.card], `review.md` §Composition), and in direction D
-/// the Library's *Being catalogued* row and its Grid arrival
-/// ([ProcessingLook.row], [ProcessingLook.arrival]; web `proc.jsx`'s
-/// `ProcRow`, `DProcRow`, `ArrivalCover`). The two cannot disagree about what
-/// a document in the pipeline is, or what can be done to it.
+/// §Document processing) — in ONE place, drawn two ways: the Library's *Being
+/// catalogued* row — which For your review's *Sources that need you* mounts
+/// too, with Dismiss — and its Grid arrival ([ProcessingLook.row],
+/// [ProcessingLook.arrival]; web `proc.jsx`'s `DProcRow`, `ArrivalCover`). They
+/// cannot disagree about what a document in the pipeline is, or what can be
+/// done to it. For your review drew a pre-D card ([KitProcCard]) until F-234
+/// (Xavier 2026-12-11: *"the cards were built using the old design system"*);
+/// web retired its `ProcRow` the same way.
 ///
 /// The pre-D browse that lived here — the filter chips (`_kinds`), the sort
 /// bar, the list · cards · shelf toggle and the §7 empty state — is retired
@@ -35,7 +37,7 @@ import '../../shared/stalled.dart';
 /// the kit's `KitLibRegister` / `KitLibWall`.
 
 /// How a [ProcessingRow] is drawn; its rules are the same in every one.
-enum ProcessingLook { card, row, arrival }
+enum ProcessingLook { row, arrival }
 
 /// A copy of a picture the library already holds (5.50.0, ADR-202, INV-37)
 /// is drawn muted — the cloud import's *Already imported* row, one road over
@@ -201,8 +203,8 @@ class _ProcessingListState extends State<ProcessingList> {
 class ProcessingRow extends StatefulWidget {
   final Document doc;
 
-  /// The card (For your review), or a D row or arrival (the Library, Add a
-  /// source). The rules do not change with it.
+  /// A D row (the Library, Add a source, For your review) or an arrival (the
+  /// Library's Grid). The rules do not change with it.
   final ProcessingLook look;
 
   /// Completed during this session: held briefly as *Done* so the row
@@ -237,7 +239,7 @@ class ProcessingRow extends StatefulWidget {
   const ProcessingRow(
       {super.key,
       required this.doc,
-      this.look = ProcessingLook.card,
+      this.look = ProcessingLook.row,
       this.justDone = false,
       this.uploadPct,
       this.now,
@@ -544,83 +546,15 @@ class _ProcessingRowState extends State<ProcessingRow> {
         'No readable text was found. Retry, or remove this source.';
     final primary = _primary(doc, now, phoneHolds: phoneHolds);
     final title = doc.title.isEmpty ? 'Untitled' : doc.title;
-    if (widget.look != ProcessingLook.card) {
-      return _dRow(context, wait,
-          now: now,
-          copy: copy,
-          failed: failed,
-          attention: attention,
-          message: stalled ? stalledMsg : (doc.errorMessage ?? defaultMsg),
-          primary: primary,
-          title: title,
-          refusal: refusal);
-    }
-    // "the passages when there are any" — none drawn for 0 or never counted.
-    final passages = doc.chunkCount ?? 0;
-    // Offered on EVERY row — failed, queued, uploading or mid-extraction — and
-    // chosen by the document's shape, which is known at creation and does not
-    // depend on `status`. A copy's is Compare (5.51.0; 5.50.0's View).
-    final Widget source = copy
-        ? KitButton.ghost(compareLabel,
-            icon: Icons.layers_outlined, onPressed: () => _compare(doc, primary))
-        : KitButton.ghost(SourceSheet.labelFor(doc),
-            icon: SourceSheet.iconFor(doc),
-            onPressed: SourceSheet.opens(doc)
-                ? () => SourceSheet.open(context, doc)
-                : null);
-
-    return KitProcCard(
-      // The source as its object (§33 Cover lead, ADR-306), in its home
-      // shelf's cloth — ink until it is a finished volume on a shelf.
-      mark: KitCoverLead(id: doc.id, type: doc.type),
-      title: title,
-      // `.proc-sub`: the type, and the passages when there are any. The stage
-      // is the pill's, never this line's.
-      subtitle: passages > 0
-          ? '${doc.type} · ${_plural(passages, 'passage')}'
-          : doc.type,
-      failed: failed,
-      pill: KitProcPill(_stageLabel(doc, now), tone: _stageTone(doc, now)),
-      foot: attention
-          ? KitProcAttention(
-              detail: stalled ? stalledMsg : (doc.errorMessage ?? defaultMsg),
-              note: copy ? OriginLine(doc) : null,
-              failure: refusal,
-              actions: [
-                // One primary, never two: an `error` row and a `skipped` row
-                // are the same pattern with a different decision in it.
-                if (primary != null)
-                  KitButton.primary(_label(primary),
-                      icon: _glyph(primary.$2),
-                      wait: _busy || primary.$2 == _Act.addFromPhone ? 0 : wait.left,
-                      busy: _busy && !_asking,
-                      onPressed:
-                          _busy ? null : () => _runPrimary(primary.$2)),
-                KitButton.ghost('Remove',
-                    onPressed: _busy || _dismissing
-                        ? null
-                        : () => confirmRemove(context, doc)),
-                if (widget.dismissible)
-                  KitButton.ghost(_dismissing ? 'Dismissing' : 'Dismiss',
-                      busy: _dismissing,
-                      onPressed: _busy || _dismissing ? null : _dismiss),
-                source,
-              ],
-            )
-          : KitProcActive(
-              queued: doc.status == DocumentStatus.queued,
-              // §50's figure only while the bytes leave this device (ADR-024).
-              fraction: doc.status == DocumentStatus.pendingUpload
-                  ? widget.uploadPct
-                  : null,
-              done: widget.justDone,
-              actions: [
-                source,
-                KitButton.ghost('Cancel',
-                    onPressed: () => confirmCancel(context, doc)),
-              ],
-            ),
-    );
+    return _dRow(context, wait,
+        now: now,
+        copy: copy,
+        failed: failed,
+        attention: attention,
+        message: stalled ? stalledMsg : (doc.errorMessage ?? defaultMsg),
+        primary: primary,
+        title: title,
+        refusal: refusal);
   }
 }
 
@@ -675,6 +609,9 @@ extension on _ProcessingRowState {
         KitLibAct('Cancel', onTap: () => confirmCancel(context, doc)),
       ]);
     } else {
+      // In the order a reader decides (2026-12-13, `source-row-object`): the
+      // fix, then a look at the source, then Dismiss, and Remove — the one
+      // that deletes — last.
       actions = KitLibActs(tight: arrival, children: [
         // One primary, never two (ADR-085): the row's strong slot holds the
         // one control that can change this document's outcome.
@@ -685,13 +622,13 @@ extension on _ProcessingRowState {
               wait: _busy || primary.$2 == _Act.addFromPhone ? 0 : wait.left,
               busy: _busy && !_asking,
               onTap: _busy ? null : () => _runPrimary(primary.$2)),
-        KitLibAct('Remove',
-            onTap: _busy || _dismissing ? null : () => confirmRemove(context, doc)),
+        source,
         if (widget.dismissible)
           KitLibAct(_dismissing ? 'Dismissing' : 'Dismiss',
               busy: _dismissing,
               onTap: _busy || _dismissing ? null : _dismiss),
-        source,
+        KitLibAct('Remove',
+            onTap: _busy || _dismissing ? null : () => confirmRemove(context, doc)),
       ]);
     }
     final word = kitTypeLabel(doc.type);
@@ -708,7 +645,7 @@ extension on _ProcessingRowState {
           // A stalled run is not a failure — nothing reported one (ADR-108) —
           // so its stamp says Stalled, the stage's own word; a copy's says
           // Already in your library, in the muted ink (5.50.0).
-          stamp: attention ? (failed ? 'Couldn’t be read' : label) : null,
+          stamp: attention ? (failed ? failedWord : label) : null,
           message: attention ? message : null,
           note: copy ? OriginLine(doc) : null,
           refusal: refusal,
@@ -721,6 +658,10 @@ extension on _ProcessingRowState {
     return KitLibProcRow(
       word: word,
       title: title,
+      // The source as its object, beside its title over when and where it
+      // came in (web `DProcRow`, 2026-12-13).
+      lead: KitCoverLead(id: doc.id, type: doc.type),
+      sub: arrivalLine(doc, now: now),
       stage: stage,
       bar: bar,
       message: attention ? message : null,
@@ -734,6 +675,10 @@ extension on _ProcessingRowState {
 
 /// A copy's Compare control (5.51.0, replacing 5.50.0's *View*).
 const compareLabel = 'Compare';
+
+/// What a source that failed or was skipped says, as its stage and as its
+/// arrival's stamp — one word for both (web `FAILED_WORD`).
+const failedWord = 'Couldn’t be read';
 
 /// *In your library since Oct 12 · from your camera roll* — one quiet line
 /// under a copy's sentence, from the original's own record (5.51.0,
@@ -842,12 +787,13 @@ String _stageLabel(Document doc, DateTime now) {
         default:
           return 'Processing';
       }
+    // web `procPill`: a skipped row reads the same — its sentence below says
+    // why, and its primary is Index it anyway rather than Retry. *Couldn’t be
+    // read*, the arrival stamp's word, since 2026-12-13 (`source-row-object`):
+    // it had said *Error* here while the Grid's slip said the sentence.
     case DocumentStatus.error:
-      return 'Error';
-    // web `procPill`: a skipped row reads Error too — its sentence below says
-    // why, and its primary is Index it anyway rather than Retry.
     case DocumentStatus.skipped:
-      return 'Error';
+      return failedWord;
     case DocumentStatus.complete:
       return 'Done';
     // web `procPill`'s fallback: an unknown status reads as in progress.
@@ -893,8 +839,6 @@ Future<void> confirmRemove(BuildContext context, Document doc) async {
   if (done != true || !context.mounted) return;
   AppToast.show(context, 'Removed.', type: ToastType.info);
 }
-
-String _plural(int n, String noun) => '$n $noun${n == 1 ? '' : 's'}';
 
 /// The confirm's lead sentences, verbatim from the reference (web 71987f6;
 /// Add anyway's, 5.50.0, web `useDocActions`).

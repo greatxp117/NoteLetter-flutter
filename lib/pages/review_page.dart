@@ -9,6 +9,8 @@ import '../services/api.dart';
 import '../services/api_service.dart';
 import '../state/cloud_notifier.dart';
 import '../state/review_inbox.dart';
+import '../theme/app_colors.dart';
+import '../theme/tokens.dart';
 import '../widgets/kit/kit.dart';
 import 'review/task_copy.dart';
 import 'review/task_review.dart';
@@ -218,7 +220,10 @@ class _ReviewPageState extends State<ReviewPage> {
                 else
                   group(
                     'holds',
-                    Column(
+                    // Web's `:is(.lx-cloud,.dp-review)`: a held file and a
+                    // suggestion are the Library's ledger rows here, flat on
+                    // a rule, never the pre-D card (F-234).
+                    KitCloudScope(ruled: false, child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         if (cloud.reviewOutcome != null && v.holds.isNotEmpty)
@@ -230,7 +235,7 @@ class _ReviewPageState extends State<ReviewPage> {
                               cloud.integrationFor(p)?.reviewRules ?? const {},
                         ),
                       ],
-                    ),
+                    )),
                   ),
                 if (v.suggestionsError != null)
                   group(
@@ -243,9 +248,12 @@ class _ReviewPageState extends State<ReviewPage> {
                 else
                   group(
                     'suggestions',
-                    SuggestionQueue(
-                      eyebrow: 'Suggested changes',
-                      suggestions: v.suggestions,
+                    KitCloudScope(
+                      ruled: false,
+                      child: SuggestionQueue(
+                        eyebrow: 'Suggested changes',
+                        suggestions: v.suggestions,
+                      ),
                     ),
                   ),
                 if (v.tasksError != null)
@@ -271,7 +279,9 @@ class _ReviewPageState extends State<ReviewPage> {
   }
 }
 
-/// §Sources that need you: the Library's attention cards, plus Dismiss.
+/// §Sources that need you: the Library's own *Being catalogued* rows, plus
+/// Dismiss — a source that needs the reader looks the same here as there
+/// (sources.md §For your review draws the Library's rows; web `ProcList`).
 /// Dismiss takes a source out of HERE and changes nothing else, and the
 /// standing sentence says so — a reader who thinks Dismiss deletes will not
 /// press it on the one source they meant to keep.
@@ -343,13 +353,9 @@ class _SourcesNeedingYouState extends State<_SourcesNeedingYou> {
             padding: const EdgeInsets.only(bottom: 10),
             child: KitFailureInline(_allError!),
           ),
-        for (var i = 0; i < n; i++) ...[
-          if (i > 0) const SizedBox(height: 10),
+        for (final d in widget.sources)
           ProcessingRow(
-              key: ValueKey('review-src-${widget.sources[i].id}'),
-              doc: widget.sources[i],
-              dismissible: true),
-        ],
+              key: ValueKey('review-src-${d.id}'), doc: d, dismissible: true),
       ],
     );
   }
@@ -366,11 +372,10 @@ class _TaskGroups extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Register rows, each on its own rule — no gap between them.
     List<Widget> rows(List<BackgroundTask> ts) => [
-          for (var i = 0; i < ts.length; i++) ...[
-            if (i > 0) const SizedBox(height: 10),
-            TaskReviewRow(key: ValueKey('task-${ts[i].id}'), task: ts[i], now: now),
-          ],
+          for (final t in ts)
+            TaskReviewRow(key: ValueKey('task-${t.id}'), task: t, now: now),
         ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -395,8 +400,19 @@ class _TaskGroups extends StatelessWidget {
   }
 }
 
-/// One task as §22's Review row. Write before you move: every control waits
-/// for its call, and the row changes only when the task's record does.
+/// The kind word a task row leads with (web `SUBJECT_WORD`).
+const _subjectWord = {
+  'shelf': 'Shelf',
+  'program': 'Program',
+  'document': 'Document',
+};
+
+/// One task as §22's Review row — the Library's register row (web `TaskRow`,
+/// `.lx-proc.rv-task`): its kind word, the subject's title over the detail
+/// line (a shelf's §35 label, 5.114.0), the stage in mono caps, a measured
+/// bar while it runs, and when it waits on the reader the sentence and the
+/// quiet actions, one strong. Write before you move: every control waits for
+/// its call, and the row changes only when the task's record does.
 class TaskReviewRow extends StatefulWidget {
   final BackgroundTask task;
   final DateTime now;
@@ -463,17 +479,26 @@ class _TaskReviewRowState extends State<TaskReviewRow> {
       if (t.applyError != null) KitFailureInline(t.applyError!, dense: true),
       if (_error != null) KitFailureInline(_error!, dense: true),
     ];
-    return KitReviewRow(
-      title: t.subjectTitle ?? 'Untitled',
-      detail: taskDetail(t),
-      pill: KitProcPill(label, tone: tone),
-      shelfMark: t.subjectType == 'shelf',
-      shelfColor: t.subjectColor,
-      failed: t.status == 'failed' || stalled,
-      waiting: waiting,
-      progress: counting ? (done / total).clamp(0.0, 1.0) : null,
-      sentence: taskSentence(t, now),
-      failure: failures.isEmpty
+    final title = t.subjectTitle ?? 'Untitled';
+    return KitLibProcRow(
+      word: _subjectWord[t.subjectType] ?? 'Task',
+      title: title,
+      // A shelf named is its cloth label (5.114.0); it had been the plain
+      // title led by a dot.
+      titleWidget: t.subjectType == 'shelf'
+          ? KitShelfTag(
+              title: title,
+              color: AppColors.shelfColor(t.subjectColor, dark: Tokens.of(context).isDark), // pair-ok: a shelf's stored colour is a fixed data token
+            )
+          : null,
+      sub: taskDetail(t),
+      stage: KitLibStage(label, tone: tone),
+      // §50 with the figure the detail line says — only a measured done of
+      // total; a row with no such count draws none (screens/review.md).
+      bar: counting ? KitLibBar(value: (done / total).clamp(0.0, 1.0)) : null,
+      attention: waiting,
+      message: waiting ? taskSentence(t, now) : null,
+      refusal: !waiting || failures.isEmpty
           ? null
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -484,30 +509,34 @@ class _TaskReviewRowState extends State<TaskReviewRow> {
                 ],
               ],
             ),
-      actions: [
-        if (reviewable) ...[
-          if (canReviewTask(t))
-            KitButton.primary('Review',
-                onPressed: busy
-                    ? null
-                    : () => (widget.onReview ??
-                        (task) => openTaskReview(context, task))(t)),
-          // A refused apply is answered by a fresh proposal: `retry` runs it
-          // again (api/tasks.md).
-          if (t.applyError != null)
-            KitButton.ghost(_busy == 'retry' ? 'Starting' : 'Run again',
-                busy: _busy == 'retry',
-                onPressed: busy ? null : () => _act('retry')),
-        ] else
-          KitButton.primary(_busy == 'retry' ? 'Starting' : 'Try again',
-              busy: _busy == 'retry',
-              icon: Icons.refresh,
-              onPressed: busy ? null : () => _act('retry')),
-        if (t.status == 'awaiting_review' || t.status == 'failed')
-          KitButton.ghost(_busy == 'dismiss' ? 'Dismissing' : 'Dismiss',
-              busy: _busy == 'dismiss',
-              onPressed: busy ? null : () => _act('dismiss')),
-      ],
+      actions: !waiting
+          ? null
+          : KitLibActs(children: [
+              if (reviewable) ...[
+                if (canReviewTask(t))
+                  KitLibAct('Review',
+                      strong: true,
+                      onTap: busy
+                          ? null
+                          : () => (widget.onReview ??
+                              (task) => openTaskReview(context, task))(t)),
+                // A refused apply is answered by a fresh proposal: `retry`
+                // runs it again (api/tasks.md).
+                if (t.applyError != null)
+                  KitLibAct(_busy == 'retry' ? 'Starting' : 'Run again',
+                      busy: _busy == 'retry',
+                      onTap: busy ? null : () => _act('retry')),
+              ] else
+                KitLibAct(_busy == 'retry' ? 'Starting' : 'Try again',
+                    strong: true,
+                    icon: Icons.refresh,
+                    busy: _busy == 'retry',
+                    onTap: busy ? null : () => _act('retry')),
+              if (t.status == 'awaiting_review' || t.status == 'failed')
+                KitLibAct(_busy == 'dismiss' ? 'Dismissing' : 'Dismiss',
+                    busy: _busy == 'dismiss',
+                    onTap: busy ? null : () => _act('dismiss')),
+            ]),
     );
   }
 }

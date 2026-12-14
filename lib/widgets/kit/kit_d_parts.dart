@@ -1055,6 +1055,18 @@ class KitShelvesViewToggle extends StatelessWidget {
 /// nobody read. [row]: a register row's cell (`.reg-shelf`), placed by its
 /// host. [trailing]: Filing's chip (`.hx-d .ms-shelf`), the same label with
 /// its remove control inside and `0 4px 0 7px`.
+///
+/// A shelf OFFERED is this label too (UI-only at 5.114.0, Xavier 2026-12-13;
+/// `features/shelf-chooser-label.md`): [noneWord] is a chooser's own word for
+/// choosing no shelf (*Leave unshelved*, *Top level*), drawn as *Unshelved*
+/// is and set in 7 ([inset]) so its hollow spine stands in line with the
+/// shelves'; [name] is the name as a chooser draws it (the picker's matched
+/// run in bold; the split editor's field), and [expand] with [height] 32 is
+/// the split editor's label stretched to its row.
+///
+/// The name's line box is 1.3 (web `.d-tag-t`, 2026-12-13): an ellipsized
+/// name is clipped to its box, and at 1 that box ended inside the
+/// descenders, so a long shelf lost the tails of its g, y and p.
 class KitShelfTag extends StatelessWidget {
   final String? title;
 
@@ -1068,6 +1080,27 @@ class KitShelfTag extends StatelessWidget {
   /// The chip's remove control, last inside the label.
   final Widget? trailing;
 
+  /// A chooser's word for no shelf; with no [title], the unshelved state
+  /// under this word rather than [noShelfWord]'s.
+  final String? noneWord;
+
+  /// Set the none word's spine in by the label's leading 7, as a chooser's
+  /// column of spines needs.
+  final bool inset;
+
+  /// The name as the host draws it, in the label's type; the label keeps
+  /// [title] for its accessible name.
+  final Widget? name;
+
+  /// Fill the width the host gives (the split editor's part).
+  final bool expand;
+  final double height;
+
+  /// The host always gives a bounded width (a chooser row, a select's
+  /// trigger), so the label asks no [LayoutBuilder] — which cannot answer an
+  /// intrinsic size, and the select sizes itself by one ([IntrinsicWidth]).
+  final bool bounded;
+
   const KitShelfTag({
     super.key,
     this.title,
@@ -1075,22 +1108,30 @@ class KitShelfTag extends StatelessWidget {
     this.row = false,
     this.doc,
     this.trailing,
+    this.noneWord,
+    this.inset = false,
+    this.name,
+    this.expand = false,
+    this.height = 26,
+    this.bounded = false,
   });
 
   /// `rgba(0,0,0,.25)`, the spine's `inset -1.5px 0 2px` shade.
-  static const _shade = Color(0x40000000); // literal-ok: the reference's rgba(0,0,0,.25) shade on the spine's cloth — a scrim under its alpha, as the covers' is
+  static const _shade = Color(
+    0x40000000,
+  ); // literal-ok: the reference's rgba(0,0,0,.25) shade on the spine's cloth — a scrim under its alpha, as the covers' is
 
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     final none = title == null || title!.isEmpty;
     final text = none
-        ? noShelfWord(doc, KitShelvesRead.refused(context))
+        ? (noneWord ?? noShelfWord(doc, KitShelvesRead.refused(context)))
         : title!;
-    final dash = none && text != 'Unshelved';
+    final dash = none && noneWord == null && text != 'Unshelved';
     final style = AppTheme.serif(
       fontSize: 15,
-      height: 1,
+      height: 1.3,
       fontWeight: none && !dash ? FontWeight.w400 : FontWeight.w500,
       fontStyle: none && !dash ? FontStyle.italic : FontStyle.normal,
       letterSpacing: -0.005 * 15,
@@ -1120,60 +1161,192 @@ class KitShelfTag extends StatelessWidget {
                       right: Radius.circular(2),
                     ),
                     gradient: LinearGradient(
-                      colors: [Color(0x00000000), Color(0x00000000), _shade], // literal-ok: a clear stop and the reference's rgba(0,0,0,.25) shade, the spine's inset shadow on its trailing edge
+                      colors: [
+                        Color(0x00000000),
+                        Color(0x00000000),
+                        _shade,
+                      ], // literal-ok: a clear stop and the reference's rgba(0,0,0,.25) shade, the spine's inset shadow on its trailing edge
                       stops: [0, 0.4, 1],
                     ),
                   ),
           );
-    return LayoutBuilder(
-      builder: (context, c) {
-        final word = Text(
-          text,
-          maxLines: 1,
-          softWrap: false,
-          overflow: TextOverflow.ellipsis,
-          style: style,
-        );
-        final named = Semantics(
-          label: text,
-          excludeSemantics: true,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (spine != null) ...[spine, const SizedBox(width: 7)],
-              if (c.maxWidth.isFinite) Flexible(child: word) else word,
-            ],
-          ),
-        );
-        if (dash) return named;
-        final body = trailing == null
-            ? named
-            : Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (c.maxWidth.isFinite) Flexible(child: named) else named,
-                  const SizedBox(width: 7),
-                  trailing!,
-                ],
-              );
-        return Container(
-          height: 26,
-          padding: EdgeInsets.only(
-            left: none ? 0 : 7,
-            right: trailing == null ? 10 : 4,
-          ),
-          decoration: none
-              ? null
-              : BoxDecoration(
-                  color: shelf.withValues(alpha: shelf.a * 0.13),
-                  borderRadius: AppRadius.controlR(24),
-                  border: Border.all(
-                    color: shelf.withValues(alpha: shelf.a * 0.36),
-                  ),
+    Widget build(bool finite) {
+      final Widget word = none || name == null
+          ? Text(
+              text,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+              style: style,
+            )
+          : DefaultTextStyle.merge(
+              style: style,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+              child: name!,
+            );
+      final row = Row(
+        mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+        children: [
+          if (spine != null) ...[spine, const SizedBox(width: 7)],
+          if (expand)
+            Expanded(child: word)
+          else if (finite)
+            Flexible(child: word)
+          else
+            word,
+        ],
+      );
+      // An editable name (the split editor's field) keeps its own
+      // semantics; a drawn one is read as the label's text.
+      final named = name != null && !none
+          ? row
+          : Semantics(label: text, excludeSemantics: true, child: row);
+      if (dash) return named;
+      final body = trailing == null
+          ? named
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (finite) Flexible(child: named) else named,
+                const SizedBox(width: 7),
+                trailing!,
+              ],
+            );
+      return Container(
+        height: height,
+        padding: EdgeInsets.only(
+          left: none ? (inset ? 7 : 0) : (height > 26 ? 8 : 7),
+          right: trailing == null ? 10 : 4,
+        ),
+        decoration: none
+            ? null
+            : BoxDecoration(
+                color: shelf.withValues(alpha: shelf.a * 0.13),
+                borderRadius: AppRadius.controlR(height > 26 ? 32 : 24),
+                border: Border.all(
+                  color: shelf.withValues(alpha: shelf.a * 0.36),
                 ),
-          child: body,
-        );
-      },
+              ),
+        child: body,
+      );
+    }
+
+    return bounded
+        ? build(true)
+        : LayoutBuilder(builder: (context, c) => build(c.maxWidth.isFinite));
+  }
+}
+
+/// The split editor's part name, written on its own §35 label (UI-only at
+/// 5.114.0, Xavier 2026-12-13; web `SplitReview`'s `.d-tag.split-part-tag`):
+/// the label in the colour the new shelf gets, stretched to the row and 32
+/// tall, the field in the label's serif with no box of its own, and the
+/// accent ring while it is typed in.
+class KitShelfNameField extends StatefulWidget {
+  final TextEditingController controller;
+  final Color? color;
+  final String? placeholder;
+  final bool enabled;
+  final String? semanticsLabel;
+
+  const KitShelfNameField({
+    super.key,
+    required this.controller,
+    this.color,
+    this.placeholder,
+    this.enabled = true,
+    this.semanticsLabel,
+  });
+
+  @override
+  State<KitShelfNameField> createState() => _KitShelfNameFieldState();
+}
+
+class _KitShelfNameFieldState extends State<KitShelfNameField> {
+  final FocusNode _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(_changed);
+  }
+
+  void _changed() => setState(() {});
+
+  @override
+  void dispose() {
+    _focus.removeListener(_changed);
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    final style = AppTheme.serif(
+      fontSize: 15,
+      height: 1.3,
+      fontWeight: FontWeight.w500,
+      letterSpacing: -0.005 * 15,
+      color: t.fg,
+    );
+    final field = TextField(
+      controller: widget.controller,
+      focusNode: _focus,
+      enabled: widget.enabled,
+      maxLines: 1,
+      style: style,
+      cursorColor: t.accent,
+      // No box of its own: the label is the field (each border state by
+      // name, as KitTextField's, F-08).
+      decoration: InputDecoration(
+        isDense: true,
+        filled: false,
+        contentPadding: EdgeInsets.zero,
+        border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
+        disabledBorder: InputBorder.none,
+        errorBorder: InputBorder.none,
+        focusedErrorBorder: InputBorder.none,
+        hintText: widget.placeholder,
+        hintStyle: style.copyWith(color: t.fgSubtle),
+      ),
+    );
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: widget.enabled ? _focus.requestFocus : null,
+      child: Container(
+        // `outline: 2px solid --accent; outline-offset: 2px` while typed in.
+        padding: const EdgeInsets.all(2),
+        decoration: _focus.hasFocus
+            ? BoxDecoration(
+                borderRadius: AppRadius.controlR(36),
+                border: Border.all(color: t.accent, width: 2),
+              )
+            : BoxDecoration(
+                borderRadius: AppRadius.controlR(36),
+                border: Border.all(
+                  color: const Color(0x00000000),
+                  width: 2,
+                ), // literal-ok: a clear ring holding the focus ring's room, so the label never moves
+              ),
+        child: Semantics(
+          textField: true,
+          label: widget.semanticsLabel,
+          child: KitShelfTag(
+            title: widget.controller.text.isEmpty
+                ? ' '
+                : widget.controller.text,
+            color: widget.color,
+            expand: true,
+            height: 32,
+            name: field,
+          ),
+        ),
+      ),
     );
   }
 }

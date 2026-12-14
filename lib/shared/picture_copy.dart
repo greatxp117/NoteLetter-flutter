@@ -71,6 +71,45 @@ String? sinceLine(Document original, {DateTime? now}) {
       '${_lower(howPhrase(original))}';
 }
 
+const _arrivedFrom = {
+  'computer': 'from your computer',
+  'phone': 'from your phone',
+  'share_sheet': 'shared from your phone',
+};
+
+/// A link's host without its `www.` — null for anything that is not a URL
+/// with a host (web `linkHost`).
+String? _linkHost(String url) {
+  final host = Uri.tryParse(url)?.host ?? '';
+  final bare = host.startsWith('www.') ? host.substring(4) : host;
+  return bare.isEmpty ? null : bare;
+}
+
+/// A source being catalogued says when and where it came in, under its title
+/// (UI-only at 5.114.0, Xavier 2026-12-13; `features/source-row-object.md`):
+/// *Added Jul 2 · from your computer*, *Added today · from nytimes.com*, or
+/// the date alone. Read only from what the document records: its link's
+/// host, the camera roll, a cloud service, the upload's own origin. Null with
+/// no `created_at`. Web `arrivalLine`.
+String? arrivalLine(Document doc, {DateTime? now}) {
+  final ms = doc.createdAt;
+  if (ms == null) return null;
+  final url = doc.sourceUrl;
+  final host = url == null || url.isEmpty ? null : _linkHost(url);
+  final provider = (doc.cloudProvider?.isNotEmpty ?? false)
+      ? doc.cloudProvider
+      : doc.sourceIntegration?['provider'] as String?;
+  final String? from = host != null
+      ? 'from $host'
+      : doc.fromCameraRoll
+          ? 'from your camera roll'
+          : provider != null && provider.isNotEmpty
+              ? 'from ${cloudProviders[provider]?.name ?? provider}'
+              : _arrivedFrom[doc.uploadOrigin];
+  final added = 'Added ${_dayWords(ms, now ?? DateTime.now())}';
+  return from == null ? added : '$added · $from';
+}
+
 /// *3024 × 4032* — null without a stored picture size.
 String? sizeLine(Document doc) {
   final w = doc.pictureWidth, h = doc.pictureHeight;

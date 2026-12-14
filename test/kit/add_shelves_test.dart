@@ -221,9 +221,21 @@ void main() {
           .getTopLeft(find.textContaining('Child', findRichText: true))
           .dy;
       expect(parent, lessThan(child), reason: 'a parent above its child');
-      expect(find.textContaining('Parent › Child', findRichText: true),
-          findsOneWidget,
+      // The path prefix (§20.1), muted, OUTSIDE the child's own label
+      // (2026-12-13, `shelf-chooser-label`).
+      expect(find.text('Parent › '), findsOneWidget,
           reason: 'the path prefix (§20.1)');
+      expect(
+          find.descendant(
+              of: find.byType(KitShelfTag),
+              matching: find.textContaining('Child', findRichText: true)),
+          findsOneWidget,
+          reason: 'the child is its §35 label');
+      expect(
+          find.descendant(
+              of: find.byType(KitShelfTag), matching: find.text('Parent › ')),
+          findsNothing,
+          reason: 'the path is not part of the label');
     });
 
     testWidgets('the create row hands the host the query', (tester) async {

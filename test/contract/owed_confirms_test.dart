@@ -153,8 +153,8 @@ void main() {
       await tester.tap(find.text('Keep it as it is'));
       await tester.pumpAndSettle();
       expect(rec.sent, isEmpty);
-      final primary = find.widgetWithText(KitButton, 'Index it anyway');
-      expect(tester.widget<KitButton>(primary).onPressed, isNotNull,
+      final primary = find.widgetWithText(KitLibAct, 'Index it anyway');
+      expect(tester.widget<KitLibAct>(primary).onTap, isNotNull,
           reason: 'the control is given back');
     });
 

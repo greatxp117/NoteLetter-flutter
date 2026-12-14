@@ -1,6 +1,6 @@
 /// The 4.98.0 composition tandem (ADR-131; CHANGELOG 4.98.0 tandem 3c–3g):
 /// the §Composition lines rewritten to what web draws, asserted where a frame
-/// cannot reach — a processing card per state, the letter row at both widths,
+/// cannot reach — a processing row per state, the letter row at both widths,
 /// the header badge's scale and the sync chips' spelling.
 library;
 
@@ -46,30 +46,36 @@ Future<void> _at(WidgetTester tester, double width, Widget child) async {
 }
 
 void main() {
-  group('sources.md: a processing document is a card, its stage a pill', () {
-    testWidgets('queued: the stage is the pill, the subtitle is the type',
+  // The card was retired 2026-12-13 (`source-row-object`): a processing
+  // document is a register row (§22, `.lx-proc`) led by its cover, its stage
+  // the row's mono word, its title over when it came in.
+  group('sources.md: a processing document is a register row, its stage a word',
+      () {
+    KitLibStage stage(WidgetTester tester) =>
+        tester.widget<KitLibStage>(find.byType(KitLibStage));
+
+    testWidgets('queued: the stage is the word, the cover leads',
         (tester) async {
-      await _pumpRow(tester, _doc('queued', {}));
-      expect(find.byType(KitProcCard), findsOneWidget);
-      final pill = tester.widget<KitProcPill>(find.byType(KitProcPill));
-      expect(pill.label, 'Queued');
-      expect(pill.tone, KitProcTone.wait);
-      expect(find.text('pdf'), findsOneWidget);
-      expect(find.text('Queued'), findsNothing,
-          reason: 'the stage lives in the pill, never the subtitle');
+      await _pumpRow(tester, _doc('queued', {'created_at': 1765584000000}));
+      expect(find.byType(KitProcCard), findsNothing);
+      expect(find.byType(KitLibProcRow), findsOneWidget);
+      expect(find.byType(KitCoverLead), findsOneWidget);
+      expect((stage(tester).label, stage(tester).tone),
+          ('Queued', KitProcTone.wait));
+      expect(find.textContaining('Added '), findsOneWidget,
+          reason: 'the title sits over when it came in');
       expect(find.text('Cancel'), findsOneWidget);
     });
 
     // 5.3.0 (ADR-161; copy ruled 2026-10-13). A `queued` run past its stored
-    // deadline never started: Stalled, failure tone, no spinner, Retry — and
-    // its own sentence, not the one for a run that stopped.
+    // deadline never started: Stalled, failure tone, Retry — and its own
+    // sentence, not the one for a run that stopped.
     testWidgets('a queued run past its deadline is Stalled, with Retry',
         (tester) async {
       final past = DateTime.now().millisecondsSinceEpoch - 60000;
       await _pumpRow(tester, _doc('queued', {'processing_stalls_at': past}));
-      final pill = tester.widget<KitProcPill>(find.byType(KitProcPill));
-      expect(pill.label, 'Stalled');
-      expect(pill.tone, KitProcTone.fail);
+      expect((stage(tester).label, stage(tester).tone),
+          ('Stalled', KitProcTone.fail));
       expect(
           find.text('Indexing never started. Waiting will not help — Retry '
               'to start it.'),
@@ -83,8 +89,8 @@ void main() {
     testWidgets('a queued run before its deadline still waits', (tester) async {
       final ahead = DateTime.now().millisecondsSinceEpoch + 3600000;
       await _pumpRow(tester, _doc('queued', {'processing_stalls_at': ahead}));
-      final pill = tester.widget<KitProcPill>(find.byType(KitProcPill));
-      expect((pill.label, pill.tone), ('Queued', KitProcTone.wait));
+      expect((stage(tester).label, stage(tester).tone),
+          ('Queued', KitProcTone.wait));
       expect(find.text('Retry'), findsNothing);
     });
 
@@ -93,39 +99,36 @@ void main() {
       final past = DateTime.now().millisecondsSinceEpoch - 60000;
       await _pumpRow(tester, _doc('processing',
           {'processing_stage': 'embedding', 'processing_stalls_at': past}));
-      expect(tester.widget<KitProcPill>(find.byType(KitProcPill)).label,
-          'Stalled');
+      expect(stage(tester).label, 'Stalled');
       expect(
           find.text('Indexing stopped before it finished. Waiting will not '
               'help — Retry to start it again.'),
           findsOneWidget);
     });
 
-    testWidgets('extracting works, with a spinner', (tester) async {
+    testWidgets('extracting works', (tester) async {
       await _pumpRow(tester,
           _doc('processing', {'processing_stage': 'extraction'}));
-      final pill = tester.widget<KitProcPill>(find.byType(KitProcPill));
-      expect(pill.label, 'Extracting text');
-      expect(pill.tone, KitProcTone.work);
-      expect(
-          find.descendant(
-              of: find.byType(KitProcPill),
-              matching: find.byType(KitBusyMark)),
-          findsOneWidget);
+      expect((stage(tester).label, stage(tester).tone),
+          ('Extracting text', KitProcTone.work));
+      expect(find.byType(KitLibBar), findsOneWidget);
     });
 
-    testWidgets('error: fail pill, the detail sentence, Retry and Remove',
-        (tester) async {
+    testWidgets('error: Couldn’t be read, the detail sentence, Retry first '
+        'and Remove last', (tester) async {
       await _pumpRow(tester, _doc('error', {
         'error_message': 'Extraction failed.',
         'chunk_count': 4,
       }));
-      final pill = tester.widget<KitProcPill>(find.byType(KitProcPill));
-      expect(pill.tone, KitProcTone.fail);
-      expect(find.text('pdf · 4 passages'), findsOneWidget);
+      expect((stage(tester).label, stage(tester).tone),
+          (failedWord, KitProcTone.fail));
       expect(find.text('Extraction failed.'), findsOneWidget);
-      expect(find.text('Retry'), findsOneWidget);
-      expect(find.text('Remove'), findsOneWidget);
+      final acts = tester
+          .widgetList<KitLibAct>(find.byType(KitLibAct))
+          .map((a) => a.label)
+          .toList();
+      expect(acts.first, 'Retry');
+      expect(acts.last, 'Remove');
       expect(find.text('Cancel'), findsNothing);
     });
   });

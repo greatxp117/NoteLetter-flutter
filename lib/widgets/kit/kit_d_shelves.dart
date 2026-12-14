@@ -798,31 +798,17 @@ class _CatSub extends StatelessWidget {
           onTap: onOpen,
           builder: (context, hover, focus) => Padding(
             padding: const EdgeInsets.only(top: 13, bottom: 5),
+            // The sub-shelf named by its §35 cloth label (UI-only at
+            // 5.114.0, web `.cat-sub-h` > `ShelfTag`); it was an 8×10 plate
+            // and the title in mono caps.
             child: Row(
               children: [
-                Container(
-                  width: 8,
-                  height: 10,
-                  decoration: BoxDecoration(
-                    color: kitShelfPaint(context, kid) ?? t.fgSubtle,
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(1),
-                      bottomLeft: Radius.circular(1),
-                      topRight: Radius.circular(2),
-                      bottomRight: Radius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    kid.title.toUpperCase(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.mono(
-                      fontSize: 10.5,
-                      letterSpacing: 0.14 * 10.5,
-                      color: hover ? t.fg : t.fgMuted,
+                Flexible(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: KitShelfTag(
+                      title: kid.title,
+                      color: kitShelfPaint(context, kid),
                     ),
                   ),
                 ),

@@ -281,27 +281,15 @@ class _SplitShelfSheetState extends State<SplitShelfSheet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Container(
-                    width: 9,
-                    height: 9,
-                    decoration: BoxDecoration(
-                      color: AppColors.shelfColor(part.color, dark: Tokens.of(context).isDark) ??
-                          Tokens.of(context).fgSubtle,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                          color: Tokens.of(context).border, width: 0.5),
-                    ),
-                  ),
-                  const SizedBox(width: 9),
-                  Expanded(
-                    child: KitTextField(
-                      controller: part.title,
-                      placeholder: 'Name for this shelf',
-                    ),
-                  ),
-                ],
+              // The part's name is written on its own §35 label, in the
+              // colour the new shelf gets (2026-12-13; a dot before a plain
+              // field until then).
+              KitShelfNameField(
+                controller: part.title,
+                color: AppColors.shelfColor(part.color, dark: Tokens.of(context).isDark), // pair-ok: a shelf's stored colour is a fixed data token
+                placeholder: 'Name for this shelf',
+                enabled: !_saving,
+                semanticsLabel: 'Name for this shelf',
               ),
               const SizedBox(height: 7),
               KitTextField(

@@ -57,8 +57,8 @@ class SearchRegister extends StatelessWidget {
 ///
 /// Its rank (`01`, mono, `--accent-text`), the source's title (serif 600
 /// 18/24 — the control that opens the row), under it the source's kind as its
-/// cover's label (kit §33 [kitTypeLabel], mono caps) and its first shelf (a
-/// swatch and the name), the score meter at the row's end; then the matched
+/// cover's label (kit §33 [kitTypeLabel], mono caps) and its first shelf (its
+/// §35 label), the score meter at the row's end; then the matched
 /// passage, marked, cut by [searchSnippetCut]; then *Open source* (the book;
 /// the reader by `chunk.document_id`) and *Read it in context*.
 ///
@@ -156,19 +156,12 @@ class SearchResultD extends StatelessWidget {
               kitTypeLabel(type).toUpperCase(),
               style: KitText.monoMeta(ctx, fontSize: 10.5, letterSpacing: 0.1),
             ),
+            // A shelf named is its §35 cloth label (UI-only at 5.114.0,
+            // `shelf-named-is-its-label`); it was a swatch and the name.
             if (shelfTitle != null)
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  KitShelfSwatch(
-                    kitShelfColorOf(ctx, shelfColor),
-                    height: 10,
-                  ),
-                  const SizedBox(width: 7),
-                  Flexible(
-                    child: Text(shelfTitle!, style: KitText.note(ctx)),
-                  ),
-                ],
+              KitShelfTag(
+                title: shelfTitle,
+                color: kitShelfColorOf(ctx, shelfColor),
               ),
           ],
         );
