@@ -687,13 +687,13 @@ class _Inspector extends StatelessWidget {
           children: [
             Text('INSPECTOR', style: _caps(t)),
             const SizedBox(width: 13),
-            // One sentence naming the gesture this pointer has: a mouse can
-            // hover, a finger taps (`.rm-help-hover` / `.rm-help-touch`). A
-            // phone names the tap, wrapping at 13.
+            // One sentence naming the gesture this pointer has
+            // (`.rm-help-hover` / `.rm-help-touch`, [KitMapGesture]'s rule).
+            // A phone wraps it at 13.
             Flexible(
-              child: _PointerSentence(
+              child: KitMapGesture(
                 builder: (hover) => Text(
-                  hover && !compact
+                  hover
                       ? 'Hover a shelf to see what is on it; select it to '
                             'keep it.'
                       : 'Tap a shelf to see what is on it.',
@@ -859,18 +859,22 @@ class _Inspector extends StatelessWidget {
   );
 }
 
-/// Rebuilds [builder] with whether a mouse is connected — whether this
-/// pointer can hover (web's `@media (hover: hover)`).
-class _PointerSentence extends StatefulWidget {
+/// The gesture the shelf map names (kit §24): rebuilds [builder] with
+/// whether this pointer HOVERS the map — a mouse is connected and the window
+/// is wider than a phone (web's `(hover: hover) and (min-width: 700px)`, at
+/// this client's one breakpoint). Everywhere else it taps. The inspector's
+/// hint and the shelf map's standfirst both read it, so the two never name
+/// different gestures.
+class KitMapGesture extends StatefulWidget {
   final Widget Function(bool hover) builder;
 
-  const _PointerSentence({required this.builder});
+  const KitMapGesture({super.key, required this.builder});
 
   @override
-  State<_PointerSentence> createState() => _PointerSentenceState();
+  State<KitMapGesture> createState() => _KitMapGestureState();
 }
 
-class _PointerSentenceState extends State<_PointerSentence> {
+class _KitMapGestureState extends State<KitMapGesture> {
   final _tracker = RendererBinding.instance.mouseTracker;
 
   void _changed() {
@@ -891,7 +895,7 @@ class _PointerSentenceState extends State<_PointerSentence> {
 
   @override
   Widget build(BuildContext context) =>
-      widget.builder(_tracker.mouseIsConnected);
+      widget.builder(_tracker.mouseIsConnected && !_compact(context));
 }
 
 class _RelationChip extends StatefulWidget {

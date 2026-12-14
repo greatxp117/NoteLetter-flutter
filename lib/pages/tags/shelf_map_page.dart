@@ -275,48 +275,56 @@ class _ShelfMapPageState extends State<ShelfMapPage> {
         ? null
         : shelves.where((s) => s.id == _pick).firstOrNull;
 
-    return KitDPage(
-      back: KitDBackControl('All shelves', onTap: () => context.go('/shelves')),
-      folio:
-          'Shelf map · '
-          '${known ? kitCounted(shelves.length, 'shelf', 'shelves') : '— shelves'}',
-      title: 'The Shelf Map',
-      stand:
-          'Every shelf as a place, its volumes the dots inside it. A volume '
-          'on two shelves sits between them. Hover a shelf to see what is on '
-          'it.',
-      search: true,
-      sheet: KitDSheet(
-        label: 'The shelf map',
-        foldOnPick: true,
-        peek: KitLibPeek(
-          icon: KitMapGlyph.icon,
-          title: picked == null
-              ? 'The shelf map'
-              : (picked.title.isEmpty ? 'Untitled' : picked.title),
-          count: known ? kitThousands(shelves.length) : null,
-          tail: known ? (shelves.length == 1 ? ' shelf' : ' shelves') : null,
+    // The standfirst names the gesture this pointer has, by the inspector's
+    // rule (kit §24, screens/library.md): Hover with a mouse on a window wider
+    // than a phone, Tap everywhere else.
+    return KitMapGesture(
+      builder: (hover) => KitDPage(
+        back: KitDBackControl(
+          'All shelves',
+          onTap: () => context.go('/shelves'),
         ),
-        body: sheet,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          KitSectionHead(
-            'On the shelves',
-            flushTop: true,
-            meta: known ? kitCounted(c.volumes, 'volume') : null,
-            actions: [
-              if (known && shelves.isNotEmpty)
-                KitShelvesViewToggle(
-                  map: true,
-                  onMap: () {},
-                  onLeave: () => context.go('/shelves'),
-                ),
-            ],
+        folio:
+            'Shelf map · '
+            '${known ? kitCounted(shelves.length, 'shelf', 'shelves') : '— shelves'}',
+        title: 'The Shelf Map',
+        stand:
+            'Every shelf as a place, its volumes the dots inside it. A volume '
+            'on two shelves sits between them. '
+            '${hover ? 'Hover' : 'Tap'} a shelf to see what is on it.',
+        search: true,
+        sheet: KitDSheet(
+          label: 'The shelf map',
+          foldOnPick: true,
+          peek: KitLibPeek(
+            icon: KitMapGlyph.icon,
+            title: picked == null
+                ? 'The shelf map'
+                : (picked.title.isEmpty ? 'Untitled' : picked.title),
+            count: known ? kitThousands(shelves.length) : null,
+            tail: known ? (shelves.length == 1 ? ' shelf' : ' shelves') : null,
           ),
-          body,
-        ],
+          body: sheet,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            KitSectionHead(
+              'On the shelves',
+              flushTop: true,
+              meta: known ? kitCounted(c.volumes, 'volume') : null,
+              actions: [
+                if (known && shelves.isNotEmpty)
+                  KitShelvesViewToggle(
+                    map: true,
+                    onMap: () {},
+                    onLeave: () => context.go('/shelves'),
+                  ),
+              ],
+            ),
+            body,
+          ],
+        ),
       ),
     );
   }

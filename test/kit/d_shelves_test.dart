@@ -13,6 +13,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -133,6 +134,11 @@ class _Settings extends SettingsNotifier {
   NewsletterSettings? get newsletter =>
       const NewsletterSettings(enabled: true);
 }
+
+/// The shelf map's standfirst, naming [gesture] (Hover or Tap).
+String _mapStand(String gesture) =>
+    'Every shelf as a place, its volumes the dots inside it. A volume on two '
+    'shelves sits between them. $gesture a shelf to see what is on it.';
 
 Future<void> _pump(
   WidgetTester tester,
@@ -502,6 +508,37 @@ void main() {
   });
 
   group('The shelf map (/shelves/map)', () {
+    // Kit §24, screens/library.md (2026-12-14): the standfirst names the
+    // gesture this pointer has, by the inspector's rule — Hover only with a
+    // mouse on a window wider than a phone. It said Hover on every phone.
+    // Mutants: the standfirst back to its one Hover sentence — red on the
+    // three Tap cases; KitMapGesture without its width test — red on the
+    // mouse on a phone-width window.
+    for (final (name, width, mouse, says) in [
+      ('a finger on a tablet', 1180.0, false, 'Tap'),
+      ('a finger on a phone', 390.0, false, 'Tap'),
+      ('a mouse on a phone-width window', 600.0, true, 'Tap'),
+      ('a mouse on a desktop window', 1280.0, true, 'Hover'),
+    ]) {
+      testWidgets('the standfirst and the inspector name one gesture: $name',
+          (tester) async {
+        TestGesture? pointer;
+        if (mouse) {
+          pointer = await tester.createGesture(kind: PointerDeviceKind.mouse);
+          await pointer.addPointer(location: const Offset(1, 1));
+        }
+        await _pump(tester, const ShelfMapPage(), width: width, height: 1600);
+        await tester.pump(const Duration(milliseconds: 50)); // the call lands
+        expect(find.text(_mapStand(says)), findsOneWidget);
+        expect(find.text(_mapStand(says == 'Hover' ? 'Tap' : 'Hover')),
+            findsNothing);
+        final hint =
+            tester.widget<Text>(find.byKey(const Key('relmap-help'))).data!;
+        expect(hint, startsWith('$says a shelf to see what is on it'));
+        await pointer?.removePointer();
+      });
+    }
+
     // Kit §29 (5.60.0, ADR-214; web sheet-way-back.test.js §the map's sheet):
     // what picks what the page shows comes before the figures about it.
     // Mutant: the Figures back above the list — red.
@@ -537,11 +574,8 @@ void main() {
       // Figures: Shared where Links stood until 5.107.0 (ADR-300).
       expect(find.text('SHARED'), findsOneWidget);
       expect(find.text('LINKS'), findsNothing);
-      expect(
-          find.text('Every shelf as a place, its volumes the dots inside it. '
-              'A volume on two shelves sits between them. Hover a shelf to '
-              'see what is on it.'),
-          findsOneWidget);
+      // No mouse in a test: the standfirst names the tap (kit §24's rule).
+      expect(find.text(_mapStand('Tap')), findsOneWidget);
       // The column: On the shelves, the shelves' toggle with Map on.
       expect(find.text('On the shelves'), findsOneWidget);
       expect(
