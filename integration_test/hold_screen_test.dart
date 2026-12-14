@@ -38,6 +38,7 @@ import 'package:flutter_app/app_providers.dart';
 import 'package:flutter_app/firebase_options.dart';
 import 'package:flutter_app/router.dart';
 import 'package:flutter_app/shared/local_flags.dart';
+import 'package:flutter_app/pages/letters/pinned_sources.dart' show pinFailedNote;
 import 'package:flutter_app/pages/sources/sync_folder_picker.dart';
 import 'package:flutter_app/pages/letter_settings_page.dart' show LetterDrawFrom;
 import 'package:flutter_app/widgets/kit/kit.dart';
@@ -2637,6 +2638,27 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
         await tester.pump(const Duration(milliseconds: 100));
       }
       expect(find.text('Unpinning…'), findsOneWidget);
+      return;
+    // letters-pinned-failed (screens/letters.md §Pinned sources 4,
+    // 2026-12-14): a pin that could not be read says so and takes no place.
+    // `tool/seed_followup3.py pinned-failed` first. On a phone the list is in
+    // the folded running head, opened as unpin-held opens it.
+    case 'pinned-failed':
+      final failed = find.text(pinFailedNote, skipOffstage: false);
+      for (var i = 0; i < 60 && failed.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(failed, findsOneWidget,
+          reason: 'no failed pin — run tool/seed_followup3.py pinned-failed');
+      final peek = find.byKey(const ValueKey('d-peek'));
+      if (peek.evaluate().isNotEmpty) {
+        await tester.tap(peek);
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 150));
+        }
+      }
+      await tester.ensureVisible(failed);
+      await settle();
       return;
     // 4 · activity-stalled: the stalled queued document drawn Stalled.
     case 'activity-stalled':

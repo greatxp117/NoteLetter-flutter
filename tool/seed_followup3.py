@@ -1,6 +1,6 @@
 """The states web 7f85b50 frames the 2026-10-14 rulings in, and back.
 
-    FIRESTORE_EMULATOR_HOST=localhost:8580 python3 tool/seed_followup3.py uncounted|pinned|stalled
+    FIRESTORE_EMULATOR_HOST=localhost:8580 python3 tool/seed_followup3.py uncounted|pinned|pinned-failed|stalled
     FIRESTORE_EMULATOR_HOST=localhost:8580 python3 tool/seed_followup3.py --remove
 
 One state at a time, as web writes each inside its own shot: an uncounted
@@ -16,6 +16,9 @@ activity-stalled):
                                                     → letters-unpin-held
   shot-stalled-queued         a queued pdf whose processing_stalls_at is an
                               hour ago, chunk_count null → activity-stalled
+  seed-doc-error, seed-doc-article-complete, seed-doc-processing
+                              pinned a second apart, oldest first
+                                                    → letters-pinned-failed
 
 What it changed is saved in .dart_tool/seed_followup3.json the first time and
 `--remove` puts each field back and deletes the shot document. Writes through
@@ -61,8 +64,12 @@ def set_field(path, field, value):
          {"fields": {field: value}} if value is not None else {"fields": {}})
 
 
+PINNED_FAILED = ["seed-doc-error", "seed-doc-article-complete",
+                 "seed-doc-processing"]
 FIELDS = [("documents/seed-doc-pdf-complete", "chunk_count"),
-          ("documents/seed-doc-article-complete", "next_letter_requested_at")]
+          ("documents/seed-doc-article-complete", "next_letter_requested_at"),
+          ("documents/seed-doc-error", "next_letter_requested_at"),
+          ("documents/seed-doc-processing", "next_letter_requested_at")]
 
 if "--remove" in sys.argv:
     saved = json.loads(STATE.read_text()) if STATE.exists() else {"fields": []}
@@ -73,10 +80,15 @@ if "--remove" in sys.argv:
     print(f"restored {len(saved['fields'])} field(s); removed shot-stalled-queued")
     sys.exit(0)
 
-if not STATE.exists():
+# Saved the first time a field is touched — a state file written before a
+# field joined FIELDS gains it, so --remove never leaves one behind.
+saved = json.loads(STATE.read_text()) if STATE.exists() else {"fields": []}
+have = {(p, f) for p, f, _ in saved["fields"]}
+missing = [(p, f) for p, f in FIELDS if (p, f) not in have]
+if missing:
     STATE.parent.mkdir(exist_ok=True)
-    STATE.write_text(json.dumps(
-        {"fields": [[p, f, read_field(p, f)] for p, f in FIELDS]}))
+    saved["fields"] += [[p, f, read_field(p, f)] for p, f in missing]
+    STATE.write_text(json.dumps(saved))
 
 now = datetime.now(timezone.utc)
 mode = next((a for a in sys.argv[1:] if not a.startswith("-")), "")
@@ -89,8 +101,17 @@ if mode == "pinned":
               ts(now))
     print("pinned seed-doc-article-complete")
     sys.exit(0)
+if mode == "pinned-failed":
+    # screens/letters.md §Pinned sources 4: a source that could not be read,
+    # one ready and one still being read, oldest first.
+    for i, d in enumerate(PINNED_FAILED):
+        set_field(f"documents/{d}", "next_letter_requested_at",
+                  ts(now - timedelta(minutes=1) + timedelta(seconds=i)))
+    print("pinned " + ", ".join(PINNED_FAILED))
+    sys.exit(0)
 if mode != "stalled":
-    raise SystemExit("usage: seed_followup3.py uncounted|pinned|stalled|--remove")
+    raise SystemExit(
+        "usage: seed_followup3.py uncounted|pinned|pinned-failed|stalled|--remove")
 call(f"{BASE}/{STALLED}", "PATCH", {"fields": {
     "user_id": {"stringValue": UID},
     "title": {"stringValue": "Field notes, never started"},

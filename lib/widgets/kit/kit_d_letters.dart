@@ -731,12 +731,18 @@ class KitPinnedBlock extends StatelessWidget {
 }
 
 /// `.pinned-row` — the source's title (serif 15.5/22, one line; `--fg-muted`
-/// when it is carried to the letter after — dimmed, never struck through),
-/// its [note] (mono 10.5 `--fg-subtle`), and the labelled *Unpin*.
+/// when it is carried to the letter after — dimmed, never struck through — or
+/// [failed]), under it its [note] (mono 10.5 `--fg-subtle`; `--critical-text`
+/// when [failed], the Library's *Couldn’t be read* ink), and the labelled
+/// *Unpin*.
 class KitPinnedRow extends StatelessWidget {
   final String title;
   final String? note;
   final bool overflow;
+
+  /// The source could not be read (`error`/`skipped`): it will not be carried
+  /// (screens/letters.md §Pinned sources 4).
+  final bool failed;
   final VoidCallback? onOpen;
   final bool busy;
   final VoidCallback onUnpin;
@@ -747,6 +753,7 @@ class KitPinnedRow extends StatelessWidget {
     required this.onUnpin,
     this.note,
     this.overflow = false,
+    this.failed = false,
     this.onOpen,
     this.busy = false,
   });
@@ -761,7 +768,7 @@ class KitPinnedRow extends StatelessWidget {
       style: AppTheme.serif(
         fontSize: 15.5,
         height: 22 / 15.5,
-        color: overflow ? t.fgMuted : t.fg,
+        color: overflow || failed ? t.fgMuted : t.fg,
       ),
     );
     return Row(
@@ -785,7 +792,7 @@ class KitPinnedRow extends StatelessWidget {
                     fontSize: 10.5,
                     height: 15 / 10.5,
                     letterSpacing: 0.04 * 10.5,
-                    color: t.fgSubtle,
+                    color: failed ? t.criticalText : t.fgSubtle,
                   ),
                 ),
             ],

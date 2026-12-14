@@ -3,8 +3,8 @@
 /// ADR-032 shipped the pin with a surface in the browser extension only, so a
 /// pin could be MADE and then neither seen nor undone anywhere else — the one
 /// place the product was incoherent between clients rather than merely
-/// incomplete. This block states the three things a reader cannot otherwise
-/// know, and is the only place a pin can be undone outside the extension.
+/// incomplete. This block states the four things a reader cannot otherwise
+/// know (the fourth, a pin that could not be read, 2026-12-14), and is the only place a pin can be undone outside the extension.
 library;
 
 import 'package:flutter/widgets.dart';
@@ -16,6 +16,78 @@ import '../../services/api_service.dart';
 import '../../services/error_text.dart';
 import '../../services/firestore_service.dart';
 import '../../widgets/kit/kit.dart';
+
+/// A pinned source's state for the next letter (screens/letters.md §Pinned
+/// sources; web `pinState`): failed — a literal `error` or `skipped`, the
+/// Library's *Couldn’t be read*: no passages, so the build skips it in every
+/// letter; ready — `complete`; waiting — anything else, an unknown status
+/// included (an open vocabulary claims no failure).
+enum PinState { failed, ready, waiting }
+
+PinState pinState(Document d) => switch (d.status) {
+  DocumentStatus.error || DocumentStatus.skipped => PinState.failed,
+  DocumentStatus.complete => PinState.ready,
+  _ => PinState.waiting,
+};
+
+const pinFailedNote = 'couldn’t be read — it won’t be carried';
+const pinWaitingNote = 'still being read — it keeps its place';
+const pinLaterNote = 'in the letter after';
+
+/// The sentence over the rows (web `pinnedSentence`, verbatim): how many the
+/// next letter carries, where the rest go, how many could not be read —
+/// counted over the pins that CAN arrive, as the build counts them. Null while
+/// the cap is unread (a guess there is a wrong promise), unless no pin can
+/// arrive at all, which needs no cap to say.
+String? pinnedSentence(List<Document> pinned, int? cap) {
+  if (pinned.isEmpty) return null;
+  final failed = pinned.where((d) => pinState(d) == PinState.failed).length;
+  final n = pinned.length - failed;
+  if (n == 0) {
+    return failed == 1
+        ? 'It couldn’t be read, so it won’t be carried.'
+        : 'None of them could be read, so none will be carried.';
+  }
+  if (cap == null) return null;
+  final arriving = n < cap ? n : cap;
+  final carried = n - arriving;
+  var s = arriving == n
+      ? '${n == 1 ? 'One source' : failed > 0 ? '$n sources' : 'All $n sources'} '
+            'will be carried, ahead of everything else.'
+      : '$arriving of $n will be carried — a letter is never more than half '
+            'pins. The other '
+            '${carried == 1 ? 'one arrives' : '$carried arrive'} in the letter '
+            'after.';
+  if (failed > 0) s += ' ${failed == 1 ? 'One' : failed} couldn’t be read.';
+  return s;
+}
+
+/// Each row's state, overflow and note (web `planPinnedRows`). A row's place
+/// is counted among the pins that can arrive, oldest first: a failed pin
+/// pushes nothing into the overflow.
+List<({Document doc, PinState state, bool overflow, String? note})>
+planPinnedRows(List<Document> pinned, int? cap) {
+  var rank = 0;
+  return [
+    for (final d in pinned)
+      () {
+        final state = pinState(d);
+        final counts = state != PinState.failed;
+        final overflow = counts && cap != null && rank >= cap;
+        if (counts) rank += 1;
+        return (
+          doc: d,
+          state: state,
+          overflow: overflow,
+          note: switch (state) {
+            PinState.failed => pinFailedNote,
+            PinState.waiting => pinWaitingNote,
+            PinState.ready => overflow ? pinLaterNote : null,
+          },
+        );
+      }(),
+  ];
+}
 
 /// In direction D the block is part of the Letters sheet (screens/letters.md
 /// §Composition *Letters*, sheet 3): sheet rows under a mono caps label —
@@ -72,23 +144,6 @@ class _PinnedSourcesState extends State<PinnedSources> {
     }
   }
 
-  /// What the next letter carries (web, verbatim): all of them, or the cap
-  /// and where the rest go. Null while the cap is unread — a guess there is a
-  /// wrong promise.
-  static String? _sentence(int pinned, int? cap) {
-    if (cap == null || pinned == 0) return null;
-    final arriving = pinned < cap ? pinned : cap;
-    final carried = pinned - arriving;
-    if (arriving == pinned) {
-      return '${pinned == 1 ? 'One source' : 'All $pinned sources'} will be '
-          'carried, ahead of everything else.';
-    }
-    return '$arriving of $pinned will be carried — a letter is never more '
-        'than half pins. The other '
-        '${carried == 1 ? 'one arrives' : '$carried arrive'} in the letter '
-        'after.';
-  }
-
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<List<Document>>(
@@ -117,34 +172,28 @@ class _PinnedSourcesState extends State<PinnedSources> {
         final cap = perLetter == null ? null : (perLetter / 2).floor();
 
         return KitPinnedBlock(
-          sentence: _sentence(pinned.length, cap),
+          sentence: pinnedSentence(pinned, cap),
           error: _error,
           rows: [
-            for (var i = 0; i < pinned.length; i++)
+            for (final r in planPinnedRows(pinned, cap))
               KitPinnedRow(
-                key: ValueKey('d-pin-${pinned[i].id}'),
-                title: pinned[i].title.isEmpty ? 'Untitled' : pinned[i].title,
+                key: ValueKey('d-pin-${r.doc.id}'),
+                title: r.doc.title.isEmpty ? 'Untitled' : r.doc.title,
                 // Overflow is carried, never dropped: dimmed, not struck.
-                overflow: cap != null && i >= cap,
-                // A pin on a source still being read is a WAIT, not a
-                // failure — the build skips it and keeps the pin. One that
-                // could not be read says so.
-                note: pinned[i].status == DocumentStatus.error
-                    ? 'This source could not be indexed, so it cannot be '
-                          'included.'
-                    : pinned[i].status != DocumentStatus.complete
-                    ? 'still being read — it keeps its place'
-                    : (cap != null && i >= cap)
-                    ? 'in the letter after'
-                    : null,
+                overflow: r.overflow,
+                // A wait (no passages YET: the build keeps the pin), a
+                // failure (no passages EVER: it will not arrive, so it takes
+                // no place), or the letter after.
+                failed: r.state == PinState.failed,
+                note: r.note,
                 onOpen: widget.onOpen == null
                     ? null
-                    : () => widget.onOpen!(pinned[i]),
+                    : () => widget.onOpen!(r.doc),
                 // HELD while its write is in flight (kit §6.1, ruled by
                 // Xavier 2026-10-14): steady at the held opacity, no taps;
                 // the row leaves only when the subscription says so.
-                busy: _busy == pinned[i].id,
-                onUnpin: () => _unpin(pinned[i]),
+                busy: _busy == r.doc.id,
+                onUnpin: () => _unpin(r.doc),
               ),
           ],
         );
