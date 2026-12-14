@@ -172,6 +172,14 @@ void main() {
       expect(AppMotion.liftTurn, -0.5);
     });
 
+    // §49 *On touch* (ADR-309): Flutter leads the press, and web's phone
+    // sizes name its values since they followed (2026-12-14).
+    test('--press-settle 0.97, --press-dim-opacity 0.4, --press-settle-opacity 0.7', () {
+      expect(double.parse(_values('--press-settle').first), AppMotion.pressSettle);
+      expect(double.parse(_values('--press-dim-opacity').first), AppMotion.pressDim);
+      expect(double.parse(_values('--press-settle-opacity').first), AppMotion.pressDimSettle);
+    });
+
     test('--shadow-lift, light and dark', () {
       final v = _values('--shadow-lift');
       expect(v.length, greaterThanOrEqualTo(2));
