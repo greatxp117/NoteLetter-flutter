@@ -168,6 +168,12 @@ class KitScrollView extends StatelessWidget {
   /// Why this scroller is not the screen's primary one. Null: it is.
   final String? secondaryReason;
 
+  /// [Clip.none]: the content paints past the viewport's top edge — a page
+  /// whose viewport starts at the phone's bar's foot scrolls UNDER the bar,
+  /// as iOS's content inset does (§30.1, ADR-309), while a scroll-to or a
+  /// reveal still lands below it.
+  final Clip clip;
+
   /// A secondary scroller's direction — the shelf map's inspector chips run
   /// sideways (§24, §1.4). The primary one is always vertical.
   final Axis axis;
@@ -178,6 +184,7 @@ class KitScrollView extends StatelessWidget {
     this.controller,
     this.anchorBottom = false,
     this.dockReserve = 0,
+    this.clip = Clip.hardEdge,
   })  : secondaryReason = null,
         axis = Axis.vertical;
 
@@ -191,7 +198,8 @@ class KitScrollView extends StatelessWidget {
     this.axis = Axis.vertical,
   })  : secondaryReason = reason,
         anchorBottom = false,
-        dockReserve = 0;
+        dockReserve = 0,
+        clip = Clip.hardEdge;
 
   @override
   Widget build(BuildContext context) {
@@ -221,6 +229,7 @@ class KitScrollView extends StatelessWidget {
       builder: (context, c) => SingleChildScrollView(
         controller: controller,
         primary: controller == null ? null : false,
+        clipBehavior: clip,
         child: ConstrainedBox(
           // The body grows to fill the pane: short content keeps the footer at
           // the pane's bottom edge, never mid-screen under its last line.

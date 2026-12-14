@@ -27,6 +27,7 @@ import 'package:flutter_app/state/activity_notifier.dart';
 import 'package:flutter_app/state/documents_notifier.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+import '../support/kit_bar.dart';
 
 // ── Stubs ────────────────────────────────────────────────────────────────
 
@@ -393,6 +394,7 @@ void main() {
         expect(find.text('SESSION\u00a0· FRIDAY, OCTOBER 30'), findsOneWidget);
         expect(find.text('Cooking fundamentals'), findsOneWidget);
         expect(find.text('2 new, 1 for review.'), findsOneWidget);
+        await showBarLine(tester);
         final peek = tester.widget<KitLibPeek>(find.byType(KitLibPeek));
         expect((peek.title, peek.count, peek.tail),
             ('Pasta Fundamentals', '1', ' of 3'));
@@ -592,9 +594,13 @@ void main() {
         item('c', 'doc_indexed', old),
       ]);
       await pump(tester, a, size: _phone);
+      await showBarLine(tester);
       var peek = tester.widget<KitLibPeek>(find.byType(KitLibPeek));
       expect((peek.title, peek.count, peek.tail), ('All activity', '3', null));
-      await tester.tap(find.byKey(const ValueKey('d-peek')));
+      // Drop the sheet from the line, unless showing the line dropped it.
+      if (find.text('Sources').hitTestable().evaluate().isEmpty) {
+        await tester.tap(barLine);
+      }
       await _settle(tester, 12);
       await tester.tap(find.text('Sources').last);
       await _settle(tester, 12);

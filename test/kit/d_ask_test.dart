@@ -23,6 +23,7 @@ import 'package:flutter_app/theme/tokens.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 
 import '../contract/sources_harness.dart' show StubTags;
+import '../support/kit_bar.dart';
 import '../support/kit_icon_finder.dart';
 
 /// Ask in direction D (F-143; `screens/ask.md` §Composition) with F-134's
@@ -763,7 +764,7 @@ void main() {
     }
   });
 
-  group('phone: the running head', () {
+  group('phone: the bar\'s line (§30.1)', () {
     testWidgets('the history glyph, the open title and the count; an entry '
         'folds it', (tester) async {
       await _pump(tester,
@@ -773,22 +774,26 @@ void main() {
             't2': _noted,
           }),
           size: _phone);
-      final peek = find.byKey(const ValueKey('d-peek'));
+      await showBarLine(tester);
+      final peek = barLine;
       expect(find.descendant(of: peek, matching: findKitIcon(Icons.history)),
           findsOneWidget);
       expect(find.descendant(of: peek, matching: find.text(_pasta)),
           findsOneWidget);
       expect(find.descendant(of: peek, matching: find.text('2')),
           findsOneWidget);
-      await tester.tap(peek);
-      await _settle(tester);
+      if (find.text('TODAY').hitTestable().evaluate().isEmpty) {
+        await tester.tap(peek);
+        await _settle(tester);
+      }
       await tester.tap(find.text('Which recipes use steak?').hitTestable());
       await _settle(tester);
+      expect(find.text('TODAY').hitTestable(), findsNothing,
+          reason: 'choosing an entry folds the sheet');
+      await showBarLine(tester);
       expect(find.descendant(of: peek, matching: find.text('Which recipes use steak?')),
           findsOneWidget,
           reason: 'it navigated to the entry');
-      expect(find.text('TODAY').hitTestable(), findsNothing,
-          reason: 'choosing an entry folds the running head');
       await _unmount(tester);
     });
   });

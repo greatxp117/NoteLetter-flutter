@@ -91,6 +91,7 @@ final Map<IconData, String> _webFor = {
   Icons.auto_awesome_outlined: 'IcoSparkle',
   Icons.auto_awesome: 'IcoSparkle',
   Icons.tune: 'IcoSliders',
+  Icons.more_horiz: 'IcoMore',
   Icons.notifications_none: 'IcoBell',
   Icons.insert_drive_file_outlined: 'IcoFile',
   Icons.description_outlined: 'IcoFile',

@@ -29,6 +29,7 @@ import 'package:flutter_app/theme/tokens.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 
 import 'sources_harness.dart' show QuietCloud, StubActivity, StubTags;
+import '../support/kit_bar.dart';
 
 final _now = DateTime.now();
 final _later = _now.millisecondsSinceEpoch + 3600 * 1000;
@@ -180,12 +181,14 @@ void main() {
     await _pump(tester,
         size: const Size(402, 874),
         docs: Stream.value([_doc('a', 'error')]));
+    await showBarLine(tester);
     expect(find.byType(KitSecPeek), findsOneWidget);
     expect(find.text('Couldn’t be read'), findsWidgets);
     await _done(tester);
 
     KitPageTools.instance.reset();
     await _pump(tester, size: const Size(402, 874));
+    await showBarLine(tester);
     final peek = tester.widget<KitLibPeek>(find.byType(KitLibPeek));
     expect((peek.title, peek.meta), ('For your review', 'Nothing waiting'));
     // The empty state is §37's: its offers a ruled list, its mark a seal.

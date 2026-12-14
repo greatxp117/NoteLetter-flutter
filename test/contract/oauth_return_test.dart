@@ -25,6 +25,7 @@ import 'package:flutter_app/shared/cloud_return.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 
 import 'sources_harness.dart';
+import '../support/kit_bar.dart';
 
 const _shelves = [
   Tag(id: 'sh-theo', userId: 'u1', title: 'Theology'),
@@ -183,12 +184,12 @@ Future<void> _settle(WidgetTester tester) async {
 
 Future<void> _tap(WidgetTester tester, Finder f) async {
   // The manifest is the page's sheet, and at this harness's 800 window the
-  // sheet is the running head (kit §30, ADR-308): a control in it is reached
-  // by dropping the line first, as a reader on a tablet in portrait does.
+  // sheet drops from the phone's bar (kit §30.1, ADR-309): a control in it is
+  // reached by dropping it first, as a reader on a tablet in portrait does.
   final folded = find.descendant(
-      of: find.byType(KitRunningHead), matching: f, skipOffstage: false);
+      of: find.byType(KitPhoneBar), matching: f, skipOffstage: false);
   if (folded.evaluate().isNotEmpty && f.hitTestable().evaluate().isEmpty) {
-    await tester.tap(find.byKey(const ValueKey('d-peek')));
+    await tester.tap(barSheet.evaluate().isNotEmpty ? barSheet : barLine);
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }

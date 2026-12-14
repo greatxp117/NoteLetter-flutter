@@ -16,6 +16,7 @@ import 'package:flutter_app/pages/letters/letter_reader.dart';
 import 'package:flutter_app/shared/dates.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+import '../support/kit_bar.dart';
 
 Newsletter _n(Map<String, dynamic> json) =>
     Newsletter.fromJson('l1', {'user_id': 'u1', 'status': 'sent', ...json});
@@ -308,7 +309,8 @@ void main() {
         width,
       );
       expect(tester.getTopLeft(find.byKey(const ValueKey('stand-in'))).dx, 0);
-      // The running head: № and the passage the reader is in.
+      // The bar's line: № and the passage the reader is in (§30.1).
+      await showBarLine(tester);
       expect(find.text('№'), findsOneWidget);
     });
   }

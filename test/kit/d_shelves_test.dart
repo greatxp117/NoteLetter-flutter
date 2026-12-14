@@ -38,6 +38,7 @@ import 'package:flutter_app/state/tags_notifier.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 import 'package:flutter_app/shared/shelf_pick.dart';
+import '../support/kit_bar.dart';
 
 final _shelves = [
   Tag.fromJson('cook', {
@@ -267,13 +268,17 @@ void main() {
       });
     }
 
-    testWidgets('a phone: the running head names the shelf in view, i of N; '
+    testWidgets('a phone: the bar\'s line names the shelf in view, i of N; '
         'choosing a shelf moves the page and folds it', (tester) async {
       await _pump(tester, const ShelvesPage(), width: 402, height: 874);
-      expect(find.byType(KitRunningHead), findsOneWidget);
+      expect(find.byType(KitPhoneBar), findsOneWidget);
+      await showBarLine(tester);
       expect(_rich('1 of 3'), findsOneWidget);
-      // Drop the sheet, choose Stories.
-      await tester.tap(_rich('1 of 3'));
+      // Drop the sheet (unless showing the line did), choose Stories.
+      if (find.byKey(const ValueKey('shelves-sheet-story')).hitTestable()
+          .evaluate().isEmpty) {
+        await tester.tap(_rich('1 of 3'));
+      }
       await tester.pump(const Duration(milliseconds: 600));
       await tester.tap(find.byKey(const ValueKey('shelves-sheet-story')));
       for (var i = 0; i < 40; i++) {
@@ -489,11 +494,12 @@ void main() {
           reason: 'a blur would have renamed Baking to the name left');
     });
 
-    testWidgets('a phone: the running head is the swatch, the name, the order '
+    testWidgets('a phone: the bar\'s line is the swatch, the name, the order '
         'and the count', (tester) async {
       await _pump(tester, const ShelfPage(shelfId: 'cook'),
           width: 402, height: 874);
-      final head = find.byType(KitRunningHead);
+      await showBarLine(tester);
+      final head = barLine;
       expect(head, findsOneWidget);
       final peek = tester.widget<KitLibPeek>(
           find.descendant(of: head, matching: find.byType(KitLibPeek)));

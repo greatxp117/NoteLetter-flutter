@@ -44,6 +44,7 @@ import 'package:flutter_app/state/theme_notifier.dart';
 import 'package:flutter_app/state/upload_notifier.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+import '../support/kit_bar.dart';
 
 // ── Doubles ─────────────────────────────────────────────────────────────────
 
@@ -693,9 +694,9 @@ void main() {
         await _settle(tester);
         expect(tester.takeException(), isNull);
         expect(
-          find.byKey(const ValueKey('d-peek')),
+          barSheet,
           findsOneWidget,
-          reason: 'the sheet runs as the running head',
+          reason: 'the sheet drops from the phone\'s bar (§30.1)',
         );
         // The whole column, laid out, at the phone's width.
         await tester.scrollUntilVisible(

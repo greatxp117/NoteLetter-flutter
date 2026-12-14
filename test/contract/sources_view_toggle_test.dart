@@ -11,6 +11,7 @@ import 'package:flutter_app/shared/local_flags.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 
 import 'sources_harness.dart';
+import '../support/kit_bar.dart';
 
 /// The Library's catalogue in direction D (screens/sources.md §Composition,
 /// *The catalogue*; web `SourcesBrowse.jsx`, `kit/d/Catalogue.jsx`) — what
@@ -312,7 +313,8 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(tester.takeException(), isNull);
-      // LibPeek: All volumes · RECENT · 3 — the line the dock folds to.
+      // LibPeek: All volumes · RECENT · 3 — the bar's line (§30.1).
+      await showBarLine(tester);
       final peek = find.byType(KitLibPeek);
       expect(peek, findsOneWidget);
       expect(find.descendant(of: peek, matching: find.text('All volumes')),

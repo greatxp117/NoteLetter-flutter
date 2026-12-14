@@ -9,6 +9,7 @@ import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/theme/tokens.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 import '../support/kit_icon_finder.dart';
+import '../support/kit_bar.dart';
 
 /// Direction D's kit (component-kit §26–§42, §1.2's compact rail and Reader's
 /// card, §13 in D) — every part pumped in BOTH themes, and the behaviour each
@@ -548,23 +549,18 @@ void main() {
     });
 
     testWidgets(
-      'phone: one line under the header; it drops and folds by the line, the '
-      'scrim, Escape and a picked row; folded, its body is inert',
+      'phone (§30.1): the bar\'s button drops the sheet, its line heads it '
+      'and folds it, as do the scrim, Escape and a picked row; folded, its '
+      'body is inert',
       (tester) async {
         final sec = KitSections(['recent', 'shelves']);
         for (final b in Brightness.values) {
           await pumpApp(tester, Scaffold(body: page(sec)), b: b);
-          final peek = find.byKey(const ValueKey('d-peek'));
-          expect(peek, findsOneWidget);
-          expect(tester.getSize(peek).height, greaterThanOrEqualTo(46));
-          expect(
-            find.textContaining('1 of 2', findRichText: true),
-            findsOneWidget,
-            reason: '§ I · … · 1 of 2',
-          );
+          expect(barSheet, findsOneWidget);
+          expect(barLine, findsNothing, reason: 'the title is in view');
 
           Future<void> drop() async {
-            await tester.tap(peek);
+            await tester.tap(barSheet);
             await tester.pump();
             await tester.pump(const Duration(milliseconds: 400));
             expect(find.bySemanticsLabel('II The shelves'), findsOneWidget);
@@ -576,7 +572,17 @@ void main() {
             reason: 'folded, the body is inert',
           );
           await drop();
-          await tester.tap(peek);
+          expect(barLine, findsOneWidget, reason: 'the line heads it');
+          expect(
+            find.descendant(
+              of: barLine,
+              matching: find.textContaining('1 of 2', findRichText: true),
+            ),
+            findsOneWidget,
+            reason: '§ I · … · 1 of 2',
+          );
+          expect(barSheet, findsNothing, reason: 'the line is the way now');
+          await tester.tap(barLine);
           await tester.pump(const Duration(milliseconds: 400));
           expect(
             find.bySemanticsLabel('II The shelves'),
@@ -585,10 +591,6 @@ void main() {
           );
 
           await drop();
-          await tester.tap(
-            find.byKey(const ValueKey('d-dock-scrim')),
-            warnIfMissed: false,
-          );
           await tester.tapAt(const Offset(195, 800));
           await tester.pump(const Duration(milliseconds: 400));
           expect(
@@ -614,6 +616,14 @@ void main() {
             find.bySemanticsLabel('II The shelves'),
             findsNothing,
             reason: 'a row the page names folds it',
+          );
+          expect(
+            find.descendant(
+              of: barLine,
+              matching: find.textContaining('2 of 2', findRichText: true),
+            ),
+            findsOneWidget,
+            reason: 'the page went under the bar to § II, and the line says so',
           );
           expect(tester.takeException(), isNull);
         }

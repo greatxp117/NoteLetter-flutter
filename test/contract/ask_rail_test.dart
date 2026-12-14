@@ -18,6 +18,7 @@ import 'package:flutter_app/state/tags_notifier.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 
+import '../support/kit_bar.dart';
 import 'sources_harness.dart' show StubTags;
 
 class _Threads extends FirestoreService {
@@ -71,21 +72,26 @@ void main() {
     expect(find.text('History'), findsNothing, reason: 'the pre-D link');
     expect(find.byType(KitInspectorRail), findsNothing,
         reason: 'no overlay rail in D');
-    final peek = find.byKey(const ValueKey('d-peek'));
-    expect(peek, findsOneWidget);
-    expect(find.descendant(of: peek, matching: find.text('Conversations')),
-        findsOneWidget);
-    expect(find.descendant(of: peek, matching: find.text('1')),
-        findsOneWidget, reason: 'the count of conversations');
-    expect(tester.getRect(peek).top, 0, reason: 'fixed at the top');
+    // At rest the phone's bar carries the sheet's button (§30.1, ADR-309).
+    expect(barSheet, findsOneWidget);
+    expect(find.bySemanticsLabel('Conversations'), findsOneWidget);
+    expect(barLine, findsNothing, reason: 'the title has not gone under');
 
     // Folded, its body is inert.
     expect(find.text('What did I read about grace?').hitTestable(),
         findsNothing);
-    await tester.tap(peek);
+    await tester.tap(barSheet);
     await settle();
     expect(find.text('What did I read about grace?').hitTestable(),
-        findsOneWidget, reason: 'tapping the line drops the sheet');
+        findsOneWidget, reason: 'the bar\'s button drops the sheet');
+    // Dropped, the line heads it: the sheet's name and its count.
+    final peek = barLine;
+    expect(find.descendant(of: peek, matching: find.text('Conversations')),
+        findsOneWidget);
+    expect(find.descendant(of: peek, matching: find.text('1')),
+        findsOneWidget, reason: 'the count of conversations');
+    expect(tester.getRect(peek).bottom, lessThanOrEqualTo(KitPhoneBar.height),
+        reason: 'in the bar, at the top');
 
     // The scrim folds it.
     await tester.tapAt(const Offset(200, 840));
@@ -94,12 +100,12 @@ void main() {
         findsNothing);
 
     // So does choosing New conversation.
-    await tester.tap(peek);
+    await tester.tap(barSheet);
     await settle();
     await tester.tap(find.byKey(const ValueKey('ask-new')));
     await settle();
     expect(find.text('What did I read about grace?').hitTestable(),
-        findsNothing, reason: 'choosing a row folds the running head');
+        findsNothing, reason: 'choosing a row folds the sheet');
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 1));

@@ -65,17 +65,19 @@ void main() {
     expect(s?.statusBarIconBrightness, Brightness.dark, reason: 'Android: $why');
   }
 
-  // The phone's layout. The wide one is wrapped by the same `onChrome` in
-  // AppLayout; its rail needs the whole app's notifiers to build here.
+  // The phone's layout. The wide one keeps the plum chrome at the top (its
+  // `onChrome` in AppLayout); its rail needs the whole app's notifiers to
+  // build here.
   {
-    testWidgets('on a phone the shell draws light glyphs on its chrome, in the '
-        'light theme too, and a page on --bg follows the theme',
+    testWidgets('on a phone the shell is the page\'s paper to the top, so its '
+        'glyphs follow the theme (§30.1, ADR-309), as a page on --bg does',
         (tester) async {
       final router = await pumpApp(tester, const Size(390, 844));
       expectDarkGlyphs('a light page outside the shell: dark glyphs on paper');
       router.go('/library');
       await tester.pumpAndSettle();
-      expectLightGlyphs('the shell: the plum chrome is at the top');
+      expectDarkGlyphs('the shell: the phone\'s bar is on the page\'s paper, '
+          'no plum chrome at the top');
       router.go('/');
       await tester.pumpAndSettle();
       expectDarkGlyphs('signed out again: the glyphs went back to the page\'s');

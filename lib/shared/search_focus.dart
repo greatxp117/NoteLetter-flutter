@@ -1,8 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
-/// The shell's Search verb — the app header's Search pill and the rail's
-/// Search (`component-kit.md` §30: the pill "opens quick search").
+/// The shell's Search verb — the phone's bar's Search (§30.1; the app
+/// header's pill until ADR-309) and the rail's Search (`component-kit.md`
+/// §30: it "opens quick search").
 ///
 /// This client has no quick-search overlay, so the verb opens Search itself
 /// **with its field focused**: web's overlay takes focus as it opens, and a

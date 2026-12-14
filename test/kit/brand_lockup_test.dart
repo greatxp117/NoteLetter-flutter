@@ -79,20 +79,26 @@ void main() {
 
   // Direction D (kit §30): the app header is the menu, the Search pill and the
   // page's settings — NO wordmark — and the tab bar sits at the foot.
-  testWidgets('the phone app header: menu, Search pill, no wordmark; the tab bar',
-      (tester) async {
+  // §30.1 (ADR-309): at 1024 and under the plum app header is gone; every D
+  // page draws the phone's bar over itself.
+  const page = KitDPage(
+    folio: '§ Library',
+    title: 'Good evening',
+    child: Text('library'),
+  );
+
+  testWidgets('the phone\'s bar: menu, Search, no wordmark, no plum header; '
+      'the tab bar', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
     final router = GoRouter(routes: [
-      GoRoute(
-          path: '/',
-          builder: (_, _) => const AppLayout(child: Text('library'))),
+      GoRoute(path: '/', builder: (_, _) => const AppLayout(child: page)),
       GoRoute(path: '/search', builder: (_, _) => const Text('search page')),
     ]);
-    // The menu button reads For your review's inbox for its attention dot
-    // (4.100.0) and starts it itself; an empty inbox draws none.
+    // The menu reads For your review's inbox for its attention dot (4.100.0)
+    // and the shell starts it itself; an empty inbox draws none.
     await tester.pumpWidget(ChangeNotifierProvider<ReviewInbox>(
         create: (_) => _inbox(),
         child:
@@ -100,15 +106,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('menu-attention-dot')), findsNothing);
 
-    expect(find.byType(KitAppHeader), findsOneWidget);
+    expect(find.byType(KitAppHeader), findsNothing, reason: 'no plum header');
+    expect(find.byType(KitPhoneBar), findsOneWidget);
     expect(find.byType(KitBrand), findsNothing,
-        reason: 'the D app header draws no wordmark');
+        reason: 'the bar draws no wordmark');
     expect(find.byType(KitTabBar), findsOneWidget);
-    expect(tester.getSize(find.byType(KitAppHeader)).height, 54);
-    final search = find.byKey(const ValueKey('d-header-search'));
+    final menu = find.byKey(const ValueKey('d-bar-menu'));
+    expect(tester.getSize(menu), const Size(40, KitPhoneBar.height),
+        reason: 'a 40 glyph square; its target the bar\'s whole 44');
+    expect(tester.getRect(menu).center.dy, KitPhoneBar.height / 2,
+        reason: 'the bar is 44 under the status bar (none here)');
+    final search = find.byKey(const ValueKey('d-bar-search'));
     expect(search, findsOneWidget);
-    expect(tester.getSize(search).height, 36);
-    expect(find.text('Search your library…'), findsOneWidget);
+    expect(find.bySemanticsLabel('Search your library'), findsOneWidget);
 
     await tester.tap(search);
     await tester.pumpAndSettle();
@@ -116,17 +126,15 @@ void main() {
   });
 
   // On a phone the rail lives in the drawer and is not built until it opens,
-  // so the dot cannot wait for the rail to start the inbox: the menu button
-  // starts it. Until 2026-10-05 nothing did, and the dot never appeared.
-  testWidgets('the phone menu button starts the inbox and carries the dot',
+  // so the dot cannot wait for the rail to start the inbox: the shell starts
+  // it. Until 2026-10-05 nothing did, and the dot never appeared.
+  testWidgets('the shell starts the inbox and the bar\'s menu carries the dot',
       (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     final router = GoRouter(routes: [
-      GoRoute(
-          path: '/',
-          builder: (_, _) => const AppLayout(child: Text('library'))),
+      GoRoute(path: '/', builder: (_, _) => const AppLayout(child: page)),
     ]);
     final failed = Document.fromJson('d1', {
       'user_id': 'u1',
@@ -140,10 +148,7 @@ void main() {
             MaterialApp.router(theme: AppTheme.light, routerConfig: router)));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('menu-attention-dot')), findsOneWidget);
-    expect(
-        find.byWidgetPredicate((w) =>
-            w is KitAppBarButton &&
-            w.label == 'Menu — something is waiting for your review'),
+    expect(find.bySemanticsLabel('Menu — something is waiting for your review'),
         findsOneWidget);
   });
 }

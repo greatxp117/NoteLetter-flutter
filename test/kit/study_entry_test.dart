@@ -23,6 +23,7 @@ import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 
 import '../contract/home_harness.dart';
+import '../support/kit_bar.dart';
 
 Map<String, dynamic> _q(String id) => {
   'qid': id,
@@ -526,6 +527,7 @@ void main() {
           _doc('d-med', 'Meditations'),
           size: const Size(402, 874),
         );
+        await showBarLine(tester);
         expect(find.text(' document', findRichText: true), findsNothing);
         expect(find.textContaining('1 document'), findsWidgets);
         expect(find.textContaining('1 documents'), findsNothing);

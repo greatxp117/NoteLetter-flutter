@@ -23,6 +23,7 @@ import 'package:flutter_app/services/api_service.dart';
 import 'package:flutter_app/services/firestore_service.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+import '../support/kit_bar.dart';
 
 class _Router implements HttpClientAdapter {
   _Router(this.reply);
@@ -269,10 +270,11 @@ void main() {
     ApiService.instance.httpClientAdapter = rec;
     await _pump(tester, '/study/p1');
     // Direction D: Delete is the sheet's Also — last, in the critical ink —
-    // and the form's foot no longer carries it. On a phone the sheet is the
-    // running head: drop it, then Delete folds it before the confirm opens.
+    // and the form's foot no longer carries it. On a phone the sheet drops
+    // from the bar (§30.1): drop it, then Delete folds it before the confirm
+    // opens.
     expect(find.byType(KitFormDangerButton), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('d-peek')));
+    await tester.tap(barSheet);
     for (var i = 0; i < 30; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }

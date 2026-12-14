@@ -32,6 +32,7 @@ import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 
 import '../contract/sources_harness.dart' show StubTags;
+import '../support/kit_bar.dart';
 
 /// Letter settings and Support in direction D (F-144 sub-lane C;
 /// `screens/letters.md` §Composition *Letter settings*, `screens/support.md`
@@ -1234,8 +1235,9 @@ void main() {
           ],
         );
         expect(tester.takeException(), isNull);
-        // The running head is the sheet's Contents line.
-        final peek = find.byKey(const ValueKey('d-peek'));
+        // The bar's line is the sheet's Contents line (§30.1).
+        await showBarLine(tester);
+        final peek = barLine;
         expect(peek, findsOneWidget);
         expect(
           find.descendant(of: peek, matching: find.text('Delivery')),

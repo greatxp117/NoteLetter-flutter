@@ -32,7 +32,7 @@ void main() {
       Icons.home_outlined, Icons.menu_book_outlined, Icons.mail_outlined,
       Icons.chat_bubble_outline, Icons.settings_outlined, Icons.chevron_left,
       Icons.chevron_right, Icons.keyboard_arrow_down, Icons.tune,
-      Icons.view_agenda_outlined, Icons.warning_amber_rounded,
+      Icons.more_horiz, Icons.warning_amber_rounded,
       Icons.star_rounded, Icons.star_border_rounded, Icons.delete_outline,
     ]) {
       final name = kitWebIconFor(i);

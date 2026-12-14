@@ -17,9 +17,10 @@ import 'package:flutter_app/pages/search/search_field.dart';
 import 'package:flutter_app/state/review_inbox.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/app_layout.dart';
+import 'package:flutter_app/widgets/kit/kit.dart';
 
 void main() {
-  testWidgets('the Search pill opens Search with its field focused',
+  testWidgets('the bar\'s Search opens Search with its field focused',
       (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
@@ -29,17 +30,25 @@ void main() {
     addTearDown(controller.dispose);
     final router = GoRouter(routes: [
       GoRoute(
-          path: '/',
-          builder: (_, _) => const AppLayout(child: Text('library'))),
+        path: '/',
+        builder: (_, _) => const AppLayout(
+          child: KitDPage(folio: '§ Library', title: 'Home', child: Text('x')),
+        ),
+      ),
       GoRoute(
         path: '/search',
         builder: (_, _) => AppLayout(
-          child: Material(
-            child: SearchQueryField(
-              controller: controller,
-              onSubmitted: (_) {},
-              onClear: () {},
+          child: KitDPage(
+            folio: '§ Search',
+            title: 'Search',
+            field: Material(
+              child: SearchQueryField(
+                controller: controller,
+                onSubmitted: (_) {},
+                onClear: () {},
+              ),
             ),
+            child: const SizedBox(height: 200),
           ),
         ),
       ),
@@ -53,28 +62,23 @@ void main() {
 
     bool fieldFocused() =>
         FocusManager.instance.primaryFocus?.debugLabel == 'search-query';
-    final pill = find.byKey(const ValueKey('d-header-search'));
+    final verb = find.byKey(const ValueKey('d-bar-search'));
 
     // From another page: the field arrives focused, the keyboard up.
-    await tester.tap(pill);
+    await tester.tap(verb);
     await tester.pumpAndSettle();
     expect(router.state.matchedLocation, '/search');
     expect(fieldFocused(), isTrue,
-        reason: 'the pill opened Search but left its field unfocused');
+        reason: 'Search opened but left its field unfocused');
     expect(tester.testTextInput.isVisible, isTrue,
         reason: 'no keyboard: the reader must tap a second time');
 
-    // From Search itself, after the keyboard was put away.
-    FocusManager.instance.primaryFocus?.unfocus();
-    await tester.pumpAndSettle();
-    expect(fieldFocused(), isFalse);
-    await tester.tap(pill);
-    await tester.pumpAndSettle();
-    expect(fieldFocused(), isTrue,
-        reason: 'the pill tapped on Search did nothing');
-    expect(tester.testTextInput.isVisible, isTrue);
+    // On Search itself the bar carries no Search: the field is the page's
+    // own, in its masthead (§30.1).
+    expect(verb, findsNothing);
 
     // A Search reached any other way does not take focus.
+    FocusManager.instance.primaryFocus?.unfocus();
     router.go('/');
     await tester.pumpAndSettle();
     router.go('/search');

@@ -22,12 +22,12 @@ import 'sidebar.dart';
 /// bar: every D page opens on its own masthead, whose rail carries the page's
 /// tools.
 ///
-/// At 1024 and under (§30, a WINDOW breakpoint): the **app header** (menu,
-/// Search pill, the page's settings) over the full-bleed pane, the **tab bar**
+/// At 1024 and under (§30, a WINDOW breakpoint): the full-bleed pane, whose
+/// D page draws the **phone's bar** over itself (§30.1, ADR-309: the way back
+/// or the menu, the sheet, Search, the page's settings), the **tab bar**
 /// (Home, Library, the page's action, Letters, Ask) at its foot, and the rail
-/// in a drawer from the header's menu. The ground and the chrome surface stay.
-/// The header and the tab bar read the page's registered tools
-/// ([KitPageTools]), since they live outside the page.
+/// in a drawer from the bar's menu. The tab bar reads the page's registered
+/// tools ([KitPageTools]), since it lives outside the page.
 class AppLayout extends StatelessWidget {
   final Widget child;
 
@@ -41,7 +41,7 @@ class AppLayout extends StatelessWidget {
     // overlay would lead — /search, its field focused as the overlay's input
     // is ([SearchFocus]); Add opens quick add over the page (F-152), whose
     // *More options →* is Add a source, /sources/add.
-    final shelled = KitDShell(
+    final shelled = _ShellStart(
       openSearch: () => SearchFocus.open(context),
       openAdd: () => QuickAdd.show(context),
       // §45 (5.102.0, ADR-295): the Now playing bar at the foot of the pane,
@@ -56,31 +56,94 @@ class AppLayout extends StatelessWidget {
     final wide = MediaQuery.sizeOf(context).width > KitD.chromeMax;
     // §30: the status bar is on the plum chrome here, so its glyphs are light.
     Widget onChrome(Widget scaffold) => AnnotatedRegion<SystemUiOverlayStyle>(
-        value: KitD.statusBarOnChrome, child: scaffold);
+      value: KitD.statusBarOnChrome,
+      child: scaffold,
+    );
     if (wide) {
-      return onChrome(Scaffold(
-        backgroundColor: t.chrome,
-        body: KitShell(rail: const Sidebar(), child: shelled),
-      ));
+      return onChrome(
+        Scaffold(
+          backgroundColor: t.chrome,
+          body: KitShell(rail: const Sidebar(), child: shelled),
+        ),
+      );
     }
     final route = GoRouterState.of(context).uri.path;
-    return onChrome(Scaffold(
-      backgroundColor: t.chrome,
-      appBar: const _Header(),
-      drawer: const NavDrawer(),
-      body: KitShellCompact(child: shelled),
-      bottomNavigationBar: KitTabBar(
-        route: route,
-        aiOn: shellAiOn(context),
-        onGo: (path) => context.go(path),
-        onAdd: () => QuickAdd.show(context),
+    // §30.1 (ADR-309): at 1024 and under every D page draws the phone's bar
+    // over itself, and the status bar sits on the page's paper. The one
+    // screen in this shell that is not a D page keeps the plum header.
+    final plain = route == '/branding';
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: plain
+          ? KitD.statusBarOnChrome
+          : KitD.statusBarOnGround(t.brightness),
+      child: Scaffold(
+        backgroundColor: t.chrome,
+        appBar: plain ? const _Header() : null,
+        drawer: const NavDrawer(),
+        body: KitShellCompact(child: shelled),
+        bottomNavigationBar: KitTabBar(
+          route: route,
+          aiOn: shellAiOn(context),
+          onGo: (path) => context.go(path),
+          onAdd: () => QuickAdd.show(context),
+        ),
       ),
-    ));
+    );
   }
 }
 
+/// The shell's verbs ([KitDShell]) and the subscriptions the shell opens
+/// itself.
+///
+/// It opens the inbox ITSELF, and reads its count for §1.2's attention dot,
+/// which the phone's bar draws on its menu (§30.1). On a phone the rail — the
+/// only other thing that starts it — lives inside the drawer and is not built
+/// until the drawer is opened, so a dot reading an inbox nobody had started
+/// could never appear (F-72, 2026-10-05). The app header did this until the
+/// phone's bar replaced it (ADR-309). `start()` is idempotent (INV-02).
+class _ShellStart extends StatefulWidget {
+  final VoidCallback openSearch;
+  final VoidCallback openAdd;
+  final Widget child;
+
+  const _ShellStart({
+    required this.openSearch,
+    required this.openAdd,
+    required this.child,
+  });
+
+  @override
+  State<_ShellStart> createState() => _ShellStartState();
+}
+
+class _ShellStartState extends State<_ShellStart> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<ReviewInbox?>()?.start();
+      // §33's home-shelf lookup (ADR-306) reads the one documents and one
+      // tags subscription app-wide, as web's App does; the rail that opens
+      // them is not built on a phone until the drawer is.
+      context.read<DocumentsNotifier?>()?.start();
+      context.read<TagsNotifier?>()?.start();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => KitDShell(
+    openSearch: widget.openSearch,
+    openAdd: widget.openAdd,
+    attention: (context.watch<ReviewInbox?>()?.view.count ?? 0) > 0,
+    child: widget.child,
+  );
+}
+
 /// §30's app header, carrying §1.2's attention DOT while For your review's
-/// count is above zero (4.100.0).
+/// count is above zero (4.100.0). Since ADR-309 only a screen in the shell
+/// that is not a D page draws it (`/branding`); every D page draws the
+/// phone's bar (§30.1).
 ///
 /// It opens the inbox ITSELF. On a phone the rail — the only other thing that
 /// starts it — lives inside the drawer and is not built until the drawer is

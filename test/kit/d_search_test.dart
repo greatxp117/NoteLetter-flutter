@@ -21,6 +21,7 @@ import 'package:flutter_app/state/tags_notifier.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 import '../support/kit_icon_finder.dart';
+import '../support/kit_bar.dart';
 
 /// Search in direction D (F-143; screens/search.md §Composition (direction
 /// D), web `SearchView.jsx`): the masthead's folio, title and standfirst in
@@ -472,7 +473,8 @@ void main() {
         'measured count', (tester) async {
       final search = _Search()..next = [_result('c1'), _result('c2')];
       await _pump(tester, search, _Reads(docs: const []), size: _phone);
-      final peek = find.byKey(const ValueKey('d-peek'));
+      await showBarLine(tester);
+      final peek = barLine;
       expect(peek, findsOneWidget);
       expect(find.descendant(of: peek, matching: find.text('All sources')),
           findsOneWidget);

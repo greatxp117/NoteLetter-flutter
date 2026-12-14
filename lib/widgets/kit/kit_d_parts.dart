@@ -41,10 +41,10 @@ class KitD {
   /// head is [chromeMax]'s, not this (680 until ADR-308).
   static const double phoneMax = 680;
 
-  /// §30: at 1024 or less the app header and tab bar carry the page's tools
-  /// AND the sheet is the running head (ADR-308): a phone either way up, a
-  /// foldable open, a tablet in portrait. One breakpoint decides both, so a
-  /// page drawn under the app header never draws its sheet in the page.
+  /// §30: at 1024 or less the phone's bar and the tab bar carry the page's
+  /// tools AND the sheet drops from the bar (ADR-308, ADR-309): a phone either
+  /// way up, a foldable open, a tablet in portrait. One breakpoint decides
+  /// both, so a page under the bar never draws its sheet in the page.
   static const double chromeMax = 1024;
 
   /// §30 (ADR-308): a window this short, at [chromeMax] or narrower, is a
@@ -89,7 +89,7 @@ class KitD {
   static bool phone(BuildContext context) =>
       MediaQuery.sizeOf(context).width <= phoneMax;
 
-  /// The app chrome — and the running head (§30, ADR-308).
+  /// The app chrome — the phone's bar and the tab bar (§30, §30.1).
   static bool chrome(BuildContext context) =>
       MediaQuery.sizeOf(context).width <= chromeMax;
 
@@ -355,16 +355,23 @@ class KitDBackControl extends StatelessWidget {
   /// same mono caps link, no chevron, each followed by the `/` too.
   final List<(String, VoidCallback)> trail;
 
+  /// The phone's bar form (§30.1, ADR-309): a native back — a 26 chevron and
+  /// the screen it names in sans 15/500 `--fg`, at most 150 wide. The trail
+  /// stays in the masthead's crumb.
+  final bool bar;
+
   const KitDBackControl(
     this.label, {
     super.key,
     required this.onTap,
     this.separator = false,
     this.trail = const [],
+    this.bar = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    if (bar) return _barLink(context);
     if (trail.isEmpty) return _link(context, label, onTap, chevron: true);
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -374,6 +381,45 @@ class KitDBackControl extends StatelessWidget {
         _link(context, label, onTap, chevron: true),
         for (final (l, go) in trail) _link(context, l, go, chevron: false),
       ],
+    );
+  }
+
+  Widget _barLink(BuildContext context) {
+    final t = Tokens.of(context);
+    return KitDTap(
+      lift: KitLiftFace.ghost,
+      liftRadius: AppRadius.smR,
+      onTap: onTap,
+      label: label,
+      builder: (context, hover, focus) => Container(
+        height: 40,
+        constraints: const BoxConstraints(maxWidth: 150),
+        padding: const EdgeInsets.only(left: 2, right: 8),
+        decoration: BoxDecoration(
+          color: hover ? t.hover : null,
+          border: focus ? Border.all(color: t.accent, width: 2) : null,
+          borderRadius: AppRadius.smR,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            KitIcon(Icons.chevron_left, size: 26, color: t.fg),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: AppTheme.fontSans,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                  color: t.fg,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

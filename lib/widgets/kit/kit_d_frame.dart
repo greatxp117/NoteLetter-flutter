@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'dart:async' show Timer;
 import 'dart:ui' show ImageFilter;
 
-import 'package:flutter/material.dart' show Icons;
+import 'package:flutter/material.dart' show Icons, Scaffold;
 import 'package:flutter/rendering.dart'
     show BoxHitTestEntry, BoxHitTestResult, RenderConstrainedBox, RenderProxyBox;
 import 'package:flutter/scheduler.dart';
@@ -28,14 +28,14 @@ import 'kit_icon.dart';
 //
 // Every D page composes [KitDPage]: the masthead (§26) with the one toolbar
 // (§27), the settings panel (§28), the sheet beside the main column (§29) —
-// which at 1024 and under runs as the running head (§30) — and the page's tools
-// registered for the app header and the tab bar, which live outside the page.
+// which at 1024 and under drops from the phone's bar (§30.1), the page's own —
+// and the page's tools registered for the tab bar, which lives outside it.
 // Web: `src/kit/d/Page.jsx`, `Masthead.jsx`, `Panel.jsx`, `Sheet.jsx`,
 // `pageTools.js`.
 
 // ── §27 Registration ────────────────────────────────────────────────────────
 
-/// The two D scrims (fixed, not paired): the panel's and the running head's.
+/// The two D scrims (fixed, not paired): the panel's and the dropped sheet's.
 class AppColorsScrim {
   AppColorsScrim._();
   static const Color panel = AppColors.scrimPanel;
@@ -82,7 +82,8 @@ class KitPageSettings {
   });
 }
 
-/// The settings as the chrome reads them: drawn by the app header's gear.
+/// The settings as the chrome reads them: drawn by the gear in the masthead's
+/// toolbar, or at 1024 and under the phone's bar's.
 class KitSettingsHandle {
   final String label;
   final bool open;
@@ -122,7 +123,7 @@ bool kitRouteIsCurrent(BuildContext context) {
 }
 
 /// §27's app-level store: the mounted page writes its action and its
-/// settings here, and the app header and tab bar — outside the page — read
+/// settings here, and the tab bar — outside the page — reads
 /// them. The chrome draws the most recent registrant's (the current route's
 /// page); a page's disposal takes its tools away and hands the chrome back to
 /// the page still mounted, so a page with no tools leaves the chrome showing
@@ -130,7 +131,7 @@ bool kitRouteIsCurrent(BuildContext context) {
 /// the press.
 ///
 /// [scrim] is the dismiss callback of whatever D overlay is open (the panel,
-/// the dropped running head): the tab bar draws the overlay's scrim over
+/// the sheet dropped from the bar): the tab bar draws the overlay's scrim over
 /// itself while it is set, as web's scrims cover the tab bar.
 class KitPageTools extends ChangeNotifier {
   KitPageTools._();
@@ -227,10 +228,15 @@ class KitDShell extends InheritedWidget {
   final VoidCallback openSearch;
   final VoidCallback openAdd;
 
+  /// For your review's count is above zero: §1.2's attention dot, which the
+  /// phone's bar draws on its menu (§30.1).
+  final bool attention;
+
   const KitDShell({
     super.key,
     required this.openSearch,
     required this.openAdd,
+    this.attention = false,
     required super.child,
   });
 
@@ -239,7 +245,9 @@ class KitDShell extends InheritedWidget {
 
   @override
   bool updateShouldNotify(KitDShell old) =>
-      old.openSearch != openSearch || old.openAdd != openAdd;
+      old.openSearch != openSearch ||
+      old.openAdd != openAdd ||
+      old.attention != attention;
 }
 
 // ── §26 Masthead ────────────────────────────────────────────────────────────
@@ -297,6 +305,10 @@ class KitMasthead extends StatelessWidget {
   /// page watches where the crumb is in its own scroller. Web's `crumbRef`.
   final GlobalKey? crumbKey;
 
+  /// The title's key: the phone's bar shows the title once this has gone
+  /// under it (§30.1, ADR-309).
+  final GlobalKey? titleKey;
+
   const KitMasthead({
     super.key,
     required this.folio,
@@ -309,6 +321,7 @@ class KitMasthead extends StatelessWidget {
     this.byline,
     this.crumbStacks = false,
     this.crumbKey,
+    this.titleKey,
     this.growTools = false,
   });
 
@@ -487,23 +500,26 @@ class KitMasthead extends StatelessWidget {
                 child: rail,
               ),
             ),
-            if (titleWidget != null)
-              titleWidget!
-            else
-            Semantics(
-              header: true,
-              child: Text.rich(
-                TextSpan(
-                  style: titleStyle,
-                  children: [
-                    for (var i = 0; i < parts.length; i++)
+            KeyedSubtree(
+              key: titleKey,
+              child: titleWidget ??
+                  Semantics(
+                    header: true,
+                    child: Text.rich(
                       TextSpan(
-                        text: parts[i],
-                        style: i.isOdd && parts.length >= 3 ? emStyle : null,
+                        style: titleStyle,
+                        children: [
+                          for (var i = 0; i < parts.length; i++)
+                            TextSpan(
+                              text: parts[i],
+                              style: i.isOdd && parts.length >= 3
+                                  ? emStyle
+                                  : null,
+                            ),
+                        ],
                       ),
-                  ],
-                ),
-              ),
+                    ),
+                  ),
             ),
             if (stand != null && stand!.isNotEmpty)
               Padding(
@@ -798,10 +814,16 @@ class KitSettingsButton extends StatelessWidget {
   final KitSettingsHandle settings;
   final bool chrome;
 
+  /// The phone's bar form (§30.1, ADR-309): a 40 square on the paper, its
+  /// glyph 22 `--fg`, raised `--hover-strong` and the glyph accent while the
+  /// panel is open; a finger dims it as it does any glyph.
+  final bool bar;
+
   const KitSettingsButton({
     super.key,
     required this.settings,
     this.chrome = false,
+    this.bar = false,
   });
 
   @override
@@ -809,12 +831,30 @@ class KitSettingsButton extends StatelessWidget {
     final t = Tokens.of(context);
     void press() => (KitPageTools.instance.settings ?? settings).toggle();
     final tap = KitDTap(
-      lift: KitLiftFace.ground,
-      liftRadius: chrome ? AppRadius.smR : AppRadius.controlR(44),
+      key: bar ? const ValueKey('d-bar-settings') : null,
+      lift: bar ? KitLiftFace.ghost : KitLiftFace.ground,
+      liftRadius: chrome || bar ? AppRadius.smR : AppRadius.controlR(44),
       onTap: settings.held ? null : press,
       label: settings.label,
       expanded: settings.open,
       builder: (context, hover, focus) {
+        if (bar) {
+          return Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: settings.open ? t.hoverStrong : (hover ? t.hover : null),
+              borderRadius: AppRadius.smR,
+              border: focus ? Border.all(color: t.accent, width: 2) : null,
+            ),
+            child: KitIcon(
+              Icons.settings_outlined,
+              size: 22,
+              color: settings.open ? t.accent : t.fg,
+            ),
+          );
+        }
         if (chrome) {
           return Container(
             width: 36,
@@ -2104,35 +2144,71 @@ class _KitSheetBackState extends State<KitSheetBack> {
   }
 }
 
-/// §30 — the running head: at a window of 1024 or less (ADR-308) the sheet
-/// leaves the page and runs as
-/// ONE line fixed under the app header, saying where the reader is; tapping it
-/// drops the sheet down from it, the line staying as its head. The line, the
-/// scrim, Escape, or choosing a row the page names folds it. Folded, its body
-/// is inert. [KitDPage] places it; the page's scroller starts below the line.
-class KitRunningHead extends StatefulWidget {
-  final KitDSheet sheet;
+// ── §30 Phone (native) — the phone's bar (ADR-309) ──────────────────────────
+
+/// The phone's header, as a native app draws one (§30 *Phone (native)*,
+/// ADR-309), at a window of 1024 or less: it replaces the plum app header and
+/// the running head's line, which together held 100 points of every screen.
+///
+/// The page's masthead is the LARGE TITLE. The bar is 44 under the status bar,
+/// over the page, which scrolls under it:
+///
+/// - **At rest** it is clear: the paper shows through, and it carries only its
+///   controls — the way back (a chevron and the screen it names) or the menu
+///   (the drawer, with §1.2's attention dot), and at its trailing edge the
+///   page's sheet (when it has one), Search and the page's settings.
+/// - **Once the page runs under it** it is paper, 86% over a 20-point blur,
+///   with a hairline at its foot; **once the title has gone under it** the bar
+///   shows the title in its middle, or, on a page with a sheet, the running
+///   head's line, which drops the sheet as the line did.
+/// - **The sheet drops from the bar**: the bar goes solid, its foot rounds
+///   (`--r-xl`) and casts `--shadow-3`, the body runs under it to the cap, and
+///   the scrim covers the rest (the tab bar too). The bar, the scrim, Escape
+///   or a row the page names folds it.
+///
+/// The status bar's glyphs follow the page's theme here (dark on paper), not
+/// the plum chrome's.
+class KitPhoneBar extends StatefulWidget {
+  final String title;
+  final bool titleOn;
+  final double under;
+
+  /// The page's settings panel is open under the bar: the bar is solid paper,
+  /// as the panel it heads is.
+  final bool solid;
+  final KitDBackControl? back;
+  final bool attention;
+  final VoidCallback? onSearch;
+  final KitSettingsHandle? settings;
+  final KitDSheet? sheet;
   final double maxBodyHeight;
 
-  /// The page's back control, heading the dropped sheet under the line while
-  /// [backOn] (§29 + §39, 5.60.0) — never on the line itself, which is one
-  /// button already.
-  final KitDBackControl? back;
-  final bool backOn;
+  /// The bar's height under the status bar.
+  static const double height = 44;
 
-  const KitRunningHead({
+  const KitPhoneBar({
     super.key,
-    required this.sheet,
+    required this.title,
+    required this.titleOn,
+    required this.under,
     required this.maxBodyHeight,
+    this.solid = false,
     this.back,
-    this.backOn = false,
+    this.attention = false,
+    this.onSearch,
+    this.settings,
+    this.sheet,
   });
 
+  /// The status bar's inset plus the bar: where a page's content starts.
+  static double extent(BuildContext context) =>
+      MediaQuery.paddingOf(context).top + height;
+
   @override
-  State<KitRunningHead> createState() => _KitRunningHeadState();
+  State<KitPhoneBar> createState() => _KitPhoneBarState();
 }
 
-class _KitRunningHeadState extends State<KitRunningHead> {
+class _KitPhoneBarState extends State<KitPhoneBar> {
   bool _open = false;
 
   void _set(bool open) {
@@ -2149,6 +2225,12 @@ class _KitRunningHeadState extends State<KitRunningHead> {
   void _fold() => _set(false);
 
   @override
+  void didUpdateWidget(KitPhoneBar old) {
+    super.didUpdateWidget(old);
+    if (widget.sheet == null && _open) _fold();
+  }
+
+  @override
   void dispose() {
     final tools = KitPageTools.instance;
     if (tools.scrim.value?.$1 == _fold) {
@@ -2159,64 +2241,139 @@ class _KitRunningHeadState extends State<KitRunningHead> {
     super.dispose();
   }
 
+  /// The sheet's glyph at the bar's trailing edge: web's sliders for a page
+  /// whose sheet filters, web's `…` (the native *more for this page* mark)
+  /// for every other — web's set has no contents glyph.
+  static IconData _sheetGlyph(String label) =>
+      label == 'Filters' || label == 'What you can add'
+      ? Icons.tune
+      : Icons.more_horiz;
+
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     final slow = KitD.dur(context, AppMotion.durSlow);
-    // Web `--dock-x`: 20 on a phone, the masthead's gutter above 680, so the
-    // line's first glyph stands over the page's first letter (ADR-308).
+    final base = KitD.dur(context, AppMotion.durBase);
+    final inset = MediaQuery.paddingOf(context).top;
     final x = KitD.dockX(context);
-    final bar = AnimatedContainer(
-      duration: slow,
-      curve: AppMotion.easeQuill,
-      decoration: BoxDecoration(
-        color: t.surface,
-        borderRadius: _open
-            ? const BorderRadius.vertical(bottom: Radius.circular(AppRadius.xl))
-            : BorderRadius.zero,
-        boxShadow: _open
-            ? AppShadows.s3
-            : [
-                BoxShadow(color: t.border, offset: const Offset(0, 1)),
-                BoxShadow(
-                  color: AppShadows.ink(0.3),
-                  offset: const Offset(0, 10),
-                  blurRadius: 18,
-                  spreadRadius: -14,
-                ),
-              ],
-      ),
-      child: Semantics(
-        container: true,
-        explicitChildNodes: true,
-        label: widget.sheet.label,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    final sheet = widget.sheet;
+    final under = _open || widget.solid ? 1.0 : widget.under.clamp(0.0, 1.0);
+    final back = widget.back;
+
+    Widget barButton({
+      required IconData icon,
+      required String label,
+      required VoidCallback onTap,
+      bool raised = false,
+      bool dot = false,
+      bool? expanded,
+      Key? key,
+    }) => KitDTap(
+      key: key,
+      lift: KitLiftFace.ghost,
+      liftRadius: AppRadius.smR,
+      label: label,
+      expanded: expanded,
+      onTap: onTap,
+      builder: (context, hover, focus) => AnimatedContainer(
+        duration: base,
+        curve: AppMotion.easeOut,
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: raised ? t.hoverStrong : (hover ? t.hover : null),
+          borderRadius: AppRadius.smR,
+          border: focus ? Border.all(color: t.accent, width: 2) : null,
+        ),
+        child: Stack(
+          alignment: Alignment.center,
           children: [
-            KitDTap(
-              // §49's ghost face (`.d-peek`, F-227): the whole bar is its
-              // hitbox, shown while it is up.
-              lift: KitLiftFace.ghost,
-              liftRadius: AppRadius.mdR,
-              key: const ValueKey('d-peek'),
-              onTap: () => _set(!_open),
-              expanded: _open,
-              builder: (context, hover, focus) => Stack(
-                children: [
-                  Container(
-                    constraints: const BoxConstraints(minHeight: 46),
-                    padding: EdgeInsets.fromLTRB(x - 2, 0, x - 6, 0),
-                    decoration: focus
-                        ? BoxDecoration(
-                            border: Border.all(color: t.accent, width: 2),
-                            borderRadius: AppRadius.xlR,
-                          )
-                        : null,
+            KitIcon(icon, size: 22, color: t.fg),
+            if (dot)
+              Positioned(
+                top: 7,
+                right: 7,
+                child: Container(
+                  key: const ValueKey('menu-attention-dot'),
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: t.accent,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: t.surface, width: 1.5),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+
+    final Widget leading = back != null
+        ? KitDBackControl(
+            back.label,
+            key: const ValueKey('d-bar-back'),
+            onTap: back.onTap,
+            bar: true,
+          )
+        : barButton(
+            key: const ValueKey('d-bar-menu'),
+            icon: Icons.menu,
+            label: widget.attention
+                ? 'Menu — something is waiting for your review'
+                : 'Menu',
+            dot: widget.attention,
+            onTap: () => Scaffold.maybeOf(context)?.openDrawer(),
+          );
+
+    final title = widget.title.replaceAll('*', '');
+    final on = widget.titleOn || _open;
+    // In the tree only while it shows: the masthead holds the page's title
+    // and its sheet's line until they go under the bar.
+    final Widget middle = AnimatedSwitcher(
+      duration: base,
+      switchInCurve: AppMotion.easeQuill,
+      switchOutCurve: AppMotion.easeOut,
+      transitionBuilder: (child, a) => FadeTransition(
+        opacity: a,
+        child: SlideTransition(
+          position: Tween(
+            begin: const Offset(0, 0.25),
+            end: Offset.zero,
+          ).animate(a),
+          child: child,
+        ),
+      ),
+      layoutBuilder: (current, previous) => Stack(
+        alignment: sheet == null ? Alignment.center : Alignment.centerLeft,
+        children: [...previous, ?current],
+      ),
+      child: !on
+          ? const SizedBox.shrink(key: ValueKey('d-bar-middle-off'))
+          : sheet == null
+              ? Text(
+                  title,
+                  key: const ValueKey('d-bar-title'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: AppTheme.serif(
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w600,
+                    color: t.fg,
+                    opsz: 24,
+                  ),
+                )
+              : GestureDetector(
+                  key: const ValueKey('d-peek'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _set(!_open),
+                  child: SizedBox(
+                    height: 40,
                     child: Row(
                       children: [
-                        Expanded(child: widget.sheet.peek),
-                        const SizedBox(width: 10),
+                        Expanded(child: sheet.peek),
+                        const SizedBox(width: 6),
                         AnimatedRotation(
                           turns: _open ? 0.5 : 0,
                           duration: slow,
@@ -2230,62 +2387,83 @@ class _KitRunningHeadState extends State<KitRunningHead> {
                       ],
                     ),
                   ),
-                  if (widget.sheet.foot != null)
-                    Positioned(
-                      left: 18,
-                      right: 18,
-                      bottom: 0,
-                      height: 2,
-                      child: IgnorePointer(child: widget.sheet.foot!),
-                    ),
-                ],
-              ),
-            ),
-            ClipRect(
-              child: AnimatedAlign(
-                duration: slow,
-                curve: AppMotion.easeQuill,
-                alignment: Alignment.topCenter,
-                heightFactor: _open ? 1 : 0,
-                child: ExcludeFocus(
+                ),
+    );
+
+    final trailing = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // The line, once it shows, is the way to the sheet (its chevron
+        // turns as it drops), as the running head's was: the button steps
+        // aside and gives the line its room.
+        if (sheet != null && !on)
+          barButton(
+            key: const ValueKey('d-bar-sheet'),
+            icon: _sheetGlyph(sheet.label),
+            label: sheet.label,
+            raised: _open,
+            expanded: _open,
+            onTap: () => _set(!_open),
+          ),
+        if (widget.onSearch != null)
+          barButton(
+            key: const ValueKey('d-bar-search'),
+            icon: Icons.search,
+            label: 'Search your library',
+            onTap: widget.onSearch!,
+          ),
+        if (widget.settings case final s?)
+          KitSettingsButton(settings: s, bar: true),
+      ],
+    );
+
+    final row = SizedBox(
+      height: KitPhoneBar.height,
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: math.max(4, x - 14)),
+        child: NavigationToolbar(
+          leading: leading,
+          middle: middle,
+          trailing: trailing,
+          // A title centres, as a native bar's does; the running head's line
+          // is a line, and takes the room between the controls.
+          centerMiddle: sheet == null,
+          middleSpacing: 8,
+        ),
+      ),
+    );
+
+    final body = sheet == null
+        ? null
+        : ClipRect(
+            child: AnimatedAlign(
+              duration: slow,
+              curve: AppMotion.easeQuill,
+              alignment: Alignment.topCenter,
+              heightFactor: _open ? 1 : 0,
+              child: ExcludeFocus(
+                excluding: !_open,
+                child: ExcludeSemantics(
                   excluding: !_open,
-                  child: ExcludeSemantics(
-                    excluding: !_open,
-                    child: IgnorePointer(
-                      ignoring: !_open,
-                      child: Container(
-                        constraints: BoxConstraints(
-                          maxHeight: widget.maxBodyHeight,
-                        ),
-                        decoration: BoxDecoration(
-                          border: Border(top: BorderSide(color: t.rule)),
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (widget.back != null)
-                              KitSheetBack(
-                                  on: widget.backOn,
-                                  back: widget.back!,
-                                  dock: true),
-                            Flexible(
-                              child: KitScrollView.secondary(
-                                reason: 'the dropped sheet scrolls inside (§30)',
-                                child: Padding(
-                                  padding: EdgeInsets.fromLTRB(x, 20, x, 24),
-                                  child: KitSheetScope(
-                                    lines: true,
-                                    dock: true,
-                                    onPick: widget.sheet.foldOnPick
-                                        ? _fold
-                                        : null,
-                                    child: widget.sheet.body,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
+                  child: IgnorePointer(
+                    ignoring: !_open,
+                    child: Container(
+                      constraints: BoxConstraints(
+                        maxHeight: widget.maxBodyHeight,
+                      ),
+                      decoration: BoxDecoration(
+                        border: Border(top: BorderSide(color: t.rule)),
+                      ),
+                      child: KitScrollView.secondary(
+                        reason: 'the dropped sheet scrolls inside (§30)',
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(x, 20, x, 24),
+                          child: KitSheetScope(
+                            lines: true,
+                            dock: true,
+                            onPick: sheet.foldOnPick ? _fold : null,
+                            child: sheet.body,
+                          ),
                         ),
                       ),
                     ),
@@ -2293,35 +2471,98 @@ class _KitRunningHeadState extends State<KitRunningHead> {
                 ),
               ),
             ),
-          ],
-        ),
+          );
+
+    final radius = _open
+        ? const BorderRadius.vertical(bottom: Radius.circular(AppRadius.xl))
+        : BorderRadius.zero;
+    Widget bar = AnimatedContainer(
+      duration: slow,
+      curve: AppMotion.easeQuill,
+      decoration: BoxDecoration(
+        color: _open || widget.solid
+            ? t.surface
+            : t.surface.withValues(alpha: 0.86 * under),
+        borderRadius: radius,
+        border: _open
+            ? null
+            : Border(
+                bottom: BorderSide(
+                  color: t.border.withValues(alpha: t.border.a * under),
+                ),
+              ),
+        boxShadow: _open ? AppShadows.s3 : null,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(height: inset),
+          if (sheet?.foot case final foot?)
+            Stack(
+              children: [
+                row,
+                Positioned(
+                  left: 18,
+                  right: 18,
+                  bottom: 0,
+                  height: 2,
+                  child: IgnorePointer(child: foot),
+                ),
+              ],
+            )
+          else
+            row,
+          ?body,
+        ],
       ),
     );
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: IgnorePointer(
-            ignoring: !_open,
-            child: AnimatedOpacity(
-              opacity: _open ? 1 : 0,
-              duration: slow,
-              curve: AppMotion.easeOut,
-              child: GestureDetector(
-                key: const ValueKey('d-dock-scrim'),
-                behavior: HitTestBehavior.opaque,
-                onTap: _fold,
-                child: ColoredBox(color: t.scrimSheet),
+    // The blur only while the page runs under the bar: a clear bar at rest
+    // costs no backdrop pass.
+    if (under > 0 && !(MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
+      bar = ClipRRect(
+        borderRadius: radius,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 20 * under, sigmaY: 20 * under),
+          child: bar,
+        ),
+      );
+    }
+    bar = Semantics(
+      container: true,
+      explicitChildNodes: true,
+      child: bar,
+    );
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: KitD.statusBarOnGround(t.brightness),
+      child: Stack(
+        children: [
+          if (sheet != null)
+            Positioned.fill(
+              child: IgnorePointer(
+                ignoring: !_open,
+                child: AnimatedOpacity(
+                  opacity: _open ? 1 : 0,
+                  duration: slow,
+                  curve: AppMotion.easeOut,
+                  child: GestureDetector(
+                    key: const ValueKey('d-bar-scrim'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _fold,
+                    child: ColoredBox(color: t.scrimSheet),
+                  ),
+                ),
               ),
             ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            child: _open ? _EscapeCloses(onEscape: _fold, child: bar) : bar,
           ),
-        ),
-        Positioned(
-          left: 0,
-          right: 0,
-          top: 0,
-          child: _open ? _EscapeCloses(onEscape: _fold, child: bar) : bar,
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -2331,7 +2572,8 @@ class _KitRunningHeadState extends State<KitRunningHead> {
 /// §26–§30 — the D frame every page composes: the masthead (folio or crumb,
 /// title, standfirst, rule) with the one toolbar, the sheet beside the main
 /// column (one column, the sheet above, when the container is 640 or
-/// narrower; the running head at a window of 1024 or less, ADR-308), the
+/// narrower; dropped from the phone's bar at a window of 1024 or less,
+/// ADR-308 and ADR-309), the
 /// settings panel, and the page's
 /// tools registered for the chrome. The primary scroller ends with the shell's
 /// support footer (INV-22) and is the one [sections] follows.
@@ -2425,13 +2667,47 @@ class _KitDPageState extends State<KitDPage> {
   final GlobalKey _stack = GlobalKey(debugLabel: 'd-page');
   final GlobalKey _grid = GlobalKey(debugLabel: 'd-grid');
   final GlobalKey _crumb = GlobalKey(debugLabel: 'd-crumb');
+  final GlobalKey _title = GlobalKey(debugLabel: 'd-title');
   bool _open = false;
+
+  /// §30.1 (ADR-309): how far the page has run under the phone's bar (0 → 1
+  /// over its first 24 points of scroll), and whether the masthead's title
+  /// has gone under it. Read from the page's own scroller.
+  double _under = 0;
+  bool _titleGone = false;
+  ScrollController? _barWatched;
+
+  void _rewatchBar() {
+    if (identical(_barWatched, _sc)) return;
+    _barWatched?.removeListener(_onBar);
+    _barWatched = _sc;
+    _sc.addListener(_onBar);
+  }
+
+  void _onBar() {
+    if (!mounted || !_sc.hasClients || !KitD.chrome(context)) return;
+    final under = (_sc.offset / 24).clamp(0.0, 1.0);
+    var gone = _sc.offset > 120;
+    final box = _title.currentContext?.findRenderObject();
+    final vp = _sc.position.context.storageContext.findRenderObject();
+    if (box is RenderBox && vp is RenderBox && box.attached && vp.attached &&
+        box.hasSize) {
+      final top = box.localToGlobal(Offset.zero, ancestor: vp).dy;
+      gone = top + box.size.height <= 0;
+    }
+    if (under != _under || gone != _titleGone) {
+      setState(() {
+        _under = under;
+        _titleGone = gone;
+      });
+    }
+  }
 
   /// The masthead's crumb is off the screen (§29 + §39, 5.60.0, ADR-214; web
   /// `useCrumbGone`): read from where the crumb stands in the page's own
-  /// scroller, so it holds at any depth and through a layout change, and on a
-  /// phone that scroller already starts under the running head. Watched only
-  /// with a back control AND a sheet to carry it.
+  /// scroller, so it holds at any depth and through a layout change. Watched
+  /// only with a back control AND a sheet to carry it; the row it shows is the
+  /// desk's sheet's (at 1024 and under the bar carries the way back).
   bool _crumbGone = false;
   ScrollController? _watched;
 
@@ -2499,6 +2775,7 @@ class _KitDPageState extends State<KitDPage> {
   void initState() {
     super.initState();
     _rewatch();
+    _rewatchBar();
   }
 
   @override
@@ -2520,11 +2797,13 @@ class _KitDPageState extends State<KitDPage> {
       widget.sections?.attach(_sc, still: KitD.still(context));
     }
     _rewatch();
+    _rewatchBar();
   }
 
   @override
   void dispose() {
     _watched?.removeListener(_onCrumb);
+    _barWatched?.removeListener(_onBar);
     widget.sections?.detach(_sc);
     final tools = KitPageTools.instance..clear(this);
     if (tools.scrim.value?.$1 == _close || tools.scrim.value?.$1 == _closePanel) {
@@ -2537,7 +2816,7 @@ class _KitDPageState extends State<KitDPage> {
     super.dispose();
   }
 
-  /// The panel's place: dropped from the app header at 1024 and under; under
+  /// The panel's place: dropped from the phone's bar at 1024 and under; under
   /// the masthead's gear wider than that.
   Widget _panelLayer(
     BuildContext context,
@@ -2549,7 +2828,9 @@ class _KitDPageState extends State<KitDPage> {
     final chrome = KitD.chrome(context);
     final w = c.maxWidth;
     final h = c.maxHeight;
-    double top = 0, right = 0, width = w, maxH = h;
+    // At 1024 and under the panel drops from the phone's bar (§30.1).
+    double top = chrome ? KitPhoneBar.extent(context) : 0;
+    double right = 0, width = w, maxH = h - top;
     if (!chrome) {
       final gear = _gear.currentContext?.findRenderObject() as RenderBox?;
       final stack = _stack.currentContext?.findRenderObject() as RenderBox?;
@@ -2668,9 +2949,13 @@ class _KitDPageState extends State<KitDPage> {
                         settingsKey: _gear,
                       )
                     : null);
+          // At 1024 and under the bar carries the way back (§30.1), so the
+          // masthead draws no crumb — unless the crumb has a trail (a nested
+          // shelf's ancestors), which the bar's one name cannot hold.
+          final barBack = chrome && (widget.back?.trail.isEmpty ?? true);
           final masthead = KitMasthead(
             folio: widget.folio,
-            back: widget.back == null
+            back: widget.back == null || barBack
                 ? null
                 : KitDBackControl(
                     widget.back!.label,
@@ -2687,6 +2972,7 @@ class _KitDPageState extends State<KitDPage> {
             crumbStacks: widget.crumbStacks,
             growTools: widget.field != null,
             crumbKey: _crumb,
+            titleKey: _title,
           );
           // The way back at the sheet's head, while the crumb is off the
           // screen (§29 + §39). A stacked sheet scrolls away with the crumb,
@@ -2701,7 +2987,7 @@ class _KitDPageState extends State<KitDPage> {
                   dock: widget.dock!,
                   child: widget.child,
                 );
-          // Wherever the running head is drawn — a window of 1024 or less
+          // Wherever the phone's bar is drawn — a window of 1024 or less
           // (ADR-308; 680 until then) — the sheet is not in the page and the
           // main column takes the grid's whole width. Wider, the sheet stays
           // beside the column down to a 640 container.
@@ -2760,8 +3046,11 @@ class _KitDPageState extends State<KitDPage> {
               child: Padding(
                 padding: EdgeInsets.fromLTRB(
                   padH,
-                  // a short screen's masthead is the phone's tightened (§26)
-                  KitD.short(context) ? 16 : (mast ? 26 : 40),
+                  // a short screen's masthead is the phone's tightened (§26);
+                  // at 1024 and under the bar's 44 stands over it (§30.1)
+                  KitD.short(context)
+                      ? (chrome ? 4 : 16)
+                      : (chrome ? (mast ? 10 : 24) : 40),
                   padH,
                   mast ? 40 : 88,
                 ),
@@ -2777,22 +3066,23 @@ class _KitDPageState extends State<KitDPage> {
               ),
             ),
           );
-          final dock = chrome && sheet != null;
+          final panelOpen =
+              widget.panel != null || (_open && widget.settings != null);
           return Stack(
             children: [
+              // At 1024 and under the viewport starts at the bar's foot, so a
+              // scroll-to, a reveal or a section jump lands below it; the
+              // content paints past that edge and runs under the bar (§30.1).
               Padding(
-                padding: EdgeInsets.only(top: dock ? 46 : 0),
-                child: KitScrollView(controller: _sc, child: content),
-              ),
-              if (dock)
-                Positioned.fill(
-                  child: KitRunningHead(
-                    sheet: sheet,
-                    maxBodyHeight: math.max(160, c.maxHeight - 70),
-                    back: way,
-                    backOn: _crumbGone,
-                  ),
+                padding: EdgeInsets.only(
+                  top: chrome ? KitPhoneBar.extent(context) : 0,
                 ),
+                child: KitScrollView(
+                  controller: _sc,
+                  clip: chrome ? Clip.none : Clip.hardEdge,
+                  child: content,
+                ),
+              ),
               if (widget.panel != null)
                 Positioned.fill(
                   child: LayoutBuilder(
@@ -2805,6 +3095,26 @@ class _KitDPageState extends State<KitDPage> {
                   child: LayoutBuilder(
                     builder: (context, cc) =>
                         _panelLayer(context, cc, widget.settings!, _close),
+                  ),
+                ),
+              // §30.1: over the page and its panel, so its controls answer
+              // while the panel is open.
+              if (chrome)
+                Positioned.fill(
+                  child: KitPhoneBar(
+                    title: widget.title,
+                    titleOn: _titleGone,
+                    under: _under,
+                    solid: panelOpen,
+                    back: widget.back,
+                    attention: shell?.attention ?? false,
+                    onSearch: widget.field == null ? shell?.openSearch : null,
+                    settings: handle,
+                    sheet: sheet,
+                    maxBodyHeight: math.max(
+                      160,
+                      c.maxHeight - KitPhoneBar.extent(context) - 24,
+                    ),
                   ),
                 ),
             ],

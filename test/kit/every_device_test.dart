@@ -29,6 +29,7 @@ import 'package:flutter_app/shared/local_flags.dart';
 import 'package:flutter_app/theme/app_spacing.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+import '../support/kit_bar.dart';
 
 Future<void> _loadFonts() async {
   const faces = {
@@ -139,8 +140,14 @@ void main() {
                 body: KitShell(rail: const SizedBox.expand(), child: page),
               )
             : Scaffold(
-                appBar: KitAppHeader(onMenu: () {}, onSearch: () {}),
-                body: KitShellCompact(child: page),
+                // §30.1 (ADR-309): no app header; the page draws the bar.
+                body: KitShellCompact(
+                  child: KitDShell(
+                    openSearch: () {},
+                    openAdd: () {},
+                    child: page,
+                  ),
+                ),
                 bottomNavigationBar: KitTabBar(
                   route: '/',
                   onGo: (_) {},
@@ -160,39 +167,48 @@ void main() {
   final rule = find.byKey(const ValueKey('d-mast-rule'));
   final bar = find.byKey(const ValueKey('d-tabbar'));
 
-  // ── 1 · the running head is the window's at 1024 ─────────────────────────
-  group('§30 the running head at a window of 1024 or less (ADR-308)', () {
+  // ── 1 · the phone's bar is the window's at 1024 ──────────────────────────
+  group('§30.1 the phone\'s bar at a window of 1024 or less (ADR-309)', () {
     for (final size in const [
       Size(820, 1180), // an iPad in portrait
       Size(844, 390), // a phone on its side
       Size(1024, 1366), // an iPad Pro 13" in portrait
       Size(717, 512), // a foldable open on its side
-      Size(390, 844), // a phone: unchanged
+      Size(390, 844), // a phone
     ]) {
-      testWidgets('${size.width.toInt()}×${size.height.toInt()}: the line '
-          'under the app header, no sheet in the page, the column the width', (
-        tester,
-      ) async {
+      testWidgets('${size.width.toInt()}×${size.height.toInt()}: the bar over '
+          'the page, the sheet dropped from it, no sheet in the page, the '
+          'column the width', (tester) async {
         for (final b in Brightness.values) {
           await pumpShell(tester, size, b: b);
-          expect(peek, findsOneWidget, reason: 'the running head ($b)');
+          expect(find.byType(KitPhoneBar), findsOneWidget, reason: '$b');
+          expect(find.byType(KitAppHeader), findsNothing);
+          expect(barSheet, findsOneWidget, reason: 'the sheet\'s button');
+          expect(peek, findsNothing, reason: 'the title is in view');
           expect(
             find.byType(KitSheetCard),
             findsNothing,
             reason: 'no sheet stands in (or above) the page',
           );
-          // The line is fixed under the app header (54).
-          expect(tester.getTopLeft(peek).dy, 54);
-          // The page's scroller starts under the line: nothing hides there.
+          // The bar's row: 44 at the top (no status bar in the harness).
+          final menu = find.byKey(const ValueKey('d-bar-menu'));
+          expect(tester.getRect(menu).bottom,
+              lessThanOrEqualTo(KitPhoneBar.height));
+          // At rest the page starts at the bar's foot: nothing hides there.
           expect(
             tester.getTopLeft(find.byType(KitMasthead)).dy,
-            greaterThanOrEqualTo(tester.getBottomLeft(peek).dy),
+            greaterThanOrEqualTo(KitPhoneBar.height),
           );
           // The main column takes the grid's whole width.
           expect(
             tester.getSize(main).width,
             closeTo(size.width - 2 * _padH(size.width), 0.5),
           );
+          // Gone under the bar, the title gives the bar the sheet's line.
+          await showBarLine(tester);
+          expect(peek, findsOneWidget);
+          expect(tester.getRect(peek).bottom,
+              lessThanOrEqualTo(KitPhoneBar.height));
         }
       });
     }
@@ -269,30 +285,34 @@ void main() {
     }
   });
 
-  // ── the line and the dropped sheet take the masthead's gutter above 680 ──
-  group('§30 the running head\'s gutter (web --dock-x)', () {
+  // ── the bar's controls and the dropped sheet take the masthead's gutter ──
+  group('§30.1 the bar\'s gutter (web --dock-x)', () {
     for (final size in const [Size(820, 1180), Size(844, 390), Size(390, 844)]) {
-      testWidgets('${size.width.toInt()}: the line\'s first glyph stands over '
-          'the page\'s first letter', (tester) async {
+      testWidgets('${size.width.toInt()}: the menu\'s glyph stands over the '
+          'page\'s first letter; the dropped body is set in by dock-x',
+          (tester) async {
         await pumpShell(tester, size);
         final x = size.width <= 680
             ? 20.0
             : (0.032 * size.width).clamp(20.0, 64.0);
-        // The line: dock-x − 2 at its leading edge.
-        expect(tester.getTopLeft(find.byType(KitSecPeek)).dx, closeTo(x - 2, 0.5));
+        // The row's side is dock-x − 14; the 22 glyph is centred in its 40,
+        // so its box starts at dock-x − 5 and the menu's strokes (3 of 24 in)
+        // at dock-x − 2, as the running head's line did.
+        final glyph = find.descendant(
+          of: find.byKey(const ValueKey('d-bar-menu')),
+          matching: find.byType(KitIcon),
+        );
+        expect(tester.getTopLeft(glyph).dx, closeTo(x - 5, 0.5));
         if (size.width > 680) {
-          // …which is where the masthead's folio starts, less 2.
+          // …which is where the masthead's folio starts.
           expect(
             tester.getTopLeft(find.byType(KitMasthead)).dx,
             closeTo(x, 0.5),
           );
         }
-        // Dropped, the body is set in by dock-x.
-        await tester.tap(peek);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 500));
+        await dropSheet(tester);
         final label = find.descendant(
-          of: find.byType(KitRunningHead),
+          of: find.byType(KitPhoneBar),
           matching: find.text('CONTENTS'),
         );
         expect(label, findsOneWidget);
@@ -415,8 +435,7 @@ void main() {
                     ],
                   )
                 : null,
-            // A sheet, so the running head (46) stands under the app header
-            // as it does on all three of web's pages.
+            // A sheet, as all three of web's pages have.
             sheet: KitDSheet(
               label: 'In this volume',
               foldOnPick: true,
@@ -458,7 +477,7 @@ void main() {
         testWidgets('${size.width.toInt()}×${size.height.toInt()}: $name — '
             'the rule above the bar', (tester) async {
           await pumpShell(tester, size, pane: page);
-          expect(peek, findsOneWidget, reason: 'the running head is drawn');
+          expect(barSheet, findsOneWidget, reason: 'the bar is drawn');
           expect(
             tester.getBottomLeft(rule).dy,
             lessThanOrEqualTo(tester.getTopLeft(bar).dy - 24),
@@ -500,7 +519,7 @@ void main() {
     // rounded corners (the safe area's left and right insets, 62 on a 17
     // Pro). Safari sets a page inside them; nothing here did, so the page's
     // first letters and the menu sat under the island.
-    testWidgets('874×402 with 62 side insets: the header, the page, the line '
+    testWidgets('874×402 with 62 side insets: the bar\'s controls, the page '
         'and the tab bar stand inside the safe area', (tester) async {
       tester.view.padding = const FakeViewPadding(left: 62, right: 62, bottom: 21);
       addTearDown(tester.view.resetPadding);
@@ -509,18 +528,17 @@ void main() {
       expect(tester.getTopLeft(find.byType(KitMasthead)).dx, closeTo(62 + x, 0.5));
       expect(tester.getTopRight(find.byType(KitMasthead)).dx,
           closeTo(874 - 62 - x, 0.5));
-      expect(tester.getTopLeft(find.byType(KitSecPeek)).dx,
-          closeTo(62 + x - 2, 0.5));
       expect(tester.getTopLeft(find.bySemanticsLabel('Menu')).dx,
           greaterThanOrEqualTo(62));
+      expect(tester.getTopRight(find.byKey(const ValueKey('d-bar-search'))).dx,
+          lessThanOrEqualTo(874 - 62));
       expect(tester.getTopLeft(find.byKey(const ValueKey('d-tab-Home'))).dx,
           greaterThanOrEqualTo(62));
       expect(tester.getTopRight(find.byKey(const ValueKey('d-tab-Ask'))).dx,
           lessThanOrEqualTo(874 - 62));
       // The bar: 4 + 44 + 4 under its rule, over the home indicator's 21.
       expect(tester.getSize(bar).height, 53 + 21);
-      // The ground and the chrome still run to the screen's edges.
-      expect(tester.getSize(find.byType(KitAppHeader)).width, 874);
+      // The tab bar still runs to the screen's edges.
       expect(tester.getSize(bar).width, 874);
       expect(tester.getRect(rule).bottom,
           lessThanOrEqualTo(tester.getTopLeft(bar).dy - 24));

@@ -22,6 +22,7 @@ import 'package:flutter_app/state/upload_notifier.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 
+import '../support/kit_bar.dart';
 import 'sources_harness.dart';
 
 /// Add a source in direction D (screens/sources.md §Composition, *Add a
@@ -125,7 +126,12 @@ void main() {
       (tester) async {
     await pump(tester);
     await deliver(tester, const []);
-    expect(find.text('THE LIBRARY'), findsOneWidget, reason: 'the back crumb');
+    // At 1024 and under the way back is the bar's, and the masthead draws
+    // no crumb of its own (§30.1, ADR-309).
+    expect(find.descendant(of: barBack, matching: find.text('The library')),
+        findsOneWidget,
+        reason: 'the bar\'s way back');
+    expect(find.text('THE LIBRARY'), findsNothing);
     expect(find.textContaining('ADD A SOURCE'), findsOneWidget);
     expect(find.text('Add to Your Library'), findsOneWidget);
     expect(find.text(AddSourcePage.stand), findsOneWidget);
@@ -175,8 +181,10 @@ void main() {
       _doc('n1', 'complete', title: 'Before'),
       _doc('n2', 'processing', title: 'Now'),
     ]);
-    // The page draws the section once; at this 800 window the running
-    // head's line names the section the reader is in too (kit §30, ADR-308).
+    // The page draws the section once; at this 800 window the bar's line
+    // names the section the reader is in too, once the title has gone under
+    // the bar (kit §30.1, ADR-309).
+    await showBarLine(tester);
     expect(
         find.descendant(
             of: find.byType(KitScrollView), matching: find.text('Just added')),
@@ -302,6 +310,7 @@ void main() {
     await pump(tester, size: const Size(390, 844), dark: true);
     await deliver(tester, const []);
     expect(tester.takeException(), isNull);
+    await showBarLine(tester);
     final peek = find.byType(KitLibPeek);
     expect(find.descendant(of: peek, matching: find.text('What you can add')),
         findsOneWidget);

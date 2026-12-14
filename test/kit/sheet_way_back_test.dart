@@ -22,6 +22,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+import '../support/kit_bar.dart';
 
 const _wide = Size(1280, 800);
 const _phone = Size(390, 844);
@@ -192,23 +193,18 @@ void main() {
     });
 
     testWidgets(
-        'on a phone it heads the running head\'s dropped sheet, under the line',
-        (tester) async {
+        'on a phone the way back is the bar\'s, at every depth: the dropped '
+        'sheet carries no row (§30.1, ADR-309)', (tester) async {
       await _page(tester, size: _phone);
+      expect(barBack, findsOneWidget, reason: 'at the top, in the bar');
+      expect(_backs(), 1, reason: 'the masthead draws no crumb of its own');
       await _scrollDown(tester);
-      await tester.tap(find.byKey(const ValueKey('d-peek')));
+      expect(barBack, findsOneWidget, reason: 'and still there, scrolled');
+      await tester.tap(barLine);
       await tester.pump(const Duration(milliseconds: 600));
-      expect(
-          find.descendant(of: find.byType(KitRunningHead), matching: _row),
-          findsOneWidget);
-      expect(
-          find.descendant(
-              of: find.byKey(const ValueKey('d-peek')),
-              matching: find.byType(KitDBackControl)),
-          findsNothing,
-          reason: 'the line is one button already');
-      expect(tester.getRect(_row).top,
-          greaterThanOrEqualTo(tester.getRect(find.byKey(const ValueKey('d-peek'))).bottom));
+      expect(_row, findsNothing,
+          reason: 'the bar already carries the way back over the sheet');
+      expect(_backs(), 1);
     });
 
     testWidgets(

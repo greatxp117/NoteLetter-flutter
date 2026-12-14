@@ -21,6 +21,7 @@ import 'package:flutter_app/shared/local_flags.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 
 import 'home_harness.dart';
+import '../support/kit_bar.dart';
 
 List<String> _contents(WidgetTester tester) => [
   for (final i in tester.widget<KitContents>(find.byType(KitContents)).items)
@@ -358,7 +359,9 @@ void main() {
           brightness: b,
         );
         expect(tester.takeException(), isNull);
-        expect(find.byType(KitRunningHead), findsOneWidget);
+        // The sheet drops from the phone's bar (§30.1, ADR-309).
+        expect(find.byType(KitPhoneBar), findsOneWidget);
+        expect(barSheet, findsOneWidget);
         expect(find.byType(KitSheetCard), findsNothing);
         expect(find.byType(KitEditionLetter), findsOneWidget);
         // The page's tools go to the chrome at this width.

@@ -17,13 +17,15 @@ import 'kit_icon.dart';
 
 // ── Direction D's app chrome (component-kit §1.2 compact rail, §30) ─────────
 //
-// At 1024 and under the page's tools move to an app header and a tab bar,
-// which read the page's registration ([KitPageTools]); the rail opens as a
-// drawer from the header's menu. The compact rail and the Reader's card are
+// At 1024 and under the page's tools move to the phone's bar (the page's
+// own, §30.1) and a tab bar, which reads the page's registration
+// ([KitPageTools]); the rail opens as a drawer from the bar's menu. The compact rail and the Reader's card are
 // the rail at every width (Xavier, 2026-10-30). Web: `kit/d/PhoneChrome.jsx`,
 // `shell/AppShell.jsx` (`SidebarContent`, `ReaderCard`).
 
-/// §30 — the app header (54, plum chrome): the **menu** (opens the drawer,
+/// §30 — the app header (54, plum chrome). Since ADR-309 only a screen in the
+/// shell that is not a D page draws it (`/branding`); a D page draws the
+/// phone's bar ([KitPhoneBar], §30.1). The **menu** (opens the drawer,
 /// carrying §1.2's attention dot while For your review's count is above zero,
 /// and saying so in its name), the **Search pill** (opens quick search — on
 /// this client, Search with its field focused: `SearchFocus`), then
