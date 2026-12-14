@@ -182,7 +182,10 @@ class KitReaderByline extends StatelessWidget {
   Widget build(BuildContext context) {
     if (isEmpty) return const SizedBox.shrink();
     final t = Tokens.of(context);
-    final phone = KitD.phone(context);
+    // A phone's byline, and a short screen's (its masthead is the phone's
+    // tightened, §26): 17/26, 8 under the title there.
+    final phone = KitD.phoneMast(context);
+    final short = KitD.short(context);
     final base = AppTheme.serif(
       fontSize: phone ? 17 : 20,
       height: (phone ? 26 : 30) / (phone ? 17 : 20),
@@ -245,7 +248,7 @@ class KitReaderByline extends StatelessWidget {
     }
     if (readingTime != null) add(TextSpan(text: readingTime));
     return Padding(
-      padding: const EdgeInsets.only(top: 14),
+      padding: EdgeInsets.only(top: short ? 8 : 14),
       child: Text.rich(TextSpan(children: parts), style: base),
     );
   }
@@ -258,10 +261,14 @@ class KitReaderMastNote extends StatelessWidget {
   const KitReaderMastNote({super.key, required this.child});
 
   @override
-  Widget build(BuildContext context) =>
-      // The notice brings its own 12 (`source_freshness.dart`); 4 more is
-      // the masthead's 16.
-      Padding(padding: const EdgeInsets.only(top: 4), child: child);
+  Widget build(BuildContext context) => child;
+
+  /// The masthead's 16 above its notice (web `.rx-d .ed-mast > .proc-note`),
+  /// 10 on a short screen, whose masthead is the phone's tightened (§26). The
+  /// notice draws it (`SourceFreshness(top:)`), so a source with no notice
+  /// adds nothing under its byline — until 2026-12-14 this widget padded 4
+  /// under every byline, notice or not.
+  static double gap(BuildContext context) => KitD.short(context) ? 10 : 16;
 }
 
 /// Stats, then **Finish** (§Finishing a document): *Mark finished* / *Mark

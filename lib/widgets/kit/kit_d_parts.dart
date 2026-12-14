@@ -92,7 +92,10 @@ class KitD {
       MediaQuery.sizeOf(context).width <= chromeMax;
 
   /// §30's short screen (ADR-308): at most [chromeMax] wide and [shortMax]
-  /// tall. It takes the compact tab bar and the phone's masthead.
+  /// tall. It takes the compact tab bar and the phone's masthead TIGHTENED
+  /// (§26, 2026-12-14: its height is what is short) — page 16 above, the
+  /// folio 10 above the title, title 34, standfirst 16/24 8 below, the
+  /// source page's byline 8 and its notice 10 below, rule 14 below.
   static bool short(BuildContext context) {
     final s = MediaQuery.sizeOf(context);
     return s.width <= chromeMax && s.height <= shortMax;

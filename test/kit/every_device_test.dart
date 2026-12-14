@@ -13,8 +13,10 @@
 //      56) in a tight container (≤860) — down to a 640
 //      container (an iPad on its side: 1180 leaves an ~836 container).
 //   3. A short screen (≤1024 wide, ≤500 tall): the masthead's phone metrics
-//      and the compact tab bar (52, each label beside its glyph), so the
-//      first screen shows the page — the masthead's rule above the tab bar.
+//      tightened for its height (2026-12-14: title 34, standfirst 16/24 8
+//      below, rule 14 below) and the compact tab bar (52, each label beside
+//      its glyph), so the first screen shows the page — the masthead's rule
+//      above the tab bar, on the source page's shape and a two-line title.
 //   Above 680 the line and the dropped sheet take the masthead's gutter.
 //
 // Each group fails on the pre-ADR-308 rule (mutation-proven when written).
@@ -320,8 +322,27 @@ void main() {
         for (final b in Brightness.values) {
           await pumpShell(tester, size, b: b);
           expect(KitD.short(tester.element(bar)), isTrue);
-          // §26's phone metrics: title 40, the rule 22 under the standfirst.
-          expect(titleSize(tester), 40);
+          // §26's phone metrics tightened for a short screen: title 34, the
+          // standfirst 16/24 8 under it, the rule 14 under the standfirst.
+          expect(titleSize(tester), 34);
+          final standText = find.textContaining('Everything you have added');
+          expect(tester.widget<Text>(standText).style!.fontSize, 16);
+          final title = find.byWidgetPredicate(
+            (w) =>
+                w is Text &&
+                (w.textSpan?.toPlainText().startsWith('Good evening') ?? false),
+          );
+          expect(
+            tester.getTopLeft(standText).dy - tester.getBottomLeft(title).dy,
+            closeTo(8, 0.5),
+            reason: 'the standfirst 8 under the title',
+          );
+          // The rule's rect carries its margin: its 6px body ends the rect.
+          expect(
+            tester.getBottomLeft(rule).dy - 6 - tester.getBottomLeft(standText).dy,
+            closeTo(14, 0.5),
+            reason: 'the rule 14 under the standfirst',
+          );
           // The compact bar: 4 + 44 + 4 = 52 under its 1px rule — 53, as
           // web draws `.mnav` (no bottom inset in the harness).
           expect(tester.getSize(bar).height, 53);
@@ -358,6 +379,93 @@ void main() {
           );
         }
       });
+    }
+
+    // What web's gate:devices found red at the phone's metrics (2026-12-14):
+    // the source page — crumb, title, byline and its freshness notice — and a
+    // study session's two-line title under a crumb, each opening on nothing
+    // but its masthead on a phone on its side.
+    Widget mastPage({
+      required KitSections sec,
+      required String title,
+      String? stand,
+      bool notice = false,
+    }) =>
+        Builder(
+          builder: (context) => KitDPage(
+            folio: 'Finance · Document · Added Jul 1, 2026',
+            back: KitDBackControl('Library', onTap: () {}),
+            crumbStacks: true,
+            title: title,
+            stand: stand,
+            byline: notice
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const KitReaderByline(readingTime: '1 min read'),
+                      KitReaderMastNote(
+                        child: KitProcNote(
+                          'The original file is no longer at Google Drive — '
+                          'this imported copy is the surviving record.',
+                          padding: EdgeInsets.only(
+                            top: KitReaderMastNote.gap(context),
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                : null,
+            // A sheet, so the running head (46) stands under the app header
+            // as it does on all three of web's pages.
+            sheet: KitDSheet(
+              label: 'In this volume',
+              foldOnPick: true,
+              peek: KitSecPeek(items: _items, sections: sec),
+              body: KitContents(items: _items, sections: sec),
+            ),
+            sections: sec,
+            child: Column(
+              key: const ValueKey('main-col'),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                KitSecHead(key: sec.keyOf('recent'), n: 0, title: 'Summary'),
+                const SizedBox(height: 1200),
+                KitSecHead(key: sec.keyOf('shelves'), n: 1, title: 'Text'),
+              ],
+            ),
+          ),
+        );
+    for (final size in const [Size(667, 375), Size(844, 390)]) {
+      for (final (name, page) in [
+        (
+          'the source page (byline and notice)',
+          mastPage(
+            sec: KitSections(['recent', 'shelves']),
+            title: 'Quarterly Tax Summary',
+            notice: true,
+          ),
+        ),
+        (
+          'a two-line title and a standfirst',
+          mastPage(
+            sec: KitSections(['recent', 'shelves']),
+            title: 'Cooking fundamentals, the long-titled program of '
+                'weeknight technique',
+            stand: '2 new, 1 for review.',
+          ),
+        ),
+      ]) {
+        testWidgets('${size.width.toInt()}×${size.height.toInt()}: $name — '
+            'the rule above the bar', (tester) async {
+          await pumpShell(tester, size, pane: page);
+          expect(peek, findsOneWidget, reason: 'the running head is drawn');
+          expect(
+            tester.getBottomLeft(rule).dy,
+            lessThanOrEqualTo(tester.getTopLeft(bar).dy - 24),
+            reason: 'the first screen shows the page',
+          );
+        });
+      }
     }
 
     for (final size in const [Size(390, 844), Size(820, 1180)]) {

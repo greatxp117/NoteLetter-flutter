@@ -7360,9 +7360,16 @@ void main() {
   });
 
   // F-240 (ADR-308; kit §26, §29, §30) — every screen fits the device it is
-  // on. Run on an iPad simulator (NL_SIM_NAME) for its two orientations and on
-  // the iPhone simulator for its side; the test turns the interface itself
-  // (SystemChrome) and reads which device it is on from the window.
+  // on. It reads which device it is on from the window, and the form a tablet
+  // takes from the window's WIDTH, as the kit decides it: at 1024 or less the
+  // running head (an iPad Air in portrait, 820), wider the sheet beside the
+  // text (an iPad on its side, or an iPad Pro 13" in portrait, 1032). Run it
+  // on both (NL_SIM_NAME), and on the iPhone simulator, which it turns on its
+  // side itself (SystemChrome). It cannot turn an iPad: iPadOS ignores an
+  // app's orientation request while the app supports multitasking (this one
+  // does, no UIRequiresFullScreen), so the 12-13 test's turn never happened
+  // (found on its first run, 2026-12-14); and this Mac's Xcode 27 has no
+  // Simulator.app to turn one from outside.
   testWidgets('on an iPad simulator in portrait (820×1180) and on its side '
       '(1180×820), and an iPhone simulator on its side (844×390): the reader, '
       'Settings and the Library open on their page — in portrait the running '
@@ -7433,18 +7440,16 @@ void main() {
           '${tester.getRect(bar).top.round()}..${tester.getRect(bar).bottom.round()}');
     }
 
-    if (tablet) {
-      // Portrait: the running head (820 ≤ 1024).
-      await turn(false);
+    final at = 'iPad ${window().width.round()}×${window().height.round()}';
+    if (tablet && window().width <= KitD.chromeMax) {
+      // 1024 or narrower (an iPad in portrait): the running head.
       for (final r in routes.entries) {
         await open(r.key);
-        await runningHead(r.value, 'iPad portrait');
+        await runningHead(r.value, at);
         expect(KitD.short(tester.element(bar)), isFalse);
       }
-      // On its side: no app chrome, the sheet beside the text.
-      await turn(true);
-      expect(window().width, greaterThan(KitD.chromeMax),
-          reason: 'an iPad on its side is wider than 1024');
+    } else if (tablet) {
+      // Wider than 1024: no app chrome, the sheet beside the text.
       for (final r in routes.entries) {
         await open(r.key);
         expect(peek, findsNothing, reason: '${r.value}: no running head');
@@ -7460,7 +7465,7 @@ void main() {
             reason: '${r.value}: under the masthead');
         expect(c.top, lessThan(window().height),
             reason: '${r.value}: on the first screen');
-        debugPrint('DEVICE-RUN F-240 ${r.key} iPad on its side: sheet '
+        debugPrint('DEVICE-RUN F-240 ${r.key} $at: sheet '
             '${c.left.round()}..${c.right.round()} under ${m.bottom.round()}');
       }
     } else {

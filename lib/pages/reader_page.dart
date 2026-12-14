@@ -865,7 +865,11 @@ class _ReaderPageState extends State<ReaderPage> {
           children: [
             byline,
             KitReaderMastNote(
-              child: SourceFreshness(docId: widget.docId, doc: doc),
+              child: SourceFreshness(
+                docId: widget.docId,
+                doc: doc,
+                top: KitReaderMastNote.gap(context),
+              ),
             ),
           ],
         ),

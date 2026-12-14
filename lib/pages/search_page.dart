@@ -364,7 +364,11 @@ class _SearchPageState extends State<SearchPage> {
       count: n,
     );
 
-    final phone = KitD.phone(context);
+    // The field stands under the standfirst on a phone AND on a short screen
+    // (web's `.hx-d.dp.dp-f .ed-tools.dp-tools { order: 2 }` in both, ADR-308):
+    // in the rail it stood between the folio and the title of a phone on its
+    // side. 12 under the standfirst there, whose masthead is tightened (§26).
+    final phone = KitD.phoneMast(context);
     final field = SearchQueryField(
       autofocus: widget.focus,
       controller: _controller,
@@ -390,12 +394,15 @@ class _SearchPageState extends State<SearchPage> {
       stand: stand,
       // The page's own field (kit §27): in the toolbar wider than a phone —
       // KitDPage keeps a page's field there from 1024 down, where every other
-      // page's tools leave for the chrome — and on a phone under the
-      // standfirst, above the rule.
+      // page's tools leave for the chrome — and on a phone or a short screen
+      // under the standfirst, above the rule.
       search: false,
       field: phone ? null : field,
       byline: phone
-          ? Padding(padding: const EdgeInsets.only(top: 18), child: field)
+          ? Padding(
+              padding: EdgeInsets.only(top: KitD.short(context) ? 12 : 18),
+              child: field,
+            )
           : null,
       sheet: KitDSheet(
         label: 'Filters',

@@ -316,7 +316,11 @@ class KitMasthead extends StatelessWidget {
     final t = Tokens.of(context);
     // §26's phone metrics are a phone's AND a short screen's (a phone on its
     // side, ADR-308); the source page's stacked crumb is a phone's alone.
+    // A short screen TIGHTENS them (2026-12-14): its height is what is short,
+    // and at the phone's metrics a two-line title, the source page's byline
+    // and notice, or Search's field filled a 375-tall screen.
     final phone = KitD.phoneMast(context);
+    final short = KitD.short(context);
     final narrow = KitD.phone(context);
     return LayoutBuilder(
       builder: (context, c) {
@@ -439,13 +443,16 @@ class KitMasthead extends StatelessWidget {
         // A crumb's 44px hit area: its 14 above and below come back out of the
         // rail's own spacing (web's negative margins).
         final crumb = back != null;
-        final pad = stacked ? 16.0 : (phone ? 18.0 : 28.0);
-        final titleSize = phone ? 40.0 : (0.05 * cw).clamp(44.0, 80.0);
+        final pad = short ? 10.0 : (stacked ? 16.0 : (phone ? 18.0 : 28.0));
+        final titleSize = short
+            ? 34.0
+            : (phone ? 40.0 : (0.05 * cw).clamp(44.0, 80.0));
+        final tracking = short ? -0.026 : (phone ? -0.028 : -0.03);
         final titleStyle = AppTheme.serif(
           fontSize: titleSize,
           height: phone ? 1.02 : 0.98,
           fontWeight: FontWeight.w600,
-          letterSpacing: (phone ? -0.028 : -0.03) * titleSize,
+          letterSpacing: tracking * titleSize,
           color: t.fg,
           opsz: 60,
         ).copyWith(shadows: AppShadows.letterpress);
@@ -454,14 +461,15 @@ class KitMasthead extends StatelessWidget {
           height: phone ? 1.02 : 0.98,
           fontWeight: FontWeight.w500,
           fontStyle: FontStyle.italic,
-          letterSpacing: (phone ? -0.028 : -0.03) * titleSize,
+          letterSpacing: tracking * titleSize,
           color: t.accent,
           opsz: 60,
         ).copyWith(shadows: AppShadows.letterpress);
         final parts = title.split('*');
+        final standSize = short ? 16.0 : (phone ? 17.0 : 19.0);
         final standStyle = AppTheme.serif(
-          fontSize: phone ? 17 : 19,
-          height: (phone ? 27 : 30) / (phone ? 17 : 19),
+          fontSize: standSize,
+          height: (short ? 24 : (phone ? 27 : 30)) / standSize,
           fontStyle: FontStyle.italic,
           color: t.fgLede,
           opsz: 20,
@@ -498,7 +506,7 @@ class KitMasthead extends StatelessWidget {
             ),
             if (stand != null && stand!.isNotEmpty)
               Padding(
-                padding: EdgeInsets.only(top: phone ? 14 : 18),
+                padding: EdgeInsets.only(top: short ? 8 : (phone ? 14 : 18)),
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: ConstrainedBox(
@@ -525,7 +533,7 @@ class KitMasthead extends StatelessWidget {
             Container(
               key: const ValueKey('d-mast-rule'),
               height: 6,
-              margin: EdgeInsets.only(top: phone ? 22 : 30),
+              margin: EdgeInsets.only(top: short ? 14 : (phone ? 22 : 30)),
               decoration: BoxDecoration(
                 border: Border(
                   top: BorderSide(color: t.fg, width: 2),
@@ -2751,7 +2759,8 @@ class _KitDPageState extends State<KitDPage> {
               child: Padding(
                 padding: EdgeInsets.fromLTRB(
                   padH,
-                  mast ? 26 : 40,
+                  // a short screen's masthead is the phone's tightened (§26)
+                  KitD.short(context) ? 16 : (mast ? 26 : 40),
                   padH,
                   mast ? 40 : 88,
                 ),

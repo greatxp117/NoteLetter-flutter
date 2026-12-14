@@ -24,7 +24,16 @@ const _providerName = {
 class SourceFreshness extends StatefulWidget {
   final String docId;
   final Document doc;
-  const SourceFreshness({super.key, required this.docId, required this.doc});
+
+  /// The space above the notice: in the masthead, [KitReaderMastNote.gap]
+  /// (16, 10 on a short screen).
+  final double top;
+  const SourceFreshness({
+    super.key,
+    required this.docId,
+    required this.doc,
+    this.top = 12,
+  });
 
   /// Session cache: docId → freshness result (or null = checked & irrelevant).
   /// **Only a check that ANSWERED is cached** — see the `catchError` below.
@@ -152,13 +161,13 @@ class _SourceFreshnessState extends State<SourceFreshness> {
       // screen's own `copyWith` until F-09 put the one spelling in the kit.
       return KitProcNote(
         'The original file is no longer at $provider — this imported copy is the surviving record.',
-        padding: const EdgeInsets.only(top: 12),
+        padding: EdgeInsets.only(top: widget.top),
       );
     }
     if (f['newer_at_provider'] != true) return const SizedBox.shrink();
 
     return Container(
-      margin: const EdgeInsets.only(top: 12),
+      margin: EdgeInsets.only(top: widget.top),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: ui.surface,
