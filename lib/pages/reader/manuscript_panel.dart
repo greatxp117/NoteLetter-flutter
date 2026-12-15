@@ -191,6 +191,15 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
     return null;
   }
 
+  /// The shelves this passage's own words gave it (5.115.0, ADR-310): drawn
+  /// inherited, since they were not the reader's choice.
+  List<String> _autoShelves(String chunkId) {
+    for (final c in widget.chunks) {
+      if (c.chunkId == chunkId) return c.autoTagIds;
+    }
+    return const [];
+  }
+
   late List<_EditChunk> _chunks;
   final Map<int, TextEditingController> _controllers = {};
   bool _editing = false;
@@ -1502,6 +1511,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
                   docId: widget.doc.id,
                   chunkId: c.chunkId!,
                   docTagIds: widget.doc.tagIds,
+                  autoTagIds: _autoShelves(c.chunkId!),
                   shelves: context.watch<TagsNotifier?>()?.tags ?? const [],
                   tagOverrides: _overrides.containsKey(c.chunkId)
                       ? _overrides[c.chunkId]

@@ -19,6 +19,7 @@ import 'package:flutter_app/services/firestore_service.dart';
 import 'package:flutter_app/state/documents_notifier.dart';
 import 'package:flutter_app/state/tags_notifier.dart';
 import 'package:flutter_app/theme/app_theme.dart';
+import '../support/shelf_passages_reads.dart';
 
 class _Capture implements HttpClientAdapter {
   final bodies = <String, dynamic>{};
@@ -113,6 +114,7 @@ Future<_Capture> _delete(WidgetTester tester,
 }
 
 void main() {
+  useShelfPassagesReads();
   testWidgets('the delete is fn_request_task, and the reader goes back to the index',
       (tester) async {
     final c = await _delete(tester);

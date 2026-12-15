@@ -38,6 +38,12 @@ class Chunk {
   /// shelves change. Dangling ids are inert, never an error.
   final Map<String, dynamic>? tagOverrides;
 
+  /// 5.115.0 (ADR-310) — the shelves this passage's own words stand out for
+  /// that its source is not on, written only by the backend from the stored
+  /// vectors. Absent means none. A passage's shelves are
+  /// `((document.tag_ids ∪ autoTagIds) − removed) ∪ added`.
+  final List<String> autoTagIds;
+
   /// 5.105.0 (ADR-297, INV-46) — the `notes/{noteId}` this passage is a copy
   /// of; null unless it is a note's. A Notes volume's entry changes its note
   /// through this id (kit §47), never through the document endpoints.
@@ -64,6 +70,7 @@ class Chunk {
     this.searchViewCount = 0,
     this.lastIncludedInNewsletter,
     this.tagOverrides,
+    this.autoTagIds = const [],
     this.noteId,
     this.favoritedAt,
   });
@@ -89,6 +96,7 @@ class Chunk {
           searchViewCount: searchViewCount,
           lastIncludedInNewsletter: lastIncludedInNewsletter,
           tagOverrides: tagOverrides,
+          autoTagIds: autoTagIds,
           noteId: noteId,
           favoritedAt: favoritedAt,
         );
@@ -111,6 +119,10 @@ class Chunk {
       lastIncludedInNewsletter: tsMs(json['last_included_in_newsletter']),
       tagOverrides:
           (json['tag_overrides'] as Map?)?.cast<String, dynamic>(),
+      autoTagIds: [
+        for (final id in (json['auto_tag_ids'] as List?) ?? const [])
+          if (id is String) id,
+      ],
       noteId: json['note_id'] as String?,
       favoritedAt: tsMs(json['favorited_at']),
     );

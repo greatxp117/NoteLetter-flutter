@@ -11,6 +11,7 @@ import 'package:flutter_app/state/documents_notifier.dart';
 import 'package:flutter_app/state/tags_notifier.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+import '../support/shelf_passages_reads.dart';
 
 /// A shelf's place in the letter (4.88.0, ADR-122; QUEUE F-19).
 ///
@@ -107,11 +108,14 @@ bool _switchOn(WidgetTester tester) =>
     tester.widget<KitSwitch>(find.byType(KitSwitch)).value;
 
 void main() {
+  useShelfPassagesReads();
   testWidgets('reads the stored mode — absent and unknown read as Mixed',
       (tester) async {
     await _pump(tester, mode: 'muted');
     expect(_switchOn(tester), isFalse);
-    expect(find.text('This shelf is muted — its passages stay out of your letter.'),
+    expect(
+        find.text('This shelf is muted — passages only on muted shelves '
+            'stay out of your letter.'),
         findsOneWidget);
     expect(_weight, findsNothing);   // no weight while muted
     expect(find.text('Muted'), findsOneWidget);  // the sheet's In your letter

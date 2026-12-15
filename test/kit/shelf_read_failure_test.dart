@@ -9,6 +9,7 @@ import 'package:flutter_app/state/documents_notifier.dart';
 import 'package:flutter_app/state/tags_notifier.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+import '../support/shelf_passages_reads.dart';
 
 /// A shelf page whose shelves could not be read says so (INV-24, 5.37.1).
 ///
@@ -56,6 +57,7 @@ Future<void> _open(WidgetTester tester, String? failure) async {
 }
 
 void main() {
+  useShelfPassagesReads();
   testWidgets('a failed read is a failure, not a deleted shelf', (tester) async {
     await _open(tester, 'Missing or insufficient permissions.');
     expect(find.byType(KitFailureBlock), findsOneWidget);

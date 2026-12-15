@@ -9,6 +9,7 @@ import 'package:flutter_app/state/documents_notifier.dart';
 import 'package:flutter_app/state/tags_notifier.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+import '../support/shelf_passages_reads.dart';
 
 /// The call-site half of component-kit §8's unmeasured figure (4.75.0,
 /// ADR-109; QUEUE F-31). The kit's half — null draws the dash, `0` draws `0` —
@@ -71,6 +72,7 @@ List<String> _figures(WidgetTester tester) => [
     ];
 
 void main() {
+  useShelfPassagesReads();
   testWidgets('a refused documents read draws the shelf figures unmeasured',
       (tester) async {
     await _pump(tester, _Docs(fail: 'Missing or insufficient permissions.'));

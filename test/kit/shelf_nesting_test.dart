@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:flutter_app/models/chunk.dart';
 import 'package:flutter_app/shared/document_window.dart';
 import 'package:flutter_app/models/document.dart';
 import 'package:flutter_app/models/newsletter.dart';
@@ -44,6 +45,10 @@ Document _doc(String id, List<String> tags) => Document(
 
 class _Reads extends FirestoreService {
   _Reads() : super.stub();
+  /// The shelf page's passages read (5.115.0): none.
+  @override
+  Future<List<Chunk>> listShelfPassages(Iterable<String> shelfIds) async =>
+      const [];
   @override
   String? get currentUid => 'u1';
   /// The live archive (round 3) answers what the one-shot read answers.
@@ -133,8 +138,8 @@ void main() {
     expect(KitPageTools.instance.openSettings('letter'), isTrue);
     await tester.pump();
     expect(
-        find.text('This shelf is muted — its passages stay out of your '
-            'letter. Muted by Catholic.'),
+        find.text('This shelf is muted — passages only on muted shelves '
+            'stay out of your letter. Muted by Catholic.'),
         findsOneWidget);
     // It has no mode of its own, so there is nothing to clear.
     expect(find.text('Use the parent’s setting'), findsNothing);

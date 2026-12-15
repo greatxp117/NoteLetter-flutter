@@ -9,6 +9,7 @@ import 'package:flutter_app/state/documents_notifier.dart';
 import 'package:flutter_app/state/tags_notifier.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+import '../support/shelf_passages_reads.dart';
 
 /// A refused rename puts the field back (component-kit §Rules, the text-field
 /// clause of *write before you move*, 4.75.2; QUEUE F-32).
@@ -97,6 +98,7 @@ String _fieldText(WidgetTester tester) => tester
     .text;
 
 void main() {
+  useShelfPassagesReads();
   testWidgets('a refused rename reverts to the name the server holds',
       (tester) async {
     const refusal = 'A shelf called “Psalter” already exists.';

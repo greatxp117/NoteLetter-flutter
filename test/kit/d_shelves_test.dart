@@ -19,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:flutter_app/models/chunk.dart';
 import 'package:flutter_app/shared/document_window.dart';
 import 'package:flutter_app/models/document.dart';
 import 'package:flutter_app/models/newsletter.dart';
@@ -88,6 +89,10 @@ class _Reads extends FirestoreService {
     this.tagsOut = false,
     this.tagsLater = false,
   }) : super.stub();
+  /// The shelf page's passages read (5.115.0): none.
+  @override
+  Future<List<Chunk>> listShelfPassages(Iterable<String> shelfIds) async =>
+      const [];
   final List<Tag>? shelves;
   final Object? tagsError;
   /// F-206: the documents read refused, on its own.

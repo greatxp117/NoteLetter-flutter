@@ -2042,6 +2042,22 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
     // library.md §A shelf's place in the letter (4.88.0, ADR-122) — in
     // direction D the first group of Shelf settings (kit §28), the panel the
     // header's gear drops.
+    // A shelf's *Passages from other sources* (F-242, 5.115.0, ADR-310):
+    // the frame opens on its head, as web's `shelf-elsewhere` crops to it.
+    // The two seeded passages' `auto_tag_ids` are written before the run
+    // (QUEUE F-242 notes) and put back after.
+    case 'shelf-elsewhere':
+      final head = find.text('Passages from other sources');
+      for (var i = 0; i < 40 && head.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(head, findsOneWidget,
+          reason: 'no Passages from other sources — the seed carries no '
+              'auto_tag_ids, or the read was refused');
+      await Scrollable.ensureVisible(tester.element(head.first),
+          duration: Duration.zero);
+      await settle();
+      return;
     case 'shelf-letter':
     case 'shelf-letter-error':
       await _openPageSettings(tester, 'Shelf settings');

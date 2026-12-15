@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import '../shared/notes.dart';
+import '../shared/shelf_passages.dart' show shelfIdGroups;
 import '../models/activity_item.dart';
 import '../models/background_task.dart';
 import '../models/ask_thread.dart';
@@ -686,6 +687,39 @@ class FirestoreService {
     });
 
     return (document, chunks);
+  }
+
+  /// The passages on any of [shelfIds] by something other than their source's
+  /// shelves (5.115.0, ADR-310; data-model's client-read summary; web
+  /// `listShelfPassages`): two one-shot queries per group of at most 30 ids —
+  /// `auto_tag_ids` and `tag_overrides.added` `array-contains-any` — merged by
+  /// id. Throws on a refused read: the shelf page draws it (§14.2), never an
+  /// empty section. Which of these the page draws is the formula's
+  /// (`passagesFromOtherSources`), never this query's.
+  Future<List<Chunk>> listShelfPassages(Iterable<String> shelfIds) async {
+    final uid = _uid;
+    if (uid == null) throw StateError('Not signed in');
+    final snaps = await Future.wait([
+      for (final group in shelfIdGroups(shelfIds))
+        for (final field in const ['auto_tag_ids', 'tag_overrides.added'])
+          _db
+              .collection('chunks')
+              .where('user_id', isEqualTo: uid)
+              .where(field, arrayContainsAny: group)
+              .get(),
+    ]);
+    final byId = <String, Chunk>{};
+    for (final snap in snaps) {
+      for (final c in _rows('chunks', snap.docs, (c) {
+        final cd = Map<String, dynamic>.from(c.data());
+        cd.remove('embedding');
+        cd['chunk_id'] = c.id;
+        return Chunk.fromJson(cd);
+      })) {
+        byId.putIfAbsent(c.chunkId, () => c);
+      }
+    }
+    return byId.values.toList();
   }
 
   /// Chunk context window ±2 around [chunkId] (Reader chunk-context panel).

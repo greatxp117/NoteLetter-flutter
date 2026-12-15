@@ -186,6 +186,22 @@ class KitEchoPair extends StatelessWidget {
   }
 }
 
+/// §43's echo **alone** (5.115.0, ADR-310): the shelf page's *Passages from
+/// other sources* is a [KitEchoList] of these — no head, flush, the same
+/// echo at the same metrics. Web `shared/EchoRow.jsx` in `.ec-flat`: padding
+/// `8px 2px`, the list's rules between rows. One component with the pair's
+/// echo, so the two cannot drift.
+class KitEchoRow extends StatelessWidget {
+  final KitEcho echo;
+  const KitEchoRow(this.echo, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+        child: _EchoLink(echo),
+      );
+}
+
 /// `.ec-here` — this source's passage, a reset button with baseline gap 12;
 /// keyboard focus draws a 2px `--accent` outline 4 out.
 class _EchoHead extends StatelessWidget {
@@ -307,10 +323,13 @@ class _EchoLink extends StatelessWidget {
               const SizedBox(height: 8),
               // `.ec-src` aligns on the baseline; the arrow has none and
               // is centred on the line (`.ec-go { align-self: center }`).
+              // The line is as long as its words, so the arrow follows the
+              // title as web's does, never the column's far edge (F-242).
               Row(
                 children: [
                   Flexible(
                     child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.baseline,
                       textBaseline: TextBaseline.alphabetic,
                       children: [

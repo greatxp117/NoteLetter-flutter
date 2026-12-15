@@ -11,10 +11,12 @@ import 'chunk_shelves.dart';
 /// web `ManuscriptPanel` `ChunkShelves`). TODO L265: until round 2 this client
 /// had the rule ([effectiveChunkShelves]) and drew nothing from it.
 ///
-/// A passage INHERITS its document's shelves; `tag_overrides {added, removed}`
-/// is the reader's intent on top, and the effective set is computed at read:
-/// `(doc.tag_ids − removed) ∪ added`, inherited chips first and quiet, added
-/// ones after. Each toggle replaces THIS passage's override wholesale through
+/// A passage INHERITS its document's shelves and the ones its own words stand
+/// out for (`auto_tag_ids`, 5.115.0, ADR-310); `tag_overrides {added,
+/// removed}` is the reader's intent on top, and the effective set is computed
+/// at read: `((doc.tag_ids ∪ auto_tag_ids) − removed) ∪ added`, inherited
+/// chips first and quiet, added ones after. Taking an inherited chip off
+/// writes it into `removed`, where it stays off whatever the next pass finds. Each toggle replaces THIS passage's override wholesale through
 /// `fn_update_chunk_tags`, and nothing moves until the write is accepted
 /// (write before move): the editor is busy meanwhile, and a refusal is its
 /// §14.2 line. A passage-level shelf never files the document; a dangling id
@@ -23,6 +25,9 @@ class PassageShelves extends StatefulWidget {
   final String docId;
   final String chunkId;
   final List<String> docTagIds;
+
+  /// The shelves the passage's own words gave it: inherited, not chosen.
+  final List<String> autoTagIds;
   final List<Tag> shelves;
 
   /// What the last read (or this session's last accepted write) said.
@@ -37,6 +42,7 @@ class PassageShelves extends StatefulWidget {
     required this.docId,
     required this.chunkId,
     required this.docTagIds,
+    this.autoTagIds = const [],
     required this.shelves,
     required this.tagOverrides,
     required this.onSaved,
@@ -107,11 +113,13 @@ class _PassageShelvesState extends State<PassageShelves> {
     final removed = _removed;
     final added = _added;
     final inherited = [
-      for (final id in widget.docTagIds)
+      for (final id in {...widget.docTagIds, ...widget.autoTagIds})
         if (byId.containsKey(id) && !removed.contains(id)) id,
     ];
     final effective = effectiveChunkShelves(
-        widget.docTagIds, {'added': added, 'removed': removed}).toSet();
+            widget.docTagIds, {'added': added, 'removed': removed},
+            autoTagIds: widget.autoTagIds)
+        .toSet();
     return KitShelfChipEditor(
       chips: [
         for (final id in inherited) KitShelfChip(byId[id]!, inherited: true),

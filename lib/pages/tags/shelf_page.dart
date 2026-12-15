@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/chunk.dart';
 import '../../models/document.dart';
+import '../../services/error_text.dart';
+import '../../services/firestore_service.dart';
+import '../../shared/shelf_passages.dart';
 import '../../shared/trim_text.dart';
 import '../../models/tag.dart';
 import '../../services/api.dart';
@@ -70,6 +74,32 @@ class _ShelfPageState extends State<ShelfPage> {
   /// The volumes' order (kit §32 `SORTS`): Recent · A–Z · Most passages.
   String _sort = 'recent';
 
+  /// *Passages from other sources* (5.115.0, ADR-310; library.md §A shelf):
+  /// the passages on this shelf or one below it, read ONCE for the subtree
+  /// in [_elsewhereKey] — never a subscription — and filtered against the
+  /// documents list as it stands. Null while the read is out.
+  List<Chunk>? _elsewhere;
+  Object? _elsewhereError;
+  String? _elsewhereKey;
+
+  /// Reads the passages for [ids] unless that subtree is the one read
+  /// already. Called from build; an answer for a subtree the page has since
+  /// left is dropped.
+  void _readElsewhere(Set<String> ids) {
+    final key = (ids.toList()..sort()).join(',');
+    if (key == _elsewhereKey) return;
+    _elsewhereKey = key;
+    _elsewhere = null;
+    _elsewhereError = null;
+    FirestoreService.instance.listShelfPassages(ids).then((rows) {
+      if (mounted && _elsewhereKey == key) setState(() => _elsewhere = rows);
+    }, onError: (Object e) {
+      if (mounted && _elsewhereKey == key) {
+        setState(() => _elsewhereError = e);
+      }
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -105,6 +135,9 @@ class _ShelfPageState extends State<ShelfPage> {
     _splitRequested = false;
     _splitError = null;
     _sort = 'recent';
+    _elsewhere = null;
+    _elsewhereError = null;
+    _elsewhereKey = null;
   }
 
   @override
@@ -391,6 +424,11 @@ class _ShelfPageState extends State<ShelfPage> {
         .firstOrNull;
     final direct = shelfVolumes(shelf, docs.complete);
     final passages = shelfPassages(vols);
+    final subtree = tree.subtreeIds(shelf.id);
+    _readElsewhere(subtree);
+    final elsewhere = _elsewhere == null
+        ? const <ShelfPassageRow>[]
+        : passagesFromOtherSources(_elsewhere!, docs.documents, subtree);
     final crumbs = tree.ancestors(shelf.id).reversed.toList();
     final kids = tree.childrenOf(shelf.id);
     final parentId = tree.parent[shelf.id];
@@ -591,6 +629,39 @@ class _ShelfPageState extends State<ShelfPage> {
               KitLibWall(items: items, homeOf: model.homeOf)
             else
               KitLibRegister(items: items, sort: _sort, homeOf: model.homeOf),
+            // Passages from other sources (5.115.0, ADR-310): kit §43's
+            // echo, flush, in a ruled list. Absent while the read is out and
+            // when there are none — the section is a finding, not a place; a
+            // refused read says so. No figure on the page counts these.
+            if (_elsewhereError != null || elsewhere.isNotEmpty) ...[
+              KitSectionHead(
+                'Passages from other sources',
+                meta: _elsewhereError != null
+                    ? null
+                    : kitCounted(elsewhere.length, 'passage'),
+              ),
+              if (_elsewhereError != null)
+                KitFailureInline(
+                  'Passages from other sources could not be read — '
+                  '${describeSdkError(_elsewhereError!)}',
+                  dense: true,
+                )
+              else
+                KitEchoList(pairs: [
+                  for (final r in elsewhere)
+                    KitEchoRow(
+                      KitEcho(
+                        docId: r.docId,
+                        chunkId: r.chunkId,
+                        query: 'p=${Uri.encodeComponent(r.chunkId)}',
+                        excerpt: r.excerpt,
+                        type: r.type,
+                        title: r.title,
+                      ),
+                      key: ValueKey('elsewhere-${r.chunkId}'),
+                    ),
+                ]),
+            ],
           ],
         ),
       ),

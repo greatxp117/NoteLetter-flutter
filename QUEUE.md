@@ -3526,7 +3526,7 @@ a new obligation on a finished screen is a new item.
 - placed: after F-240
 
 ## F-242 · A passage is shelved by its own words: the passage chips count `auto_tag_ids` as inherited and take one off into `removed`; the shelf page's *Passages from other sources* (kit §43's echo, flush); the muted sentence says only (5.115.0, ADR-310)
-- status: open
+- status: done 2026-12-14
 - screen: shelf-elsewhere
 - route: /shelves/:id
 - spec: spec/features/passage-shelves.md; spec/screens/library.md §A shelf (Passages from other sources, the muted sentence); spec/screens/reader.md §Per-chunk shelves; spec/component-kit.md §43; spec/data-model.md §/chunks (auto_tag_ids, the formula) and the client-read summary
