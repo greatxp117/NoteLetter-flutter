@@ -3524,3 +3524,17 @@ a new obligation on a finished screen is a new item.
 - extra_gates: flutter test test/contract/pinned_failed_test.dart
 - notes: Web ce34351 is the reference (released). pinState/pinnedSentence/planPinnedRows are web's, verbatim; Flutter keeps its own rule of no sentence while the cap is unread, except when no pin can arrive. Frame: FIRESTORE_EMULATOR_HOST=localhost:8080 python3 tool/seed_followup3.py pinned-failed, then tool/shots.sh letters-pinned-failed /letters pinned-failed, then --remove.
 - placed: after F-240
+
+## F-242 · A passage is shelved by its own words: the passage chips count `auto_tag_ids` as inherited and take one off into `removed`; the shelf page's *Passages from other sources* (kit §43's echo, flush); the muted sentence says only (5.115.0, ADR-310)
+- status: open
+- screen: shelf-elsewhere
+- route: /shelves/:id
+- spec: spec/features/passage-shelves.md; spec/screens/library.md §A shelf (Passages from other sources, the muted sentence); spec/screens/reader.md §Per-chunk shelves; spec/component-kit.md §43; spec/data-model.md §/chunks (auto_tag_ids, the formula) and the client-read summary
+- web: src/shared/passageShelves.js; src/shared/EchoRow.jsx; src/api.js (listShelfPassages); src/pages/ShelvesView.jsx; src/pages/reader/ManuscriptPanel.jsx; src/styles/app-source.css (.ec-flat); tests/contract/passage-shelves.test.js
+- flutter: lib/models/chunk.dart (auto_tag_ids); lib/pages/reader/chunk_shelves.dart (effectiveChunkShelves: ((doc ∪ auto) − removed) ∪ added); lib/pages/reader/passage_shelves.dart; lib/pages/tags/shelf_page.dart (the section under The volumes); lib/widgets/kit/kit_d_echoes.dart (KitEcho drawn alone, flush); lib/widgets/kit/kit_d_shelf.dart (the muted sentence, line 458); lib/services/ (the two chunks queries, ≤30 ids each)
+- folds: 5.115.0
+- device_test: none (a read and a filter; no device-only behaviour)
+- shots: shelf-elsewhere
+- extra_gates: flutter test test/contract (a passage-shelves test: the formula, the section's filter and order, the chip drawn inherited and removed into `removed`, the sentence)
+- notes: Web is the reference (released with 5.115.0). Muted sentence verbatim: 'This shelf is muted — passages only on muted shelves stay out of your letter.' Refused read: dense §14.2 'Passages from other sources could not be read — {message}'. Absent while loading and when empty. Frame: seed chunks seed-chunk-pdf-0 auto_tag_ids [seed-tag-recipes] and seed-chunk-youtube-0 [seed-tag-baking], then /shelves/seed-tag-recipes; web's theme-shots `--only shelf-elsewhere` does the same and puts the field back.
+- placed: after F-241
