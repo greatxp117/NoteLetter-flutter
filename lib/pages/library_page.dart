@@ -21,7 +21,7 @@ import '../state/settings_notifier.dart';
 import '../state/tags_notifier.dart';
 import '../widgets/kit/kit.dart';
 import '../widgets/quick_add.dart';
-import '../widgets/sidebar.dart' show shellAiOn;
+import '../widgets/sidebar.dart' show shellAiKnown, shellAiOn;
 import 'tags/shelf_sheet.dart' show showShelfSheet;
 import 'tags/suggest_shelves.dart';
 
@@ -135,6 +135,7 @@ class _LibraryPageState extends State<LibraryPage> {
       LocalFlags.onboardExpanded,
       LocalFlags.onboardAsked,
       LocalFlags.sourceView,
+      LocalFlags.loaded,
     ]),
     builder: (context, _) => _home(context),
   );
@@ -359,7 +360,13 @@ class _LibraryPageState extends State<LibraryPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _SetupChecklist(documents: documents, aiOn: aiOn, go: go),
+          _SetupChecklist(
+            documents: documents,
+            measured: measured,
+            aiOn: aiOn,
+            aiKnown: shellAiKnown(context),
+            go: go,
+          ),
           if (empty)
             KeyedSubtree(
               key: _sec.keyOf('first'),
@@ -484,20 +491,39 @@ class _LibraryPageState extends State<LibraryPage> {
 /// Ask step is ABSENT (5.29.0, ADR-186), so the strip can still complete;
 /// steps are read by id, never by position. Hidden, dismissed or complete, it
 /// is absent and its slot takes no room. Nothing here reaches Firestore.
+///
+/// Drawn once, settled (screens/library.md §Column 1, UI-only at 5.117.0):
+/// nothing until every read it counts has answered — the library
+/// ([measured]: a refused read draws no strip, INV-24), the letter settings
+/// (an absent document reads as off, so null is unanswered; a refused read
+/// answers "not set up"), the AI setting (four steps or five) and the stored
+/// flags. It used to count up as they landed, moving Home's column each time.
+/// It then rises in once (§40's late content: 4, 300ms, the quill ease).
 class _SetupChecklist extends StatelessWidget {
   final List<Document> documents;
+  final bool measured;
   final bool aiOn;
+  final bool aiKnown;
   final void Function(String to, {Object? extra}) go;
 
   const _SetupChecklist({
     required this.documents,
+    required this.measured,
     required this.aiOn,
+    required this.aiKnown,
     required this.go,
   });
 
   @override
   Widget build(BuildContext context) {
-    final settings = context.watch<SettingsNotifier>().newsletter;
+    final letter = context.watch<SettingsNotifier>();
+    final settings = letter.newsletter;
+    if (!measured ||
+        !aiKnown ||
+        !LocalFlags.loaded.value ||
+        (settings == null && letter.readError == null)) {
+      return const SizedBox.shrink();
+    }
     final steps = <String, KitSetupStep>{
       'account': const KitSetupStep('Create your account', done: true),
       'source': KitSetupStep(
@@ -512,9 +538,8 @@ class _SetupChecklist extends StatelessWidget {
       ),
       'letter': KitSetupStep(
         'Set up your daily letter',
-        done:
-            settings != null &&
-            (settings.enabled || settings.deliveryTime.isNotEmpty),
+        // A refused read leaves it open: no evidence either way.
+        done: settings != null && (settings.enabled || settings.timeStored),
         onTap: () => KitNav.open(context, '/letters/settings'),
       ),
       if (aiOn)
@@ -529,13 +554,15 @@ class _SetupChecklist extends StatelessWidget {
       return const SizedBox.shrink();
     }
     return KitHomeCheckSlot(
-      child: KitSetupChecklist(
-        steps: steps.values.toList(),
-        compact: true,
-        // Closed by default; once toggled, the choice is remembered.
-        expanded: LocalFlags.onboardExpanded.value ?? false,
-        onExpanded: LocalFlags.setOnboardExpanded,
-        onHide: LocalFlags.setOnboardDismissed,
+      child: KitArrive(
+        child: KitSetupChecklist(
+          steps: steps.values.toList(),
+          compact: true,
+          // Closed by default; once toggled, the choice is remembered.
+          expanded: LocalFlags.onboardExpanded.value ?? false,
+          onExpanded: LocalFlags.setOnboardExpanded,
+          onHide: LocalFlags.setOnboardDismissed,
+        ),
       ),
     );
   }

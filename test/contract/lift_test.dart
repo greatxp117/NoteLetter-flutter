@@ -934,7 +934,8 @@ void main() {
     // exception until the map takes the lift in stage 2). Three more draw
     // rather than answer a press: the busy mark writing a dot (§6.1, F-231),
     // a skeleton line being set (§29, F-232) and progress's tick landing
-    // (§50, F-233).
+    // (§50, F-233). And the opening's mark drawn at 0.86 under 340 wide, a
+    // size and never a press (§52, 5.117.0).
     const kept = {
       'kit_d_frame.dart': 1,
       'kit_rows.dart': 1,
@@ -942,6 +943,7 @@ void main() {
       'kit_busy_mark.dart': 1,
       'kit_d_parts.dart': 1,
       'kit_progress.dart': 1,
+      'kit_opening.dart': 1,
     };
     final found = <String, int>{};
     for (final f in Directory('lib/widgets/kit').listSync().whereType<File>()) {

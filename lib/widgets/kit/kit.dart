@@ -17,6 +17,7 @@
 library;
 
 export 'kit_ask_answer.dart';
+export 'kit_bleed.dart';
 export 'kit_busy_mark.dart';
 export 'kit_haptics.dart';
 export 'kit_icon.dart';
@@ -58,6 +59,7 @@ export 'kit_lift.dart';
 export 'kit_markers.dart';
 export 'kit_nav.dart';
 export 'kit_note_composer.dart';
+export 'kit_opening.dart';
 export 'kit_note_entry.dart';
 export 'kit_notice.dart';
 export 'kit_now_playing.dart';

@@ -36,6 +36,13 @@ class NewsletterSettings {
   /// anything (the server refuses turning it on without the plan).
   final bool readAloud;
 
+  /// The stored document carries a `deliveryTime`: [deliveryTime] reads the
+  /// build's `07:00` when it does not, so it cannot say. The setup strip's
+  /// letter step is done when the letter is on or a time is stored (web
+  /// `on || !!s.deliveryTime` over the raw document); before 5.117.0's strip
+  /// change this client ticked it for every reader whose read answered.
+  final bool timeStored;
+
   const NewsletterSettings({
     this.enabled = true,
     this.emailAddress = '',
@@ -56,6 +63,7 @@ class NewsletterSettings {
     this.excludeRecentDays = 7, // contract default
     this.topicFilters = const [],
     this.readAloud = false,
+    this.timeStored = false,
   });
 
   /// A key the stored document does not carry reads as what the BUILD uses
@@ -90,6 +98,9 @@ class NewsletterSettings {
       excludeRecentDays: count('excludeRecentDays') ?? 7,
       topicFilters: (json['topicFilters'] as List?)?.cast<String>() ?? const [],
       readAloud: json['readAloud'] == true,
+      timeStored:
+          json['deliveryTime'] is String &&
+          (json['deliveryTime'] as String).isNotEmpty,
     );
   }
 
@@ -136,6 +147,7 @@ class NewsletterSettings {
       itemsPerNewsletter: itemsPerNewsletter ?? this.itemsPerNewsletter,
       excludeRecentDays: excludeRecentDays ?? this.excludeRecentDays,
       readAloud: readAloud ?? this.readAloud,
+      timeStored: timeStored,
     );
   }
 }

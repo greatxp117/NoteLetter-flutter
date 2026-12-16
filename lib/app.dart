@@ -8,6 +8,7 @@ import 'widgets/app_toast.dart';
 import 'widgets/home_shelf_scope.dart';
 import 'widgets/kit/kit_d_parts.dart' show KitD;
 import 'widgets/kit/kit_keyboard.dart';
+import 'widgets/kit/kit_opening.dart';
 import 'widgets/shelves_read_scope.dart';
 
 class NoteLetterApp extends StatelessWidget {
@@ -28,13 +29,16 @@ class NoteLetterApp extends StatelessWidget {
       // §30: a page outside the shell is on --bg, and the status bar's glyphs
       // follow the theme; the shell's own region says light on its chrome.
       // §33 (ADR-306): every Cover lead finds its source's home shelf here.
+      // §52: the opening stands over all of it until the first screen is in.
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: KitD.statusBarOnGround(Theme.of(context).brightness),
-        child: KitKeyboardDismissal(
-          child: ShelvesReadScope(
-            child: HomeShelfScope(
-              child:
-                  ActivityToastHost(child: child ?? const SizedBox.shrink()),
+        child: KitOpening(
+          child: KitKeyboardDismissal(
+            child: ShelvesReadScope(
+              child: HomeShelfScope(
+                child:
+                    ActivityToastHost(child: child ?? const SizedBox.shrink()),
+              ),
             ),
           ),
         ),

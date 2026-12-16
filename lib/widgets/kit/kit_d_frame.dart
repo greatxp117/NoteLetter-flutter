@@ -16,6 +16,7 @@ import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_bleed.dart';
 import 'kit_lift.dart';
 import 'kit_d_parts.dart';
 import 'kit_frame.dart' show KitScrollView;
@@ -3010,9 +3011,13 @@ class _KitDPageState extends State<KitDPage> {
           // (ADR-308; 680 until then) — the sheet is not in the page and the
           // main column takes the grid's whole width. Wider, the sheet stays
           // beside the column down to a 640 container.
+          // A sideways scroller in the column runs to the screen's edge
+          // through the gutter (§1.4, [KitBleed]): both gutters where the
+          // column spans the frame, the trailing one beside the sheet.
+          final spans = KitBleedScope(left: padH, right: padH, child: main);
           Widget grid;
           if (sheet == null || chrome) {
-            grid = main;
+            grid = spans;
           } else if (cw <= KitD.stackMax) {
             grid = Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3023,7 +3028,7 @@ class _KitDPageState extends State<KitDPage> {
                   child: KitSheetScope(lines: true, child: sheet.body),
                 ),
                 const SizedBox(height: 32),
-                main,
+                spans,
               ],
             );
           } else {
@@ -3054,7 +3059,9 @@ class _KitDPageState extends State<KitDPage> {
                   ),
                 ),
                 SizedBox(width: gap),
-                Expanded(child: main),
+                Expanded(
+                  child: KitBleedScope(left: 0, right: padH, child: main),
+                ),
               ],
             );
           }
@@ -3062,25 +3069,29 @@ class _KitDPageState extends State<KitDPage> {
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1760),
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  padH,
-                  // a short screen's masthead is the phone's tightened (§26);
-                  // at 1024 and under the bar's 44 stands over it (§30.1)
-                  KitD.short(context)
-                      ? (chrome ? 4 : 16)
-                      : (chrome ? (mast ? 10 : 24) : 40),
-                  padH,
-                  mast ? 40 : 88,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    masthead,
-                    ?widget.under,
-                    SizedBox(height: mast ? 26 : widget.gridTop),
-                    grid,
-                  ],
+              // The gutter is this padding: a touch there reaches the bleed
+              // drawn in it (§1.4).
+              child: KitBleedHost(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    padH,
+                    // a short screen's masthead is the phone's tightened (§26);
+                    // at 1024 and under the bar's 44 stands over it (§30.1)
+                    KitD.short(context)
+                        ? (chrome ? 4 : 16)
+                        : (chrome ? (mast ? 10 : 24) : 40),
+                    padH,
+                    mast ? 40 : 88,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      masthead,
+                      ?widget.under,
+                      SizedBox(height: mast ? 26 : widget.gridTop),
+                      grid,
+                    ],
+                  ),
                 ),
               ),
             ),

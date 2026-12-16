@@ -18,6 +18,7 @@ import 'router.dart';
 import 'state/auth_notifier.dart';
 import 'state/camera_sweep_host.dart';
 import 'widgets/kit/kit_ground.dart';
+import 'widgets/kit/kit_opening.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -46,6 +47,12 @@ void main() async {
   ShareIntake.instance.start(router);
 
   await KitGround.prepare();
+
+  // Component kit §52: this launch draws the opening (`--dart-define=
+  // NL_OPENING=off` leaves it out, for a run that shoots frames from the
+  // first one).
+  KitOpening.armed =
+      const String.fromEnvironment('NL_OPENING', defaultValue: 'on') != 'off';
 
   runApp(
     MultiProvider(

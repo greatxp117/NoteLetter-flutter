@@ -1967,3 +1967,58 @@ class _KitSkeletonLinesState extends State<KitSkeletonLines>
     );
   }
 }
+
+/// §40's late content: what arrives after a page has settled rises 4 and
+/// fades in, once, over 300ms on the quill ease (web `kit/d/motion.js`
+/// `ARRIVE_MS`). Still under reduced motion. It plays when it is first built,
+/// so a host builds it only once its content is whole (the setup strip).
+class KitArrive extends StatefulWidget {
+  final Widget child;
+  const KitArrive({super.key, required this.child});
+
+  /// `ARRIVE_MS`, and the rise.
+  static const Duration dur = Duration(milliseconds: 300);
+  static const double rise = 4;
+
+  @override
+  State<KitArrive> createState() => _KitArriveState();
+}
+
+class _KitArriveState extends State<KitArrive>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: KitArrive.dur,
+  );
+  late final Animation<double> _v = CurvedAnimation(
+    parent: _c,
+    curve: AppMotion.easeQuill,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_c.isDismissed) {
+      KitD.still(context) ? _c.value = 1 : _c.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _v,
+    child: widget.child,
+    builder: (context, child) => Opacity(
+      opacity: _v.value,
+      child: Transform.translate(
+        offset: Offset(0, KitArrive.rise * (1 - _v.value)),
+        child: child,
+      ),
+    ),
+  );
+}

@@ -14,6 +14,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter_app/models/document.dart';
@@ -21,6 +22,8 @@ import 'package:flutter_app/models/newsletter_settings.dart';
 import 'package:flutter_app/models/tag.dart';
 import 'package:flutter_app/services/firestore_service.dart';
 import 'package:flutter_app/shared/local_flags.dart';
+import 'package:flutter_app/state/ai_settings_notifier.dart';
+import 'package:flutter_app/state/settings_notifier.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 
 import 'home_harness.dart';
@@ -51,6 +54,14 @@ Future<void> _pump(
   settings: HomeSettings(settings),
   size: const Size(1200, 3000),
 );
+
+Future<void> _pumpWith(WidgetTester tester, SettingsNotifier settings) =>
+    pumpHome(
+      tester,
+      _reads(),
+      settings: settings,
+      size: const Size(1200, 3000),
+    );
 
 Finder _named(String label) => find.byWidgetPredicate(
   (w) => w is Semantics && w.properties.label == label,
@@ -96,7 +107,13 @@ void main() {
       tester,
     ) async {
       SharedPreferences.setMockInitialValues({});
-      await _pump(tester, shelved: false);
+      // An absent document reads as off with no time stored (the service's
+      // answer), never as null, which is a read not yet answered.
+      await _pump(
+        tester,
+        shelved: false,
+        settings: const NewsletterSettings(enabled: false),
+      );
       expect(find.text('2 of 5 set up'), findsOneWidget);
       expect(find.text('File a volume onto a shelf'), findsOneWidget);
       expect(find.text('Set up your daily letter'), findsOneWidget);
@@ -143,7 +160,11 @@ void main() {
     testWidgets('it heads the column — above the letter, in an empty library '
         'too, never on the sheet', (tester) async {
       SharedPreferences.setMockInitialValues({});
-      await _pump(tester, reads: HomeReads());
+      await _pump(
+        tester,
+        reads: HomeReads(),
+        settings: const NewsletterSettings(enabled: false),
+      );
       final strip = tester.getTopLeft(find.byType(KitSetupChecklist));
       expect(
         strip.dy,
@@ -160,6 +181,86 @@ void main() {
         ),
         findsNothing,
       );
+    });
+  });
+
+  // screens/library.md §Column 1, UI-only at 5.117.0 (Xavier 2026-12-16:
+  // "improve the loading of the onboarding steps so that it doesn't jump"):
+  // nothing until every read it counts has answered, then drawn whole.
+  group('the setup strip is drawn once, settled', () {
+    testWidgets('nothing while the letter settings read is out', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final late = _LateSettings();
+      await _pumpWith(tester, late);
+      expect(find.byType(KitSetupChecklist), findsNothing);
+      late.answer(const NewsletterSettings());
+      await pumpFrames(tester);
+      expect(find.text('4 of 5 set up'), findsOneWidget);
+    });
+
+    testWidgets('nothing while the library read is out', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await pumpHome(
+        tester,
+        HomeReads(docsStream: const Stream<List<Document>>.empty()),
+        settings: HomeSettings(const NewsletterSettings()),
+        size: const Size(1200, 3000),
+      );
+      expect(find.byType(KitSetupChecklist), findsNothing);
+    });
+
+    testWidgets('nothing while the AI setting is out: four steps or five', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final ai = AiSettingsNotifier(
+        subscribe: () => const Stream<Map<String, dynamic>>.empty(),
+      );
+      await pumpHome(
+        tester,
+        _reads(),
+        settings: HomeSettings(const NewsletterSettings()),
+        size: const Size(1200, 3000),
+        wrap: (page) => ChangeNotifierProvider<AiSettingsNotifier?>.value(
+          value: ai,
+          child: page,
+        ),
+      );
+      expect(ai.genAI, GenAI.loading);
+      expect(find.byType(KitSetupChecklist), findsNothing);
+    });
+
+    testWidgets('a refused settings read answers: the letter step stays open', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      await _pumpWith(tester, HomeSettings(null, failed: true));
+      expect(find.text('3 of 5 set up'), findsOneWidget);
+      expect(find.text('Set up your daily letter'), findsOneWidget);
+    });
+
+    testWidgets("a stored time ticks the letter; the build's 07:00 does not", (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      await _pumpWith(
+        tester,
+        HomeSettings(NewsletterSettings.fromJson(const {})),
+      );
+      expect(
+        find.text('Set up your daily letter'),
+        findsOneWidget,
+        reason: 'an absent document reads 07:00 and stores none',
+      );
+      await _pumpWith(
+        tester,
+        HomeSettings(
+          NewsletterSettings.fromJson(const {'deliveryTime': '08:30'}),
+        ),
+      );
+      expect(find.text('4 of 5 set up'), findsOneWidget);
     });
   });
 
@@ -219,4 +320,19 @@ void main() {
       expect(find.byType(KitViewToggle), findsNothing);
     });
   });
+}
+
+/// A settings read that answers when the test says (null until then: the
+/// service never answers null, an absent document reads as off).
+class _LateSettings extends HomeSettings {
+  _LateSettings() : super(null);
+  NewsletterSettings? _value;
+
+  @override
+  NewsletterSettings? get newsletter => _value;
+
+  void answer(NewsletterSettings v) {
+    _value = v;
+    notifyListeners();
+  }
 }

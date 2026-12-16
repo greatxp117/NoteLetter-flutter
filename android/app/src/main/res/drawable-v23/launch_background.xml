@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Component kit §52: the opening's first frame — the quill at 44dp in the
+     centre of the ground (bg) — so nothing changes when the app's first frame replaces it. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/launch_ground" />
+    <item android:drawable="@drawable/launch_quill" android:gravity="center" />
+</layer-list>

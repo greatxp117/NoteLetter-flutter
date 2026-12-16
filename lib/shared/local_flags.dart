@@ -125,6 +125,11 @@ class LocalFlags {
 
   static Future<void>? _loading;
 
+  /// The stored values have been read: until then every flag above holds its
+  /// default, which a reader that counts them would draw and then redraw (the
+  /// setup strip, screens/library.md §Column 1).
+  static final ValueNotifier<bool> loaded = ValueNotifier<bool>(false);
+
   /// Read the stored values once, whoever asks first.
   ///
   /// **Called by every reader, not only by `main`.** The integration harnesses
@@ -143,11 +148,15 @@ class LocalFlags {
     shelfCollapsed.value = {...?prefs.getStringList(shelfCollapsedKey)};
     sourceView.value =
         prefs.getString(sourceViewKey) == 'grid' ? 'grid' : 'list';
+    loaded.value = true;
   }();
 
   /// Forget the one-time load, so a test can seed the store and read it again.
   @visibleForTesting
-  static void resetForTest() => _loading = null;
+  static void resetForTest() {
+    _loading = null;
+    loaded.value = false;
+  }
 
   /// List / Grid (kit §32). Write before you move: the stored word lands
   /// first, then the notifier every toggle and listing reads.

@@ -25,6 +25,7 @@ import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_bleed.dart';
 import 'kit_controls.dart';
 import 'kit_d_covers.dart' show KitCoverLead, KitCoverLeadSize;
 import 'kit_d_format.dart' show kitThousands;
@@ -748,13 +749,21 @@ class _Inspector extends StatelessWidget {
         ),
       ],
     );
-    final sections = KitScrollView.secondary(
+    // On a phone the chips run through the card's padding to its border and
+    // start inset by the same (§1.4, [KitBleed]; web `.rm-insp-scroll`'s
+    // `--x-in: 12px`); beside the identity they stop at its column.
+    Widget chips(EdgeInsets? inset) => KitScrollView.secondary(
       reason:
           'the relation chips: a shelf can hold two hundred volumes '
           '(kit §1.4) — they scroll sideways rather than wrap',
       axis: Axis.horizontal,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        padding: EdgeInsets.fromLTRB(
+          inset?.left ?? 0,
+          10,
+          inset?.right ?? 0,
+          10,
+        ),
         child: IntrinsicHeight(
           child: Row(
             children: [
@@ -790,24 +799,34 @@ class _Inspector extends StatelessWidget {
     if (compact) {
       // Identity and action on the first line, the relations on a second
       // line of their own that scrolls sideways.
+      // The host stands outside the card's padding, which the chips run
+      // through: a touch there reaches them.
       return Container(
         margin: const EdgeInsets.only(top: 2, bottom: 12),
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
         decoration: box,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
+        child: KitBleedHost(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(child: ident),
-                const SizedBox(width: 10),
-                acts,
+                Row(
+                  children: [
+                    Expanded(child: ident),
+                    const SizedBox(width: 10),
+                    acts,
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Container(height: 1, color: t.rule),
+                KitBleedScope(
+                  left: 12,
+                  right: 12,
+                  child: KitBleed(builder: (_, inset) => chips(inset)),
+                ),
               ],
             ),
-            const SizedBox(height: 8),
-            Container(height: 1, color: t.rule),
-            sections,
-          ],
+          ),
         ),
       );
     }
@@ -824,7 +843,7 @@ class _Inspector extends StatelessWidget {
             Container(width: 1, color: t.rule),
             const SizedBox(width: 13),
             Expanded(
-              child: Align(alignment: Alignment.centerLeft, child: sections),
+              child: Align(alignment: Alignment.centerLeft, child: chips(null)),
             ),
             const SizedBox(width: 13),
             acts,

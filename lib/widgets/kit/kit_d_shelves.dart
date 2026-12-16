@@ -12,6 +12,7 @@ import '../../theme/app_radius.dart';
 import '../../theme/app_shadows.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_bleed.dart';
 import 'kit_lift.dart';
 import 'kit_controls.dart' show KitLetterChip;
 import 'kit_d_covers.dart' show KitCoverItem, kitCoverCloth;
@@ -996,31 +997,41 @@ class _CoverShelf extends StatelessWidget {
           ),
         Padding(
           padding: const EdgeInsets.only(top: 4),
-          child: KitScrollView.secondary(
-            reason:
-                "a shelf's covers: one row per shelf, as many as it holds "
-                '(kit §42, §1.4)',
-            axis: Axis.horizontal,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(4, 16, 4, 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  for (var i = 0; i < groups.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 28),
-                    _CoverGroup(
-                      kid: groups[i].kid,
-                      vols: groups[i].vols,
-                      cloth: groups[i].kid == null
-                          ? color
-                          : kitShelfPaint(context, groups[i].kid!),
-                      padTop: anySub,
-                      onOpenKid: groups[i].kid == null
-                          ? null
-                          : () => actions.onOpenShelf(groups[i].kid!),
-                    ),
+          // The row runs through the page's gutter to the screen's edge, its
+          // first cover on the column's edge (§1.4, [KitBleed]; web
+          // `.cvs-row.x-bleed`).
+          child: KitBleed(
+            builder: (context, inset) => KitScrollView.secondary(
+              reason:
+                  "a shelf's covers: one row per shelf, as many as it holds "
+                  '(kit §42, §1.4)',
+              axis: Axis.horizontal,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  inset?.left ?? 4,
+                  16,
+                  inset?.right ?? 4,
+                  10,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    for (var i = 0; i < groups.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 28),
+                      _CoverGroup(
+                        kid: groups[i].kid,
+                        vols: groups[i].vols,
+                        cloth: groups[i].kid == null
+                            ? color
+                            : kitShelfPaint(context, groups[i].kid!),
+                        padTop: anySub,
+                        onOpenKid: groups[i].kid == null
+                            ? null
+                            : () => actions.onOpenShelf(groups[i].kid!),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),

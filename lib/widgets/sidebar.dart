@@ -231,6 +231,13 @@ bool shellAiOn(BuildContext context) {
   return ai == null || ai.aiOn;
 }
 
+/// The AI setting has answered (on, off or refused): what decides whether a
+/// count of setup steps is four or five (web `genAI !== 'loading'`).
+bool shellAiKnown(BuildContext context) {
+  final ai = _aiOf(context);
+  return ai == null || ai.genAI != GenAI.loading;
+}
+
 /// The notifier, depended on while the framework is building (so the caller
 /// rebuilds when the switch moves) and only read from an event handler —
 /// Search asks `shellAiOn` inside its submit handler, where a `watch` is an
