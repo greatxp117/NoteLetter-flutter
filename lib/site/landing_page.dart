@@ -2567,7 +2567,7 @@ class _Reaches extends StatelessWidget {
           tile(
             Icons.mic_none,
             'A private podcast feed',
-            'The same letter, read aloud — for the commute or the walk. Subscribe once in the player you already use.',
+            'The same letter, read aloud as a podcast. Subscribe once in the player you already use.',
           ),
         ]),
       ],
