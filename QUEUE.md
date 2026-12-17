@@ -3565,3 +3565,17 @@ a new obligation on a finished screen is a new item.
 - shots: sources-sync; sources-sync-grid; reader-sync; reader-original-update
 - extra_gates: a unit test of the rule: the stamp AND the integration, never the document alone; a refused read draws the quiet mark; one read per account, forgotten on sign-out
 - notes: Xavier 2026-12-17: an indicator on sources connected through a cloud provider, which could sync on change, and it has to look good. No view had said a document syncs. The integration read must be shared and account-keyed, as web's integrationsRead.js is, and a screen that reads the integrations itself should hand its answer over. Phone form: Flutter leads (mobile-leads), so the mark may take a native shape on the phone; the three states and their words may not change.
+
+## F-245 · A List row names every shelf a source is on: its home shelf first, then the rest in tag_ids order, a §35 tag each, wrapping in the cell (UI-only at 5.118.0, kit §32)
+- status: blocked: awaiting Xavier's approval of the web look (port after approval; web frames sources-shelves)
+- screen: sources
+- route: /sources
+- spec: spec/component-kit.md §32; spec/component-kit.md §35
+- web: src/kit/d/Shelves.jsx (shelfModel().shelvesOf); src/kit/d/RegisterRow.jsx; src/kit/d/Catalogue.jsx; src/pages/LibraryHome.jsx; src/pages/AddSource.jsx; src/pages/SourcesBrowse.jsx; src/pages/ShelvesView.jsx; src/pages/sources/CloudImportPanel.jsx; src/styles/app-redesign-d.css (.reg-shelf); tests/contract/register-row-shelves.test.js
+- flutter: lib/widgets/kit/kit_d_parts.dart; lib/widgets/kit/kit_d_catalogue.dart; lib/widgets/kit/kit_d_home.dart; lib/pages/add_source_page.dart; lib/pages/sources/cloud_imports.dart
+- folds: 5.118.0
+- device_test: none (the rule is a unit test; the look is the frame pair)
+- shots: sources-shelves
+- extra_gates: a unit test of the rule: every shelf holding the source directly, the home shelf first, then tag_ids order, an id twice or naming no shelf adds nothing, none for a source on no shelf; one rule shared with the import row
+- notes: Xavier 2026-12-17: "In the list view, if a source belongs to multiple shelves, it should have other shelves there." The cell drops in a column 760px or narrower, so a phone never draws it; this is the tablet and wide layout. cloud_imports.dart keeps its own shelvesOf; fold it into the model's, as web did. Held with F-244, which touches the same row.
+- placed: after F-244
