@@ -220,7 +220,7 @@ class ImportHistorySection extends StatelessWidget {
       if (n('complete') > 0) '${n('complete')} imported',
       if (n('error') > 0) '${n('error')} failed',
       if (n('skipped') > 0) '${n('skipped')} skipped',
-      if (n('cancelled') > 0) '${n('cancelled')} cancelled',
+      if (n('cancelled') > 0) '${n('cancelled')} canceled',
     ].join(' · ');
   }
 
@@ -512,7 +512,7 @@ class _ImportJobRowState extends State<ImportJobRow> {
         KitProcTone.wait
       );
     case 'cancelled':
-      return ('Cancelled', KitProcTone.wait);
+      return ('Canceled', KitProcTone.wait);
     case 'pending':
       return ('Waiting', KitProcTone.wait);
     case 'queued':

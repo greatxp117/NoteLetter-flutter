@@ -50,7 +50,7 @@ String librarySentence({
     return incoming > 0
         ? '${kitCap(kitSay(incoming))} '
             '${incoming == 1 ? 'volume is' : 'volumes are'} being read now. '
-            'Each joins the catalogue as soon as its passages are indexed.'
+            'Each joins the catalog as soon as its passages are indexed.'
         : 'Nothing here yet. Add a file, paste a link, or connect a service, '
             'and each source is read and indexed as it arrives.';
   }
@@ -559,7 +559,7 @@ class _SourcesPageState extends State<SourcesPage> {
             case LibraryState.reading:
               catalogue = const KitDNone(
                   'Nothing has finished reading yet. Each volume joins the '
-                  'catalogue as soon as its passages are indexed.',
+                  'catalog as soon as its passages are indexed.',
                   top: 24,
                   bottom: 24);
             case LibraryState.empty:
@@ -590,7 +590,7 @@ class _SourcesPageState extends State<SourcesPage> {
                 // Correspondence 64 above Being catalogued (§Reference metrics).
                 const SizedBox(height: 64),
                 ProcessingList(
-                  title: 'Being catalogued',
+                  title: 'Being cataloged',
                   items: processing,
                   grid: grid,
                   justDone: _justDone.keys.toSet(),
@@ -602,7 +602,7 @@ class _SourcesPageState extends State<SourcesPage> {
               if (state != LibraryState.empty) const AddAnswered(),
               if (showIncoming) const SizedBox(height: 64),
               KitSectionHead(
-                'The catalogue',
+                'The catalog',
                 meta: meta,
                 flushTop: showIncoming,
                 actions: [

@@ -130,7 +130,7 @@ void main() {
         'doc_indexing_failed': 'Indexing failed',
         'doc_skipped': 'Skipped at import',
         'doc_duplicate': 'Added again',
-        'doc_cancelled': 'Cancelled',
+        'doc_cancelled': 'Canceled',
         'article_resolved': 'Article found',
         'organization_move': 'Moved in your cloud folder',
       });

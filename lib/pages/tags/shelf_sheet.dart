@@ -417,7 +417,7 @@ class _ShelfFormFieldsState extends State<ShelfFormFields> {
           KitTextField(
             key: const ValueKey('shelf-form-description'),
             controller: _desc,
-            placeholder: 'Optional — a sentence helps NoteLetter recognise '
+            placeholder: 'Optional — a sentence helps NoteLetter recognize '
                 'what to file here.',
             maxLength: shelfDescriptionMax,
             face: KitFieldFace.sans,
@@ -451,7 +451,7 @@ class _ShelfFormFieldsState extends State<ShelfFormFields> {
         const SizedBox(height: 14),
         _field(
           context,
-          'Colour',
+          'Color',
           ShelfSwatches(
             selected: _color,
             enabled: !_busy,

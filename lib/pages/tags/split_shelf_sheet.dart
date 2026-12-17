@@ -287,7 +287,7 @@ class _SplitShelfSheetState extends State<SplitShelfSheet> {
         '$moving of $_documentCount '
         '${_documentCount == 1 ? 'volume moves' : 'volumes move'}; '
         '$stay stay${stay == 1 ? 's' : ''} on “$title”, which is kept either '
-        'way — you can delete it separately afterwards.'
+        'way — you can delete it separately afterward.'
         '${unconsidered <= 0 ? '' : unconsidered == 1 ? ' The oldest volume wasn’t considered and stays where it is.' : ' The $unconsidered oldest volumes weren’t considered and stay where they are.'}',
         style: _hint(context),
       ),

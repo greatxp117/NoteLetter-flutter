@@ -206,7 +206,7 @@ class CameraRollCopy {
       'passed over will be offered again.';
   static const startOverBody2 =
       'Nothing already in your library is removed or added twice: NoteLetter '
-      'recognises a photo it already has.';
+      'recognizes a photo it already has.';
   static const keepProgress = 'Keep my progress';
   static const lookNow = 'Look now';
   static const turnOff = 'Turn off the camera roll';

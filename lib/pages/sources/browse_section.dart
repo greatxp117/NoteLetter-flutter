@@ -821,7 +821,7 @@ Future<void> confirmCancel(BuildContext context, Document doc) async {
     onConfirm: () => activity.cancelDocument(doc.id),
   );
   if (done != true || !context.mounted) return;
-  AppToast.show(context, 'Cancelled.', type: ToastType.info);
+  AppToast.show(context, 'Canceled.', type: ToastType.info);
 }
 
 /// Remove a document, through §18 — same shape as [confirmCancel].

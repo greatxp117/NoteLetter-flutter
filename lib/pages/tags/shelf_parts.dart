@@ -79,8 +79,8 @@ class ShelfSwatches extends StatelessWidget {
           KitSwatch(
             color: AppColors.shelfColor(current, dark: dark) ??
                 Tokens.of(context).fgSubtle,
-            label: 'Current colour, not one of the twenty',
-            tooltip: 'Current colour',
+            label: 'Current color, not one of the twenty',
+            tooltip: 'Current color',
             selected: true,
             readOnly: true,
           ),

@@ -101,7 +101,7 @@ void main() {
     expect(find.text('Skip'), findsNWidgets(3));
     expect(
         find.text('4 of 9 volumes move; 5 stay on “Politics”, which is kept '
-            'either way — you can delete it separately afterwards. The 4 '
+            'either way — you can delete it separately afterward. The 4 '
             'oldest volumes weren’t considered and stay where they are.'),
         findsOneWidget);
     expect(find.text('Create 3 shelves'), findsOneWidget);

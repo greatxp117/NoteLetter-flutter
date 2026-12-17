@@ -238,11 +238,11 @@ void main() {
     expect(find.textContaining('— VOLUMES'), findsNothing,
         reason: 'measured: the folio draws its figures');
     expect(find.textContaining('0 VOLUMES\u00a0· 0 SHELVES'), findsOneWidget);
-    expect(find.text('One volume is being read now. Each joins the catalogue '
+    expect(find.text('One volume is being read now. Each joins the catalog '
         'as soon as its passages are indexed.'), findsOneWidget);
     expect(find.text('WHAT YOU CAN ADD'), findsOneWidget,
         reason: 'the sheet before anything is complete');
-    expect(find.text('Being catalogued'), findsOneWidget);
+    expect(find.text('Being cataloged'), findsOneWidget);
     expect(find.text('1 INDEXING · 1 NEEDS YOU'), findsOneWidget);
     // The row that needs the reader leads, with its sentence and actions.
     final rows = tester.widgetList<ProcessingRow>(find.byType(ProcessingRow));
@@ -254,7 +254,7 @@ void main() {
     expect(find.widgetWithText(KitLibAct, 'Cancel'), findsOneWidget);
     expect(find.text('EMBEDDING PASSAGES'), findsOneWidget);
     expect(find.text('Nothing has finished reading yet. Each volume joins the '
-        'catalogue as soon as its passages are indexed.'), findsOneWidget);
+        'catalog as soon as its passages are indexed.'), findsOneWidget);
     expect(find.byType(KitViewToggle), findsNothing,
         reason: 'no toggle over an empty listing');
     expect(find.text('Drop files to begin'), findsNothing);

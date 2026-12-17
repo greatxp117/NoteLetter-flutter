@@ -75,8 +75,8 @@ void main() {
       final current = _swatch(tester, n);
       expect(current.selected, isTrue);
       expect(current.readOnly, isTrue);
-      expect(current.label, 'Current colour, not one of the twenty');
-      expect(current.tooltip, 'Current colour');
+      expect(current.label, 'Current color, not one of the twenty');
+      expect(current.tooltip, 'Current color');
       final last = find.byType(KitSwatch).at(n);
       expect(_fill(tester, last), AppColors.shelfColor(_legacyHex, dark: false),
           reason: 'exactly what every other surface paints');

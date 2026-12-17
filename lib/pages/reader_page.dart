@@ -794,7 +794,7 @@ class _ReaderPageState extends State<ReaderPage> {
         // in memory, so it costs no extra read, and its meter is that one
         // count over the total — never a share of the overlapping ways.
         KitFigures.ledger(
-          label: 'The catalogue card',
+          label: 'The catalog card',
           ledger: isNotes
               ? notesLedger(doc, _chunks)
               : [

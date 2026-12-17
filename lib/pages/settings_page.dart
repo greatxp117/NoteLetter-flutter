@@ -52,7 +52,7 @@ class SettingsPage extends StatefulWidget {
   /// The caption the switch row gains while generative AI is off — the
   /// honest half of the switch (ADR-186 §7); it may not be dropped.
   static const aiOffCaption =
-      'NoteLetter still uses AI to read what you add — recognising text, '
+      'NoteLetter still uses AI to read what you add — recognizing text, '
       'transcribing audio, indexing it for search — and to suggest shelves. '
       'Summaries are still prepared, so they return if you switch this back '
       'on.';

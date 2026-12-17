@@ -105,7 +105,7 @@ void main() {
         const SizedBox(
           width: 300,
           child: KitFigures.ledger(
-            label: 'The catalogue card',
+            label: 'The catalog card',
             ledger: [
               KitFigureRow('Passages', '64'),
               KitFigureRow('Words', '—'),
@@ -126,7 +126,7 @@ void main() {
           expect(ink, (b == Brightness.dark ? Tokens.dark : Tokens.light).accent);
         },
       );
-      expect(find.text('THE CATALOGUE CARD'), findsOneWidget);
+      expect(find.text('THE CATALOG CARD'), findsOneWidget);
       expect(find.text('20 of 64', findRichText: true), findsOneWidget);
       expect(find.byType(FractionallySizedBox), findsOneWidget,
           reason: 'only the row that carries a meter draws one');

@@ -203,7 +203,7 @@ NoticeCopy noticeCopy(
     case ReturnView.expired:
       return (
         title: 'The Link Expired',
-        stand: 'That authorisation sat open longer than ten minutes, so the '
+        stand: 'That authorization sat open longer than ten minutes, so the '
             'link is no longer good. Nothing was connected.',
         log: 'error: invalid_state',
         body: 'This is a security measure, not a fault on your side. Starting '
@@ -1346,7 +1346,7 @@ class _ManifestState extends State<_Manifest> {
           ),
         const SizedBox(height: 18),
         Text(
-          'Each document’s passages appear under Being catalogued as it is '
+          'Each document’s passages appear under Being cataloged as it is '
           'read. You can leave this page.',
           style: KitText.lede(context,
               fontSize: 12.5, height: 18, color: t.fgSubtle),

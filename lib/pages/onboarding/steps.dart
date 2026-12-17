@@ -167,14 +167,14 @@ const List<OnboardingPreset> presets = [
   OnboardingPreset(
     'attention',
     'Focus & attention',
-    'I’m trying to reclaim my attention and do deeper, slower work. Favour '
+    'I’m trying to reclaim my attention and do deeper, slower work. Favor '
         'what I’ve read about focus, distraction, and the economics of '
         'attention — and choose passages that challenge how I spend my time.',
   ),
   OnboardingPreset(
     'writing',
     'Become a better writer',
-    'Help me grow as a writer. Prioritise notes and books on style, structure, '
+    'Help me grow as a writer. Prioritize notes and books on style, structure, '
         'and the writing process, and surface passages I can take a concrete '
         'craft lesson from.',
   ),
@@ -182,13 +182,13 @@ const List<OnboardingPreset> presets = [
     'systems',
     'Think in systems',
     'I want to understand how complex systems behave and make better '
-        'decisions. Favour systems thinking, feedback, incentives, and models '
-        'for judgement under uncertainty.',
+        'decisions. Favor systems thinking, feedback, incentives, and models '
+        'for judgment under uncertainty.',
   ),
   OnboardingPreset(
     'meaning',
     'Read more philosophy',
-    'Bring me back to the larger questions. Prioritise philosophy, ethics, and '
+    'Bring me back to the larger questions. Prioritize philosophy, ethics, and '
         'reflective essays on how to live, and choose passages that sit with a '
         'question rather than rushing to answer it.',
   ),

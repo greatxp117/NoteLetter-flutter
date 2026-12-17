@@ -40,7 +40,7 @@ const sourceEventLabels = {
   // 5.50.0 (ADR-202): written on the ORIGINAL when the same picture came in
   // again; its `note` (the detail line) says from where.
   'doc_duplicate': 'Added again',
-  'doc_cancelled': 'Cancelled',
+  'doc_cancelled': 'Canceled',
   'article_resolved': 'Article found',
   'organization_move': 'Moved in your cloud folder',
 };

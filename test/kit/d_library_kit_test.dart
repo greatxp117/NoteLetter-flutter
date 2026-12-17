@@ -202,7 +202,7 @@ void main() {
           'and each source is read and indexed as it arrives.');
       expect(
           librarySentence(volumes: 0, passages: 0, unread: 0, incoming: 2),
-          'Two volumes are being read now. Each joins the catalogue as soon as '
+          'Two volumes are being read now. Each joins the catalog as soon as '
           'its passages are indexed.');
       expect(
           librarySentence(volumes: 7, passages: 15, unread: 6, incoming: 2),

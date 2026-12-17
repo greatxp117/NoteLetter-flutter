@@ -373,7 +373,7 @@ class _ProgramEditorPageState extends State<ProgramEditorPage> {
           KitFormSection(
             first: true,
             eyebrow: 'Name',
-            lede: 'Yours to recognise in a list of programs and at the '
+            lede: 'Yours to recognize in a list of programs and at the '
                 'top of an email.',
             children: [
               KitTextField(
