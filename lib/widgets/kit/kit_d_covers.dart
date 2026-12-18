@@ -15,6 +15,8 @@ import 'kit_shell.dart' show KitQuill;
 import 'kit_shelf_chips.dart' show KitShelvesRead;
 import 'kit_source_link.dart';
 import 'kit_icon.dart';
+import 'kit_sync_mark.dart';
+import '../../state/integrations_read.dart';
 
 // ── component-kit §33 — Covers (direction D) ─────────────────────────────────
 //
@@ -296,10 +298,17 @@ class KitCover extends StatelessWidget {
   // 0..1 — the item's hover lift, which deepens the cover's own shadow.
   final double _lift;
 
-  const KitCover({super.key, required this.doc, this.shelf}) : _lift = 0;
+  // §53's sync seal on the object's lower right (Grid's cover item only).
+  final Widget? _mark;
 
-  const KitCover._lifted({required this.doc, this.shelf, required double lift})
-      : _lift = lift;
+  const KitCover({super.key, required this.doc, this.shelf})
+      : _lift = 0,
+        _mark = null;
+
+  const KitCover._lifted(
+      {required this.doc, this.shelf, required double lift, Widget? mark})
+      : _lift = lift,
+        _mark = mark;
 
   @override
   Widget build(BuildContext context) {
@@ -323,7 +332,10 @@ class KitCover extends StatelessWidget {
             date: date.isEmpty ? label : date,
           );
           return _frame(f, k,
-              dark: dark, lift: _lift, unread: doc.viewCount == 0);
+              dark: dark,
+              lift: _lift,
+              unread: doc.viewCount == 0,
+              mark: _mark);
         }),
       ),
     );
@@ -472,7 +484,10 @@ BorderRadius _smallRadiusOf(String k) =>
           );
 
 Widget _frame(_F f, String k,
-    {required bool dark, required double lift, required bool unread}) {
+    {required bool dark,
+    required double lift,
+    required bool unread,
+    Widget? mark}) {
   final radius = f.small ? _smallRadiusOf(k) : _radiusOf(k);
   // §33 Cover lead: one small shadow, `0 1px 2px rgba(20,23,31,.28)`; below
   // 30, `0 1px 1.5px rgba(20,23,31,.26)`.
@@ -549,6 +564,16 @@ Widget _frame(_F f, String k,
                 clipper: const _RibbonClip(),
                 child: const ColoredBox(color: AppColors.coverRibbon),
               ),
+            ),
+          // §53's seal (`.sync-cover`): 22 round at right 7%, bottom 5%,
+          // inside the object so it lifts with it.
+          if (mark != null)
+            Positioned(
+              right: 0.07 * f.w,
+              bottom: 0.05 * f.h,
+              width: 22,
+              height: 22,
+              child: mark,
             ),
         ],
       ),
@@ -1958,16 +1983,22 @@ class _KitCoverItemState extends State<KitCoverItem> {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     final doc = widget.doc;
-    final name = '${_titleOf(doc)}${doc.viewCount == 0 ? ' (unread)' : ''}';
     final ring = _radiusOf(kitCoverOf(doc.type).$1, 5);
+    final synced = kitFromService(doc);
 
     return KitSourceLink(
       docId: doc.id,
       onOpen: widget.onOpen,
-      builder: (context, open) => MergeSemantics(
+      builder: (context, open) => ListenableBuilder(
+        // The cover is hidden from assistive technology, so the item's label
+        // says §53's words after the title (*Taxes — Kept in sync with
+        // Google Drive*), and follows the read's answer.
+        listenable: IntegrationsRead.instance,
+        builder: (context, _) => MergeSemantics(
         child: Semantics(
           link: true,
-          label: name,
+          label: '${_titleOf(doc)}${doc.viewCount == 0 ? ' (unread)' : ''}'
+              '${synced ? kitSyncWords(doc) : ''}',
           child: FocusableActionDetector(
             mouseCursor: SystemMouseCursors.click,
             actions: <Type, Action<Intent>>{
@@ -2002,7 +2033,13 @@ class _KitCoverItemState extends State<KitCoverItem> {
                         clipBehavior: Clip.none,
                         children: [
                           KitCover._lifted(
-                              doc: doc, shelf: widget.shelf, lift: v),
+                              doc: doc,
+                              shelf: widget.shelf,
+                              lift: v,
+                              mark: synced
+                                  ? KitSyncMark(
+                                      doc: doc, size: KitSyncMarkSize.cover)
+                                  : null),
                           // Focus: a 2px --accent outline 3px off the cover.
                           if (_focus)
                             Positioned(
@@ -2044,6 +2081,7 @@ class _KitCoverItemState extends State<KitCoverItem> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

@@ -3554,7 +3554,7 @@ a new obligation on a finished screen is a new item.
 - placed: after F-242
 
 ## F-244 · The sync mark: a source from a connected service says whether it stays in sync — a sage turn, an ochre turn (paused), a quiet cloud — after the row's title, as a seal on the Grid cover, and in words on the catalog card and the Original bar (5.118.0, ADR-311)
-- status: blocked: awaiting Xavier's approval of the web look (port after approval; web frames sources-sync, sources-sync-grid, reader-sync)
+- status: done 2026-12-17
 - screen: sources
 - route: /sources
 - spec: spec/component-kit.md §53, §32, §33; spec/screens/sources.md §Composition (The catalog); spec/screens/reader.md §Source freshness, §Composition (The catalog card); spec/features/sync-mark.md; spec/decisions/ADR-311-a-document-says-whether-it-stays-in-sync.md

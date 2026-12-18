@@ -104,9 +104,11 @@ void main() {
     // Captured keys this client has no consumer for. The web reference spreads
     // `...data`, but no web screen reads any of these either. Not reading
     // `provider_modified_at` is also what keeps it from being tsMs()'d.
+    // `sync_folder_id` (5.118.0, ADR-311) is the worker's to copy onto the
+    // document: §53's mark reads the DOCUMENT's stamp, never the job's.
     const notRead = {
       'user_id', 'gcs_path', 'provider_parent_folder_id', 'provider_modified_at',
-      'last_retry_at', 'exportable',
+      'last_retry_at', 'exportable', 'sync_folder_id',
     };
 
     for (final c in cases) {

@@ -424,6 +424,7 @@ Future<void> leaveState(WidgetTester tester, String holdState) async {
     case 'review-split':
       await deleteReviewTask(holdState);
     case 'sources-arrivals-grid':
+    case 'sources-sync-grid':
       await LocalFlags.setSourceView('list');
     // Every note the account holds, deleted through the endpoint (its volume
     // goes with its last note): no later hold draws a Notes volume.
@@ -661,7 +662,7 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
     case 'lift-switch':
       await LocalFlags.setSourceView('grid');
       await settle();
-      final wall = find.text('The catalogue', skipOffstage: false);
+      final wall = find.text('The catalog', skipOffstage: false);
       for (var i = 0; i < 60 && wall.evaluate().isEmpty; i++) {
         await tester.pump(const Duration(milliseconds: 200));
       }
@@ -805,7 +806,7 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
       // Sources opens on its catalogue's head, the drop zone under it, as
       // web's phone frame does (F-218); a route with no catalogue (Home), on
       // the drop zone.
-      final head = find.text('The catalogue');
+      final head = find.text('The catalog');
       if (head.evaluate().isNotEmpty) {
         await Scrollable.ensureVisible(tester.element(head.first),
             duration: Duration.zero);
@@ -2497,7 +2498,7 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
     // of the page.
     case 'sources-browse':
       await settle();
-      final head = find.text('The catalogue');
+      final head = find.text('The catalog');
       for (var i = 0; i < 40; i++) {
         if (head.evaluate().isNotEmpty) break;
         await tester.pump(const Duration(milliseconds: 200));
@@ -2552,7 +2553,7 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
       final list = holdState == 'recent-list';
       await LocalFlags.setSourceView(list ? 'list' : 'grid');
       await settle();
-      final at = find.text(list ? 'Recently added' : 'The catalogue',
+      final at = find.text(list ? 'Recently added' : 'The catalog',
           skipOffstage: false);
       for (var i = 0; i < 60 && at.evaluate().isEmpty; i++) {
         await tester.pump(const Duration(milliseconds: 200));
@@ -2561,6 +2562,66 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
           reason: list ? 'no Recently added' : 'no catalogue');
       await Scrollable.ensureVisible(tester.element(at.first),
           alignment: 0.0, duration: Duration.zero);
+      await settle();
+      return;
+    // Kit §53, the sync mark (5.118.0, ADR-311; F-244) — web's
+    // `sources-sync` / `sources-sync-grid`: the catalog in List and in Grid
+    // with all three states — the seed's Drive PDF kept in sync (the sage
+    // turn), a OneDrive source paused (the ochre turn), a Dropbox source
+    // brought in once (the quiet cloud). `tool/seed_sync_states.py` writes
+    // the two services and their sources first; `--remove` after.
+    case 'sources-sync':
+    case 'sources-sync-grid':
+      final grid = holdState == 'sources-sync-grid';
+      await LocalFlags.setSourceView(grid ? 'grid' : 'list');
+      await settle();
+      final head = find.text('The catalog', skipOffstage: false);
+      final paused = find.byKey(const ValueKey('sync-mark-paused'),
+          skipOffstage: false);
+      final synced = find.byKey(const ValueKey('sync-mark-synced'),
+          skipOffstage: false);
+      for (var i = 0;
+          i < 100 &&
+              (head.evaluate().isEmpty ||
+                  paused.evaluate().isEmpty ||
+                  synced.evaluate().isEmpty);
+          i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(paused, findsWidgets,
+          reason: 'no paused mark — run tool/seed_sync_states.py first');
+      expect(synced, findsWidgets, reason: 'no kept-in-sync mark');
+      await Scrollable.ensureVisible(tester.element(head.first),
+          alignment: 0.0, duration: Duration.zero);
+      await settle();
+      return;
+    // reader.md §Composition (5.118.0; F-244) — web's `reader-sync`: the
+    // catalog card's row named for the service, its figure §53's mark and
+    // *In sync*. The seed's Drive PDF is stamped in a synced folder.
+    case 'reader-sync':
+      // On a phone the catalog card is in the bar's sheet, whose line comes
+      // into the bar once the masthead has gone under it (kit §28): scroll
+      // the page, then open the sheet from its line.
+      final page = find.byKey(const ValueKey('rx-page'));
+      for (var i = 0; i < 60 && page.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      final peek = find.byKey(const ValueKey('d-peek'));
+      for (var i = 0; i < 4 && peek.evaluate().isEmpty; i++) {
+        await tester.drag(page.first, const Offset(0, -500));
+        await settle();
+      }
+      expect(peek, findsOneWidget, reason: 'the bar never offered its sheet');
+      await tester.tap(peek);
+      await settle();
+      final fig = find.byType(KitSyncFigure, skipOffstage: false);
+      final inSync = find.text('In sync', skipOffstage: false);
+      for (var i = 0; i < 60 && inSync.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(inSync, findsOneWidget, reason: 'the catalog card says no In sync');
+      await Scrollable.ensureVisible(tester.element(fig),
+          alignment: 0.4, duration: Duration.zero);
       await settle();
       return;
     // 2 · reader-type: the Aa popover open over the manuscript — §6.8's
@@ -2722,6 +2783,19 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
     case 'original-update':
       await _readerJump(tester, 'Original');
       await settle();
+      // Direction D: the jump's row sits in the bar's sheet, which offers no
+      // peek while the page rests at its masthead, so the tap can miss and
+      // leave the page there — unseen while the jump went to Manuscript,
+      // which is on screen anyway. Scroll to the section's own heading.
+      final heading = find
+          .text('Original', skipOffstage: false)
+          .evaluate()
+          .where((e) => e.findAncestorWidgetOfExactType<KitContents>() == null);
+      if (heading.isNotEmpty) {
+        await Scrollable.ensureVisible(heading.first,
+            alignment: 0.0, duration: Duration.zero);
+        await settle();
+      }
       final update = find.textContaining(RegExp(r'^Update from '),
           skipOffstage: false);
       for (var i = 0; i < 60 && update.evaluate().isEmpty; i++) {

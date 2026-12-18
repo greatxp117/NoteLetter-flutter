@@ -49,6 +49,17 @@ flutter test integration_test/hold_screen_test.dart -d "$udid" --timeout none \
   $EMU_DEFINES --dart-define=HOLD_ROUTE="$route" $extra >"$log" 2>&1 &
 pid=$!
 
+# Stop the hold and everything under it. Killing `flutter test` alone leaves
+# its Xcode build running, orphaned: the next shot's build then competes with
+# it and neither finishes inside the wait (2026-12-17, two at once under load).
+stop_tree() {
+  for c in $(pgrep -P "$1"); do stop_tree "$c"; done
+  kill "$1" 2>/dev/null || true
+}
+
+# HOLD_WAIT seconds for each marker; a cold build under load can need more.
+limit="${HOLD_WAIT:-900}"
+
 wait_for() {
   marker="$1"; out="$2"; n=0
   while ! grep -q "$marker" "$log"; do
@@ -57,7 +68,7 @@ wait_for() {
       tail -40 "$log" >&2
       exit 1
     fi
-    n=$((n+1)); [ "$n" -gt 900 ] && { echo "tool: timed out waiting for $marker" >&2; kill "$pid"; exit 1; }
+    n=$((n+1)); [ "$n" -gt "$limit" ] && { echo "tool: timed out waiting for $marker" >&2; stop_tree "$pid"; exit 1; }
     sleep 1
   done
   sleep 2   # let the last frame paint
@@ -72,7 +83,7 @@ wait_for() {
 
 wait_for "HOLD:LIGHT" "screenshots/$screen.flutter.light.png"
 wait_for "HOLD:DARK"  "screenshots/$screen.flutter.dark.png"
-kill "$pid" 2>/dev/null || true
+stop_tree "$pid"
 wait "$pid" 2>/dev/null || true
 rm -f "$log"
 # Every hold build leaves a ~68 MB dir under .dart_tool/flutter_build that

@@ -1773,7 +1773,13 @@ class KitFigureRow {
   final String value;
   final String? of;
   final double? meter;
-  const KitFigureRow(this.term, this.value, {this.of, this.meter});
+
+  /// A value that is a widget, drawn in the value's type role in place of
+  /// [value] — the reader's service row, whose figure is §53's mark and a
+  /// word that follows the integrations read (5.118.0). [value] stays its
+  /// words for whatever reads the row as text.
+  final Widget? child;
+  const KitFigureRow(this.term, this.value, {this.of, this.meter, this.child});
 }
 
 /// §29's **Figures** — a small ledger of facts about what is open: a mono caps
@@ -1836,6 +1842,9 @@ class KitFigures extends StatelessWidget {
                           color: t.fgSubtle,
                         ),
                       ),
+                      if (r.child != null)
+                        DefaultTextStyle.merge(style: valueStyle, child: r.child!)
+                      else
                       Text.rich(
                         TextSpan(
                           text: r.value,

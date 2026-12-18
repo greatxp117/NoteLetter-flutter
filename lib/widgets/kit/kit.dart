@@ -79,5 +79,6 @@ export 'kit_shelf_chips.dart';
 export 'kit_shell.dart';
 export 'kit_source_link.dart';
 export 'kit_support_footer.dart';
+export 'kit_sync_mark.dart';
 export 'kit_text.dart';
 export 'kit_wait.dart';

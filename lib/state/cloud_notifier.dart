@@ -12,6 +12,7 @@ import '../services/analytics.dart';
 import '../services/error_text.dart';
 import '../shared/cloud_providers.dart';
 import '../shared/cloud_return.dart';
+import 'integrations_read.dart';
 
 /// The import's folder cap, enforced by the picker (`fn_import_from_cloud`'s
 /// own, and the sync scope's — every folder request replaces it). Files have
@@ -429,6 +430,9 @@ class CloudNotifier extends ChangeNotifier {
       _driveAccess = mode is String ? mode : null;
       _integrationsError = null;
       _integrationsLoaded = true;
+      // The sync marks' read (kit §53): every screen that reads the
+      // integrations through here hands its answer over.
+      IntegrationsRead.instance.publish(_integrations);
     } on UnauthorizedException {
       await AuthService.instance.signOut();
     } on ApiException catch (e) {

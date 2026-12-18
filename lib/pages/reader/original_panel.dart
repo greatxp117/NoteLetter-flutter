@@ -334,7 +334,11 @@ class _OriginalPanelState extends State<OriginalPanel> {
           'The source exactly as it arrived. NoteLetter keeps the original file alongside the text it extracted.'),
       // reader.md §Source freshness, 5.12.0 (ADR-172): beneath the intro,
       // before the file.
-      UpdateFromSourceBar(docId: widget.docId, doc: doc),
+      UpdateFromSourceBar(
+          docId: widget.docId,
+          doc: doc,
+          edited: widget.chunks.any((c) => c.userEdited),
+        ),
       _sourceBody(),
       _section(_isDistilled
           ? 'The full text, before the recipe'

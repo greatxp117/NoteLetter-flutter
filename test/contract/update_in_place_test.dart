@@ -272,7 +272,10 @@ void main() {
     testWidgets('a complete cloud document offers it, named for its provider',
         (tester) async {
       await _pumpBar(tester, _doc());
-      expect(find.text('Imported from Google Drive'), findsOneWidget);
+      // §53's provenance line (5.118.0): the mark, then the sentence, which
+      // reads "Imported from {Provider}" while the services are not read.
+      expect(find.textContaining('Imported from Google Drive', findRichText: true),
+          findsOneWidget);
       expect(find.widgetWithText(KitButton, 'Update from Google Drive'),
           findsOneWidget);
     });

@@ -809,6 +809,17 @@ class _ReaderPageState extends State<ReaderPage> {
               'Added',
               doc.createdAt == null ? '—' : readerDate(doc.createdAt!),
             ),
+            // A source from a connected service (5.118.0, ADR-311): a row
+            // named for the service, its figure §53's mark and its state.
+            if (kitSyncFigureTerm(doc) case final sync?)
+              KitFigureRow(
+                sync.term,
+                '',
+                child: KitSyncFigure(
+                  doc: doc,
+                  edited: _chunks.any((c) => c.userEdited),
+                ),
+              ),
             KitFigureRow('Views', '${doc.viewCount}'),
             KitFigureRow(
               'Last read',

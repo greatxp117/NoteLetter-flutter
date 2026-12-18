@@ -24,6 +24,7 @@ import 'kit_lift.dart';
 import 'kit_progress.dart';
 import 'kit_shelf_chips.dart' show KitShelvesRead;
 import 'kit_icon.dart';
+import 'kit_sync_mark.dart' show KitSyncMark, kitFromService;
 
 // ── Direction D's small shared parts (component-kit §31–§39) ────────────────
 //
@@ -1570,7 +1571,9 @@ class KitUnreadDot extends StatelessWidget {
 /// and shelf drop. A source still being read ([kitStageOf]) draws its stage —
 /// a bar and the stage word — in the shelf cell, no dot and an empty count.
 /// [lead] replaces the date cell: the Library's rank (`01`) when its
-/// catalogue is ordered by Most passages (web `RegisterRow`'s `lead`).
+/// catalogue is ordered by Most passages (web `RegisterRow`'s `lead`). A
+/// source from a connected service carries §53's sync mark after its title
+/// (5.118.0, ADR-311).
 class KitRegisterRow extends StatelessWidget {
   final Document doc;
 
@@ -1634,6 +1637,17 @@ class KitRegisterRow extends StatelessWidget {
                     ),
                   ),
                 ),
+                // §53: a source from a connected service carries its sync
+                // mark after the title, which gives way (ellipsis) before the
+                // mark does — 8 after it, 1 down; not on a row still being
+                // read, which is not yet anything a service keeps in sync.
+                if (stage == null && kitFromService(doc)) ...[
+                  const SizedBox(width: 8),
+                  Transform.translate(
+                    offset: const Offset(0, 1),
+                    child: KitSyncMark(doc: doc),
+                  ),
+                ],
               ],
             );
             final author = Text(

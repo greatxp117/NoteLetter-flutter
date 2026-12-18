@@ -144,6 +144,9 @@ final Map<IconData, String> _webFor = {
   Icons.star: 'IcoStar',
   Icons.shelves: 'IcoShelf',
   Icons.warning_amber_rounded: 'IcoAlert',
+  // §53's sync mark (5.118.0, ADR-311): web's turn and cloud.
+  Icons.sync_rounded: 'IcoSync',
+  Icons.cloud_outlined: 'IcoCloud',
 };
 
 /// [Icon], drawn in web's hand where web has the glyph (see the file's head).

@@ -65,6 +65,9 @@ const Map<String, List<KitWebShape>> kitWebIcons = {
     KitWebShape.circle(12, 12, 10, fill: false, stroke: true),
     KitWebShape.path('M12 6v6l4 2', fill: false, stroke: true),
   ],
+  'IcoCloud': [
+    KitWebShape.path('M7 19a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5h.2a4.75 4.75 0 0 1 0 9.5z', fill: false, stroke: true),
+  ],
   'IcoColumns': [
     KitWebShape.rect(3, 4, 18, 16, rx: 2, fill: false, stroke: true),
     KitWebShape.path('M12 4v16', fill: false, stroke: true),
@@ -283,6 +286,12 @@ const Map<String, List<KitWebShape>> kitWebIcons = {
   'IcoSun': [
     KitWebShape.circle(12, 12, 4, fill: false, stroke: true),
     KitWebShape.path('M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4', fill: false, stroke: true),
+  ],
+  'IcoSync': [
+    KitWebShape.path('M20.5 9.5A8.5 8.5 0 0 0 5.2 6.8L3.5 8.5', fill: false, stroke: true),
+    KitWebShape.path('M3.5 3.5v5h5', fill: false, stroke: true),
+    KitWebShape.path('M3.5 14.5a8.5 8.5 0 0 0 15.3 2.7l1.7-1.7', fill: false, stroke: true),
+    KitWebShape.path('M20.5 20.5v-5h-5', fill: false, stroke: true),
   ],
   'IcoTag': [
     KitWebShape.path('M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0l-7.2-7.2A2 2 0 0 1 3 12V4a1 1 0 0 1 1-1h8a2 2 0 0 1 1.4.6l7.2 7.2a2 2 0 0 1 0 2.6z', fill: false, stroke: true),

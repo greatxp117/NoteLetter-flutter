@@ -14,10 +14,20 @@ import 'supersession_confirm.dart';
 /// Same endpoint, same confirm and the same wait key as the banner, so the two
 /// controls hold together. Write before you move: nothing changes until the
 /// call has succeeded. Web: `src/pages/reader/UpdateFromSourceBar.jsx`.
+///
+/// Its provenance line says whether the source stays in sync (5.118.0,
+/// ADR-311; kit §53): kept in sync, held by the reader's own edits, paused, or
+/// imported and changed only when the reader asks. Until 5.118.0 it said
+/// "Imported from {Provider}" of every cloud source, synced or not.
 class UpdateFromSourceBar extends StatefulWidget {
   final String docId;
   final Document doc;
-  const UpdateFromSourceBar({super.key, required this.docId, required this.doc});
+
+  /// A passage of this source carries the reader's edits, which a sync never
+  /// replaces.
+  final bool edited;
+  const UpdateFromSourceBar(
+      {super.key, required this.docId, required this.doc, this.edited = false});
 
   @override
   State<UpdateFromSourceBar> createState() => _UpdateFromSourceBarState();
@@ -107,7 +117,7 @@ class _UpdateFromSourceBarState extends State<UpdateFromSourceBar> {
                   spacing: 12,
                   runSpacing: 8,
                   children: [
-                    Text('Imported from $name', style: KitText.meta(context)),
+                    KitSyncSentence(doc: widget.doc, edited: widget.edited),
                     KitButton.secondary(
                       _updating ? 'Queuing' : 'Update from $name',
                       wait: _updating ? 0 : wait.left,
