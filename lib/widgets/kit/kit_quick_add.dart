@@ -615,6 +615,55 @@ class KitQaChip extends StatelessWidget {
   }
 }
 
+/// A §15 foot's link (`.qa-more`): sans 13/500, §49's ghost face over its
+/// padded hitbox. [hoverFg]: the muted link that turns `--fg` under the
+/// pointer (*What can I add?*, *Back to adding*); a `--link` one keeps its
+/// colour and shows only the face.
+Widget _qaLink(
+  Tokens t,
+  String label,
+  Color color,
+  VoidCallback onTap, {
+  IconData? icon,
+  bool hoverFg = false,
+}) => KitDTap(
+  // §49's ghost face (`.qa-more`, F-227): its padded hitbox, `--hover`
+  // and all, shows while it is up.
+  lift: KitLiftFace.ghost,
+  liftRadius: AppRadius.xsR,
+  label: label,
+  onTap: onTap,
+  builder: (context, hover, focus) => Container(
+    padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
+    decoration: BoxDecoration(
+      borderRadius: AppRadius.xsR,
+      border: focus ? Border.all(color: t.accent, width: 2) : null,
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (icon != null) ...[
+          KitGlyph(icon, size: 14, color: hover && hoverFg ? t.fg : color),
+          const SizedBox(width: 6),
+        ],
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: AppTheme.fontSans,
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: hover && hoverFg ? t.fg : color,
+            ),
+          ),
+        ),
+      ],
+    ),
+  ),
+);
+
 /// `.qa-foot` — *What can I add?* (the help glyph, sans 13/500 `--fg-muted`)
 /// at the leading edge and *More options →* (sans 13/500 `--link`) at the
 /// trailing one, padded 12 18. The surface and the rule above it are the
@@ -633,43 +682,7 @@ class KitQaFoot extends StatelessWidget {
       Color color,
       VoidCallback onTap, {
       IconData? icon,
-    }) => KitDTap(
-      // §49's ghost face (`.qa-more`, F-227): its padded hitbox, `--hover`
-      // and all, shows while it is up.
-      lift: KitLiftFace.ghost,
-      liftRadius: AppRadius.xsR,
-      label: label,
-      onTap: onTap,
-      builder: (context, hover, focus) => Container(
-        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
-        decoration: BoxDecoration(
-          borderRadius: AppRadius.xsR,
-          border: focus ? Border.all(color: t.accent, width: 2) : null,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              KitGlyph(icon, size: 14, color: hover ? t.fg : color),
-              const SizedBox(width: 6),
-            ],
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: AppTheme.fontSans,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: hover && icon != null ? t.fg : color,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    }) => _qaLink(t, label, color, onTap, icon: icon, hoverFg: icon != null);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 18),
       child: Row(
@@ -685,6 +698,42 @@ class KitQaFoot extends StatelessWidget {
           ),
           const SizedBox(width: 18),
           Flexible(child: link('More options →', t.link, onMore)),
+        ],
+      ),
+    );
+  }
+}
+
+/// *What can I add?*'s foot (web `SourcesInfoSheet` `.qa-foot`): *Back to
+/// adding* (the back chevron, `--fg-muted`) at the leading edge and *Read the
+/// guide* (the book, `--link`) at the trailing one, padded 12 18 — the Guide
+/// (screens/guide.md §The info sheet). Web's `esc` hint is a keyboard's; a
+/// touch client draws none (CLAUDE.md, touch copy).
+class KitSiFoot extends StatelessWidget {
+  final VoidCallback onBack;
+  final VoidCallback? onGuide;
+
+  const KitSiFoot({super.key, required this.onBack, this.onGuide});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 18),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Flexible(
+            child: _qaLink(t, 'Back to adding', t.fgMuted, onBack,
+                icon: Icons.chevron_left, hoverFg: true),
+          ),
+          if (onGuide != null) ...[
+            const SizedBox(width: 18),
+            Flexible(
+              child: _qaLink(t, 'Read the guide', t.link, onGuide!,
+                  icon: Icons.book_outlined),
+            ),
+          ],
         ],
       ),
     );

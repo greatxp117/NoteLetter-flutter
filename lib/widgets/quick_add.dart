@@ -94,7 +94,8 @@ class QuickAdd extends StatefulWidget {
       phoneSheet: true,
       foot: Builder(
         builder: (ctx) => KitQaFoot(
-          onHelp: () => SourcesInfoSheet.show(ctx),
+          onHelp: () => SourcesInfoSheet.show(ctx,
+              beforeGuide: () => Navigator.of(ctx).pop()),
           onMore: () {
             Navigator.of(ctx).pop();
             router?.go('/sources/add');

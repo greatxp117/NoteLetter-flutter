@@ -11,6 +11,7 @@ import '../state/activity_notifier.dart';
 import '../state/review_inbox.dart';
 import '../state/auth_notifier.dart';
 import '../state/documents_notifier.dart';
+import '../theme/app_spacing.dart';
 import 'kit/kit.dart';
 
 /// The chrome rail (`component-kit.md` §1.2), composed from the kit.
@@ -19,7 +20,8 @@ import 'kit/kit.dart';
 /// rail unlabelled** — a group label above a single destination names a
 /// category the user is not choosing between — and since direction D it is the
 /// COMPACT rail (Xavier, 2026-10-30): Knowledge and Practice as labelled groups,
-/// and the Reader's card (Settings and Activity) pinned to the bottom.
+/// and the Guide row and the Reader's card (Settings and Activity) pinned to
+/// the bottom.
 ///
 /// Two things that were here and are deliberately gone:
 ///
@@ -209,7 +211,23 @@ class _RailContentState extends State<RailContent> {
               onTap: () => go('/study'),
             ),
           ],
-          footer: _ReaderCard(route: route, activity: activity, go: go),
+          // The rail's foot (kit §1.2): the Guide (screens/guide.md, UI-only
+          // at 5.118.1) above the Reader's card — about the app rather than a
+          // part of the corpus, so with the card, not in a group.
+          footer: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              KitNavItem(
+                icon: Icons.book_outlined,
+                label: 'Guide',
+                active: route == '/guide',
+                onTap: () => go('/guide'),
+              ),
+              const SizedBox(height: AppSpacing.s1),
+              _ReaderCard(route: route, activity: activity, go: go),
+            ],
+          ),
         );
       },
     );

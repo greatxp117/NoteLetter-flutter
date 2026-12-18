@@ -34,6 +34,7 @@ export 'kit_d_covers.dart';
 export 'kit_d_echoes.dart';
 export 'kit_d_format.dart';
 export 'kit_d_frame.dart';
+export 'kit_d_guide.dart';
 export 'kit_d_home.dart';
 export 'kit_d_letter.dart';
 export 'kit_d_letters.dart';

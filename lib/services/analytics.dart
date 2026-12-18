@@ -147,6 +147,7 @@ const Map<String, String> screenNames = <String, String>{
   '/study/:programId': 'study',
   '/study/session/:sessionId': 'study-session',
   '/support': 'support',
+  '/guide': 'guide',
   // Signed out. The reference measures nothing here either — its route effect
   // lives inside the authenticated app — and a landing screen_view would be the
   // only hit in the property with no session behind it.

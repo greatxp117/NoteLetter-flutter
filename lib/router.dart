@@ -31,6 +31,7 @@ import 'pages/sources/service_page.dart';
 import 'pages/tags_page.dart';
 import 'pages/tags/shelf_map_page.dart';
 import 'pages/tags/shelf_page.dart';
+import 'pages/guide_page.dart';
 import 'pages/study_page.dart';
 import 'pages/study/session_player.dart';
 import 'pages/study/program_editor.dart';
@@ -248,6 +249,12 @@ List<RouteBase> appRoutes() {
             GoRoute(
               path: '/activity',
               builder: (context, state) => const ActivityPage(),
+            ),
+            // The Guide (UI-only at 5.118.1, screens/guide.md): the rail's
+            // foot and What can I add?'s *Read the guide*.
+            GoRoute(
+              path: '/guide',
+              builder: (context, state) => const GuidePage(),
             ),
             // 4.100.0 (ADR-135) — For your review, the one inbox.
             GoRoute(

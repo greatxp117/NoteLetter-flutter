@@ -12,6 +12,7 @@ import 'services/analytics.dart';
 import 'services/now_playing.dart';
 import 'package:provider/provider.dart';
 import 'firebase_options.dart';
+import 'guide/guide.dart';
 import 'app.dart';
 import 'app_providers.dart';
 import 'router.dart';
@@ -42,6 +43,9 @@ void main() async {
   // that will not connect leaves Listen playing with no system entry, never
   // a launch that waits on it.
   unawaited(NowPlaying.connectSystem());
+  // The Guide's words (screens/guide.md): read now, so the Guide and *What can
+  // I add?* draw on their first frame. Not awaited — a launch never waits on it.
+  unawaited(Guide.load());
   // Android's share target (F-123): the share that launched the app, if any,
   // then each one that arrives while it runs.
   ShareIntake.instance.start(router);

@@ -3579,3 +3579,16 @@ a new obligation on a finished screen is a new item.
 - extra_gates: a unit test of the rule: every shelf holding the source directly, the home shelf first, then tag_ids order, an id twice or naming no shelf adds nothing, none for a source on no shelf; one rule shared with the import row
 - notes: Xavier 2026-12-17: "In the list view, if a source belongs to multiple shelves, it should have other shelves there." The cell drops in a column 760px or narrower, so a phone never draws it; this is the tablet and wide layout. cloud_imports.dart keeps its own shelvesOf; fold it into the model's, as web did. Held with F-244, which touches the same row.
 - placed: after F-244
+
+## F-246 · The Guide: /guide, the rail foot's Guide row, every type as its §33 specimen, special cases with their Cover lead, and What can I add? drawn from the same guide.json (UI-only at 5.118.1)
+- status: in-progress
+- screen: guide
+- route: /guide
+- spec: spec/screens/guide.md; spec/features/guide.md; spec/guide.json; spec/component-kit.md §1.2; spec/component-kit.md §33
+- web: src/pages/GuideView.jsx; src/guide.json; src/styles/app-guide.css; src/shell/AppShell.jsx; src/overlays/SourcesInfoSheet.jsx; tests/contract/guide.test.js
+- flutter: lib/guide/guide.dart; lib/pages/guide_page.dart; lib/widgets/kit/kit_d_guide.dart; lib/widgets/sidebar.dart; lib/router.dart; lib/pages/sources/sources_info_sheet.dart; lib/widgets/kit/kit_quick_add.dart; assets/contract/guide.json; test/contract/guide_test.dart
+- folds: 5.118.1
+- device_test: none (no data, no write; the look is the frame pair)
+- shots: guide
+- extra_gates: test/contract/guide_test.dart: the byte copy, the type vocabulary both directions against kCovers, the rail foot row, the route, the specimens, the case leads, the formulas, the phone's one column, the info sheet's rows and Read the guide
+- notes: Xavier 2026-12-18: "do the flutter port" (after approving the web look, af68a3e). The info sheet had drifted further than web's had: no Books row at all. Phone form: one column of specimens, the cover 72 — web's at 680, no divergence.
