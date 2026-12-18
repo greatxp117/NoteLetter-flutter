@@ -3581,7 +3581,7 @@ a new obligation on a finished screen is a new item.
 - placed: after F-244
 
 ## F-246 · The Guide: /guide, the rail foot's Guide row, every type as its §33 specimen, special cases with their Cover lead, and What can I add? drawn from the same guide.json (UI-only at 5.118.1)
-- status: in-progress
+- status: done 2026-12-18
 - screen: guide
 - route: /guide
 - spec: spec/screens/guide.md; spec/features/guide.md; spec/guide.json; spec/component-kit.md §1.2; spec/component-kit.md §33
