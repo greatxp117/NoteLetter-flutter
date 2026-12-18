@@ -38,6 +38,7 @@ import '../widgets/kit/kit_ground.dart';
 import '../widgets/kit/kit_shell.dart';
 import 'auth_modal.dart';
 import 'landing_bits.dart';
+import 'landing_depth.dart';
 import 'landing_reel.dart';
 
 // ── the sheet ────────────────────────────────────────────────────────────────
@@ -321,6 +322,13 @@ class _Tap extends StatelessWidget {
     ),
   );
 }
+
+/// The hero's stand: under the headline above a phone; on a phone, read to a
+/// screen reader only (the film carries it).
+const _stand =
+    'You kept it because it was worth keeping. NoteLetter holds the '
+    'whole collection and posts a few passages back to you every '
+    'morning — until the things you chose are things you know.';
 
 /// `.cta-primary` — and, `compact`, the nav's `.nav-cta`.
 class _Cta extends StatelessWidget {
@@ -749,12 +757,7 @@ class _Masthead extends StatelessWidget {
     )..layout()).width;
     final stand = ConstrainedBox(
       constraints: BoxConstraints(maxWidth: 46 * ch),
-      child: Text(
-        'You kept it because it was worth keeping. NoteLetter holds the '
-        'whole collection and posts a few passages back to you every '
-        'morning — until the things you chose are things you know.',
-        style: standStyle,
-      ),
+      child: Text(_stand, style: standStyle),
     );
     // `.nl-micro` sets no line-height: it takes the page's 24px.
     final micro = Text(
@@ -828,6 +831,41 @@ class _Masthead extends StatelessWidget {
         : lt.narrow
         ? 30.0
         : 60.0;
+    if (lt.phone) {
+      // On a phone the film IS the hero (ADR-178): the strap, its rule, and
+      // Plate I in depth, its portrait cut (F-192), to the sheet's edges. The
+      // headline and its stand are still the page's, for a screen reader
+      // (web's `.pl-sr`); the film closes on the headline and the way in.
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(side, 22, side, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    border: Border(bottom: BorderSide(color: t.rule)),
+                  ),
+                  child: strapRow,
+                ),
+                Container(height: 2, color: t.fg),
+              ],
+            ),
+          ),
+          Semantics(
+            header: true,
+            label: 'Your notes deserve to be re-read.',
+            child: const SizedBox(height: 26, width: double.infinity),
+          ),
+          Semantics(label: _stand, child: const SizedBox.shrink()),
+          LandingDepth(cta: cta),
+          const SizedBox(height: 30),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

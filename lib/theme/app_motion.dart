@@ -23,6 +23,14 @@ class AppMotion {
   /// `--ease-in-out` — symmetric, for a thing that moves between two rests.
   static const Cubic easeInOut = Cubic(0.65, 0, 0.35, 1);
 
+  /// `--ease-glide` — a slow, even start and finish, for a thing that travels
+  /// a long way (the film's flights; ADR-178 addendum 18).
+  static const Cubic easeGlide = Cubic(0.37, 0, 0.63, 1);
+
+  /// `--ease-toss` — let go quickly and caught softly: a thing thrown to its
+  /// place (the film's points and words in flight; ADR-178 addendum 18).
+  static const Cubic easeToss = Cubic(0.3, 0, 0.2, 1);
+
   /// `--dur-fast` · `--dur-base` · `--dur-slow`.
   static const Duration durFast = Duration(milliseconds: 120);
   static const Duration durBase = Duration(milliseconds: 200);

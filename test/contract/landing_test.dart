@@ -6,7 +6,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_app/site/landing_bits.dart';
+import 'package:flutter_app/site/landing_depth.dart';
 import 'package:flutter_app/site/landing_page.dart';
+import 'package:flutter_app/site/landing_reel.dart';
 import 'package:flutter_app/state/theme_notifier.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -134,13 +136,29 @@ void main() {
   ];
 
   // F-82 (3): `.lac .mh h1 .ln { display: block }` at every width — the two
-  // lines never join, on a phone either; a space there set "deserve" and
-  // "to be re-" on one line.
-  testWidgets('the hero keeps its two lines apart on a phone', (tester) async {
-    await pump(tester, 402);
+  // lines never join; a space there set "deserve" and "to be re-" on one
+  // line. On a phone the film is the hero (F-192), and it sets each row of
+  // its headline on its own.
+  testWidgets('the hero keeps its two lines apart above a phone', (tester) async {
+    await pump(tester, 700);
     final hero = tester.widgetList<RichText>(find.byType(RichText)).firstWhere(
         (r) => r.text.toPlainText().startsWith('Your '));
     expect(hero.text.toPlainText(), contains('deserve\nto be re-'));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  // F-192: on a phone the hero is the film's portrait cut, as web's hero is
+  // its film (`.pl-sr`): the headline and its stand are still the page's, for
+  // a screen reader, and the way in is the film's to bring in.
+  testWidgets('on a phone the film is the hero, its headline still the page\'s', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pump(tester, 402);
+    expect(find.byType(LandingDepth), findsOneWidget);
+    expect(find.byType(LandingReel), findsNothing);
+    expect(find.bySemanticsLabel('Your notes deserve to be re-read.'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^You kept it because it was worth keeping')), findsOneWidget);
+    handle.dispose();
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 3));
   });
