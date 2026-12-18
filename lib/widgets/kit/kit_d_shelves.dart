@@ -92,6 +92,11 @@ class KitShelfModel {
   /// row's tag names. Absent for an unshelved volume.
   final Map<String, KitShelfNode> homeOf;
 
+  /// A document id → every shelf holding it DIRECTLY: its home shelf first,
+  /// then the rest in its `tag_ids` order, each once (§32's shelves cell;
+  /// web `shelvesOf`). Absent for an unshelved volume.
+  final Map<String, List<KitShelfNode>> shelvesOf;
+
   /// Every complete volume, in the documents read's order (newest first).
   final List<Document> complete;
 
@@ -103,6 +108,7 @@ class KitShelfModel {
     required this.unshelved,
     required this.unshelvedNode,
     required this.homeOf,
+    this.shelvesOf = const {},
     required this.complete,
     required this.passages,
   });
@@ -140,6 +146,7 @@ KitShelfModel kitShelfModel(List<Tag> shelves, List<Document> documents) {
       .toList();
   final tree = ShelfTree(shelves);
   final homeOf = <String, KitShelfNode>{};
+  final nodeById = <String, KitShelfNode>{};
 
   KitShelfNode node(Tag s, int depth) {
     final ids = tree.subtreeIds(s.id);
@@ -163,6 +170,7 @@ KitShelfModel kitShelfModel(List<Tag> shelves, List<Document> documents) {
       mode: tree.letterMode(s.id).mode,
       description: s.description ?? '',
     );
+    nodeById[s.id] = n;
     // Children are built first, so the deepest holder claims a volume.
     for (final v in own) {
       homeOf.putIfAbsent(v.id, () => n);
@@ -171,6 +179,17 @@ KitShelfModel kitShelfModel(List<Tag> shelves, List<Document> documents) {
   }
 
   final roots = [for (final s in tree.roots) node(s, 0)];
+  final shelvesOf = <String, List<KitShelfNode>>{};
+  for (final d in complete) {
+    final home = homeOf[d.id];
+    final rest = [
+      for (final id in {...d.tagIds})
+        if (id != home?.id && nodeById[id] != null) nodeById[id]!,
+    ];
+    if (home != null || rest.isNotEmpty) {
+      shelvesOf[d.id] = [?home, ...rest];
+    }
+  }
   final unshelved = complete.where((d) => !homeOf.containsKey(d.id)).toList();
   final unshelvedNode = unshelved.isEmpty
       ? null
@@ -192,6 +211,7 @@ KitShelfModel kitShelfModel(List<Tag> shelves, List<Document> documents) {
     unshelved: unshelved,
     unshelvedNode: unshelvedNode,
     homeOf: homeOf,
+    shelvesOf: shelvesOf,
     complete: complete,
     passages: _sum(complete),
   );

@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import '../../models/document.dart';
 import '../../shared/local_flags.dart';
 import '../../shared/shelf_pick.dart' show noShelfWord;
+import '../../theme/app_colors.dart';
 import '../../theme/app_motion.dart';
 import '../../theme/app_radius.dart';
 import '../../theme/app_shadows.dart';
@@ -25,6 +26,7 @@ import 'kit_progress.dart';
 import 'kit_shelf_chips.dart' show KitShelvesRead;
 import 'kit_icon.dart';
 import 'kit_sync_mark.dart' show KitSyncMark, kitFromService;
+import 'kit_d_shelves.dart' show KitShelfNode;
 
 // ── Direction D's small shared parts (component-kit §31–§39) ────────────────
 //
@@ -1565,10 +1567,11 @@ class KitUnreadDot extends StatelessWidget {
 
 /// §32 — the register row: a source in List, a link to it, five cells — the
 /// date it was added (mono), the title (serif, one line) led by the unread dot
-/// while it has never been opened, the author (italic), its §35 shelf tag
-/// (its home shelf, or *Unshelved*), and its passage count (mono, trailing; an
-/// EMPTY cell when never taken, ADR-109). In a column 760 or narrower author
-/// and shelf drop. A source still being read ([kitStageOf]) draws its stage —
+/// while it has never been opened, the author (italic), its shelves — a §35
+/// tag for every shelf holding it directly, its home shelf first, wrapping
+/// (UI-only at 5.118.0; *Unshelved* on none) — and its passage count (mono,
+/// trailing; an EMPTY cell when never taken, ADR-109). In a column 760 or
+/// narrower author and shelves drop. A source still being read ([kitStageOf]) draws its stage —
 /// a bar and the stage word — in the shelf cell, no dot and an empty count.
 /// [lead] replaces the date cell: the Library's rank (`01`) when its
 /// catalogue is ordered by Most passages (web `RegisterRow`'s `lead`). A
@@ -1577,17 +1580,16 @@ class KitUnreadDot extends StatelessWidget {
 class KitRegisterRow extends StatelessWidget {
   final Document doc;
 
-  /// The home shelf's title and colour (resolved for the theme), or null.
-  final String? shelfTitle;
-  final Color? shelfColor;
+  /// Every shelf holding the source directly, its home shelf first
+  /// ([kitShelfModel]'s `shelvesOf`); null or empty draws *Unshelved*.
+  final List<KitShelfNode>? shelves;
   final VoidCallback? onOpen;
   final String? lead;
 
   const KitRegisterRow({
     super.key,
     required this.doc,
-    this.shelfTitle,
-    this.shelfColor,
+    this.shelves,
     this.onOpen,
     this.lead,
   });
@@ -1713,12 +1715,27 @@ class KitRegisterRow extends StatelessWidget {
                         stageCell ??
                         Align(
                           alignment: Alignment.centerLeft,
-                          child: KitShelfTag(
-                            title: shelfTitle,
-                            color: shelfColor,
-                            row: true,
-                            doc: doc,
-                          ),
+                          // Web `.reg-shelf`: the tags wrap, 6 between lines
+                          // and 8 between tags, as wide as they are.
+                          child: shelves == null || shelves!.isEmpty
+                              ? KitShelfTag(row: true, doc: doc)
+                              : Wrap(
+                                  spacing: 8,
+                                  runSpacing: 6,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    for (final s in shelves!)
+                                      KitShelfTag(
+                                        title: s.title,
+                                        color: AppColors.shelfColor(
+                                          s.color,
+                                          dark: t.isDark,
+                                        ),
+                                        row: true,
+                                        doc: doc,
+                                      ),
+                                  ],
+                                ),
                         ),
                   ),
                 );

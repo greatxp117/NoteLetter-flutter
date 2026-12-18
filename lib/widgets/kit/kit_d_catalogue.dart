@@ -109,8 +109,9 @@ class KitLibRegister extends StatefulWidget {
   final List<Document> items;
   final String sort;
 
-  /// doc id → its home shelf ([kitShelfModel]'s `homeOf`).
-  final Map<String, KitShelfNode> homeOf;
+  /// doc id → every shelf holding it directly, its home shelf first
+  /// ([kitShelfModel]'s `shelvesOf`; §32's shelves cell).
+  final Map<String, List<KitShelfNode>> shelvesOf;
 
   /// The in-app open; null → [KitSourceLink]'s default (push the reader).
   final void Function(Document doc)? onOpen;
@@ -119,7 +120,7 @@ class KitLibRegister extends StatefulWidget {
     super.key,
     required this.items,
     required this.sort,
-    this.homeOf = const {},
+    this.shelvesOf = const {},
     this.onOpen,
   });
 
@@ -158,8 +159,7 @@ class _KitLibRegisterState extends State<KitLibRegister> {
   Widget _row(Document v, String? lead) => KitRegisterRow(
     key: ValueKey('reg-${v.id}'),
     doc: v,
-    shelfTitle: widget.homeOf[v.id]?.title,
-    shelfColor: _shelfColor(context, widget.homeOf[v.id]),
+    shelves: widget.shelvesOf[v.id],
     lead: lead,
     onOpen: widget.onOpen == null ? null : () => widget.onOpen!(v),
   );

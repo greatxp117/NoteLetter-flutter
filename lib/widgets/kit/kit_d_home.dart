@@ -1630,11 +1630,9 @@ class KitRecentlyAdded extends StatelessWidget {
           for (final v in items)
             Builder(
               builder: (context) {
-                final h = homeOf(v);
                 return KitRegisterRow(
                   doc: v,
-                  shelfTitle: h?.title,
-                  shelfColor: h?.color,
+                  shelves: model.shelvesOf[v.id],
                 );
               },
             ),

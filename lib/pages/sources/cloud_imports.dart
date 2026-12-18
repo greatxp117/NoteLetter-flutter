@@ -28,17 +28,17 @@ const _providers = cloudProviders;
 /// subscription still holds. Web `useJobDocuments`.
 class ImportDocLookup {
   final Map<String, Document> _byId;
-  final Map<String, Tag> _shelfById;
   final Map<String, KitShelfNode> homeOf;
+  final Map<String, List<KitShelfNode>> _shelvesOf;
 
-  ImportDocLookup._(this._byId, this._shelfById, this.homeOf);
+  ImportDocLookup._(this._byId, this.homeOf, this._shelvesOf);
 
   factory ImportDocLookup(List<Document> documents, List<Tag> shelves) {
     final model = kitShelfModel(shelves, documents);
     return ImportDocLookup._(
       {for (final d in documents) d.id: d},
-      {for (final s in shelves) s.id: s},
       model.homeOf,
+      model.shelvesOf,
     );
   }
 
@@ -51,19 +51,13 @@ class ImportDocLookup {
       j.documentId == null ? null : _byId[j.documentId];
 
   /// Every shelf holding [doc] directly, its home shelf first — `(title,
-  /// colour token)`. §32's cell shows the home shelf alone; a row here has
-  /// the room, and "which shelves did this land on" is what it is read for.
-  List<(String, String?)> shelvesOf(Document doc) {
-    final home = homeOf[doc.id];
-    final rest = [
-      for (final id in doc.tagIds)
-        if (id != home?.id && _shelfById[id] != null) _shelfById[id]!,
-    ];
-    return [
-      if (home != null) (home.title.isEmpty ? 'Untitled' : home.title, home.color),
-      for (final s in rest) (s.title.isEmpty ? 'Untitled' : s.title, s.color),
-    ];
-  }
+  /// colour token)`: [kitShelfModel]'s `shelvesOf`, the list §32's shelves
+  /// cell draws (UI-only at 5.118.0). "Which shelves did this land on" is
+  /// what an import's row is read for. Web `model.shelvesOf`.
+  List<(String, String?)> shelvesOf(Document doc) => [
+        for (final s in _shelvesOf[doc.id] ?? const <KitShelfNode>[])
+          (s.title, s.color),
+      ];
 }
 
 /// The progress section (`screens/sources.md` §Cloud import): every

@@ -3567,7 +3567,7 @@ a new obligation on a finished screen is a new item.
 - notes: Xavier 2026-12-17: an indicator on sources connected through a cloud provider, which could sync on change, and it has to look good. No view had said a document syncs. The integration read must be shared and account-keyed, as web's integrationsRead.js is, and a screen that reads the integrations itself should hand its answer over. Phone form: Flutter leads (mobile-leads), so the mark may take a native shape on the phone; the three states and their words may not change.
 
 ## F-245 · A List row names every shelf a source is on: its home shelf first, then the rest in tag_ids order, a §35 tag each, wrapping in the cell (UI-only at 5.118.0, kit §32)
-- status: blocked: awaiting Xavier's approval of the web look (port after approval; web frames sources-shelves)
+- status: blocked: frames: sources-shelves not shot: CoreSimulator wedged 2026-12-17 under load ~200 (simctl list stuck in uninterruptible I/O; 160+ iOS 26.5 runtime processes survived kill -9); everything else landed. To finish: FIRESTORE_EMULATOR_HOST=localhost:8580 python3 tool/seed_shelves_many.py, then HOLD_WAIT=2400 tool/shots.sh sources-shelves /sources sources-shelves (the phone on its side: the shelves cell is drawn only wider than 768), then --remove, tool/web_frames.sh sources-shelves, queue.py done
 - screen: sources
 - route: /sources
 - spec: spec/component-kit.md §32; spec/component-kit.md §35

@@ -873,8 +873,21 @@ void main() {
           children: [
             KitRegisterRow(
               doc: _doc('a'),
-              shelfTitle: 'Stoics',
-              shelfColor: Colors.teal,
+              shelves: const [
+                KitShelfNode(
+                  id: 'stoics',
+                  title: 'Stoics',
+                  color: 'teal-500',
+                  depth: 0,
+                  vols: [],
+                  own: [],
+                  kids: [],
+                  passages: 0,
+                  unread: 0,
+                  mode: null,
+                  description: '',
+                ),
+              ],
               onOpen: () {},
             ),
             KitRegisterRow(

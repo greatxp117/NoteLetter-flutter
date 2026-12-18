@@ -8,8 +8,6 @@ import '../shared/priority.dart';
 import '../state/documents_notifier.dart';
 import '../state/tags_notifier.dart';
 import '../state/upload_notifier.dart';
-import '../theme/app_colors.dart';
-import '../theme/tokens.dart';
 import '../widgets/file_uploader.dart';
 import '../widgets/kit/kit.dart';
 import 'sources/browse_section.dart' show ProcessingList;
@@ -82,7 +80,6 @@ class _AddSourcePageState extends State<AddSourcePage> {
     final docs = context.watch<DocumentsNotifier>();
     final tags = context.watch<TagsNotifier>();
     final upload = context.watch<UploadNotifier>();
-    final dark = Tokens.of(context).isDark;
 
     final byId = {for (final d in docs.documents) d.id: d};
     final added = [
@@ -93,7 +90,7 @@ class _AddSourcePageState extends State<AddSourcePage> {
         added.where((d) => d.status == DocumentStatus.complete).toList();
     final reading =
         added.where((d) => d.status != DocumentStatus.complete).toList();
-    final homeOf = kitShelfModel(tags.tags, docs.documents).homeOf;
+    final shelvesOf = kitShelfModel(tags.tags, docs.documents).shelvesOf;
 
     return KitDPage(
       back: KitDBackControl('The library',
@@ -162,8 +159,7 @@ class _AddSourcePageState extends State<AddSourcePage> {
               KitRegisterRow(
                 key: ValueKey('just-${d.id}'),
                 doc: d,
-                shelfTitle: homeOf[d.id]?.title,
-                shelfColor: AppColors.shelfColor(homeOf[d.id]?.color, dark: dark),
+                shelves: shelvesOf[d.id],
                 onOpen: () => _open(d),
               ),
           ],

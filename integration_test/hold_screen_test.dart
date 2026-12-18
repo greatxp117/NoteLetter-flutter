@@ -241,7 +241,9 @@ Future<void> _holdOne(WidgetTester tester, _Hold h) async {
   // F-240 (ADR-308): `side` holds the screen on its side — an iPad's
   // 1180×820, a phone's short screen — turned before the route opens, as
   // every-device's frames are taken. leaveState turns it back.
-  if (h.state == 'side') {
+  // F-245's `sources-shelves` is taken on its side too: the shelves cell is
+  // drawn only in a column wider than 768, which a phone in portrait is not.
+  if (h.state == 'side' || h.state == 'sources-shelves') {
     await SystemChrome.setPreferredOrientations(
         const [DeviceOrientation.landscapeLeft]);
     for (var i = 0; i < 10; i++) {
@@ -369,7 +371,9 @@ const int _dragPointer = 9142;
 Future<void> leaveState(WidgetTester tester, String holdState) async {
   // The player closed: no later hold in a batch draws the bar.
   if (holdState == 'now-playing') await NowPlaying.instance.stop();
-  if (holdState == 'side') await SystemChrome.setPreferredOrientations(const []);
+  if (holdState == 'side' || holdState == 'sources-shelves') {
+    await SystemChrome.setPreferredOrientations(const []);
+  }
   // Generative AI back on: every later hold in the batch is of an account
   // that never switched it off.
   if (holdState.startsWith('ai-off')) {
@@ -2562,6 +2566,28 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
           reason: list ? 'no Recently added' : 'no catalogue');
       await Scrollable.ensureVisible(tester.element(at.first),
           alignment: 0.0, duration: Duration.zero);
+      await settle();
+      return;
+    // Kit §32's shelves cell (UI-only at 5.118.0; F-245) — web's
+    // `sources-shelves`: the catalog in List, on its side (see above), at
+    // Pasta Fundamentals on three shelves and the Quarterly Tax Summary on
+    // two, home shelf first. `tool/seed_shelves_many.py` files them first;
+    // `--remove` after.
+    case 'sources-shelves':
+      await LocalFlags.setSourceView('list');
+      await settle();
+      final pasta = find.descendant(
+          of: find.byKey(const ValueKey('reg-seed-doc-article-complete'),
+              skipOffstage: false),
+          matching: find.byType(KitShelfTag, skipOffstage: false));
+      for (var i = 0; i < 100 && pasta.evaluate().length < 3; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(pasta, findsNWidgets(3),
+          reason: 'Pasta is not on three shelves — run '
+              'tool/seed_shelves_many.py first');
+      await Scrollable.ensureVisible(tester.element(pasta.first),
+          alignment: 0.55, duration: Duration.zero);
       await settle();
       return;
     // Kit §53, the sync mark (5.118.0, ADR-311; F-244) — web's

@@ -580,7 +580,7 @@ class _SourcesPageState extends State<SourcesPage> {
                   : grid
                       ? KitLibWall(items: items, homeOf: model.homeOf)
                       : KitLibRegister(
-                          items: items, sort: _sort, homeOf: model.homeOf);
+                          items: items, sort: _sort, shelvesOf: model.shelvesOf);
           }
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

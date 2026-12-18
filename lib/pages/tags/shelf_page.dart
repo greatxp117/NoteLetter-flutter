@@ -628,7 +628,8 @@ class _ShelfPageState extends State<ShelfPage> {
             else if (view == 'grid')
               KitLibWall(items: items, homeOf: model.homeOf)
             else
-              KitLibRegister(items: items, sort: _sort, homeOf: model.homeOf),
+              KitLibRegister(
+                  items: items, sort: _sort, shelvesOf: model.shelvesOf),
             // Passages from other sources (5.115.0, ADR-310): kit §43's
             // echo, flush, in a ruled list. Absent while the read is out and
             // when there are none — the section is a finding, not a place; a
