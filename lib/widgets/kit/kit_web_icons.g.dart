@@ -261,9 +261,11 @@ const Map<String, List<KitWebShape>> kitWebIcons = {
     KitWebShape.path('M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.7 9 1.7 1.7 0 0 0 4.4 7.2l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z', fill: false, stroke: true),
   ],
   'IcoShelf': [
-    KitWebShape.path('M5 4v15H4V4zM9 7h2v12H9zM14 4h2v15h-2z', fill: false, stroke: true),
-    KitWebShape.path('M18.2 6.3l1.9-.4 1.7 12.8-2 .3z', fill: false, stroke: true),
-    KitWebShape.path('M3 21h18', fill: false, stroke: true),
+    KitWebShape.path('M2.5 20h19', fill: false, stroke: true),
+    KitWebShape.rect(4, 6, 5.5, 14, rx: 1, fill: false, stroke: true),
+    KitWebShape.path('M4 15.5h5.5', fill: false, stroke: true),
+    KitWebShape.rect(12, 11, 8.5, 9, rx: 1, fill: false, stroke: true),
+    KitWebShape.circle(16.25, 15.5, 2, fill: false, stroke: true),
   ],
   'IcoSliders': [
     KitWebShape.path('M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6', fill: false, stroke: true),

@@ -1163,7 +1163,10 @@ class KitShelfFacetItem {
 /// colour, a nested one 18 in and italic, the count mono 11 `--fg-subtle`, the
 /// chosen row `--fg` 600 with the 6px accent dot 16 to its left. Stacked or
 /// docked the rows run as wrapping lines (a nested one not indented). Absent
-/// with no shelves. Pressing the chosen row does nothing.
+/// with no shelves. Pressing the chosen row does nothing. With
+/// [onAllShelves] its label carries *All shelves →* at the trailing edge,
+/// which opens the Shelves page (screens/sources.md §The Library, UI-only at
+/// 5.118.1): shelves are chosen here, and made, split and arranged there.
 class KitShelfFacet extends StatelessWidget {
   final List<KitShelfFacetItem> items;
 
@@ -1172,12 +1175,16 @@ class KitShelfFacet extends StatelessWidget {
   final ValueChanged<String?> onChanged;
   final int total;
 
+  /// Opens the Shelves page; null draws the label alone.
+  final VoidCallback? onAllShelves;
+
   const KitShelfFacet({
     super.key,
     required this.items,
     required this.value,
     required this.onChanged,
     required this.total,
+    this.onAllShelves,
   });
 
   @override
@@ -1209,7 +1216,18 @@ class KitShelfFacet extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          KitDLabel('Shelf', top: dock ? 16 : 22),
+          if (onAllShelves == null)
+            KitDLabel('Shelf', top: dock ? 16 : 22)
+          else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Expanded(child: KitDLabel('Shelf', top: dock ? 16 : 22)),
+                const SizedBox(width: 12),
+                KitHxLink('All shelves →', onTap: onAllShelves),
+              ],
+            ),
           KitShelfRows(children: rows),
         ],
       ),

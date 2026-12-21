@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../models/cloud_integration.dart';
@@ -410,6 +411,7 @@ class _SourcesPageState extends State<SourcesPage> {
               total: all.length,
               value: _shelf,
               onChanged: (v) => setState(() => _shelf = v),
+              onAllShelves: () => GoRouter.maybeOf(context)?.go('/shelves'),
               items: [
                 for (final n in flat)
                   KitShelfFacetItem(

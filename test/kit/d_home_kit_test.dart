@@ -784,7 +784,8 @@ void main() {
               findsOneWidget);
           expect(find.text('Unshelved'), findsOneWidget);
           expect(find.text('1 volume · 4 passages · 1 unread'), findsOneWidget);
-          expect(find.text('What leads.'), findsOneWidget);
+          // No description in List (kit §42, UI-only at 5.118.1).
+          expect(find.text('What leads.'), findsNothing);
           // Ask this shelf on the two named shelves, never on Unshelved.
           expect(find.text('Ask this shelf'), findsNWidgets(2));
         },

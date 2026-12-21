@@ -3592,3 +3592,17 @@ a new obligation on a finished screen is a new item.
 - shots: guide
 - extra_gates: test/contract/guide_test.dart: the byte copy, the type vocabulary both directions against kCovers, the rail foot row, the route, the specimens, the case leads, the formulas, the phone's one column, the info sheet's rows and Read the guide
 - notes: Xavier 2026-12-18: "do the flutter port" (after approving the web look, af68a3e). The info sheet had drifted further than web's had: no Books row at all. Phone form: one column of specimens, the cover 72 — web's at 680, no divergence.
+
+## F-247 · Shelves: the new shelf glyph (two §33 objects on a ledge), no description in List, and the Library's Shelf facet carries All shelves → (UI-only at 5.118.1)
+- status: blocked: frames: Xavier's approval of the glyph (web 530d813, live main-CKOTe9FQ.js), then shelves and sources-sheet in light, dark and phone beside web's; everything else landed
+- screen: shelves
+- route: /shelves
+- spec: spec/component-kit.md §42 (Catalog); spec/component-kit.md (the kit's icons: the shelf glyph); spec/screens/sources.md §The Library (Sheet, Shelf)
+- web: src/icons.jsx; src/kit/d/Shelves.jsx; src/pages/SourcesBrowse.jsx; src/styles/app-library.css; src/styles/app-home-shelves.css; tests/contract/shelf-list-and-glyph.test.js
+- flutter: lib/widgets/kit/kit_web_icons.g.dart; lib/widgets/kit/kit_d_shelves.dart; lib/widgets/kit/kit_d_library.dart; lib/pages/sources_page.dart; test/kit/shelf_list_and_glyph_test.dart; test/kit/d_home_kit_test.dart
+- folds: 5.118.1
+- device_test: none (no data, no write; the look is the frame pair)
+- shots: shelves; sources-sheet
+- extra_gates: test/kit/shelf_list_and_glyph_test.dart: List draws no description (a named shelf's or Unshelved's), Grid keeps it, the facet's link on the label's line opens /shelves, absent without the callback; web_icons_test holds the mirror current
+- notes: Xavier 2026-12-21: a link to the Shelves page from the Library, no description in the List view of the shelves, and a new shelf glyph in the style of the source covers. Built in tandem with web (the glyph is the generated mirror, so it cannot wait: web_icons_test reads web's icons.jsx). Frames wait for his look: a different glyph would re-shoot them.
+- placed: after F-246

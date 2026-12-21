@@ -473,26 +473,8 @@ class _CatColumn extends StatelessWidget {
               color: t.fgSubtle,
             ),
           ),
-          if (node.description.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 18),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 48 * 16 * 0.5),
-                  child: Text(
-                    node.description,
-                    style: AppTheme.serif(
-                      fontSize: 16,
-                      height: 25 / 16,
-                      fontStyle: FontStyle.italic,
-                      color: t.fgLede,
-                      opsz: 18,
-                    ),
-                  ),
-                ),
-              ),
-            ),
+          // No description in List (kit §42; Xavier 2026-12-21, UI-only at
+          // 5.118.1): the title and figures name the shelf. Covers keep it.
           Container(
             margin: const EdgeInsets.only(top: 20),
             decoration: BoxDecoration(
