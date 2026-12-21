@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:path_parsing/path_parsing.dart';
 
+import '../../theme/tokens.dart';
+
 part 'kit_web_icons.g.dart';
 
 // ── The kit's icons are web's (ADR-309 part 5) ─────────────────────────────
@@ -214,7 +216,16 @@ class KitWebIconPainter extends CustomPainter {
   final Color color;
   final bool filled;
 
-  const KitWebIconPainter(this.shapes, this.color, {this.filled = false});
+  /// The line, in viewBox units: the family's [stroke] unless a part asks for
+  /// a heavier one ([KitShelfMark]).
+  final double strokeWidth;
+
+  const KitWebIconPainter(
+    this.shapes,
+    this.color, {
+    this.filled = false,
+    this.strokeWidth = stroke,
+  });
 
   /// icons.jsx's `strokeWidth`, in viewBox units.
   static const double stroke = 1.75;
@@ -236,7 +247,7 @@ class KitWebIconPainter extends CustomPainter {
     final line = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
+      ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
       ..isAntiAlias = true;
@@ -270,7 +281,41 @@ class KitWebIconPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(KitWebIconPainter old) =>
-      old.shapes != shapes || old.color != color || old.filled != filled;
+      old.shapes != shapes ||
+      old.color != color ||
+      old.filled != filled ||
+      old.strokeWidth != strokeWidth;
+}
+
+/// A shelf's mark (kit §35a; UI-only at 5.118.1, Xavier 2026-12-21): books
+/// standing on it (web `IcoBooks`, `kit/d/ShelfMark.jsx`) in the shelf's
+/// color, wherever a small mark stands for one shelf — a shelf row, a running
+/// head, a cover's home-shelf line, a sub-shelf's group in Grid. It replaced
+/// an 8×11 rounded swatch. The line is [line], heavier than the family's
+/// 1.75, so the color reads at 12–15. [color] null draws the neutral mark
+/// (`--fg-subtle`: Every shelf, Unshelved, no home shelf). Hidden from
+/// assistive technology: the row beside it names the shelf.
+class KitShelfMark extends StatelessWidget {
+  final Color? color;
+  final double size;
+  const KitShelfMark(this.color, {super.key, this.size = 15});
+
+  /// web `.shelf-mark svg`'s `stroke-width`.
+  static const double line = 2.25;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: SizedBox.square(
+      dimension: size,
+      child: CustomPaint(
+        painter: KitWebIconPainter(
+          kitWebIcons['IcoBooks']!,
+          color ?? Tokens.of(context).fgSubtle,
+          strokeWidth: line,
+        ),
+      ),
+    ),
+  );
 }
 
 class _Proxy extends PathProxy {

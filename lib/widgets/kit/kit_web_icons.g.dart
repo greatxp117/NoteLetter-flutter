@@ -37,6 +37,12 @@ const Map<String, List<KitWebShape>> kitWebIcons = {
   'IcoBookmark': [
     KitWebShape.path('M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z', fill: false, stroke: true),
   ],
+  'IcoBooks': [
+    KitWebShape.path('M4 4v16', fill: false, stroke: true),
+    KitWebShape.path('M8 8v12', fill: false, stroke: true),
+    KitWebShape.path('M12 6v14', fill: false, stroke: true),
+    KitWebShape.path('m16 6 4 14', fill: false, stroke: true),
+  ],
   'IcoCalendar': [
     KitWebShape.rect(3, 4, 18, 18, rx: 2, fill: false, stroke: true),
     KitWebShape.path('M16 2v4M8 2v4M3 10h18', fill: false, stroke: true),
@@ -161,10 +167,10 @@ const Map<String, List<KitWebShape>> kitWebIcons = {
     KitWebShape.path('m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7', fill: false, stroke: true),
   ],
   'IcoLibrary': [
-    KitWebShape.path('M4 4v16', fill: false, stroke: true),
-    KitWebShape.path('M8 8v12', fill: false, stroke: true),
-    KitWebShape.path('M12 6v14', fill: false, stroke: true),
-    KitWebShape.path('m16 6 4 14', fill: false, stroke: true),
+    KitWebShape.rect(3.5, 15, 17, 5, rx: 1, fill: false, stroke: true),
+    KitWebShape.rect(5.5, 9.5, 14, 5.5, rx: 1, fill: false, stroke: true),
+    KitWebShape.rect(4, 4, 15, 5.5, rx: 1, fill: false, stroke: true),
+    KitWebShape.path('M7 15v5M9 9.5V15M7.5 4v5.5', fill: false, stroke: true),
   ],
   'IcoLink': [
     KitWebShape.path('M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1', fill: false, stroke: true),
@@ -261,11 +267,10 @@ const Map<String, List<KitWebShape>> kitWebIcons = {
     KitWebShape.path('M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.7 9 1.7 1.7 0 0 0 4.4 7.2l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z', fill: false, stroke: true),
   ],
   'IcoShelf': [
-    KitWebShape.path('M2.5 20h19', fill: false, stroke: true),
-    KitWebShape.rect(4, 6, 5.5, 14, rx: 1, fill: false, stroke: true),
-    KitWebShape.path('M4 15.5h5.5', fill: false, stroke: true),
-    KitWebShape.rect(12, 11, 8.5, 9, rx: 1, fill: false, stroke: true),
-    KitWebShape.circle(16.25, 15.5, 2, fill: false, stroke: true),
+    KitWebShape.rect(3.5, 2.5, 17, 19, rx: 2, fill: false, stroke: true),
+    KitWebShape.path('M3.5 12h17', fill: false, stroke: true),
+    KitWebShape.path('M7.5 5.5V12M10.5 6.5V12M13.5 12l2.2-5.6', fill: false, stroke: true),
+    KitWebShape.path('M7.5 15.5v6M10.5 16.5v5M15 15h2.5v6.5', fill: false, stroke: true),
   ],
   'IcoSliders': [
     KitWebShape.path('M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6', fill: false, stroke: true),

@@ -20,6 +20,7 @@ import 'kit_d_format.dart';
 import 'kit_d_library.dart' show KitJumpLetters, KitLibGrid;
 import 'kit_d_parts.dart';
 import 'kit_d_shelves.dart' show KitShelfNode;
+import 'kit_icon.dart' show KitShelfMark;
 import 'kit_shelf_chips.dart' show KitShelvesRead;
 
 /// The catalogue's orders (web `SORTS`): Recent · A–Z · Most passages.
@@ -366,7 +367,6 @@ class KitLibWall extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Tokens.of(context);
     return KitLibGrid(
         top: 14,
         children: [
@@ -388,19 +388,7 @@ class KitLibWall extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Container(
-                            width: 7,
-                            height: 9,
-                            decoration: BoxDecoration(
-                              color: color ?? t.fgSubtle,
-                              borderRadius: const BorderRadius.only(
-                                topLeft: Radius.circular(1),
-                                bottomLeft: Radius.circular(1),
-                                topRight: Radius.circular(2),
-                                bottomRight: Radius.circular(2),
-                              ),
-                            ),
-                          ),
+                          KitShelfMark(color, size: 12),
                           const SizedBox(width: 6),
                           Flexible(
                             child: Text(

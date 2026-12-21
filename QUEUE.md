@@ -3593,18 +3593,18 @@ a new obligation on a finished screen is a new item.
 - extra_gates: test/contract/guide_test.dart: the byte copy, the type vocabulary both directions against kCovers, the rail foot row, the route, the specimens, the case leads, the formulas, the phone's one column, the info sheet's rows and Read the guide
 - notes: Xavier 2026-12-18: "do the flutter port" (after approving the web look, af68a3e). The info sheet had drifted further than web's had: no Books row at all. Phone form: one column of specimens, the cover 72 — web's at 680, no divergence.
 
-## F-247 · Shelves: the new shelf glyph (two §33 objects on a ledge), no description in List, and the Library's Shelf facet carries All shelves → (UI-only at 5.118.1)
-- status: blocked: frames: Xavier's approval of the glyph (web 530d813, live main-CKOTe9FQ.js), then shelves and sources-sheet in light, dark and phone beside web's; everything else landed
+## F-247 · Shelves: a shelf's mark is books standing (Library's old glyph) in its color; Library is books lying, the Shelves page a bookcase; no description in List; the Library's Shelf facet carries All shelves → (UI-only at 5.118.1)
+- status: blocked: frames: Xavier's approval of the mark and the two glyphs (web b28848a, live main-CM80fk-H.js), then shelves, shelves-grid, sources-sheet and shelf-subshelves in light, dark and phone beside web's; everything else landed
 - screen: shelves
 - route: /shelves
-- spec: spec/component-kit.md §42 (Catalog); spec/component-kit.md (the kit's icons: the shelf glyph); spec/screens/sources.md §The Library (Sheet, Shelf)
-- web: src/icons.jsx; src/kit/d/Shelves.jsx; src/pages/SourcesBrowse.jsx; src/styles/app-library.css; src/styles/app-home-shelves.css; tests/contract/shelf-list-and-glyph.test.js
-- flutter: lib/widgets/kit/kit_web_icons.g.dart; lib/widgets/kit/kit_d_shelves.dart; lib/widgets/kit/kit_d_library.dart; lib/pages/sources_page.dart; test/kit/shelf_list_and_glyph_test.dart; test/kit/d_home_kit_test.dart
+- spec: spec/component-kit.md §35a (the shelf mark); spec/component-kit.md (the kit's icons: three glyphs for shelves and the Library); spec/component-kit.md §42 (Catalog, Covers); spec/screens/sources.md §The Library (Sheet, Shelf); spec/screens/library.md (Shelves, a shelf, the map)
+- web: src/kit/d/ShelfMark.jsx; src/icons.jsx; src/kit/d/Shelves.jsx; src/pages/SourcesBrowse.jsx; src/pages/ShelvesView.jsx; src/styles/app-redesign-d.css; tests/contract/shelf-list-and-glyph.test.js
+- flutter: lib/widgets/kit/kit_icon.dart; lib/widgets/kit/kit_web_icons.g.dart; lib/widgets/kit/kit_d_shelf.dart; lib/widgets/kit/kit_d_shelves.dart; lib/widgets/kit/kit_d_catalogue.dart; lib/widgets/kit/kit_d_covers.dart; lib/widgets/kit/kit_d_library.dart; lib/pages/sources_page.dart; test/kit/shelf_list_and_glyph_test.dart; test/kit/d_home_kit_test.dart
 - folds: 5.118.1
 - device_test: none (no data, no write; the look is the frame pair)
-- shots: shelves; sources-sheet
-- extra_gates: test/kit/shelf_list_and_glyph_test.dart: List draws no description (a named shelf's or Unshelved's), Grid keeps it, the facet's link on the label's line opens /shelves, absent without the callback; web_icons_test holds the mirror current
-- notes: Xavier 2026-12-21: a link to the Shelves page from the Library, no description in the List view of the shelves, and a new shelf glyph in the style of the source covers. Built in tandem with web (the glyph is the generated mirror, so it cannot wait: web_icons_test reads web's icons.jsx). Frames wait for his look: a different glyph would re-shoot them.
+- shots: shelves; shelves-grid; sources-sheet; shelf-subshelves
+- extra_gates: test/kit/shelf_list_and_glyph_test.dart: List draws no description, Grid keeps it with a 22 mark at each head, the facet's link opens /shelves, a shelf row leads with KitShelfMark (IcoBooks, the shelf's color, line 2.25; Every shelf --fg-subtle), the three glyphs; web_icons_test holds the mirror current
+- notes: Xavier 2026-12-21, two rounds. First: a link to the Shelves page from the Library, no description in List, and "a new shelf icon", which shipped as a rail glyph (530d813). Second, correcting it: he meant the little rounded square before each shelf's name. He then picked the two new glyphs and the heavier line from a board. Built in tandem with web: the glyphs are the generated mirror, so they cannot wait (web_icons_test reads web's icons.jsx). KitShelfSwatch stays as an alias of KitShelfMark while a peer's edit holds lib/pages/tags/shelf_page.dart; rename its use there, then drop the alias. Frames wait for his look.
 - placed: after F-246
 
 ## F-248 · Phone, Flutter first (ADR-309): the bar names the page over its line; one letter in two forms (the compact card with Read and Listen under the lede, the full letter as a native sheet whose running line follows its passages); Settings as a list that drills down (UI-only at 5.118.1)

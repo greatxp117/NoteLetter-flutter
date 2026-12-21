@@ -7,8 +7,12 @@
 //    description; the covers (Grid) keep it.
 // 2. The Library's Shelf facet carries *All shelves →*, which opens the Shelves
 //    page; without the callback the label stands alone.
-// 3. The shelf glyph is web's new one (the mirror's currency is
-//    web_icons_test's): a ledge, a banded document, a sleeve and its disc.
+// 3. Books standing are ONE shelf (Xavier 2026-12-21: "the icon that's
+//    currently used for library can be used for that, and then a different
+//    icon found for library, and then the overall shelves page"): a shelf's
+//    mark, in its color, where an 8×11 rounded swatch stood. Library is books
+//    lying in a stack, the Shelves page a bookcase (the mirror's currency is
+//    web_icons_test's).
 library;
 
 import 'package:flutter/material.dart';
@@ -17,6 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_app/models/document.dart';
 import 'package:flutter_app/models/tag.dart';
 import 'package:flutter_app/theme/app_theme.dart';
+import 'package:flutter_app/theme/tokens.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 
 const _desc = 'Cooking, recipes and kitchen technique';
@@ -76,6 +81,10 @@ void main() {
   testWidgets('Grid keeps the description', (tester) async {
     await _pump(tester, KitShelfCovers(nodes: nodes, letterOn: false, actions: actions), Brightness.light);
     expect(find.text(_desc), findsOneWidget);
+    // Each head leads with the shelf's mark at 22 (a 14×20 swatch until then):
+    // Recipes and Unshelved. A cover's line here is its passage figure.
+    final marks = tester.widgetList<KitShelfMark>(find.byType(KitShelfMark));
+    expect(marks.where((m) => m.size == 22), hasLength(2));
   });
 
   testWidgets('the Shelf facet carries All shelves →, which opens the Shelves page', (tester) async {
@@ -119,9 +128,60 @@ void main() {
     expect(find.text('All shelves →'), findsNothing);
   });
 
-  test('the shelf glyph is the ledge, the banded document and the sleeve', () {
+  test('the three glyphs: books standing, books lying, a bookcase', () {
+    String d(String name, int i) => kitWebIcons[name]![i].d ?? 'rect';
+    expect([for (var i = 0; i < 4; i++) d('IcoBooks', i)], ['M4 4v16', 'M8 8v12', 'M12 6v14', 'm16 6 4 14']);
+    // Library: three books lying, then their spines' lines.
+    expect(kitWebIcons['IcoLibrary']!.where((x) => x.d == null), hasLength(3));
+    // The Shelves page: the case, its shelf, two rows of books.
     final shelf = kitWebIcons['IcoShelf']!;
-    expect(shelf, hasLength(5));
-    expect(shelf.length, isNot(kitWebIcons['IcoLibrary']!.length));
+    expect(shelf, hasLength(4));
+    expect(shelf[0].d, isNull, reason: 'the case');
+    expect(shelf[1].d, 'M3.5 12h17');
+  });
+
+  KitWebIconPainter painterOf(WidgetTester tester, Finder mark) => tester
+      .widget<CustomPaint>(find.descendant(of: mark, matching: find.byType(CustomPaint)))
+      .painter! as KitWebIconPainter;
+
+  testWidgets('a shelf row leads with the shelf’s mark: books standing, in its color', (tester) async {
+    for (final b in Brightness.values) {
+      await _pump(
+        tester,
+        SizedBox(
+          width: 300,
+          child: KitShelfFacet(
+            total: 2,
+            value: null,
+            onChanged: (_) {},
+            items: const [KitShelfFacetItem('cook', 'Recipes', color: Colors.teal, count: 1)],
+          ),
+        ),
+        b,
+      );
+      final marks = find.byType(KitShelfMark);
+      expect(marks, findsNWidgets(2), reason: 'Every shelf and Recipes');
+      final every = painterOf(tester, marks.at(0));
+      final cook = painterOf(tester, marks.at(1));
+      expect(cook.shapes, kitWebIcons['IcoBooks']);
+      expect(cook.color, Colors.teal);
+      expect(cook.strokeWidth, 2.25, reason: 'heavier than the family, so the color reads');
+      final ctx = tester.element(marks.at(0));
+      expect(every.color, Tokens.of(ctx).fgSubtle, reason: 'Every shelf is the neutral mark');
+      expect(tester.getSize(marks.at(1)), const Size(15, 15));
+      // No rounded swatch is left in the row.
+      expect(
+        find.descendant(
+          of: find.byType(KitShelfFacet),
+          matching: find.byWidgetPredicate((w) => w is Container && w.constraints == const BoxConstraints.tightFor(width: 8, height: 11)),
+        ),
+        findsNothing,
+      );
+    }
+  });
+
+  testWidgets('the swatch’s old name draws the mark', (tester) async {
+    await _pump(tester, const KitShelfSwatch(Colors.red), Brightness.light);
+    expect(painterOf(tester, find.byType(KitShelfMark)).shapes, kitWebIcons['IcoBooks']);
   });
 }

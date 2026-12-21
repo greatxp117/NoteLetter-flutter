@@ -2116,7 +2116,6 @@ class KitCoverStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Tokens.of(context);
     return LayoutBuilder(builder: (context, box) {
       final width = box.maxWidth.isFinite
           ? box.maxWidth
@@ -2135,19 +2134,7 @@ class KitCoverStrip extends StatelessWidget {
           onOpen: cb == null ? null : () => cb(doc),
           meta: Row(
             children: [
-              Container(
-                width: 7,
-                height: 9,
-                decoration: BoxDecoration(
-                  color: home?.color ?? t.fgSubtle,
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(1),
-                    bottomLeft: Radius.circular(1),
-                    topRight: Radius.circular(2),
-                    bottomRight: Radius.circular(2),
-                  ),
-                ),
-              ),
+              KitShelfMark(home?.color, size: 12),
               const SizedBox(width: 6),
               Flexible(
                 child: Text(

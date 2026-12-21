@@ -8,6 +8,7 @@ import 'kit_controls.dart' show KitButton, KitSwitch;
 import 'kit_d_frame.dart';
 import 'kit_d_parts.dart';
 import 'kit_failure.dart' show KitFailureInline;
+import 'kit_icon.dart' show KitShelfMark;
 import 'kit_shell.dart';
 
 /// A shelf's stored colour for this theme — its name or legacy hex — and an
@@ -20,40 +21,21 @@ Color kitShelfColorOf(BuildContext context, String? token) {
 // Direction D's shelf parts (`screens/library.md` §Composition — Shelves and a
 // shelf, the shelf map's Composition): the sheet's shelf row (web `.lx-shelf`)
 // that the Library's Shelf facet, the Shelves index, a shelf's Sub-shelves and
-// the map's *Go to a shelf* all draw; the shelf's mark (four spines); the
-// running head's swatch; the sheet's quiet note (`.dp-note`).
+// the map's *Go to a shelf* all draw; the shelf page's four spines; the
+// sheet's quiet note (`.dp-note`). A row and a running head lead with the
+// shelf's mark ([KitShelfMark]).
 
-/// The 8×11 swatch a shelf row and a running head lead with (`.lx-shelf i`,
-/// `.dp-peek-sw`): the shelf's colour, `--border-strong` without one
-/// (*Unshelved*), radius `1px 2px 2px 1px`. A search result's shelf draws it
-/// 10 tall ([height], `.dp-res-s i`).
-class KitShelfSwatch extends StatelessWidget {
-  final Color? color;
-  final double height;
-  const KitShelfSwatch(this.color, {super.key, this.height = 11});
+/// The swatch's old name: a shelf row and a running head lead with the shelf's
+/// mark now ([KitShelfMark], kit §35a, UI-only at 5.118.1), books standing in
+/// its color, where an 8×11 rounded swatch stood.
+typedef KitShelfSwatch = KitShelfMark;
 
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 8,
-    height: height,
-    decoration: BoxDecoration(
-      color: color ?? Tokens.of(context).borderStrong,
-      borderRadius: const BorderRadius.only(
-        topLeft: Radius.circular(1),
-        bottomLeft: Radius.circular(1),
-        topRight: Radius.circular(2),
-        bottomRight: Radius.circular(2),
-      ),
-    ),
-  );
-}
-
-/// One shelf in a sheet (web `.lx-shelf`): an 8×11 swatch of its colour, its
+/// One shelf in a sheet (web `.lx-shelf`): its mark ([KitShelfMark]) in its color, its
 /// title in serif 16 `--fg-muted`, its count in mono 11 `--fg-subtle` at the
 /// trailing edge, `8px 10px` (side room, given back) over a 1px `--rule`.
 /// [sub] (a sub-shelf in tree order) is set 18 in and italic. [on] is the current one: `--fg` 600 with
 /// the 6px accent dot 16 to its left. [create] is *New sub-shelf*'s form
-/// (`.dp-new`): the `+` instead of a swatch, italic `--fg-muted`, gap 8, no
+/// (`.dp-new`): the `+` instead of a mark, italic `--fg-muted`, gap 8, no
 /// count. Stacked or in the running head the rows run as lines ([KitShelfRows]
 /// draws them): no rule, `6px 0` (`10px 0` docked), a sub-shelf not indented
 /// in the running head.
@@ -121,7 +103,7 @@ class KitShelfRow extends StatelessWidget {
         );
         final lead = create
             ? KitGlyph(Icons.add, size: 13, color: t.fgMuted)
-            : KitShelfSwatch(color);
+            : KitShelfMark(color);
         final body = Row(
           mainAxisSize: lines ? MainAxisSize.min : MainAxisSize.max,
           children: [

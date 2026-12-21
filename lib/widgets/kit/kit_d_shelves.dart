@@ -15,12 +15,13 @@ import '../../theme/tokens.dart';
 import 'kit_bleed.dart';
 import 'kit_lift.dart';
 import 'kit_controls.dart' show KitLetterChip;
-import 'kit_d_covers.dart' show KitCoverItem, kitCoverCloth;
+import 'kit_d_covers.dart' show KitCoverItem;
 import 'kit_d_format.dart';
 import 'kit_d_home.dart' show KitDNone, KitHxLink;
 import 'kit_d_parts.dart';
 import 'kit_failure.dart' show KitFailureInline;
 import 'kit_frame.dart' show KitScrollView;
+import 'kit_icon.dart' show KitShelfMark;
 import 'kit_source_link.dart';
 import '../../shared/shelf_pick.dart' show libraryReadLine;
 
@@ -875,14 +876,6 @@ class KitShelfCovers extends StatelessWidget {
   );
 }
 
-/// The cloth swatch of a shelf head (`.cvs-swatch`, 14×20; `.cvs-group-l`'s
-/// 8×10): the covers' own cloth at its first depth, a fixed object in both
-/// themes. Web mixes the swatch 72% toward ink-700 (46% in dark); this reads
-/// the covers' tone 0 (70%; dark keeps the hue, as the covers do) because the
-/// kit's OKLab mix is test-only — a recorded deviation.
-Color kitShelfCloth(Color shelf, {required bool dark}) =>
-    kitCoverCloth(shelf, 0, dark: dark);
-
 class _CoverShelf extends StatelessWidget {
   final KitShelfNode node;
   final bool letterOn;
@@ -911,22 +904,8 @@ class _CoverShelf extends StatelessWidget {
       spacing: 14,
       runSpacing: 8,
       children: [
-        Container(
-          width: 14,
-          height: 20,
-          decoration: color == null
-              ? null
-              : BoxDecoration(
-                  color: kitShelfCloth(color, dark: t.isDark),
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(2),
-                    bottomLeft: Radius.circular(2),
-                    topRight: Radius.circular(3),
-                    bottomRight: Radius.circular(3),
-                  ),
-                  boxShadow: AppShadows.s1,
-                ),
-        ),
+        // The shelf's mark at the head (kit §35a), where a 14×20 cloth swatch stood.
+        KitShelfMark(color, size: 22),
         _ShelfTitle(
           node.title,
           size: 26,
@@ -986,7 +965,8 @@ class _CoverShelf extends StatelessWidget {
         ),
         if (node.description.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.only(top: 6, left: 28),
+            // Under the title: the mark's 22 and the head's gap of 14.
+            padding: const EdgeInsets.only(top: 6, left: 36),
             child: Text(
               node.description,
               style: AppTheme.serif(
@@ -1115,21 +1095,7 @@ class _CoverGroup extends StatelessWidget {
               builder: (context, hover, focus) => Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    width: 8,
-                    height: 10,
-                    decoration: BoxDecoration(
-                      color: cloth == null
-                          ? null
-                          : kitShelfCloth(cloth!, dark: t.isDark),
-                      borderRadius: const BorderRadius.only(
-                        topLeft: Radius.circular(1),
-                        bottomLeft: Radius.circular(1),
-                        topRight: Radius.circular(2),
-                        bottomRight: Radius.circular(2),
-                      ),
-                    ),
-                  ),
+                  KitShelfMark(cloth, size: 12),
                   const SizedBox(width: 7),
                   Text(
                     '${k.title.toUpperCase()} ›',
