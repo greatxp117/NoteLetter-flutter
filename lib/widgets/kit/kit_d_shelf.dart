@@ -25,11 +25,6 @@ Color kitShelfColorOf(BuildContext context, String? token) {
 // sheet's quiet note (`.dp-note`). A row and a running head lead with the
 // shelf's mark ([KitShelfMark]).
 
-/// The swatch's old name: a shelf row and a running head lead with the shelf's
-/// mark now ([KitShelfMark], kit §35a, UI-only at 5.118.1), books standing in
-/// its color, where an 8×11 rounded swatch stood.
-typedef KitShelfSwatch = KitShelfMark;
-
 /// One shelf in a sheet (web `.lx-shelf`): its mark ([KitShelfMark]) in its color, its
 /// title in serif 16 `--fg-muted`, its count in mono 11 `--fg-subtle` at the
 /// trailing edge, `8px 10px` (side room, given back) over a 1px `--rule`.

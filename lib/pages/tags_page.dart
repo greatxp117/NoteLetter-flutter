@@ -155,7 +155,7 @@ class _ShelvesPageState extends State<ShelvesPage> {
         final c = known && nodes.isNotEmpty ? nodes[at] : null;
         if (c != null) {
           return KitLibPeek(
-            mark: KitShelfSwatch(kitShelfPaint(context, c)),
+            mark: KitShelfMark(kitShelfPaint(context, c)),
             title: c.title,
             count: '${at + 1}',
             tail: ' of ${nodes.length}',

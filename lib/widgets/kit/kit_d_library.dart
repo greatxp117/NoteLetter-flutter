@@ -1359,7 +1359,7 @@ class KitLibPeek extends StatelessWidget {
   final IconData? icon;
 
   /// What leads the line in place of the glyph — a shelf's swatch
-  /// ([KitShelfSwatch], web `.dp-peek-sw`).
+  /// ([KitShelfMark], kit §35a, web `ShelfMark`).
   final Widget? mark;
   final String title;
   final String? meta;

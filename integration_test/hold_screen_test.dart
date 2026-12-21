@@ -430,6 +430,7 @@ Future<void> leaveState(WidgetTester tester, String holdState) async {
       await deleteReviewTask(holdState);
     case 'sources-arrivals-grid':
     case 'sources-sync-grid':
+    case 'shelves-grid':
       await LocalFlags.setSourceView('list');
     // Every note the account holds, deleted through the endpoint (its volume
     // goes with its last note): no later hold draws a Notes volume.
@@ -2575,6 +2576,21 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
           alignment: 0.0, duration: Duration.zero);
       await settle();
       return;
+    // F-247 — web's `shelves-grid`: the Shelves page in Grid, each shelf's
+    // head led by its mark (kit §35a, UI-only at 5.118.1). The page shares
+    // the Library's one List / Grid choice (KitSourceView), so Grid is that.
+    case 'shelves-grid':
+      await LocalFlags.setSourceView('grid');
+      await settle();
+      final shelvesHead = find.text('On the shelves', skipOffstage: false);
+      for (var i = 0; i < 60 && shelvesHead.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(shelvesHead, findsWidgets, reason: 'no On the shelves');
+      await Scrollable.ensureVisible(tester.element(shelvesHead.first),
+          alignment: 0.0, duration: Duration.zero);
+      await settle();
+      return;
     // Kit §32's shelves cell (UI-only at 5.118.0; F-245) — web's
     // `sources-shelves`: the catalog in List, on its side (see above), at
     // Pasta Fundamentals on three shelves and the Quarterly Tax Summary on
@@ -2969,11 +2985,18 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
       await settle();
       return;
     case 'sources-sheet':
+      // The bar opens the sheet (kit §30.1, F-248): its running line once the
+      // page is scrolled past its masthead (`d-peek`), its sheet button
+      // before that (`d-bar-sheet`). This hold tapped only the line, which
+      // F-248 shows only when scrolled.
       final peek = find.byKey(const ValueKey('d-peek'));
-      for (var i = 0; i < 60 && peek.evaluate().isEmpty; i++) {
+      final sheetButton = find.byKey(const ValueKey('d-bar-sheet'));
+      for (var i = 0;
+          i < 60 && peek.evaluate().isEmpty && sheetButton.evaluate().isEmpty;
+          i++) {
         await tester.pump(const Duration(milliseconds: 200));
       }
-      await tester.tap(peek);
+      await tester.tap(peek.evaluate().isNotEmpty ? peek : sheetButton);
       await settle();
       return;
     case 'import-activity':

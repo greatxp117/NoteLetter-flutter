@@ -179,9 +179,4 @@ void main() {
       );
     }
   });
-
-  testWidgets('the swatch’s old name draws the mark', (tester) async {
-    await _pump(tester, const KitShelfSwatch(Colors.red), Brightness.light);
-    expect(painterOf(tester, find.byType(KitShelfMark)).shapes, kitWebIcons['IcoBooks']);
-  });
 }

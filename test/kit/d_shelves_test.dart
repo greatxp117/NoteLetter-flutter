@@ -511,7 +511,7 @@ void main() {
       expect(peek.title, 'Recipes');
       expect(peek.meta, 'Recent');
       expect(peek.count, '2');
-      expect(peek.mark, isA<KitShelfSwatch>());
+      expect(peek.mark, isA<KitShelfMark>());
       expect(find.descendant(of: head, matching: find.text('RECENT')),
           findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -888,7 +888,7 @@ void main() {
       ));
       await tester.tap(find.text('Recipes'));
       expect(taps, 0, reason: 'pressing the chosen facet row does nothing');
-      expect(find.byType(KitShelfSwatch), findsNWidgets(2));
+      expect(find.byType(KitShelfMark), findsNWidgets(2));
       final sub = tester.widget<Text>(find.text('Baking'));
       expect(sub.style?.fontStyle, FontStyle.italic);
     });

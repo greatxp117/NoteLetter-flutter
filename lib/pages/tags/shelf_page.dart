@@ -573,7 +573,7 @@ class _ShelfPageState extends State<ShelfPage> {
         label: 'This shelf',
         foldOnPick: true,
         peek: KitLibPeek(
-          mark: KitShelfSwatch(color),
+          mark: KitShelfMark(color),
           title: name,
           meta: sortLabel,
           count: unread ? '—' : kitThousands(vols.length),
