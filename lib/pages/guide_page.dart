@@ -15,7 +15,11 @@ import '../guide/guide.dart';
 import '../widgets/kit/kit.dart';
 
 class GuidePage extends StatefulWidget {
-  const GuidePage({super.key});
+  /// The section to open at (`/guide?at={id}`): Search's *Go to* names a
+  /// section or one of its entries (screens/search.md §Go to).
+  final String? at;
+
+  const GuidePage({super.key, this.at});
 
   /// The sections, in `guide.json`'s order (`test/contract/guide_test.dart`
   /// holds the two equal); their labels are the file's.
@@ -37,6 +41,18 @@ class GuidePage extends StatefulWidget {
 
 class _GuidePageState extends State<GuidePage> {
   final KitSections _sec = KitSections(GuidePage.sectionIds);
+  bool _arrived = false;
+
+  /// Jumps to [GuidePage.at] once the guide is drawn: it loads from an asset,
+  /// so its heads exist a frame or two after the page does.
+  void _arrive() {
+    final at = widget.at;
+    if (_arrived || at == null || !GuidePage.sectionIds.contains(at)) return;
+    _arrived = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _sec.jump(at);
+    });
+  }
 
   @override
   void dispose() {
@@ -49,6 +65,7 @@ class _GuidePageState extends State<GuidePage> {
       GuideBuilder(builder: (context, g) => _page(context, g));
 
   Widget _page(BuildContext context, Guide g) {
+    _arrive();
     final items = [for (final s in g.sections) KitContentsItem(s.id, s.label)];
     final label = {for (final s in g.sections) s.id: s.label};
     Widget head(String id) => KitSecHead(

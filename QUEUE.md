@@ -3620,3 +3620,17 @@ a new obligation on a finished screen is a new item.
 - extra_gates: test/kit/bar_title_test.dart; test/kit/letter_doc_test.dart; test/kit/d_settings_test.dart; test/contract/connect_card_test.dart; hold states reader-scrolled, letter-sheet, letter-sheet-scrolled
 - notes: Xavier 2026-12-21, items 1, 4, 5 and 6 of six. Items 2 (app-wide search) and 3 (junk inside a source) are separate lanes.
 - placed: after F-247
+
+## F-249 · Search goes app-wide: Go to lists the pages, settings, Guide sections, shelves, sources and letters a query names, with no request; the passages search runs on Return or a pause over two words, unless one place matches outright (UI-only at 5.118.1)
+- status: blocked: Xavier's approval on his iPhone; web's port (QuickSearch and Search) follows it
+- screen: search
+- route: /search
+- spec: spec/screens/search.md §Go to, §When the passages search runs
+- web: src/overlays/QuickSearch.jsx; src/pages/SearchView.jsx
+- flutter: lib/pages/search/go_to.dart; lib/pages/search_page.dart; lib/pages/guide_page.dart; lib/router.dart
+- folds: 5.118.1
+- device_test: none (no data written; the matcher is pure and the timer is widget-tested)
+- shots: search-goto
+- extra_gates: test/kit/search_goto_test.dart: the matcher's order and aliases, the strong-match hold, one word waits, typing asks nothing, a pause asks once, Return always asks, a shelf's row opens its page
+- notes: Xavier 2026-12-21, item 2 of six. He chose: Go to as you type with no request; passages on a pause of 2+ words or Return; one strong title match holds the vector search back.
+- placed: after F-248

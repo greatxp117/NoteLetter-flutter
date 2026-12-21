@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../guide/guide.dart';
 import '../models/cohesive_reading.dart';
+import '../models/newsletter.dart';
 import '../models/search_result.dart';
 import '../models/tag.dart';
 import '../scripture/parse.dart';
@@ -13,13 +15,16 @@ import '../services/error_text.dart';
 import '../services/firestore_service.dart';
 import '../shared/local_flags.dart';
 import '../state/documents_notifier.dart';
+import '../state/newsletter_notifier.dart';
 import '../state/search_notifier.dart';
 import '../state/tags_notifier.dart';
 import '../theme/app_radius.dart';
 import '../theme/tokens.dart';
 import '../widgets/kit/kit.dart';
 import '../widgets/sidebar.dart' show shellAiOn;
+import 'letters/letter_reader.dart' show letterTitle, openLetterSheet;
 import 'search/cohesive_column.dart';
+import 'search/go_to.dart';
 import 'search/result_d.dart';
 import 'search/scripture_results.dart';
 import 'search/search_field.dart';
@@ -27,6 +32,11 @@ import 'search/search_field.dart';
 /// **Search** (`spec/screens/search.md`) — semantic search over the library,
 /// in direction D (§Composition (direction D); web `pages/SearchView.jsx`).
 ///
+/// * **Go to** (search.md §Go to, 2026-12-21) — as the reader types, the
+///   pages, settings, Guide sections, shelves, sources and letters the query
+///   names, matched here with no request ([goToMatches]). The passages search
+///   runs on Return, or on a pause over two words or more unless one name
+///   matches outright ([goToSearchesOnPause]).
 /// * **Frame** — the D frame ([KitDPage], kit §26–§29) inside the primary
 ///   scroll, which ends with the support footer.
 /// * **Masthead** — folio `Search · {N} passages · by meaning` (N the library's
@@ -57,6 +67,12 @@ import 'search/search_field.dart';
 /// **Not built here:** the quick-search citation echo. It needs a command
 /// palette and this client has none — recorded as an n/a row in
 /// `spec/clients/flutter.md` §Out of scope, not carried as a gap.
+/// Search's clock (search.md §When the passages search runs).
+abstract final class SearchPageTiming {
+  /// How long the reader pauses before the passages search runs on its own.
+  static const pause = Duration(milliseconds: 650);
+}
+
 class SearchPage extends StatefulWidget {
   /// Arrived from the widget's or the control's link (5.100.0, ADR-293): the
   /// field takes focus so the keyboard is up. The shell's Search verb (the
@@ -106,12 +122,28 @@ class _SearchPageState extends State<SearchPage> {
   /// the parse is the client's, the result is the server's.
   Citation? _citation;
 
+  /// What is in the field now — what *Go to* matches as the reader types.
+  String _live = '';
+
+  /// The pause that runs the passages search (search.md §When the passages
+  /// search runs): restarted by every keystroke, cancelled by Return.
+  Timer? _pause;
+
+  /// The Guide, for its sections and entries (read once per run).
+  Guide? _guide = Guide.instanceOrNull;
+
   @override
   void initState() {
     super.initState();
     // The client-local scripture flag decides whether a citation is a
     // different question at all (ADR-027 §7).
     LocalFlags.ensureLoaded();
+    _controller.addListener(_onType);
+    if (_guide == null) {
+      Guide.load().then((g) {
+        if (mounted) setState(() => _guide = g);
+      }, onError: (_) {});
+    }
     // Shelves, for the shelf on a result row, and the documents the folio
     // counts its passages from (INV-02: the subscriptions Library and the
     // rail already hold — not a second read).
@@ -124,8 +156,56 @@ class _SearchPageState extends State<SearchPage> {
 
   @override
   void dispose() {
+    _pause?.cancel();
     _controller.dispose();
     super.dispose();
+  }
+
+  /// Every place *Go to* can name, from what the app already holds: no read
+  /// is started for it (the letters are the archive Home reads).
+  List<GoTo> _destinations() {
+    final g = _guide;
+    return [
+      ...goToPages(aiOn: _aiOn),
+      ...goToSettings,
+      if (g != null) ...goToGuide(g),
+      ...goToShelves(context.read<TagsNotifier>().tags),
+      ...goToSources(context.read<DocumentsNotifier>().documents),
+      ...goToLetters(
+        context.read<NewsletterNotifier?>()?.history ?? const [],
+        letterTitle,
+      ),
+    ];
+  }
+
+  void _onType() {
+    final text = _controller.text;
+    if (text == _live) return;
+    setState(() => _live = text);
+    _pause?.cancel();
+    final q = text.trim();
+    if (q.isEmpty || q == _submitted) return;
+    if (!goToSearchesOnPause(q, _destinations())) return;
+    _pause = Timer(SearchPageTiming.pause, () {
+      if (mounted && _controller.text.trim() == q) _submit(q);
+    });
+  }
+
+  /// Open a *Go to* row: a letter as its sheet over Search, a page the rail
+  /// names by switching to it, anything else pushed so Back returns here.
+  void _go(GoTo g) {
+    final n = g.payload;
+    if (n is Newsletter) {
+      openLetterSheet(context, n, backLabel: 'Search');
+      return;
+    }
+    final route = g.route;
+    if (route == null) return;
+    if (g.kind == GoToKind.page && !route.contains('/', 1)) {
+      context.go(route);
+    } else {
+      KitNav.open(context, route);
+    }
   }
 
   bool get _aiOn => shellAiOn(context);
@@ -142,6 +222,7 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   Future<void> _submit(String raw) async {
+    _pause?.cancel();
     final query = raw.trim();
     final search = context.read<SearchNotifier>();
     if (query.isEmpty) {
@@ -419,7 +500,33 @@ class _SearchPageState extends State<SearchPage> {
                 onBreadth: _setBreadth,
               ),
       ),
-      child: _body(context, search, shelves, reading),
+      child: _withGoTo(_body(context, search, shelves, reading)),
+    );
+  }
+
+  /// *Go to* above whatever the column holds, while the field names a place.
+  Widget _withGoTo(Widget body) {
+    final matches = goToMatches(_live, _destinations());
+    if (matches.isEmpty) return body;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        KitSetListGroup(
+          key: const ValueKey('search-goto'),
+          label: 'Go to',
+          rows: [
+            for (final g in matches)
+              KitSetListRow(
+                key: ValueKey('goto-${g.kind.name}-${g.title}'),
+                icon: g.icon,
+                title: g.title,
+                value: g.kind.word,
+                onTap: () => _go(g),
+              ),
+          ],
+        ),
+        body,
+      ],
     );
   }
 
@@ -429,7 +536,17 @@ class _SearchPageState extends State<SearchPage> {
     List<Tag> shelves,
     CohesiveReading? reading,
   ) {
-    if (_submitted.isEmpty) return _TrySearching(onPick: _run);
+    if (_submitted.isEmpty) {
+      if (_live.trim().isEmpty) return _TrySearching(onPick: _run);
+      // Typed, not yet asked: one word, or a name that matched outright,
+      // waits for Return (search.md §When the passages search runs).
+      return KitDNone(
+        goToSearchesOnPause(_live, _destinations())
+            ? 'Searching your passages when you pause…'
+            : 'Press Return to search your passages by meaning.',
+        key: const ValueKey('search-passages-hint'),
+      );
+    }
 
     // ── The citation branch ───────────────────────────────────────────────
     final citation = _citation;

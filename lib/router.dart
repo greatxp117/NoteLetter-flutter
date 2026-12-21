@@ -254,7 +254,8 @@ List<RouteBase> appRoutes() {
             // foot and What can I add?'s *Read the guide*.
             GoRoute(
               path: '/guide',
-              builder: (context, state) => const GuidePage(),
+              builder: (context, state) =>
+                  GuidePage(at: state.uri.queryParameters['at']),
             ),
             // 4.100.0 (ADR-135) — For your review, the one inbox.
             GoRoute(
