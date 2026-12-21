@@ -42,6 +42,7 @@ import 'package:flutter_app/pages/letters/pinned_sources.dart' show pinFailedNot
 import 'package:flutter_app/pages/sources/sync_folder_picker.dart';
 import 'package:flutter_app/pages/letter_settings_page.dart' show LetterDrawFrom;
 import 'package:flutter_app/widgets/kit/kit.dart';
+import 'package:flutter_app/widgets/kit/kit_letter_doc.dart' show KitLetterNative;
 import 'package:flutter_app/services/api.dart';
 import 'package:flutter_app/services/api_service.dart';
 import 'package:flutter_app/services/now_playing.dart';
@@ -150,7 +151,7 @@ Future<void> _holdOne(WidgetTester tester, _Hold h) async {
   final route = h.route;
   final mark = h.screen.isEmpty ? '' : '[${h.screen}]';
   // Process-level state a hold can set and a fresh tree does not reset. The
-  // `onboarding` hold presses Run setup, which raises a static ValueNotifier
+  // `onboarding` hold presses Run setup again, which raises a static ValueNotifier
   // (by design it outlives no LAUNCH — but a batch is one launch), and the
   // first batch drew the wizard under every later screen's name.
   LocalFlags.onboardingReplay.value = false;
@@ -975,7 +976,10 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
     // The wizard's Librarian step with its *Use generative AI* check row
     // (5.29.0): Run setup, Begin, Continue — web's `onboarding-librarian`.
     case 'onboarding-librarian':
-      await tester.tap(find.widgetWithText(KitButton, 'Run setup'));
+      // Settings' *Run setup again* row (the native list, 2026-12-21).
+      await tester.ensureVisible(find.byKey(const ValueKey('set-row-setup')));
+      await settle();
+      await tester.tap(find.byKey(const ValueKey('set-row-setup')));
       await settle();
       await tester.tap(find.text('Begin'));
       await settle();
@@ -2095,7 +2099,10 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
     // It writes nothing — the flow saves on its last step only — so the hold
     // leaves the emulator exactly as it found it.
     case 'onboarding':
-      await tester.tap(find.widgetWithText(KitButton, 'Run setup'));
+      // Settings' *Run setup again* row (the native list, 2026-12-21).
+      await tester.ensureVisible(find.byKey(const ValueKey('set-row-setup')));
+      await settle();
+      await tester.tap(find.byKey(const ValueKey('set-row-setup')));
       await settle();
       expect(find.byType(OnboardingWizard), findsOneWidget,
           reason: 'the wizard did not open — this frame would be Settings');
@@ -2667,7 +2674,10 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
     // ...and onboarding-letter: setup's fourth step, How often the standard
     // sized track.
     case 'onboarding-letter':
-      await tester.tap(find.widgetWithText(KitButton, 'Run setup'));
+      // Settings' *Run setup again* row (the native list, 2026-12-21).
+      await tester.ensureVisible(find.byKey(const ValueKey('set-row-setup')));
+      await settle();
+      await tester.tap(find.byKey(const ValueKey('set-row-setup')));
       await settle();
       await tester.tap(find.text('Begin'));
       await settle();
@@ -2913,6 +2923,50 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
       await settle();
       expect(find.byType(KitSheetBack), findsOneWidget,
           reason: 'the sheet did not head with the way back');
+      return;
+    // The source's title in the phone's bar (2026-12-21, kit §30.1): the
+    // reader scrolled past its masthead, so the bar carries the title over
+    // the running line.
+    case 'reader-scrolled':
+      final mast = find.byType(KitMasthead);
+      for (var i = 0; i < 60 && mast.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      await settle();
+      final readerPos = Scrollable.of(tester.element(mast.first)).position;
+      readerPos.jumpTo(900.0.clamp(0.0, readerPos.maxScrollExtent));
+      await settle();
+      expect(find.byKey(const ValueKey('d-bar-peek-title')), findsOneWidget,
+          reason: 'the bar did not carry the title over the line');
+      return;
+    // The full letter, drawn natively in its sheet (letters.md §The full
+    // letter, 2026-12-21): Read the letter on the card, then scrolled into
+    // its second passage so the bar's running head has moved.
+    case 'letter-sheet':
+    case 'letter-sheet-scrolled':
+      final readIt = find.byKey(const ValueKey('d-letters-read'));
+      for (var i = 0; i < 60 && readIt.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(readIt, findsOneWidget,
+          reason: 'run tool/seed_letters.py first — no readable letter');
+      await tester.tap(readIt);
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      final native = find.byType(KitLetterNative);
+      expect(native, findsOneWidget,
+          reason: 'the letter opened as its email, not drawn natively');
+      if (holdState == 'letter-sheet-scrolled') {
+        final heads = find.descendant(
+            of: native, matching: find.byType(KitSecHead));
+        final sheetPos = Scrollable.of(tester.element(native)).position;
+        final second = heads.evaluate().length > 1 ? heads.at(1) : heads.first;
+        final dy = tester.getTopLeft(second).dy - 200;
+        sheetPos.jumpTo((sheetPos.pixels + dy)
+            .clamp(0.0, sheetPos.maxScrollExtent));
+      }
+      await settle();
       return;
     case 'sources-sheet':
       final peek = find.byKey(const ValueKey('d-peek'));

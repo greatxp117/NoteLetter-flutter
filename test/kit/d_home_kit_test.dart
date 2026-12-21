@@ -337,9 +337,10 @@ void main() {
       onSettings: onSettings ?? () {},
     );
 
-    testWidgets('built: letterhead, headline, passages, actions', (
-      tester,
-    ) async {
+    testWidgets(
+        'built: the compact letter — kicker, headline, the way in UNDER the '
+        'title block, then its passages (screens/letters.md §The compact '
+        'letter)', (tester) async {
       await pumpBoth(
         tester,
         () => card(
@@ -347,19 +348,20 @@ void main() {
           sched: const KitLetterSchedule(on: true, next: 'Tomorrow, 8:00 AM'),
         ),
         check: (b) async {
-          expect(
-            find.text(
-              'VOL. I · NO. 12 · TUESDAY, SEPTEMBER 22 · TWO PASSAGES · 2 MIN '
-              'READ',
-            ),
-            findsOneWidget,
-          );
+          expect(find.text('THE LETTER · NO. 12'), findsOneWidget);
+          expect(find.text('TWO PASSAGES · 2 MIN READ'), findsOneWidget);
           expect(find.text('The long view'), findsOneWidget);
           expect(find.text('On attention'), findsOneWidget);
           expect(find.text('§ 01'), findsOneWidget);
           expect(find.text('Simone Weil'), findsOneWidget);
           expect(find.text('Read the letter'), findsOneWidget);
           expect(find.text('Next letter tomorrow, 8:00 AM'), findsOneWidget);
+          // Xavier, 2026-12-21: read and listen at the TOP of the letter.
+          expect(
+            tester.getTopLeft(find.text('Read the letter')).dy,
+            lessThan(tester.getTopLeft(find.text('On attention')).dy),
+            reason: 'the way in stands above the first passage',
+          );
           expect(find.textContaining('Sent'), findsNothing);
           expect(find.textContaining('onerror'), findsNothing);
         },

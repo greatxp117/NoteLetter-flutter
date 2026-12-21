@@ -280,6 +280,7 @@ class _ChatPageState extends State<ChatPage> {
             ),
       controller: _scroll,
       sheet: KitDSheet(
+        namesPage: true,
         label: 'Conversations',
         peek: KitAskPeek(title: openTitle ?? 'Conversations', count: count),
         // Choosing an entry or *New conversation* folds the running head.

@@ -569,6 +569,7 @@ class _ShelfPageState extends State<ShelfPage> {
       ),
       under: notices.isEmpty ? null : KitLibNotices(children: notices),
       sheet: KitDSheet(
+        namesPage: true,
         label: 'This shelf',
         foldOnPick: true,
         peek: KitLibPeek(

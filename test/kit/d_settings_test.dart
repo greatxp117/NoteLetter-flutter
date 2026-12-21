@@ -25,6 +25,7 @@ import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -184,8 +185,8 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
-Finder _inContents(Key key, String label) =>
-    find.descendant(of: find.byKey(key), matching: find.text(label));
+KitSetListRow _row(WidgetTester tester, String id) =>
+    tester.widget<KitSetListRow>(find.byKey(SettingsPage.rowKey(id)));
 
 KitSwitch _aiSwitch(WidgetTester tester) =>
     tester.widget<KitSwitch>(find.byKey(SettingsPage.aiSwitchKey));
@@ -215,7 +216,7 @@ void main() {
     testWidgets('unread: the row, no switch, no Video reading control, and '
         'nothing the switch hides', (tester) async {
       final ai = _Ai();
-      await _pump(tester, const SettingsPage(), ai: ai);
+      await _pump(tester, const AiSettingsPage(), ai: ai);
       expect(find.text(SettingsPage.aiDescription), findsOneWidget);
       expect(
         find.byKey(SettingsPage.aiSwitchKey),
@@ -228,20 +229,18 @@ void main() {
         findsOneWidget,
         reason: 'the row is drawn; only its control waits',
       );
-      // Loading draws no generated surface (INV-34).
-      expect(find.text('Summary style'), findsNothing);
-      expect(find.text('Your librarian'), findsNothing);
-      expect(_inContents(SettingsPage.contentsKey, 'Summaries'), findsNothing);
-      expect(
-        _inContents(SettingsPage.contentsKey, 'Generative AI'),
-        findsOneWidget,
-      );
+      // Loading draws no generated surface (INV-34), and the root's row
+      // claims no value it has not read.
+      await _pump(tester, const SettingsPage(), ai: ai);
+      expect(find.byKey(SettingsPage.rowKey('summaries')), findsNothing);
+      expect(find.byKey(SettingsPage.rowKey('librarian')), findsNothing);
+      expect(_row(tester, 'ai').value, isNull);
     });
 
     testWidgets('failed: ONE §14.1 block in the switch row, no switch, and '
         'Video reading adds no failure of its own', (tester) async {
       final ai = _Ai();
-      await _pump(tester, const SettingsPage(), ai: ai);
+      await _pump(tester, const AiSettingsPage(), ai: ai);
       ai.fail();
       await _settle(tester);
       expect(
@@ -255,49 +254,51 @@ void main() {
       );
       expect(find.byKey(SettingsPage.aiSwitchKey), findsNothing);
       expect(find.byKey(SettingsPage.videoKey), findsNothing);
-      expect(find.text('Summary style'), findsNothing);
     });
 
     testWidgets('on: the switch on, no caption; Summaries and Your librarian '
         'drawn, and listed', (tester) async {
       final ai = _Ai();
-      await _pump(tester, const SettingsPage(), ai: ai);
+      await _pump(tester, const AiSettingsPage(), ai: ai);
       ai.emit({});
       await _settle(tester);
       expect(_aiSwitch(tester).value, isTrue, reason: 'absent is on');
       expect(find.text(SettingsPage.aiOffCaption), findsNothing);
+      await _pump(tester, const SettingsPage(), ai: ai);
+      expect(_row(tester, 'ai').value, 'On');
+      expect(find.byKey(SettingsPage.rowKey('summaries')), findsOneWidget);
+      expect(find.byKey(SettingsPage.rowKey('librarian')), findsOneWidget);
+      await _pump(tester, const SummariesSettingsPage(), ai: ai);
       expect(find.text('Summary style'), findsOneWidget);
-      expect(find.text('Your librarian'), findsOneWidget);
-      expect(
-        _inContents(SettingsPage.contentsKey, 'Summaries'),
-        findsOneWidget,
-      );
-      // The order drawn: Generative AI is IV, Summaries V, Scripture VI.
-      expect(find.bySemanticsLabel('IV Generative AI'), findsOneWidget);
-      expect(find.bySemanticsLabel('V Summaries'), findsOneWidget);
-      expect(find.bySemanticsLabel('VI Scripture'), findsOneWidget);
     });
 
     testWidgets('off: the caption, verbatim; Summaries and Your librarian '
         'absent, and Contents renumbers', (tester) async {
       final ai = _Ai();
-      await _pump(tester, const SettingsPage(), ai: ai);
+      await _pump(tester, const AiSettingsPage(), ai: ai);
       ai.emit({'generativeAI': false});
       await _settle(tester);
       expect(_aiSwitch(tester).value, isFalse);
       expect(find.text(SettingsPage.aiOffCaption), findsOneWidget);
-      expect(find.text('Summary style'), findsNothing);
-      expect(find.text('Your librarian'), findsNothing);
-      expect(_inContents(SettingsPage.contentsKey, 'Summaries'), findsNothing);
-      expect(find.bySemanticsLabel('V Scripture'), findsOneWidget);
       // Video reading is present whether AI is on or off.
       expect(find.byKey(SettingsPage.videoKey), findsOneWidget);
+      await _pump(tester, const SettingsPage(), ai: ai);
+      expect(_row(tester, 'ai').value, 'Off');
+      expect(find.byKey(SettingsPage.rowKey('summaries')), findsNothing);
+      expect(find.byKey(SettingsPage.rowKey('librarian')), findsNothing);
+      // An address reached while off says so rather than draw the style.
+      await _pump(tester, const SummariesSettingsPage(), ai: ai);
+      expect(find.text('Summary style'), findsNothing);
+      expect(
+        find.text('Summaries are off while generative AI is off.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('write before you move: held while out, moved only by the '
         'subscription', (tester) async {
       final ai = _Ai()..holdWrites = true;
-      await _pump(tester, const SettingsPage(), ai: ai);
+      await _pump(tester, const AiSettingsPage(), ai: ai);
       ai.emit({});
       await _settle(tester);
 
@@ -322,14 +323,13 @@ void main() {
       await _settle(tester);
       expect(_aiSwitch(tester).value, isFalse);
       expect(find.text(SettingsPage.aiOffCaption), findsOneWidget);
-      expect(find.text('Summary style'), findsNothing);
     });
 
     testWidgets('a refusal is §14.2 under the row, and the switch stays', (
       tester,
     ) async {
       final ai = _Ai()..refuse = 'Generative AI could not be changed now.';
-      await _pump(tester, const SettingsPage(), ai: ai);
+      await _pump(tester, const AiSettingsPage(), ai: ai);
       ai.emit({});
       await _settle(tester);
       await tester.tap(find.byKey(SettingsPage.aiSwitchKey));
@@ -342,7 +342,6 @@ void main() {
         findsOneWidget,
       );
       expect(_aiSwitch(tester).value, isTrue);
-      expect(find.text('Summary style'), findsOneWidget);
     });
   });
 
@@ -353,7 +352,7 @@ void main() {
       tester,
     ) async {
       final ai = _Ai()..holdWrites = true;
-      await _pump(tester, const SettingsPage(), ai: ai);
+      await _pump(tester, const AiSettingsPage(), ai: ai);
       ai.emit({'videoAI': 'claude'});
       await _settle(tester);
       expect(_video(tester).value, VideoAI.claude);
@@ -389,7 +388,7 @@ void main() {
 
     testWidgets('anything but a literal "claude" reads OpenAI', (tester) async {
       final ai = _Ai();
-      await _pump(tester, const SettingsPage(), ai: ai);
+      await _pump(tester, const AiSettingsPage(), ai: ai);
       ai.emit({'videoAI': 'Claude'});
       await _settle(tester);
       expect(_video(tester).value, VideoAI.openai);
@@ -397,7 +396,7 @@ void main() {
 
     testWidgets('a refusal is §14.2 under the row', (tester) async {
       final ai = _Ai()..refuse = 'Video reading could not be changed.';
-      await _pump(tester, const SettingsPage(), ai: ai);
+      await _pump(tester, const AiSettingsPage(), ai: ai);
       ai.emit({});
       await _settle(tester);
       await tester.tap(
@@ -418,37 +417,104 @@ void main() {
     });
   });
 
-  // ── Settings: the D composition ───────────────────────────────────────────
-  group('Settings — composition (direction D)', () {
-    testWidgets('folio, Contents in order, Also; no camera roll', (
-      tester,
-    ) async {
+  // ── Settings: the native list (settings.md §Phone (native)) ──────────────
+  group('Settings — the native list', () {
+    testWidgets('the account card, then the groups\' rows in order, each '
+        'with its value; no camera roll; Sign out last', (tester) async {
       final ai = _Ai();
       await _pump(tester, const SettingsPage(), ai: ai);
       ai.emit({});
       await _settle(tester);
       final page = tester.widget<KitDPage>(find.byType(KitDPage));
-      expect(page.folio, startsWith('Settings · Account · '));
       expect(page.title, 'Settings');
       expect(page.action, isNull);
       expect(page.settings, isNull);
+      expect(page.sheet, isNull, reason: 'a short list needs no Contents');
+      expect(find.byKey(const ValueKey('set-account-card')), findsOneWidget);
       const order = [
-        'I Setup',
-        'II Appearance',
-        'III The daily letter',
-        'IV Generative AI',
-        'V Summaries',
-        'VI Scripture',
-        'VII Notifications',
-        'VIII Account',
+        'appearance',
+        'letter',
+        'notifications',
+        'scripture',
+        'ai',
+        'summaries',
+        'librarian',
+        'guide',
+        'support',
+        'setup',
+        'sign-out',
       ];
-      for (final l in order) {
-        expect(find.bySemanticsLabel(l), findsOneWidget, reason: l);
+      final ys = [
+        for (final id in order)
+          tester.getTopLeft(find.byKey(SettingsPage.rowKey(id))).dy,
+      ];
+      for (var i = 1; i < ys.length; i++) {
+        expect(ys[i], greaterThan(ys[i - 1]), reason: order[i]);
       }
+      expect(
+        tester.getTopLeft(find.byKey(const ValueKey('set-account-card'))).dy,
+        lessThan(ys.first),
+      );
+      expect(_row(tester, 'appearance').value, 'Match system');
+      expect(_row(tester, 'scripture').value, 'Off');
+      expect(
+        _row(tester, 'letter').value,
+        isNull,
+        reason: 'no letter settings read: no schedule claimed',
+      );
       expect(find.text('Camera roll'), findsNothing);
-      expect(find.text('Write to support'), findsOneWidget);
-      expect(find.text('Sign out'), findsWidgets);
-      expect(find.widgetWithText(KitButton, 'Run setup'), findsOneWidget);
+      expect(find.byKey(SettingsPage.rowKey('sources')), findsNothing);
+    });
+
+    testWidgets('a row opens its page, and the page\'s way back names '
+        'Settings', (tester) async {
+      final ai = _Ai();
+      final router = GoRouter(
+        initialLocation: '/settings',
+        routes: [
+          GoRoute(path: '/settings', builder: (_, _) => const SettingsPage()),
+          GoRoute(
+            path: '/settings/appearance',
+            builder: (_, _) => const AppearanceSettingsPage(),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      tester.view.physicalSize = const Size(402, 874);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final theme = ThemeNotifier();
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<ThemeNotifier>.value(value: theme),
+            ChangeNotifierProvider<AuthNotifier>.value(value: _Auth()),
+            ChangeNotifierProvider<AiSettingsNotifier>.value(
+              value: ai.notifier,
+            ),
+          ],
+          child: MaterialApp.router(
+            theme: AppTheme.light,
+            routerConfig: router,
+          ),
+        ),
+      );
+      await _settle(tester);
+      await tester.tap(find.byKey(SettingsPage.rowKey('appearance')));
+      await _settle(tester);
+      expect(find.byType(AppearanceSettingsPage), findsOneWidget);
+      expect(
+        find.descendant(of: barBack, matching: find.text('Settings')),
+        findsOneWidget,
+      );
+      // A choice moves the theme and the check.
+      await tester.tap(find.byKey(const ValueKey('set-theme-dark')));
+      await _settle(tester);
+      expect(theme.themeMode, ThemeMode.dark);
+      await tester.tap(barBack);
+      await _settle(tester);
+      expect(find.byType(AppearanceSettingsPage), findsNothing);
+      expect(_row(tester, 'appearance').value, 'Dark');
     });
   });
 
@@ -680,8 +746,8 @@ void main() {
   // ── Phone ─────────────────────────────────────────────────────────────────
   group('a 402 phone, both themes, no overflow', () {
     for (final b in Brightness.values) {
-      testWidgets('Settings ($b), AI off: the running head, the stacked '
-          'Video reading Switch', (tester) async {
+      testWidgets('Settings ($b), AI off: the list fits, and Generative AI '
+          'stacks its Video reading Switch', (tester) async {
         final ai = _Ai();
         await _pump(
           tester,
@@ -693,11 +759,23 @@ void main() {
         ai.emit({'generativeAI': false});
         await _settle(tester);
         expect(tester.takeException(), isNull);
-        expect(
-          barSheet,
-          findsOneWidget,
-          reason: 'the sheet drops from the phone\'s bar (§30.1)',
+        for (final id in ['appearance', 'letter', 'ai']) {
+          expect(
+            tester.getTopRight(find.byKey(SettingsPage.rowKey(id))).dx,
+            lessThanOrEqualTo(402),
+            reason: id,
+          );
+        }
+        await _pump(
+          tester,
+          const AiSettingsPage(),
+          ai: ai,
+          size: const Size(402, 874),
+          b: b,
         );
+        ai.emit({'generativeAI': false});
+        await _settle(tester);
+        expect(tester.takeException(), isNull);
         // The whole column, laid out, at the phone's width.
         await tester.scrollUntilVisible(
           find.byKey(SettingsPage.videoKey),

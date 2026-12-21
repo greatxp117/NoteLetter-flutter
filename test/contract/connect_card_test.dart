@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:flutter_app/models/cloud_integration.dart';
 import 'package:flutter_app/models/organization_settings.dart';
 import 'package:flutter_app/pages/settings/sources_section.dart';
+import 'package:flutter_app/pages/settings_page.dart' show SourcesSettingsPage;
 import 'package:flutter_app/pages/sources/sync_settings_panel.dart';
 import 'package:flutter_app/state/cloud_notifier.dart';
 import 'package:flutter_app/state/org_notifier.dart';
@@ -371,33 +372,44 @@ void main() {
       });
     });
 
-    testWidgets('opened as /settings/sources, the section is scrolled into view',
+    // `/settings/sources` was Settings scrolled to this section until the
+    // native list (2026-12-21, settings.md §Phone (native)); now it is the
+    // section's own page, so the section stands on the first screen.
+    testWidgets('opened as /settings/sources, the section is its own page, '
+        'on the first screen; with nothing connected the page says so',
         (tester) async {
-      await tester.pumpWidget(MultiProvider(
-        providers: [
-          ChangeNotifierProvider<CloudNotifier>.value(
-              value: _ConnectedCloud(const CloudIntegration(
-                  provider: 'dropbox', tokenValid: true))),
-          ChangeNotifierProvider<OrgNotifier>(create: (_) => QuietOrg()),
-        ],
-        child: MaterialApp(
-          theme: AppTheme.light,
-          home: Scaffold(
-            // Settings is one scroll column (KitPage), built whole — so the
-            // section is drawn 3000px down, off screen, as on a long page.
-            body: SingleChildScrollView(
-              child: Column(children: const [
-                SizedBox(height: 3000),
-                SourcesSection(focus: true),
-              ]),
+      tester.view.physicalSize = const Size(402, 874);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      Widget page(CloudNotifier cloud) => MultiProvider(
+            providers: [
+              ChangeNotifierProvider<CloudNotifier>.value(value: cloud),
+              ChangeNotifierProvider<OrgNotifier>(create: (_) => QuietOrg()),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.light,
+              home: const Scaffold(body: SourcesSettingsPage()),
             ),
-          ),
-        ),
-      ));
-      await tester.pumpAndSettle();
-      final top = tester.getTopLeft(find.text('SOURCES')).dy;
-      expect(top, inInclusiveRange(0, 600),
-          reason: 'the header is on screen, not 3000px below it');
+          );
+      await tester.pumpWidget(page(_ConnectedCloud(const CloudIntegration(
+          provider: 'dropbox', tokenValid: true))));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      // The connected service's own row (`cloudProviders[p].name`).
+      final row = find.text('Dropbox');
+      expect(row, findsOneWidget);
+      expect(tester.getTopLeft(row).dy, lessThan(874),
+          reason: 'the section is on the first screen, not under a page');
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(page(QuietCloud()));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(row, findsNothing);
+      expect(
+          find.text('No service is connected. Connect one from Add a source.'),
+          findsOneWidget);
     });
 
     testWidgets('write-ready: the row points at Sources', (tester) async {

@@ -118,6 +118,14 @@ const Map<String, String> screenNames = <String, String>{
   // chose, never the reader's content, so it may ride where an id may not.
   '/sources/:provider': 'service',
   '/settings': 'settings',
+  // Settings' own pages on the phone (2026-12-21, settings.md §Phone
+  // (native)): each is a part of the reference's one Settings screen, so each
+  // sends its token rather than a name web does not have.
+  '/settings/appearance': 'settings',
+  '/settings/ai': 'settings',
+  '/settings/summaries': 'settings',
+  '/settings/scripture': 'settings',
+  '/settings/account': 'settings',
   '/settings/notifications': 'notification-settings',
   // The camera-roll sweep's settings (F-125 S3). The reference has no sweep,
   // so its route vocabulary (`shell/useRoute.js`) has no token, and

@@ -11,15 +11,22 @@
 /// archive of both shapes render correctly, in either deploy order.
 library;
 
+import 'package:flutter/cupertino.dart' show CupertinoSheetRoute;
 import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/widgets.dart';
+import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../models/newsletter.dart';
 import '../../services/error_text.dart';
 import '../../shared/dates.dart';
+import '../../theme/tokens.dart';
 import '../../widgets/kit/kit.dart';
+import '../../widgets/kit/kit_letter_doc.dart';
+import '../../state/settings_notifier.dart';
+import '../../widgets/support_shell.dart' show supportShellNavigatorKey;
 import 'delivery.dart';
+import 'letter_listen.dart';
 import 'letter_host.dart';
 import 'letter_preview.dart' show copyLetter;
 import 'readings_letter.dart';
@@ -78,6 +85,17 @@ class LetterReaderView extends StatefulWidget {
   /// The caller decides, as it decides [onSeeAll].
   final Widget? listen;
 
+  /// The screen the back control names and returns to (§39): *All letters*
+  /// from Letters, *Home* from Home's letter.
+  final String backLabel;
+
+  /// The page's scroller — the sheet's, so a swipe down at the top of the
+  /// letter closes it ([showLetterSheet]).
+  final ScrollController? controller;
+
+  /// The passage to open at (0-based), from a compact card's passage.
+  final int? at;
+
   const LetterReaderView({
     super.key,
     required this.letter,
@@ -87,6 +105,9 @@ class LetterReaderView extends StatefulWidget {
     this.openMail = _launchMail,
     this.host,
     this.listen,
+    this.backLabel = 'All letters',
+    this.controller,
+    this.at,
   });
 
   @override
@@ -98,6 +119,24 @@ class _LetterReaderViewState extends State<LetterReaderView> {
   String? _copyError;
   String? _mailError;
 
+  /// *See it as emailed*: the letter as it was sent, in place of the app's
+  /// drawing of it (screens/letters.md §The full letter).
+  bool _emailed = false;
+
+  /// The letter in the app's own type, read once per record.
+  late KitLetterDoc? _doc = kitLetterDoc(widget.letter);
+
+  @override
+  void initState() {
+    super.initState();
+    final at = widget.at;
+    if (at != null && at > 0 && at < _heads.length) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _sec.jump('p$at');
+      });
+    }
+  }
+
   late List<KitContentsItem> _heads = _headsOf(widget.letter);
   late final KitSections _sec = KitSections([for (final h in _heads) h.id]);
 
@@ -107,6 +146,8 @@ class _LetterReaderViewState extends State<LetterReaderView> {
     if (old.letter.id != widget.letter.id) {
       _heads = _headsOf(widget.letter);
       _sec.ids = [for (final h in _heads) h.id];
+      _doc = kitLetterDoc(widget.letter);
+      _emailed = false;
       _copied = false;
       _copyError = null;
       _mailError = null;
@@ -201,6 +242,8 @@ class _LetterReaderViewState extends State<LetterReaderView> {
     final canCopy = n.htmlBody.isNotEmpty;
 
     final Widget body;
+    final native =
+        !readings && _doc != null && !_emailed && widget.host == null;
     if (readings) {
       body = ReadingsLetterDocument(
         letter: n,
@@ -208,6 +251,11 @@ class _LetterReaderViewState extends State<LetterReaderView> {
         headKey: _headKey,
         inset: false,
       );
+    } else if (native) {
+      // The letter in the app's own type (screens/letters.md §The full
+      // letter): its note, each passage under a numbered head the running
+      // line follows, what was added, its closing.
+      body = KitLetterNative(_doc!, headKey: _headKey);
     } else if (n.hasLetterhead) {
       // The letter as it was sent, hosted BARE on its own paper (ADR-087) —
       // lifted as a sheet, or the screen's whole width on a phone.
@@ -223,7 +271,8 @@ class _LetterReaderViewState extends State<LetterReaderView> {
 
     return KitDPage(
       key: ValueKey('d-letter-${n.id}'),
-      back: KitDBackControl('All letters', onTap: widget.onBack),
+      back: KitDBackControl(widget.backLabel, onTap: widget.onBack),
+      controller: widget.controller,
       // On a phone the back control stands over the folio (web's phone frame).
       crumbStacks: true,
       folio: [
@@ -232,7 +281,9 @@ class _LetterReaderViewState extends State<LetterReaderView> {
         if (date.isNotEmpty) date,
       ].join(' · '),
       title: title,
-      stand: lede.isEmpty ? null : lede,
+      // Drawn natively, the librarian's note carries the lede under its own
+      // label and sign, so the masthead does not say it a second time.
+      stand: lede.isEmpty || (native && _doc!.note.isNotEmpty) ? null : lede,
       action: KitPageAction(
         label: 'Open in email',
         short: 'Email',
@@ -276,6 +327,15 @@ class _LetterReaderViewState extends State<LetterReaderView> {
             KitSheetAlso(
               children: [
                 if (_copyError != null) KitFailureInline(_copyError!),
+                if (_doc != null && widget.host == null)
+                  KitAlsoButton(
+                    _emailed ? 'Read it here' : 'See it as emailed',
+                    key: const ValueKey('d-letter-emailed'),
+                    icon: _emailed
+                        ? Icons.article_outlined
+                        : Icons.mail_outline,
+                    onTap: () => setState(() => _emailed = !_emailed),
+                  ),
                 KitAlsoButton(
                   _copied ? 'Copied' : 'Copy the letter',
                   key: const ValueKey('d-letter-copy'),
@@ -298,3 +358,64 @@ class _LetterReaderViewState extends State<LetterReaderView> {
     );
   }
 }
+
+/// The full letter as a sheet over the page it was opened from (screens/
+/// letters.md §The full letter; Xavier, 2026-12-21): it rises from the foot,
+/// the page behind it set back, and a swipe down at its top, or its back
+/// control, puts it away. Inside it the letter is the D page — the bar shows
+/// its title over the running line that follows each passage.
+///
+/// Pushed on the support shell's stack, not the root's: a source the letter
+/// links to is pushed onto that stack, so it lands ABOVE the sheet and Back
+/// returns to the letter where it was (the trap `KitOverlaySheet.show`
+/// names: on the root's the Reader opened under the sheet).
+Future<void> showLetterSheet(
+  BuildContext context,
+  Newsletter letter, {
+  required String backLabel,
+  Widget? listen,
+  int? at,
+}) {
+  final nav = supportShellNavigatorKey.currentState ?? Navigator.of(context);
+  return nav.push(
+    CupertinoSheetRoute<void>(
+      showDragHandle: true,
+      scrollableBuilder: (ctx, controller) => ColoredBox(
+        color: Tokens.of(ctx).bg,
+        child: LetterReaderView(
+          letter: letter,
+          backLabel: backLabel,
+          controller: controller,
+          listen: listen,
+          at: at,
+          onBack: () => Navigator.of(ctx).maybePop(),
+        ),
+      ),
+    ),
+  );
+}
+
+/// [showLetterSheet] from a page: the letter's player is drawn where the
+/// letter is read aloud (§Listen's one predicate), and settings that answer
+/// after the sheet opened still draw it; [listen] starts it on arrival (the
+/// card's *Listen*, the widget's link).
+Future<void> openLetterSheet(
+  BuildContext context,
+  Newsletter letter, {
+  required String backLabel,
+  bool listen = false,
+  int? at,
+}) => showLetterSheet(
+  context,
+  letter,
+  backLabel: backLabel,
+  at: at,
+  listen: Builder(
+    builder: (ctx) {
+      final readAloud = ctx.watch<SettingsNotifier>().newsletter?.readAloud;
+      return offersListen(readAloud, letter)
+          ? LetterListen(letter: letter, autoStart: listen)
+          : const SizedBox.shrink();
+    },
+  ),
+);

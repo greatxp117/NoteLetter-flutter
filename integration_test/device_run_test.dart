@@ -1986,19 +1986,21 @@ void main() {
     router.go('/settings');
     await pumpFor(tester, total: const Duration(seconds: 3));
 
-    // Direction D since F-144 (`screens/settings.md` §Composition): the D
-    // frame, the folio carrying the account, setting rows in a ruled
-    // register under §31 heads, the Summary style on §34 Switches.
+    // The native list since 2026-12-21 (`screens/settings.md` §Phone
+    // (native)): the account card, then rows that each open a page. The seed
+    // has generative AI on, so Summaries has its row.
     expect(find.byType(KitDPage), findsOneWidget);
     expect(find.byType(ChapterOpening), findsNothing);
-    final folio = tester.widget<KitMasthead>(find.byType(KitMasthead)).folio;
-    expect(folio, startsWith('Settings · Account · '),
-        reason: 'the folio carries the account');
+    expect(find.byKey(const ValueKey('set-account-card')), findsOneWidget);
+    final row = find.byKey(const ValueKey('set-row-summaries'));
+    await tester.scrollUntilVisible(row, 300, scrollable: _dPageScrollable);
+    await tester.tap(row);
+    await pumpFor(tester, total: const Duration(seconds: 2));
+    expect(router.state.matchedLocation, '/settings/summaries');
     expect(find.byType(KitSettingRow), findsWidgets);
 
-    // Scroll to Summaries — 4.3.1 was a settings page that could not scroll
-    // to its own new section, and it is the one being checked here. The seed
-    // has generative AI on, so the section is drawn.
+    // Scroll to the style — 4.3.1 was a settings page that could not scroll
+    // to its own new section, and it is the one being checked here.
     final save = find.text('Save style');
     await tester.scrollUntilVisible(save, 400, scrollable: _dPageScrollable);
     await pumpFor(tester, total: const Duration(seconds: 1));
@@ -2013,6 +2015,8 @@ void main() {
 
     // §Scripture (F-12, ADR-027 §7) — the control that writes the client-local
     // `nl-scripture` flag: without it the flag has a reader and no writer.
+    router.go('/settings/scripture');
+    await pumpFor(tester, total: const Duration(seconds: 2));
     final verse = find.text('Verse search');
     await tester.scrollUntilVisible(verse, 300, scrollable: _dPageScrollable);
     await pumpFor(tester, total: const Duration(seconds: 1));
@@ -3568,7 +3572,7 @@ void main() {
 
     try {
       final router = await pumpApp(tester);
-      router.go('/settings');
+      router.go('/settings/account');
       await tester.pump(const Duration(milliseconds: 400));
 
       // The row, with figures the endpoint measured. `\d+ of \d+ sources` is
@@ -3597,7 +3601,7 @@ void main() {
       for (var i = 0; i < 15 && notice.evaluate().isEmpty; i++) {
         router.go('/');
         await tester.pump(const Duration(milliseconds: 600));
-        router.go('/settings');
+        router.go('/settings/account');
         for (var j = 0; j < 18; j++) {
           await tester.pump(const Duration(milliseconds: 250));
           if (notice.evaluate().isNotEmpty) break;
@@ -4608,7 +4612,7 @@ void main() {
     await pumpFor(tester, total: const Duration(milliseconds: 500));
 
     // ── Generative AI off: Ask leaves, Shelves takes its slot, /ask says why
-    router.go('/settings');
+    router.go('/settings/ai');
     await pumpFor(tester, total: const Duration(seconds: 3));
     final aiSwitch = find.byKey(const ValueKey('set-ai-switch'));
     await tester.scrollUntilVisible(aiSwitch, 300, scrollable: _dPageScrollable);
@@ -4642,7 +4646,7 @@ void main() {
         reason: 'the reader drew its Summary while generative AI is off');
     debugPrint('DEVICE-RUN F-144 ai off: tab=Shelves, /ask notice, reader without Summary');
 
-    router.go('/settings');
+    router.go('/settings/ai');
     await pumpFor(tester, total: const Duration(seconds: 3));
     await tester.scrollUntilVisible(aiSwitch, 300, scrollable: _dPageScrollable);
     await flip();
@@ -7389,7 +7393,9 @@ void main() {
     final bar = find.byKey(const ValueKey('d-tabbar'));
     const routes = {
       '/reader/seed-doc-pdf-complete': 'the reader',
-      '/settings': 'Settings',
+      // Settings' root is a short list with no sheet since 2026-12-21
+      // (settings.md §Phone (native)); its Notifications page keeps one.
+      '/settings/notifications': 'Notifications',
       '/sources': 'the Library',
     };
 

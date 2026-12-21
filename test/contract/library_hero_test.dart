@@ -247,8 +247,8 @@ void main() {
       expect(_inCard(find.textContaining('SENT')), findsNothing);
     });
 
-    testWidgets('a letterheaded letter’s passages, as text, each linked to '
-        'its source', (tester) async {
+    testWidgets('a letterheaded letter’s passages, as text, each opening the '
+        'full letter where it is (§The compact letter)', (tester) async {
       await _pump(tester, [
         homeLetter('h1', {
           'status': 'sent',
@@ -264,7 +264,7 @@ void main() {
               '</table></div>',
         }),
       ]);
-      expect(_inCard(find.textContaining('VOL. I · NO. 12')), findsOneWidget);
+      expect(_inCard(find.text('THE LETTER · NO. 12')), findsOneWidget);
       expect(_inCard(find.text('On attention')), findsOneWidget);
       expect(_inCard(find.text('Slow work')), findsOneWidget);
       expect(
@@ -274,15 +274,18 @@ void main() {
       );
       expect(find.textContaining('onerror'), findsNothing);
       expect(_inCard(find.text('Simone Weil')), findsOneWidget);
+      // The compact card names the source; the passage opens the FULL
+      // letter at it, where the source is the link to the reader (§6.4.3).
+      expect(
+        find.bySemanticsLabel('Read “On attention” in the letter'),
+        findsOneWidget,
+      );
       expect(
         find.ancestor(
           of: find.text('Simone Weil'),
-          matching: find.byWidgetPredicate(
-            (w) => w is KitSourceLink && w.docId == 'doc-1',
-          ),
+          matching: find.byType(KitSourceLink),
         ),
-        findsOneWidget,
-        reason: 'the source is a link to the reader (§6.4.3)',
+        findsNothing,
       );
     });
 

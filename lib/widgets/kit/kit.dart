@@ -44,6 +44,7 @@ export 'kit_d_pages.dart';
 export 'kit_d_parts.dart';
 export 'kit_d_reader.dart';
 export 'kit_d_settings.dart';
+export 'kit_settings_list.dart';
 export 'kit_d_shelf.dart';
 export 'kit_d_shelves.dart';
 export 'kit_d_study.dart';

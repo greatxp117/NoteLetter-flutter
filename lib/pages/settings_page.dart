@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart' show Icons, ThemeMode;
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
@@ -15,33 +14,29 @@ import '../shared/plan_limit_signal.dart';
 import '../state/ai_settings_notifier.dart';
 import '../state/auth_notifier.dart';
 import '../state/cloud_notifier.dart';
+import '../state/settings_notifier.dart';
 import '../state/theme_notifier.dart';
+import '../theme/tokens.dart';
 import '../widgets/kit/kit.dart';
+import 'letters_page.dart' show lettersWhen;
 import 'settings/sources_section.dart';
 import 'settings/summaries_section.dart';
 
-/// Settings (`spec/screens/settings.md` §Composition (direction D); web
-/// `SettingsView`).
-///
-/// The D frame: the masthead (`Settings · Account · {name or email}`, the
-/// title, the standfirst), no action and no settings; the sheet *Settings*
-/// with Contents of only the groups drawn, in order, then Also (*Write to
-/// support*, *Sign out*); each group under a §31 numbered head, 56 apart, its
-/// rows a ruled register ([KitDSetScope]); Setup's replay a featured row. On
-/// a phone the sheet is the running head `§ {numeral} · {group} · {i} of {n}`.
+/// Settings, as a native app draws them (`spec/screens/settings.md` §Phone
+/// (native); Xavier, 2026-12-21, chose the drill-down): your account in a card
+/// at the top, then short groups of rows — a glyph on the chrome's plate, the
+/// setting's name, what it is set to now, a chevron — each opening a page of
+/// its own ([SettingsSubpage]); Sign out at the foot. Until then Settings was
+/// one long page of nine numbered groups, every row a paragraph.
 ///
 /// The letter's own form is NOT here: it is `/letters/settings`, as the
-/// reference has it (F-05 moved it rather than copying it). This screen keeps
-/// one row through to it, so the way in from Settings survives the move.
+/// reference has it; the Letters row opens it, and it names Settings as its
+/// way back.
 ///
 /// Settings draws no camera-roll group in D (5.43.0, ADR-198): the camera
 /// roll's settings live on the Library (F-146).
 class SettingsPage extends StatefulWidget {
-  /// Open at the Sources section — the `/settings/sources` route the Sources
-  /// page links to (ruled 2026-10-09; web `settings-sources`).
-  final bool focusSources;
-
-  const SettingsPage({super.key, this.focusSources = false});
+  const SettingsPage({super.key});
 
   /// The generative-AI switch row's description (settings.md §Generative AI
   /// section), verbatim.
@@ -66,27 +61,35 @@ class SettingsPage extends StatefulWidget {
   /// Keys the holds and the device run find.
   static const aiSwitchKey = ValueKey('set-ai-switch');
   static const videoKey = ValueKey('set-video-ai');
-  static const contentsKey = ValueKey('set-contents');
+
+  /// The root's rows, by the page each opens.
+  static ValueKey<String> rowKey(String id) => ValueKey('set-row-$id');
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
 }
 
-class _SettingsPageState extends State<SettingsPage> {
-  final KitSections _sec = KitSections(const []);
+/// The theme's word on its row and its page.
+String themeWord(ThemeMode m) => switch (m) {
+  ThemeMode.light => 'Light',
+  ThemeMode.dark => 'Dark',
+  ThemeMode.system => 'Match system',
+};
 
+class _SettingsPageState extends State<SettingsPage> {
   @override
   void initState() {
     super.initState();
     LocalFlags.ensureLoaded();
     // The one app-wide subscription; idempotent (the shell starts it too).
     context.read<AiSettingsNotifier?>()?.start();
-  }
-
-  @override
-  void dispose() {
-    _sec.dispose();
-    super.dispose();
+    // Whether a service is connected decides the Sources row; without the
+    // read every provider reads as not connected.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<CloudNotifier?>()?.loadIntegrations();
+      context.read<SettingsNotifier?>()?.loadAll();
+    });
   }
 
   @override
@@ -100,302 +103,383 @@ class _SettingsPageState extends State<SettingsPage> {
     // the switch hides): loading and failed draw neither (INV-34). A tree
     // with no notifier is a bare harness, and reads on.
     final aiOn = ai == null || ai.aiOn;
+    final genAI = ai?.genAI;
     final sourcesShown = SourcesSection.shownFor(
       context.watch<CloudNotifier?>(),
     );
+    final letter = context.watch<SettingsNotifier?>();
+    final cfg = letter?.newsletter;
+    // What the letter is set to, measured: its schedule, *Paused* while
+    // delivery is off, nothing while the read is out (ADR-109).
+    final letterValue = cfg == null ? null : (lettersWhen(cfg) ?? 'Paused');
 
-    // Contents lists only the groups the page draws, in its order (settings.md
-    // §Composition): Summaries only while generative AI is on, Sources only
-    // once a service is connected. Setup can always run here — the replay is
-    // a flag the onboarding gate answers.
-    final secs = [
-      const KitContentsItem('setup', 'Setup'),
-      const KitContentsItem('appearance', 'Appearance'),
-      const KitContentsItem('letter', 'The daily letter'),
-      const KitContentsItem('ai', 'Generative AI'),
-      if (aiOn) const KitContentsItem('summaries', 'Summaries'),
-      const KitContentsItem('scripture', 'Scripture'),
-      const KitContentsItem('notifications', 'Notifications'),
-      if (sourcesShown) const KitContentsItem('sources', 'Sources'),
-      const KitContentsItem('account', 'Account'),
-    ];
-    final ids = [for (final s in secs) s.id];
-    if (!listEquals(_sec.ids, ids)) _sec.ids = ids;
-
-    Widget group(String id, Widget child) {
-      final i = ids.indexOf(id);
-      return KitDSetGroup(
-        n: i,
-        title: secs[i].label,
-        headKey: _sec.keyOf(id),
-        child: child,
-      );
-    }
-
+    void open(String route) => KitNav.open(context, route);
     void signOut() => context.read<AuthNotifier>().signOut();
 
     return KitDPage(
-      folio: 'Settings · Account · $who',
+      folio: 'Settings',
       title: 'Settings',
-      stand:
-          'How NoteLetter looks, how your letter behaves, and where your '
-          'account stands.',
-      sections: _sec,
-      sheet: KitDSheet(
-        label: 'Settings',
-        foldOnPick: true,
-        peek: KitSecPeek(items: secs, sections: _sec),
-        body: Column(
+      child: ValueListenableBuilder<bool>(
+        valueListenable: LocalFlags.scripture,
+        builder: (context, scripture, _) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const KitDLabel('Contents', first: true),
-            KitContents(
-              key: SettingsPage.contentsKey,
-              items: secs,
-              sections: _sec,
+            KitSetAccountCard(
+              initials: KitAvatarPlate.initialsOf(who),
+              name: named ? user!.displayName! : 'Your account',
+              email: user?.email,
+              onTap: () => open('/settings/account'),
             ),
-            KitSheetAlso(
-              children: [
-                KitAlsoButton(
-                  'Write to support',
-                  icon: Icons.chat_bubble_outline,
-                  onTap: () => KitNav.open(context, '/support'),
+            KitSetListGroup(
+              label: 'Reading',
+              rows: [
+                KitSetListRow(
+                  key: SettingsPage.rowKey('appearance'),
+                  icon: Icons.wb_sunny_outlined,
+                  title: 'Appearance',
+                  value: themeWord(themeN.themeMode),
+                  onTap: () => open('/settings/appearance'),
                 ),
-                KitAlsoButton('Sign out', icon: Icons.logout, onTap: signOut),
+                KitSetListRow(
+                  key: SettingsPage.rowKey('letter'),
+                  icon: Icons.mail_outline,
+                  title: 'Your letter',
+                  value: letterValue,
+                  onTap: () => open('/letters/settings?from=settings'),
+                ),
+                KitSetListRow(
+                  key: SettingsPage.rowKey('notifications'),
+                  icon: Icons.notifications_none,
+                  title: 'Notifications',
+                  onTap: () => open('/settings/notifications'),
+                ),
+                KitSetListRow(
+                  key: SettingsPage.rowKey('scripture'),
+                  icon: Icons.format_quote,
+                  title: 'Scripture',
+                  value: scripture ? 'On' : 'Off',
+                  onTap: () => open('/settings/scripture'),
+                ),
               ],
             ),
-          ],
-        ),
-      ),
-      child: KitDSetScope(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // ── Setup (2.27.0; `screens/onboarding.md` §States/Replay) ──────
-            // Replaying first-run is how someone who skipped it, or who wants
-            // to re-tune the letter from scratch, gets back to it — and it is
-            // the ONLY door once the flag is set, since the gate needs an
-            // empty library. Non-destructive by construction: the wizard
-            // writes nothing until its last step.
-            group(
-              'setup',
-              KitDSetFeature(
-                icon: KitQuill.icon,
-                title: 'Run through setup again',
-                description:
-                    'Replay first-run — bring in sources, write your '
-                    'librarian’s mission, and tune your letter. Nothing '
-                    'you’ve already set is changed until you finish.',
-                action: KitButton.primary(
-                  'Run setup',
-                  onPressed: () => LocalFlags.onboardingReplay.value = true,
+            KitSetListGroup(
+              label: 'Intelligence',
+              rows: [
+                KitSetListRow(
+                  key: SettingsPage.rowKey('ai'),
+                  icon: KitSparkle.icon,
+                  title: 'Generative AI',
+                  // The stored value only; unread or refused says nothing
+                  // here, and its page says which (INV-24).
+                  value: switch (genAI) {
+                    GenAI.on => 'On',
+                    GenAI.off => 'Off',
+                    _ => null,
+                  },
+                  onTap: () => open('/settings/ai'),
                 ),
-              ),
+                if (aiOn)
+                  KitSetListRow(
+                    key: SettingsPage.rowKey('summaries'),
+                    icon: Icons.title,
+                    title: 'Summaries',
+                    onTap: () => open('/settings/summaries'),
+                  ),
+                if (aiOn)
+                  KitSetListRow(
+                    key: SettingsPage.rowKey('librarian'),
+                    icon: Icons.chat_bubble_outline,
+                    title: 'Your librarian',
+                    subtitle: 'The voice your library answers in',
+                    onTap: () => context.go('/ask'),
+                  ),
+              ],
             ),
-
-            // ── Appearance ─────────────────────────────────────────────────
-            group(
-              'appearance',
-              KitRowList(
+            if (sourcesShown)
+              KitSetListGroup(
+                label: 'Library',
                 rows: [
-                  KitSettingRow(
-                    icon: Icons.wb_sunny_outlined,
-                    title: 'Theme',
-                    description:
-                        'Light, dark, or follow your system. The plum chrome '
-                        'stays warm either way.',
-                    wideControl: true,
-                    trailing: [
-                      // The reference's ThemeToggle: three glyphs, named by
-                      // their titles, no text (F-80 (3)); D keeps the three
-                      // icon buttons.
-                      KitThemeToggle(
-                        selected: switch (themeN.themeMode) {
-                          ThemeMode.light => 0,
-                          ThemeMode.system => 1,
-                          ThemeMode.dark => 2,
-                        },
-                        onChanged: (i) => themeN.setMode(
-                          const [
-                            ThemeMode.light,
-                            ThemeMode.system,
-                            ThemeMode.dark,
-                          ][i],
-                        ),
-                      ),
-                    ],
+                  KitSetListRow(
+                    key: SettingsPage.rowKey('sources'),
+                    icon: Icons.cloud_outlined,
+                    title: 'Connected sources',
+                    onTap: () => open('/settings/sources'),
                   ),
                 ],
               ),
-            ),
-
-            // ── The daily letter ───────────────────────────────────────────
-            group(
-              'letter',
-              KitRowList(
-                rows: [
-                  KitSettingRow(
-                    icon: Icons.mail_outline,
-                    title: 'Delivery & composition',
-                    description:
-                        'When your letter arrives, how many passages it '
-                        'carries, and which shelves it draws from.',
-                    // The link drops under the copy on a phone rather than
-                    // taking half the row's width from it.
-                    wideControl: true,
-                    trailing: [
-                      KitSettingLink(
-                        'Edit letter settings',
-                        onTap: () => KitNav.open(context, '/letters/settings'),
-                      ),
-                    ],
-                  ),
-                  // The way into Ask — absent while generative AI is off
-                  // (5.29.0, ADR-186; api/ai.md §What the switch hides).
-                  if (aiOn)
-                    KitSettingRow(
-                      icon: Icons.chat_bubble_outline,
-                      title: 'Your librarian',
-                      description:
-                          'The voice your library answers in when you ask it '
-                          'a question.',
-                      trailing: [
-                        KitSettingLink(
-                          'Open Ask',
-                          onTap: () => context.go('/ask'),
-                        ),
-                      ],
-                    ),
-                ],
-              ),
-            ),
-
-            // ── Generative AI (5.29.0, ADR-186, INV-34; 5.33.0, ADR-190) ───
-            group('ai', _GenerativeAISection(ai: ai)),
-
-            // ── Summaries (4.3.0 + 4.4.0, ADR-040) — absent while off ──────
-            if (aiOn) group('summaries', const SummariesSection()),
-
-            // ── Scripture (2.28.0, ADR-027 §7) ─────────────────────────────
-            //
-            // Client-local and per-device BY CONTRACT: the Scripture shelf and
-            // verse search are affordances, not account state, so a second
-            // device decides for itself. The readings LETTER is the opposite —
-            // contract state on its own settings document — which is why it
-            // is configured on Letters and only pointed at from here.
-            group(
-              'scripture',
-              ValueListenableBuilder<bool>(
-                valueListenable: LocalFlags.scripture,
-                builder: (context, on, _) => KitRowList(
-                  rows: [
-                    KitSettingRow(
-                      icon: Icons.menu_book_outlined,
-                      title: 'Verse search',
-                      description:
-                          'Turns a citation like Mt 16:24-28 into a '
-                          'verse-by-verse read of the passage, with the notes '
-                          'and books on your shelves that answer each verse.',
-                      trailing: [
-                        KitSwitch(
-                          value: on,
-                          tooltip: 'Verse search',
-                          // Write before you move: the preference is stored,
-                          // then the switch follows. A control that flips
-                          // first reverts only on reload, which is the
-                          // failure nobody sees.
-                          onChanged: (next) => LocalFlags.setScripture(next),
-                        ),
-                      ],
-                    ),
-                    if (on)
-                      KitSettingRow(
-                        icon: Icons.mail_outline,
-                        title: 'The readings letter',
-                        description:
-                            'A second letter carrying the day’s Mass '
-                            'readings. It has its own schedule and recipient, '
-                            'so it is set up with your letters rather than '
-                            'here.',
-                        trailing: [
-                          KitSettingLink(
-                            'Open Letters',
-                            onTap: () => context.go('/letters'),
-                          ),
-                        ],
-                      ),
-                  ],
+            KitSetListGroup(
+              label: 'Help',
+              footnote:
+                  'Setup replays first-run: bring in sources, write your '
+                  'librarian’s mission and tune your letter. Nothing you’ve '
+                  'set changes until you finish.',
+              rows: [
+                KitSetListRow(
+                  key: SettingsPage.rowKey('guide'),
+                  icon: Icons.book_outlined,
+                  title: 'The NoteLetter Guide',
+                  onTap: () => open('/guide'),
                 ),
-              ),
+                KitSetListRow(
+                  key: SettingsPage.rowKey('support'),
+                  icon: Icons.help_outline,
+                  title: 'Write to support',
+                  onTap: () => open('/support'),
+                ),
+                KitSetListRow(
+                  key: SettingsPage.rowKey('setup'),
+                  icon: KitQuill.icon,
+                  title: 'Run setup again',
+                  chevron: false,
+                  // Non-destructive by construction: the wizard writes nothing
+                  // until its last step (`screens/onboarding.md` §Replay).
+                  onTap: () => LocalFlags.onboardingReplay.value = true,
+                ),
+              ],
             ),
-
-            // ── Notifications (2.5.0, ADR-014) ─────────────────────────────
-            group(
-              'notifications',
-              KitRowList(
-                rows: [
-                  KitSettingRow(
-                    icon: Icons.notifications_none,
-                    title: 'Channels',
-                    description:
-                        'How you hear about what NoteLetter does — on-screen '
-                        'or by email, at the severity you choose.',
-                    trailing: [
-                      KitSettingLink(
-                        'Manage channels',
-                        onTap: () => KitNav.open(context, '/settings/notifications'),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+            KitSetListGroup(
+              rows: [
+                KitSetListRow(
+                  key: SettingsPage.rowKey('sign-out'),
+                  title: 'Sign out',
+                  danger: true,
+                  onTap: signOut,
+                ),
+              ],
             ),
-
-            // ── Sources (settings.md §Sources section, ruled 2026-10-09) ────
-            // The auto-organization settings' one home, between Notifications
-            // and Account, as the reference orders it, and only while a
-            // provider is connected: the section draws its head with itself.
-            // Mounted either way — it is what reads the integrations.
-            SourcesSection(
-              focus: widget.focusSources,
-              head: sourcesShown
-                  ? KitDSetGroup(
-                      n: ids.indexOf('sources'),
-                      title: 'Sources',
-                      headKey: _sec.keyOf('sources'),
-                    )
-                  : null,
-            ),
-
-            // ── Account ────────────────────────────────────────────────────
-            group(
-              'account',
-              KitRowList(
-                rows: [
-                  const _PlanRow(),
-                  KitSettingRow(
-                    icon: Icons.person_outline,
-                    leading: KitAvatarPlate(KitAvatarPlate.initialsOf(who)),
-                    title: named ? user!.displayName! : 'Your account',
-                    description: user?.email,
-                    trailing: [
-                      KitSettingLink(
-                        'Sign out',
-                        icon: Icons.logout,
-                        onTap: signOut,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-
             const KitBuildStamp(
               contract: BuildInfo.contractPin,
               platform: BuildInfo.platform,
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// A page a Settings row opens: the bar's way back names Settings, the
+/// masthead its name, and its controls in the D settings register
+/// ([KitDSetScope]) — the rows, descriptions and refusals each setting has
+/// always had, one setting at a time.
+class SettingsSubpage extends StatefulWidget {
+  final String title;
+  final String? stand;
+  final Widget child;
+
+  const SettingsSubpage({
+    super.key,
+    required this.title,
+    this.stand,
+    required this.child,
+  });
+
+  @override
+  State<SettingsSubpage> createState() => _SettingsSubpageState();
+}
+
+class _SettingsSubpageState extends State<SettingsSubpage> {
+  @override
+  void initState() {
+    super.initState();
+    // A page reached by its address alone still reads what it draws: the
+    // local flags, and the one app-wide AI subscription (idempotent; the
+    // shell starts it too).
+    LocalFlags.ensureLoaded();
+    context.read<AiSettingsNotifier?>()?.start();
+  }
+
+  @override
+  Widget build(BuildContext context) => KitDPage(
+    folio: 'Settings',
+    back: KitDBackControl(
+      'Settings',
+      onTap: () => KitNav.back(context, '/settings'),
+    ),
+    crumbStacks: true,
+    title: widget.title,
+    stand: widget.stand,
+    child: KitDSetScope(child: widget.child),
+  );
+}
+
+/// Appearance: the theme, as three rows with a check on the one chosen.
+class AppearanceSettingsPage extends StatelessWidget {
+  const AppearanceSettingsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final themeN = context.watch<ThemeNotifier>();
+    final t = Tokens.of(context);
+    Widget choice(ThemeMode m, IconData icon) => KitSetListRow(
+      key: ValueKey('set-theme-${m.name}'),
+      icon: icon,
+      title: themeWord(m),
+      trailing: themeN.themeMode == m
+          ? KitIcon(Icons.check, size: 20, color: t.accentText)
+          : const SizedBox(width: 20),
+      onTap: () {
+        if (themeN.themeMode == m) return;
+        KitHaptics.select();
+        themeN.setMode(m);
+      },
+    );
+    return SettingsSubpage(
+      title: 'Appearance',
+      stand:
+          'Light, dark, or follow your system. The plum chrome stays warm '
+          'either way.',
+      child: KitSetListGroup(
+        label: 'Theme',
+        rows: [
+          choice(ThemeMode.light, Icons.wb_sunny_outlined),
+          choice(ThemeMode.dark, Icons.dark_mode_outlined),
+          choice(ThemeMode.system, Icons.brightness_auto_outlined),
+        ],
+      ),
+    );
+  }
+}
+
+/// Generative AI and Video reading (settings.md §Generative AI section).
+class AiSettingsPage extends StatelessWidget {
+  const AiSettingsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => SettingsSubpage(
+    title: 'Generative AI',
+    child: _GenerativeAISection(ai: context.watch<AiSettingsNotifier?>()),
+  );
+}
+
+/// Summaries (settings.md §Summaries section) — reached only while generative
+/// AI is on; an address reached while it is off says so.
+class SummariesSettingsPage extends StatelessWidget {
+  const SummariesSettingsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final ai = context.watch<AiSettingsNotifier?>();
+    final aiOn = ai == null || ai.aiOn;
+    return SettingsSubpage(
+      title: 'Summaries',
+      child: aiOn
+          ? const SummariesSection()
+          : const KitDNone('Summaries are off while generative AI is off.'),
+    );
+  }
+}
+
+/// Scripture (2.28.0, ADR-027 §7): client-local and per-device BY CONTRACT.
+/// The readings LETTER is the opposite — contract state on its own settings
+/// document — which is why it is configured on Letters and only pointed at
+/// from here.
+class ScriptureSettingsPage extends StatelessWidget {
+  const ScriptureSettingsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => SettingsSubpage(
+    title: 'Scripture',
+    child: ValueListenableBuilder<bool>(
+      valueListenable: LocalFlags.scripture,
+      builder: (context, on, _) => KitRowList(
+        rows: [
+          KitSettingRow(
+            icon: Icons.menu_book_outlined,
+            title: 'Verse search',
+            description:
+                'Turns a citation like Mt 16:24-28 into a verse-by-verse '
+                'read of the passage, with the notes and books on your '
+                'shelves that answer each verse.',
+            trailing: [
+              KitSwitch(
+                value: on,
+                tooltip: 'Verse search',
+                // Write before you move: the preference is stored, then the
+                // switch follows.
+                onChanged: (next) => LocalFlags.setScripture(next),
+              ),
+            ],
+          ),
+          if (on)
+            KitSettingRow(
+              icon: Icons.mail_outline,
+              title: 'The readings letter',
+              description:
+                  'A second letter carrying the day’s Mass readings. It has '
+                  'its own schedule and recipient, so it is set up with your '
+                  'letters rather than here.',
+              trailing: [
+                KitSettingLink(
+                  'Open Letters',
+                  onTap: () => context.go('/letters'),
+                ),
+              ],
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Connected sources (settings.md §Sources section): the auto-organization
+/// settings' one home — what the Sources page's door opens.
+class SourcesSettingsPage extends StatelessWidget {
+  const SourcesSettingsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => SettingsSubpage(
+    title: 'Connected sources',
+    stand:
+        'How NoteLetter files what arrives from the services you have '
+        'connected.',
+    // The section draws nothing until a service is connected; the page says
+    // so rather than stand empty.
+    child: SourcesSection.shownFor(context.watch<CloudNotifier?>())
+        ? const SourcesSection()
+        : const KitDNone(
+            'No service is connected. Connect one from Add a source.',
+          ),
+  );
+}
+
+/// Your account: the plan, who you are signed in as, and Sign out.
+class AccountSettingsPage extends StatelessWidget {
+  const AccountSettingsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final user = context.watch<AuthNotifier>().user;
+    final named = user?.displayName?.trim().isNotEmpty ?? false;
+    final who = named ? user!.displayName! : (user?.email ?? '');
+    return SettingsSubpage(
+      title: 'Account',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          KitRowList(
+            rows: [
+              const _PlanRow(),
+              KitSettingRow(
+                icon: Icons.person_outline,
+                leading: KitAvatarPlate(KitAvatarPlate.initialsOf(who)),
+                title: named ? user!.displayName! : 'Your account',
+                description: user?.email,
+              ),
+            ],
+          ),
+          const SizedBox(height: 28),
+          KitSetListGroup(
+            rows: [
+              KitSetListRow(
+                key: SettingsPage.rowKey('account-sign-out'),
+                title: 'Sign out',
+                danger: true,
+                onTap: () => context.read<AuthNotifier>().signOut(),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

@@ -312,6 +312,7 @@ class _ProgramEditorPageState extends State<ProgramEditorPage> {
           : 'Choose what you want to keep, and when you want to be '
                 'asked about it.',
       sheet: KitDSheet(
+        namesPage: true,
         label: 'This program',
         // A confirm opened from the running head must not leave it dropped
         // over the confirm: Delete folds it first.

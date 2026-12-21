@@ -45,7 +45,16 @@ class LetterSettingsPage extends StatefulWidget {
   /// signed-in account.
   final String Function() accountEmail;
 
-  const LetterSettingsPage({super.key, this.accountEmail = _signedInEmail});
+  /// Opened from Settings' *Your letter* row (`?from=settings`): the way back
+  /// names Settings and returns there, rather than to a Letters page the
+  /// reader never visited.
+  final bool fromSettings;
+
+  const LetterSettingsPage({
+    super.key,
+    this.accountEmail = _signedInEmail,
+    this.fromSettings = false,
+  });
 
   @override
   State<LetterSettingsPage> createState() => _LetterSettingsPageState();
@@ -436,8 +445,15 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
 
     return KitDPage(
       folio: ['Letters', 'Settings', ?schedule].join(' · '),
-      back: KitDBackControl('Letters',
-          onTap: () => KitNav.back(context, '/letters')),
+      back: widget.fromSettings
+          ? KitDBackControl(
+              'Settings',
+              onTap: () => KitNav.back(context, '/settings'),
+            )
+          : KitDBackControl(
+              'Letters',
+              onTap: () => KitNav.back(context, '/letters'),
+            ),
       // On a phone the folio cannot fit beside the crumb, so it stands under
       // it, as web's `flex-wrap` puts it (Support's fits, and stays inline).
       crumbStacks: true,

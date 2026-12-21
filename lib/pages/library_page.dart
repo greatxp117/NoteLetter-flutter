@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../models/document.dart';
 import '../models/newsletter.dart';
 import '../models/study.dart';
+import '../services/analytics.dart';
 import '../services/api.dart';
 import '../services/api_service.dart' show ApiException;
 import '../services/error_text.dart';
@@ -22,6 +23,7 @@ import '../state/tags_notifier.dart';
 import '../widgets/kit/kit.dart';
 import '../widgets/quick_add.dart';
 import '../widgets/sidebar.dart' show shellAiKnown, shellAiOn;
+import 'letters/letter_reader.dart' show openLetterSheet;
 import 'tags/shelf_sheet.dart' show showShelfSheet;
 import 'tags/suggest_shelves.dart';
 
@@ -387,6 +389,20 @@ class _LibraryPageState extends State<LibraryPage> {
               libState: libState,
               now: now,
               onLetters: () => go('/letters'),
+              // The full letter rises over Home (screens/letters.md §The full
+              // letter); its back control names Home.
+              onRead: read.letter == null
+                  ? null
+                  : () => _openLetter(context, read.letter!),
+              onListen: offersListen(
+                    settings.newsletter?.readAloud,
+                    read.letter,
+                  )
+                  ? () => _openLetter(context, read.letter!, listen: true)
+                  : null,
+              onPassage: read.letter == null
+                  ? null
+                  : (i) => _openLetter(context, read.letter!, at: i),
               onSettings: openLetterSettings,
             ),
           ),
@@ -608,4 +624,15 @@ Future<KitLetterWrite> writeLetterSettings(
   } catch (_) {
     return const KitLetterWrite(error: 'The change was not saved.');
   }
+}
+
+/// Home's letter, opened: the full letter as a sheet over Home.
+void _openLetter(
+  BuildContext context,
+  Newsletter letter, {
+  bool listen = false,
+  int? at,
+}) {
+  Analytics.track('letter_opened');
+  openLetterSheet(context, letter, backLabel: 'Home', listen: listen, at: at);
 }

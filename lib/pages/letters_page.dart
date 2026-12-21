@@ -92,8 +92,7 @@ String lettersSentFigure({
 }
 
 /// `{Daily | Weekdays | Weekly} at {h:mm AM}` from the settings read; null
-/// while delivery is off or unread.
-@visibleForTesting
+/// while delivery is off or unread. Settings' *Your letter* row says it too.
 String? lettersWhen(NewsletterSettings? s) {
   if (s == null || !s.enabled) return null;
   final time = s.deliveryTime.isEmpty ? '07:00' : s.deliveryTime;
@@ -223,8 +222,22 @@ class _LettersPageState extends State<LettersPage> {
   /// archive row and the sheet's *Read the latest letter* count the same way
   /// by construction. What is emitted is that A letter was opened, never which
   /// one: the archive key is a Firestore id (INV-25b).
-  void _openLetter(Newsletter? n, {bool listen = false}) {
+  void _openLetter(Newsletter? n, {bool listen = false, int? at}) {
     if (n != null && n != _open) Analytics.track('letter_opened');
+    // A daily letter opens as the full letter, a sheet over this page
+    // (screens/letters.md §The full letter). The readings letter stays a
+    // page: its *See all* leads on into the live day view, which returns to
+    // it.
+    if (n != null && !n.isScripture) {
+      openLetterSheet(
+        context,
+        n,
+        backLabel: 'All letters',
+        listen: listen,
+        at: at,
+      );
+      return;
+    }
     setState(() {
       _open = n;
       _listenOnOpen = n != null && listen;
@@ -672,6 +685,9 @@ class _LettersPageState extends State<LettersPage> {
               onListen: offersListen(cfg?.readAloud, latest)
                   ? () => _openLetter(latest, listen: true)
                   : null,
+              onPassage: latest == null
+                  ? null
+                  : (i) => _openLetter(latest, at: i),
               onSettings: _openPanel,
             ),
           ),

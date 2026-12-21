@@ -1033,12 +1033,18 @@ class KitDSheet {
   /// `.d-peek-prog`). The page's own; nothing else draws one.
   final Widget? foot;
 
+  /// The line already names the page (Ask's open conversation, a shelf, a
+  /// study program, For your review): the phone's bar keeps it one line
+  /// rather than set the page's title over a line that repeats it (§30.1).
+  final bool namesPage;
+
   const KitDSheet({
     required this.label,
     required this.peek,
     required this.body,
     this.foldOnPick = false,
     this.foot,
+    this.namesPage = false,
   });
 }
 
@@ -2156,6 +2162,21 @@ class _KitSheetBackState extends State<KitSheetBack> {
 
 // ── §30 Phone (native) — the phone's bar (ADR-309) ──────────────────────────
 
+/// The reader's own text scale, times [factor]: the bar's second line draws a
+/// page's running line smaller without overriding the size the reader chose.
+class _TimesScaler extends TextScaler {
+  final TextScaler base;
+  final double factor;
+  const _TimesScaler(this.base, this.factor);
+
+  @override
+  double scale(double fontSize) => base.scale(fontSize) * factor;
+
+  @override
+  // ignore: deprecated_member_use
+  double get textScaleFactor => base.textScaleFactor * factor;
+}
+
 /// The phone's header, as a native app draws one (§30 *Phone (native)*,
 /// ADR-309), at a window of 1024 or less: it replaces the plum app header and
 /// the running head's line, which together held 100 points of every screen.
@@ -2322,12 +2343,22 @@ class _KitPhoneBarState extends State<KitPhoneBar> {
       ),
     );
 
+    final title = widget.title.replaceAll('*', '');
+    final on = widget.titleOn || _open;
+    // On a page with a sheet the bar's middle is two lines once it shows: the
+    // page's title over its running line (§30.1; Xavier, 2026-12-21: "see the
+    // title of a source in the header more clearly"). The way back gives its
+    // words up to them, as a native back does to a title that needs the room.
+    final twoLines =
+        on && sheet != null && !sheet.namesPage && title.isNotEmpty;
+
     final Widget leading = back != null
         ? KitDBackControl(
             back.label,
             key: const ValueKey('d-bar-back'),
             onTap: back.onTap,
             bar: true,
+            showLabel: !twoLines,
           )
         : barButton(
             key: const ValueKey('d-bar-menu'),
@@ -2339,8 +2370,6 @@ class _KitPhoneBarState extends State<KitPhoneBar> {
             onTap: () => Scaffold.maybeOf(context)?.openDrawer(),
           );
 
-    final title = widget.title.replaceAll('*', '');
-    final on = widget.titleOn || _open;
     // In the tree only while it shows: the masthead holds the page's title
     // and its sheet's line until they go under the bar.
     final Widget middle = AnimatedSwitcher(
@@ -2385,7 +2414,42 @@ class _KitPhoneBarState extends State<KitPhoneBar> {
                     height: 40,
                     child: Row(
                       children: [
-                        Expanded(child: sheet.peek),
+                        Expanded(
+                          child: !twoLines
+                              ? sheet.peek
+                              : Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      title,
+                                      key: const ValueKey('d-bar-peek-title'),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTheme.serif(
+                                        fontSize: 15.5,
+                                        height: 19 / 15.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: t.fg,
+                                        opsz: 24,
+                                      ),
+                                    ),
+                                    // The running line under it, at 0.76 of
+                                    // its size: every peek's words scale with
+                                    // the reader's own text size, so a page's
+                                    // peek needs no second form.
+                                    MediaQuery(
+                                      data: MediaQuery.of(context).copyWith(
+                                        textScaler: _TimesScaler(
+                                          MediaQuery.textScalerOf(context),
+                                          0.76,
+                                        ),
+                                      ),
+                                      child: sheet.peek,
+                                    ),
+                                  ],
+                                ),
+                        ),
                         const SizedBox(width: 6),
                         AnimatedRotation(
                           turns: _open ? 0.5 : 0,

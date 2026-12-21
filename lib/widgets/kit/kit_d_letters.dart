@@ -16,10 +16,7 @@ import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_lift.dart';
-import 'kit_controls.dart' show KitButton;
-import 'kit_d_format.dart';
 import 'kit_d_frame.dart' show KitContentsItem, KitSections;
-import 'kit_d_home.dart' show KitLetterPassages;
 import 'kit_d_letter.dart';
 import 'kit_d_parts.dart';
 import 'kit_d_shelf.dart' show KitDNote;
@@ -27,6 +24,7 @@ import 'kit_failure.dart' show KitFailureInline, kitRevealNearest;
 import 'kit_letter.dart' show KitLetterBadge;
 import 'kit_text.dart' show KitText;
 import 'kit_busy_mark.dart';
+import 'kit_letter_compact.dart';
 
 // ── Letters: the latest letter ──────────────────────────────────────────────
 
@@ -108,70 +106,11 @@ class KitLetterKicker extends StatelessWidget {
   }
 }
 
-/// `.ed-head` on Letters (not in Home's paper): serif 600
-/// `clamp(36px, 5cqi, 62px)`/1.02, `-0.026em`, letterpressed, left, 14 under
-/// the kicker. [width] is the letter's own (`cqi`).
-class _Head extends StatelessWidget {
-  final String text;
-  final double width;
-  const _Head(this.text, {required this.width});
-
-  @override
-  Widget build(BuildContext context) {
-    final size = (0.05 * width).clamp(36.0, 62.0);
-    return Padding(
-      padding: const EdgeInsets.only(top: 14),
-      child: Semantics(
-        header: true,
-        child: Text(
-          text,
-          style: AppTheme.serif(
-            fontSize: size,
-            height: 1.02,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -0.026 * size,
-            color: Tokens.of(context).fg,
-            opsz: 60,
-          ).copyWith(shadows: AppShadows.letterpress),
-        ),
-      ),
-    );
-  }
-}
-
-/// `.ed-deck` — serif italic 20/31 `--fg-lede`, at most about 62 characters,
-/// 14 under the head.
-class _Deck extends StatelessWidget {
-  final String text;
-  const _Deck(this.text);
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 14),
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 62 * 20 * 0.48),
-      child: Text(
-        text,
-        style: AppTheme.serif(
-          fontSize: 20,
-          height: 31 / 20,
-          fontStyle: FontStyle.italic,
-          color: Tokens.of(context).fgLede,
-          opsz: 22,
-        ),
-      ),
-    ),
-  );
-}
-
 /// What [KitLatestLetter] shows.
 enum KitLatestState { loading, none, refused, built }
 
-/// Letters' latest letter (web `LatestLetter`, the prototype's `LatestD`): the
-/// letter card under its **kicker** — `The letter · No. {n}`, the day, and at
-/// the right its figures — then the title, the lede, ALL its passages (kit
-/// `LetterPassages`) and *Read the letter* (secondary) · *Listen* (secondary,
-/// only where the letter is read aloud, 5.100.0) · *Letter settings* (ghost).
+/// Letters' latest letter: the compact letter ([KitLetterCompact],
+/// screens/letters.md §The compact letter), its ghost *Letter settings*.
 /// Loading is the kicker over skeleton lines; none yet and a refused
 /// archive read are the kicker over their head (the failure itself is §14.1
 /// under *Sent*, INV-24).
@@ -189,6 +128,9 @@ class KitLatestLetter extends StatelessWidget {
   /// no control is drawn — never a held one.
   final VoidCallback? onListen;
   final VoidCallback onSettings;
+
+  /// Opens the full letter at passage `i` (0-based).
+  final ValueChanged<int>? onPassage;
   final DateTime? now;
 
   const KitLatestLetter({
@@ -199,95 +141,27 @@ class KitLatestLetter extends StatelessWidget {
     this.figures,
     this.onRead,
     this.onListen,
+    this.onPassage,
     this.now,
   });
 
   @override
-  Widget build(BuildContext context) {
-    final p = parts;
-    final built = state == KitLatestState.built && p != null;
-    final kicker = KitLetterKicker(
-      lead: 'The letter${built && p.no != null ? ' · No. ${p.no}' : ''}',
-      day: built
-          ? (kitIsToday(p.at, now) ? 'This morning' : kitLongDay(p.at ?? 0))
-          : null,
-      right: built ? figures : null,
-    );
-    return LayoutBuilder(
-      builder: (context, c) {
-        final w = c.maxWidth.isFinite ? c.maxWidth : 800.0;
-        final children = <Widget>[kicker];
-        switch (state) {
-          case KitLatestState.loading:
-            children.add(
-              const KitSkeletonLines(
-                top: 22,
-                lines: [KitSkelLine(0.5, true), KitSkelLine(0.7)],
-              ),
-            );
-          case KitLatestState.none:
-            children
-              ..add(_Head('No letter yet', width: w))
-              ..add(
-                const _Deck('It draws from what’s in your library so far.'),
-              );
-          case KitLatestState.refused:
-            children.add(_Head('Your letters could not be read', width: w));
-          case KitLatestState.built:
-            if (p == null) break;
-            children.add(_Head(p.title, width: w));
-            if (p.lede.isNotEmpty) children.add(_Deck(p.lede));
-            children.add(KitLetterPassages(sections: p.sections));
-            children.add(
-              Container(
-                margin: const EdgeInsets.only(top: 26),
-                padding: const EdgeInsets.only(top: 20),
-                decoration: BoxDecoration(
-                  border: Border(
-                    top: BorderSide(color: Tokens.of(context).rule),
-                  ),
-                ),
-                child: Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    KitButton.secondary(
-                      'Read the letter',
-                      key: const ValueKey('d-letters-read'),
-                      icon: Icons.mail_outline,
-                      onPressed: onRead,
-                    ),
-                    if (onListen != null)
-                      KitButton.secondary(
-                        'Listen',
-                        key: const ValueKey('d-letters-listen'),
-                        icon: Icons.headset_outlined,
-                        onPressed: onListen,
-                      ),
-                    KitButton.ghost(
-                      'Letter settings',
-                      key: const ValueKey('d-letters-settings'),
-                      icon: Icons.tune,
-                      onPressed: onSettings,
-                    ),
-                  ],
-                ),
-              ),
-            );
-        }
-        return Semantics(
-          container: true,
-          liveRegion: state == KitLatestState.loading,
-          child: Column(
-            key: const ValueKey('d-letters-latest'),
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: children,
-          ),
-        );
-      },
-    );
-  }
+  Widget build(BuildContext context) => KitLetterCompact(
+    key: const ValueKey('d-letters-latest'),
+    state: state,
+    parts: parts,
+    figures: figures,
+    onRead: onRead,
+    onListen: onListen,
+    onPassage: onPassage,
+    settingsLabel: 'Letter settings',
+    settingsIcon: Icons.tune,
+    onSettings: onSettings,
+    readKey: const ValueKey('d-letters-read'),
+    listenKey: const ValueKey('d-letters-listen'),
+    settingsKey: const ValueKey('d-letters-settings'),
+    now: now,
+  );
 }
 
 // ── Letters: the send line ──────────────────────────────────────────────────

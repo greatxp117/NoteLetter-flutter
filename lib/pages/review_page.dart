@@ -135,6 +135,7 @@ class _ReviewPageState extends State<ReviewPage> {
           'until you decide.',
       sections: _sec,
       sheet: KitDSheet(
+        namesPage: true,
         label: 'Waiting on you',
         foldOnPick: true,
         peek: items.isNotEmpty

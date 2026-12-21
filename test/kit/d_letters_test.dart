@@ -575,7 +575,9 @@ void main() {
       );
     });
 
-    testWidgets('a row with a body opens the letter, and comes back', (
+    testWidgets(
+        'a row with a body opens the letter as a sheet over the list, and '
+        'its back puts it away (screens/letters.md §The full letter)', (
       tester,
     ) async {
       await pumpLetters(
@@ -584,13 +586,21 @@ void main() {
         settings: LettersSettings(_on),
       );
       await tester.tap(find.byKey(const ValueKey('d-lrow-n2')));
-      await lettersFrames(tester);
+      // The sheet's rise is the platform's (~0.5 s): a second settles it.
+      await lettersFrames(tester, 20);
       expect(find.byType(LetterReaderView), findsOneWidget);
+      expect(find.byKey(const ValueKey('d-lrow-n2'), skipOffstage: false),
+          findsOneWidget,
+          reason: 'the list stays under the sheet, not replaced by it');
       expect(KitPageTools.instance.action?.label, 'Open in email');
-      await tester.tap(find.byType(KitDBackControl));
-      await lettersFrames(tester);
+      await tester.tap(find.descendant(
+          of: find.byType(LetterReaderView),
+          matching: find.byType(KitDBackControl)));
+      await lettersFrames(tester, 20);
       expect(find.byType(LetterReaderView), findsNothing);
       expect(find.byKey(const ValueKey('d-lrow-n2')), findsOneWidget);
+      expect(KitPageTools.instance.action?.label, isNot('Open in email'),
+          reason: 'the list\'s action is back in the tab bar');
     });
 
     testWidgets('an empty row is informational: it does not open', (
@@ -643,7 +653,9 @@ void main() {
           tester.getTopLeft(figs).dy,
           greaterThan(tester.getTopLeft(kick).dy),
         );
-        expect(tester.getTopRight(figs).dx, closeTo(402 - 18, 1));
+        // The latest letter is the compact card (§The compact letter): its
+        // figures end at the card's padding, inside the page's gutter.
+        expect(tester.getTopRight(figs).dx, closeTo(402 - 18 - 1 - 18, 1));
         // The send action is the tab bar's centre on a phone; the page
         // declares it.
         expect(KitPageTools.instance.action?.short, 'Send now');

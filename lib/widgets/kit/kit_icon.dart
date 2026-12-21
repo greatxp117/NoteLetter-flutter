@@ -78,6 +78,10 @@ final Map<IconData, String> _webFor = {
   Icons.check: 'IcoCheck',
   Icons.arrow_forward: 'IcoArrowR',
   Icons.menu_book_outlined: 'IcoLibrary',
+  // The Guide's glyph, as web's navigation draws it (2026-12-21).
+  Icons.book_outlined: 'IcoBook',
+  // A verse: Settings' Scripture row.
+  Icons.format_quote: 'IcoQuote',
   Icons.mail_outline: 'IcoMail',
   Icons.mail_outlined: 'IcoLetter',
   Icons.chat_bubble_outline: 'IcoChat',

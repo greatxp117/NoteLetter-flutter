@@ -3606,3 +3606,17 @@ a new obligation on a finished screen is a new item.
 - extra_gates: test/kit/shelf_list_and_glyph_test.dart: List draws no description (a named shelf's or Unshelved's), Grid keeps it, the facet's link on the label's line opens /shelves, absent without the callback; web_icons_test holds the mirror current
 - notes: Xavier 2026-12-21: a link to the Shelves page from the Library, no description in the List view of the shelves, and a new shelf glyph in the style of the source covers. Built in tandem with web (the glyph is the generated mirror, so it cannot wait: web_icons_test reads web's icons.jsx). Frames wait for his look: a different glyph would re-shoot them.
 - placed: after F-246
+
+## F-248 · Phone, Flutter first (ADR-309): the bar names the page over its line; one letter in two forms (the compact card with Read and Listen under the lede, the full letter as a native sheet whose running line follows its passages); Settings as a list that drills down (UI-only at 5.118.1)
+- status: blocked: Xavier's approval on his iPhone (frames taken 2026-12-21 against the alt-port seed); web's phone port follows it
+- screen: settings
+- route: /settings
+- spec: spec/component-kit.md §30.1; spec/features/letter-forms.md; spec/screens/letters.md §The compact letter, §The full letter; spec/screens/library.md §Composition item 3; spec/screens/settings.md §Phone (native)
+- web: src/kit/d/PhoneChrome.jsx; src/kit/d/letter.js; src/pages/LettersView.jsx; src/pages/LibraryHome.jsx; src/pages/SettingsView.jsx
+- flutter: lib/widgets/kit/kit_d_frame.dart; lib/widgets/kit/kit_letter_compact.dart; lib/widgets/kit/kit_letter_doc.dart; lib/pages/letters/letter_reader.dart; lib/widgets/kit/kit_settings_list.dart; lib/pages/settings_page.dart; lib/router.dart
+- folds: 5.118.1
+- device_test: integration_test/device_run_test.dart (settings shows the Summaries section; the Plan row; Generative AI off) updated to the drill-down routes; not run this lane
+- shots: reader-bar; home-letter; letters; letter-sheet; letter-sheet-scrolled; settings; settings-ai; settings-appearance
+- extra_gates: test/kit/bar_title_test.dart; test/kit/letter_doc_test.dart; test/kit/d_settings_test.dart; test/contract/connect_card_test.dart; hold states reader-scrolled, letter-sheet, letter-sheet-scrolled
+- notes: Xavier 2026-12-21, items 1, 4, 5 and 6 of six. Items 2 (app-wide search) and 3 (junk inside a source) are separate lanes.
+- placed: after F-247

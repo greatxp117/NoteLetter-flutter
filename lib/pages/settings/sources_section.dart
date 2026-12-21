@@ -20,22 +20,17 @@ import '../../widgets/kit/kit.dart';
 /// Until the ruling this section was headed Organization and held only the
 /// per-provider door; the threshold, the mode and the switches were drawn on
 /// Sources (`OrganizationSettingsPanel`), while the reference drew them here.
-/// The Sources page now links here (`/settings/sources`), and [focus] is how
-/// that route opens Settings at this section.
+/// The Sources page now links here (`/settings/sources`), Settings' own
+/// *Connected sources* page (2026-12-21).
 ///
 /// Nothing is drawn while no provider is connected, as on the reference.
 class SourcesSection extends StatefulWidget {
-  /// Scroll this section into view once it is drawn — the `/settings/sources`
-  /// route. It is drawn only after the integrations read lands, so a scroll on
-  /// the page's first frame would find nothing to scroll to.
-  final bool focus;
-
   /// The page's §31 head for this group (D's Settings), drawn only when the
   /// section is — it exists only with a connected service — and the place a
   /// `/settings/sources` arrival scrolls to.
   final Widget? head;
 
-  const SourcesSection({super.key, this.focus = false, this.head});
+  const SourcesSection({super.key, this.head});
 
   /// The reference's order for this section (web `ORG_PROVIDERS`), which is
   /// not the connect grid's.
@@ -92,7 +87,6 @@ class _SourcesSectionState extends State<SourcesSection> {
   String? _flagProvider;
   String? _error;
   double? _dragThreshold; // the drag in flight; the stored value otherwise
-  bool _scrolled = false;
 
   @override
   void initState() {
@@ -145,22 +139,12 @@ class _SourcesSectionState extends State<SourcesSection> {
     });
   }
 
-  void _focusOnce() {
-    if (!widget.focus || _scrolled) return;
-    _scrolled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      Scrollable.ensureVisible(context, alignment: 0);
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final cloud = context.watch<CloudNotifier?>();
     if (cloud == null) return const SizedBox.shrink();
     final connected = SourcesSection.connectedOf(cloud);
     if (connected.isEmpty) return const SizedBox.shrink();
-    _focusOnce();
 
     final org = context.watch<OrgNotifier?>();
     final settings = org?.settings;

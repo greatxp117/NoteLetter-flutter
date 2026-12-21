@@ -363,6 +363,12 @@ class KitDBackControl extends StatelessWidget {
   /// stays in the masthead's crumb.
   final bool bar;
 
+  /// The bar form's words: drawn at rest, folded to the chevron alone while
+  /// the bar's middle carries the page's title over its running line, as a
+  /// native back gives its label up to a title that needs the room (§30.1;
+  /// Xavier, 2026-12-21). The control keeps [label] as its accessible name.
+  final bool showLabel;
+
   const KitDBackControl(
     this.label, {
     super.key,
@@ -370,6 +376,7 @@ class KitDBackControl extends StatelessWidget {
     this.separator = false,
     this.trail = const [],
     this.bar = false,
+    this.showLabel = true,
   });
 
   @override
@@ -408,16 +415,23 @@ class KitDBackControl extends StatelessWidget {
           children: [
             KitIcon(Icons.chevron_left, size: 26, color: t.fg),
             Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: AppTheme.fontSans,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w500,
-                  color: t.fg,
-                ),
+              child: AnimatedSize(
+                duration: KitD.dur(context, AppMotion.durBase),
+                curve: AppMotion.easeOut,
+                alignment: Alignment.centerLeft,
+                child: showLabel
+                    ? Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: AppTheme.fontSans,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                          color: t.fg,
+                        ),
+                      )
+                    : const SizedBox(height: 0, width: 0),
               ),
             ),
           ],

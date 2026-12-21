@@ -12,9 +12,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../models/document.dart';
 import '../../theme/app_colors.dart';
-import '../../theme/app_motion.dart';
 import '../../theme/app_radius.dart';
-import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
@@ -27,10 +25,11 @@ import 'kit_d_library.dart' show KitDropCard;
 import 'kit_d_parts.dart';
 import 'kit_d_shelves.dart';
 import 'kit_failure.dart' show KitFailureInline;
-import 'kit_shell.dart' show KitCardsGlyph, KitGlyph, KitQuill, KitUploadGlyph;
+import 'kit_shell.dart' show KitCardsGlyph, KitGlyph, KitUploadGlyph;
 import 'kit_text.dart' show KitText;
-import 'kit_source_link.dart';
 import 'kit_busy_mark.dart';
+import 'kit_d_letters.dart' show KitLatestState;
+import 'kit_letter_compact.dart';
 import 'kit_progress.dart';
 import '../../shared/shelf_pick.dart' show libraryReadLine;
 import 'kit_icon.dart';
@@ -426,8 +425,18 @@ class KitEditionLetter extends StatelessWidget {
   final KitLetterSchedule? sched;
   final KitLibState libState;
 
-  /// *Read the letter* / *Go to Letters* — opens Letters.
+  /// *Go to Letters* (a refused read) — opens Letters.
   final VoidCallback onLetters;
+
+  /// *Read the letter* — the full letter over Home; null falls back to
+  /// [onLetters].
+  final VoidCallback? onRead;
+
+  /// The letter read aloud; null where it is not offered.
+  final VoidCallback? onListen;
+
+  /// Opens the full letter at passage `i`.
+  final ValueChanged<int>? onPassage;
 
   /// The ghost *Letter settings* / *Next letter …* — the §28 panel, or Letter
   /// settings where the page has none.
@@ -442,79 +451,33 @@ class KitEditionLetter extends StatelessWidget {
     required this.libState,
     required this.onLetters,
     required this.onSettings,
+    this.onRead,
+    this.onListen,
+    this.onPassage,
     this.now,
   });
 
   @override
   Widget build(BuildContext context) {
-    final t = Tokens.of(context);
-    return LayoutBuilder(
-      builder: (context, c) {
-        final w = c.maxWidth.isFinite ? c.maxWidth : 800.0;
-        // `@container hx (max-width:600px)`: the phone's card.
-        final narrow = w <= 600;
-        final padH = narrow ? 18.0 : (0.04 * w).clamp(22.0, 52.0);
-        // The card's 1px edge on each side is inside its width.
-        final inner = math.max(0.0, w - 2 * padH - 2);
-        return Semantics(
-          container: true,
-          child: Container(
-            key: const ValueKey('ed-letter'),
-            padding: narrow
-                ? const EdgeInsets.fromLTRB(18, 24, 18, 22)
-                : EdgeInsets.symmetric(horizontal: padH, vertical: 30),
-            decoration: BoxDecoration(
-              color: t.surface,
-              border: Border.all(color: t.border),
-              borderRadius: narrow ? AppRadius.lgR : AppRadius.xlR,
-              boxShadow: AppShadows.s2,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: _body(context, inner),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  List<Widget> _body(BuildContext context, double inner) {
     final p = parts;
-    final when = p == null
-        ? null
-        : (kitIsToday(p.at, now) ? 'This morning' : kitLongDay(p.at ?? 0));
-    List<Widget> head([String? right]) => [
-      _Letterhead(
-        meta: [
-          if (p?.vol != null) 'Vol. ${p!.vol}',
-          if (p?.no != null) 'No. ${p!.no}',
-          ?when,
-          ?right,
-        ].join(' · '),
-      ),
-    ];
-    final ghost = sched?.next;
-
     if (read.error != null) {
-      return [
-        ...head(),
-        _Headline('The letter could not be read', inner: inner),
-        Padding(
-          padding: const EdgeInsets.only(top: 14),
-          child: Center(child: KitFailureInline(read.error!)),
-        ),
-        _Actions([KitButton.ghost('Go to Letters', onPressed: onLetters)]),
-      ];
+      return KitLetterCompact(
+        cardKey: const ValueKey('ed-letter'),
+        state: KitLatestState.refused,
+        noneTitle: 'The letter could not be read',
+        failure: KitFailureInline(read.error!),
+        settingsLabel: 'Go to Letters',
+        settingsIcon: Icons.mail_outline,
+        onSettings: onLetters,
+        now: now,
+      );
     }
     if (!read.answered) {
-      return [
-        ...head(),
-        const KitSkeletonLines(
-          center: true,
-          lines: [KitSkelLine(0.5, true), KitSkelLine(0.7)],
-        ),
-      ];
+      return KitLetterCompact(
+        cardKey: const ValueKey('ed-letter'),
+        state: KitLatestState.loading,
+        now: now,
+      );
     }
     if (p == null) {
       // An empty library has nothing to write from yet: the letter says what
@@ -548,606 +511,42 @@ class KitEditionLetter extends StatelessWidget {
             'The first letter arrives ${kitNextInSentence(next)}, drawn from '
             'what’s indexed by then.';
       }
-      return [
-        ...head(),
-        _Headline(
-          !known
-              ? 'No letter has been built yet'
-              : first
-              ? 'Your first letter is waiting on your library'
-              : 'Your first letter is being written',
-          inner: inner,
-        ),
-        if (deck != null) _Deck(deck),
-        _Actions([
-          KitButton.ghost(
-            'Letter settings',
-            icon: Icons.schedule,
-            onPressed: onSettings,
-          ),
-        ]),
-      ];
+      return KitLetterCompact(
+        cardKey: const ValueKey('ed-letter'),
+        state: KitLatestState.none,
+        noneTitle: !known
+            ? 'No letter has been built yet'
+            : first
+            ? 'Your first letter is waiting on your library'
+            : 'Your first letter is being written',
+        noneDeck: deck ?? '',
+        settingsLabel: 'Letter settings',
+        settingsIcon: Icons.schedule,
+        onSettings: onSettings,
+        now: now,
+      );
     }
     // From `chunk_ids`: unmeasured, and so NO figure — never 0 — when the
     // record carries none (ADR-109; the Letters card's own arithmetic).
     final n = p.count;
-    return [
-      ...head(
-        n == null
-            ? null
-            : '${kitCap(kitSay(n))} ${n == 1 ? 'passage' : 'passages'} · '
-                  '${p.minutes ?? n} min read',
-      ),
-      _Headline(p.title, inner: inner),
-      if (p.lede.isNotEmpty) _Deck(p.lede),
-      if (p.sections.isNotEmpty)
-        _Passages(sections: p.sections.take(3).toList()),
-      _Actions([
-        KitButton.secondary(
-          'Read the letter',
-          icon: Icons.mail_outline,
-          onPressed: onLetters,
-        ),
-        KitButton.ghost(
-          ghost != null
-              ? 'Next letter ${kitNextInSentence(ghost)}'
-              : 'Letter settings',
-          icon: Icons.schedule,
-          onPressed: onSettings,
-        ),
-      ]),
-    ];
-  }
-}
-
-/// `.ed-lh` — centred, 9 apart, 26 under, 22 above a 2px `--fg` rule.
-class _Letterhead extends StatelessWidget {
-  final String meta;
-  const _Letterhead({required this.meta});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Tokens.of(context);
-    final wm = AppTheme.serif(
-      fontSize: 15,
-      height: 1,
-      fontWeight: FontWeight.w600,
-      letterSpacing: 0.12 * 15,
-      color: t.fg,
-      opsz: 24,
-    );
-    final big = wm.copyWith(fontSize: 15 * 1.24, letterSpacing: 0.12 * 15);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 26),
-      padding: const EdgeInsets.only(bottom: 22),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.fg, width: 2)),
-      ),
-      child: Column(
-        children: [
-          ExcludeSemantics(
-            child: Container(
-              width: 42,
-              height: 42,
-              margin: const EdgeInsets.only(bottom: 4),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: t.accentSoft,
-                shape: BoxShape.circle,
-              ),
-              child: KitQuill(size: 19, color: t.seal),
-            ),
-          ),
-          const SizedBox(height: 9),
-          Semantics(
-            label: 'NoteLetter',
-            excludeSemantics: true,
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(text: 'N', style: big),
-                  TextSpan(text: 'OTE', style: wm),
-                  TextSpan(text: 'L', style: big),
-                  TextSpan(text: 'ETTER', style: wm),
-                ],
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ),
-          if (meta.isNotEmpty) ...[
-            const SizedBox(height: 9),
-            Text(
-              meta.toUpperCase(),
-              textAlign: TextAlign.center,
-              style: AppTheme.mono(
-                fontSize: 10.5,
-                height: 16 / 10.5,
-                letterSpacing: 0.18 * 10.5,
-                color: t.fgMuted,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// `.ed-head` in the paper — serif 600 `clamp(36px, 5cqi, 62px)`/1.02,
-/// `-0.026em`, letterpressed, centred, at most about 22 characters wide.
-class _Headline extends StatelessWidget {
-  final String text;
-  final double inner;
-  const _Headline(this.text, {required this.inner});
-
-  @override
-  Widget build(BuildContext context) {
-    final size = (0.05 * inner).clamp(36.0, 62.0);
-    return Center(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: 22 * size * 0.5),
-        child: Semantics(
-          header: true,
-          child: Text(
-            text,
-            textAlign: TextAlign.center,
-            style: AppTheme.serif(
-              fontSize: size,
-              height: 1.02,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.026 * size,
-              color: Tokens.of(context).fg,
-              opsz: 60,
-            ).copyWith(shadows: AppShadows.letterpress),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// `.ed-deck` in the paper — serif italic 20/31 `--fg-lede`, centred, at most
-/// about 62 characters wide, 12 below the headline.
-class _Deck extends StatelessWidget {
-  final String text;
-  const _Deck(this.text);
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 12),
-    child: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 62 * 20 * 0.48),
-        child: Text(
-          text,
-          textAlign: TextAlign.center,
-          style: AppTheme.serif(
-            fontSize: 20,
-            height: 31 / 20,
-            fontStyle: FontStyle.italic,
-            color: Tokens.of(context).fgLede,
-            opsz: 22,
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-/// `.ed-letter-acts` in the paper — centred, wrapping 10 apart, 26 below over
-/// 20 under a 1px `--rule`.
-class _Actions extends StatelessWidget {
-  final List<Widget> children;
-  const _Actions(this.children);
-
-  @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(top: 26),
-    padding: const EdgeInsets.only(top: 20),
-    decoration: BoxDecoration(
-      border: Border(top: BorderSide(color: Tokens.of(context).rule)),
-    ),
-    child: Wrap(
-      alignment: WrapAlignment.center,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 10,
-      runSpacing: 10,
-      children: children,
-    ),
-  );
-}
-
-/// `.ed-cols` — the first three passages, 32 below under a 1px `--fg` rule: a
-/// three-column grid (cells `22 28 4`, a 1px `--border` between) over 900 of
-/// letter; one column with the meta beside the text over 560; stacked under.
-class _Passages extends StatelessWidget {
-  final List<KitLetterSection> sections;
-  const _Passages({required this.sections});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Tokens.of(context);
-    Widget stacked(int i) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: _PassageMeta(sections[i]),
-        ),
-        _PassageBody(section: sections[i], first: i == 0),
-      ],
-    );
-    final body = LayoutBuilder(
-      builder: (context, c) {
-        final inner = c.maxWidth;
-        if (inner > 900) {
-          // Three columns, a 1px `--border` between them running the row's
-          // full height (drawn over the row: no cell needs an intrinsic).
-          final cw = inner / 3;
-          return Stack(
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (var i = 0; i < 3; i++)
-                    SizedBox(
-                      width: cw,
-                      child: i >= sections.length
-                          ? const SizedBox.shrink()
-                          : Padding(
-                              padding: EdgeInsets.fromLTRB(
-                                i == 0 ? 0 : 29,
-                                22,
-                                i == 2 ? 0 : 28,
-                                4,
-                              ),
-                              child: stacked(i),
-                            ),
-                    ),
-                ],
-              ),
-              for (var i = 1; i < math.min(3, sections.length); i++)
-                Positioned(
-                  left: cw * i,
-                  top: 0,
-                  bottom: 0,
-                  child: SizedBox(width: 1, child: ColoredBox(color: t.border)),
-                ),
-            ],
-          );
-        }
-        final beside = inner > 560;
-        // `minmax(120px, .3fr) minmax(0, 1fr)`, 28 apart.
-        final metaW = math.max(120.0, 0.3 / 1.3 * (inner - 28));
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var i = 0; i < sections.length; i++)
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 22),
-                decoration: i == 0
-                    ? null
-                    : BoxDecoration(
-                        border: Border(top: BorderSide(color: t.rule)),
-                      ),
-                child: beside
-                    ? Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SizedBox(
-                            width: metaW,
-                            child: _PassageMeta(sections[i]),
-                          ),
-                          const SizedBox(width: 28),
-                          Expanded(
-                            child: _PassageBody(
-                              section: sections[i],
-                              first: i == 0,
-                            ),
-                          ),
-                        ],
-                      )
-                    : stacked(i),
-              ),
-          ],
-        );
-      },
-    );
-    return Container(
-      key: const ValueKey('ed-cols'),
-      margin: const EdgeInsets.only(top: 32),
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: t.fg)),
-      ),
-      child: body,
-    );
-  }
-}
-
-/// Web's kit `LetterPassages` — the letter card's passages, shared by Home's
-/// letter (its first three) and Letters' latest letter (ALL of them, F-144):
-/// this part, not a copy of it. Nothing without passages. Over 900 of letter
-/// `.ed-cols` runs on in rows of three; Home's card never passes more than
-/// three, so only Letters reaches that branch.
-class KitLetterPassages extends StatelessWidget {
-  final List<KitLetterSection> sections;
-  const KitLetterPassages({super.key, required this.sections});
-
-  @override
-  Widget build(BuildContext context) {
-    if (sections.isEmpty) return const SizedBox.shrink();
-    if (sections.length <= 3) return _Passages(sections: sections);
-    return LayoutBuilder(
-      builder: (context, c) {
-        if (c.maxWidth <= 900) return _Passages(sections: sections);
-        final t = Tokens.of(context);
-        final cw = c.maxWidth / 3;
-        // Each row of three as `_Passages` draws its one: the 1px `--border`
-        // between cells is drawn over the row, so no cell needs an intrinsic
-        // (the drop cap lays out with a LayoutBuilder).
-        Widget cell(int i) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: _PassageMeta(sections[i]),
-            ),
-            _PassageBody(section: sections[i], first: i == 0),
-          ],
-        );
-        return Container(
-          margin: const EdgeInsets.only(top: 32),
-          decoration: BoxDecoration(
-            border: Border(top: BorderSide(color: t.fg)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var r = 0; r * 3 < sections.length; r++)
-                Stack(
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        for (var j = 0; j < 3; j++)
-                          SizedBox(
-                            width: cw,
-                            child: r * 3 + j >= sections.length
-                                ? const SizedBox.shrink()
-                                : Padding(
-                                    padding: EdgeInsets.fromLTRB(
-                                      j == 0 ? 0 : 29,
-                                      22,
-                                      j == 2 ? 0 : 28,
-                                      4,
-                                    ),
-                                    child: cell(r * 3 + j),
-                                  ),
-                          ),
-                      ],
-                    ),
-                    for (var j = 1; j < 3 && r * 3 + j < sections.length; j++)
-                      Positioned(
-                        left: cw * j,
-                        top: 0,
-                        bottom: 0,
-                        child: SizedBox(
-                          width: 1,
-                          child: ColoredBox(color: t.border),
-                        ),
-                      ),
-                  ],
-                ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-/// `.ed-p-meta` — a mono `§ 01` in `--accent-text` over the passage's title.
-class _PassageMeta extends StatelessWidget {
-  final KitLetterSection section;
-  const _PassageMeta(this.section);
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Tokens.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          '§ ${section.n.toString().padLeft(2, '0')}',
-          style: AppTheme.mono(
-            fontSize: 11,
-            letterSpacing: 0.14 * 11,
-            color: t.accentText,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Semantics(
-          header: true,
-          child: Text(
-            section.title,
-            style: AppTheme.serif(
-              fontSize: 21,
-              height: 1.2,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.01 * 21,
-              color: t.fg,
-              opsz: 24,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// `.ed-p-body` — the excerpt (serif 17/28; the first passage opens on a drop
-/// cap, 63/51 600 `--accent`) and its source, a link to the reader when the
-/// card names a document.
-class _PassageBody extends StatelessWidget {
-  final KitLetterSection section;
-  final bool first;
-  const _PassageBody({required this.section, required this.first});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Tokens.of(context);
-    final style = AppTheme.serif(
-      fontSize: 17,
-      height: 28 / 17,
-      color: t.fg,
-      opsz: 18,
-    );
-    final src = section.source;
-    Widget source(bool hover) => Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(
-            child: Text(
-              src!,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppTheme.serif(
-                fontSize: 14,
-                height: 18 / 14,
-                fontStyle: FontStyle.italic,
-                color: t.fgMuted,
-              ),
-            ),
-          ),
-          if (section.docId != null) ...[
-            const SizedBox(width: 6),
-            AnimatedSlide(
-              offset: Offset(hover ? 2 / 12 : 0, 0),
-              duration: KitD.dur(context, AppMotion.durFast),
-              curve: AppMotion.easeOut,
-              child: KitIcon(Icons.arrow_forward, size: 12, color: t.fgMuted),
-            ),
-          ],
-        ],
-      ),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        first
-            ? _DropCapText(section.text, style: style)
-            : Text(section.text, style: style),
-        if (src != null)
-          section.docId != null
-              ? KitSourceLink(
-                  docId: section.docId!,
-                  builder: (context, open) => KitDTap(
-                    label: src,
-                    onTap: open,
-                    builder: (context, hover, focus) => source(hover),
-                  ),
-                )
-              : source(false),
-      ],
-    );
-  }
-}
-
-/// A paragraph whose first letter is a drop cap two lines deep (CSS
-/// `::first-letter{float:left; margin:5px 9px 0 0; font-size:63px;
-/// line-height:51px}`): the text beside the cap is the first two lines laid
-/// out at the narrower width, the rest runs under at full [width]. Leading
-/// punctuation goes with the letter, as `::first-letter` takes it.
-class _DropCapText extends StatelessWidget {
-  final String text;
-  final TextStyle style;
-  const _DropCapText(this.text, {required this.style});
-
-  static final RegExp _punct = RegExp('[“”‘’"\'(\\[«]');
-
-  @override
-  Widget build(BuildContext context) {
-    if (text.isEmpty) return const SizedBox.shrink();
-    final t = Tokens.of(context);
-    final scaler = MediaQuery.textScalerOf(context);
-    var i = 0;
-    while (i < text.length - 1 && _punct.hasMatch(text[i])) {
-      i++;
-    }
-    final first = text.substring(0, i + 1);
-    final rest = text.substring(i + 1);
-    // Measured as the Text widgets draw: over the ambient default style.
-    final base = DefaultTextStyle.of(context).style;
-    final body = base.merge(style);
-    final cap = base.merge(
-      AppTheme.serif(
-        fontSize: 63,
-        height: 51 / 63,
-        fontWeight: FontWeight.w600,
-        color: t.accent,
-        opsz: 60,
-      ).copyWith(leadingDistribution: TextLeadingDistribution.even),
-    );
-    return LayoutBuilder(
-      builder: (context, c) {
-        final capTp = TextPainter(
-          text: TextSpan(text: first, style: cap),
-          textDirection: TextDirection.ltr,
-          textScaler: scaler,
-        )..layout();
-        final capW = capTp.width.ceilToDouble();
-        capTp.dispose();
-        final avail = c.maxWidth - capW - 9;
-        if (!c.maxWidth.isFinite || avail < 48) {
-          return Text(text, style: style);
-        }
-        // The text beside the cap is measured and drawn at the SAME width,
-        // so the split falls exactly at the end of its second line.
-        final tp = TextPainter(
-          text: TextSpan(text: rest, style: body),
-          textDirection: TextDirection.ltr,
-          textScaler: scaler,
-        )..layout(maxWidth: avail);
-        final lines = tp.computeLineMetrics();
-        var beside = rest;
-        var below = '';
-        if (lines.length > 2) {
-          final y = lines[0].height + lines[1].height / 2;
-          final pos = tp.getPositionForOffset(Offset(avail - 1, y));
-          final end = tp.getLineBoundary(pos).end;
-          beside = rest.substring(0, end).trimRight();
-          below = rest.substring(end).trimLeft();
-        }
-        tp.dispose();
-        return Semantics(
-          label: text,
-          excludeSemantics: true,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: capW + 9,
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 5),
-                      child: Text(first, style: cap, softWrap: false),
-                    ),
-                  ),
-                  SizedBox(
-                    width: avail,
-                    child: Text(beside, style: style),
-                  ),
-                ],
-              ),
-              if (below.isNotEmpty) Text(below, style: style),
-            ],
-          ),
-        );
-      },
+    final ghost = sched?.next;
+    return KitLetterCompact(
+      cardKey: const ValueKey('ed-letter'),
+      state: KitLatestState.built,
+      parts: p,
+      figures: n == null
+          ? null
+          : '${kitCap(kitSay(n))} ${n == 1 ? 'passage' : 'passages'} · '
+                '${p.minutes ?? n} min read',
+      onRead: onRead ?? onLetters,
+      onListen: onListen,
+      onPassage: onPassage,
+      settingsLabel: ghost != null
+          ? 'Next letter ${kitNextInSentence(ghost)}'
+          : 'Letter settings',
+      settingsIcon: Icons.schedule,
+      onSettings: onSettings,
+      now: now,
     );
   }
 }

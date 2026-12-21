@@ -337,6 +337,33 @@ List<RouteBase> appRoutes() {
               path: '/settings',
               builder: (context, state) => const SettingsPage(),
             ),
+            // Settings' own pages (screens/settings.md §Phone (native),
+            // 2026-12-21): each group of the root list opens one.
+            GoRoute(
+              path: '/settings/appearance',
+              pageBuilder: (context, state) =>
+                  _pushed(state, const AppearanceSettingsPage()),
+            ),
+            GoRoute(
+              path: '/settings/ai',
+              pageBuilder: (context, state) =>
+                  _pushed(state, const AiSettingsPage()),
+            ),
+            GoRoute(
+              path: '/settings/summaries',
+              pageBuilder: (context, state) =>
+                  _pushed(state, const SummariesSettingsPage()),
+            ),
+            GoRoute(
+              path: '/settings/scripture',
+              pageBuilder: (context, state) =>
+                  _pushed(state, const ScriptureSettingsPage()),
+            ),
+            GoRoute(
+              path: '/settings/account',
+              pageBuilder: (context, state) =>
+                  _pushed(state, const AccountSettingsPage()),
+            ),
             GoRoute(
               path: '/settings/notifications',
               pageBuilder: (context, state) =>
@@ -353,11 +380,11 @@ List<RouteBase> appRoutes() {
                   : '/settings',
             ),
             GoRoute(
-              // Settings opened at its Sources section (ruled 2026-10-09;
-              // settings.md §Sources section) — the Sources page's door.
+              // Settings' Connected sources page (settings.md §Sources
+              // section) — the Sources page's door, and its Settings row.
               path: '/settings/sources',
-              builder: (context, state) =>
-                  const SettingsPage(focusSources: true),
+              pageBuilder: (context, state) =>
+                  _pushed(state, const SourcesSettingsPage()),
             ),
             // Add a source (direction D, screens/sources.md §Composition) —
             // ahead of any `/sources/:x` form. Quick add's *More options →*.
@@ -426,8 +453,13 @@ List<RouteBase> appRoutes() {
             // it was a section inside /settings until F-05.
             GoRoute(
               path: '/letters/settings',
-              pageBuilder: (context, state) =>
-                  _pushed(state, const LetterSettingsPage()),
+              pageBuilder: (context, state) => _pushed(
+                state,
+                LetterSettingsPage(
+                  fromSettings:
+                      state.uri.queryParameters['from'] == 'settings',
+                ),
+              ),
             ),
             // Shelves (F-08). `/shelves` and `/shelves/:id` are the
             // reference's own routes; `/tags` stays as a redirect because it
