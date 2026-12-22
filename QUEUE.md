@@ -3636,7 +3636,7 @@ a new obligation on a finished screen is a new item.
 - placed: after F-248
 
 ## F-250 · The landing under the film is a day: an afternoon, a night, a morning and a year, moved by the scroll (ADR-313, UI-only at 5.120.0)
-- status: blocked: Xavier's approval of the look on web (noteletter.com, signed out); the port follows it
+- status: open
 - screen: landing-actual
 - route: / (signed out)
 - spec: spec/decisions/ADR-313-the-landing-is-a-day.md
@@ -3645,6 +3645,6 @@ a new obligation on a finished screen is a new item.
 - folds: 5.120.0
 - device_test: none (signed out; no data read or written)
 - shots: landing-actual
-- extra_gates: the score's port against web's (every cover at the stills, both stages), the schedule against study-program.md's worked examples, reduced motion shows stills only
-- notes: Xavier 2026-12-22. The film (F-192) stays the hero. The page's old departments leave Flutter with this item, and with them three untrue lines (a letter timed to forgetting, a private podcast feed, "read-only, always").
+- extra_gates: the score's port against web's (every cover at the stills, both stages), the clock (`minuteAt`, `morningAt`) against web's, the ground flat (no checker), the schedule against study-program.md's worked examples, reduced motion shows stills only
+- notes: Xavier 2026-12-22; approved the same day ("for now this is good"), with two changes that are in web already: the ground is flat, and one clock ticks from the afternoon through the night into the morning. The copy is to be reworked later, so keep every string in one place. The film (F-192) stays the hero. The page's old departments leave Flutter with this item, and with them three untrue lines (a letter timed to forgetting, a private podcast feed, "read-only, always").
 - placed: after F-249
