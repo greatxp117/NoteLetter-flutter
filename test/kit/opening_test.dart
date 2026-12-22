@@ -1,14 +1,16 @@
-// Component kit §52 — the opening (features/opening.md; UI-only at 5.117.0).
+// Component kit §52 — the opening (features/opening.md; redrawn 2026-12-22,
+// UI-only at 5.121.0).
 //
 // Two clients play one signature, so this holds Flutter's to web's: the name's
 // outlines to the contracts' wordmark.json (one source, build_wordmark.py), the
-// five tracks to app-opening.css's keyframes, the lift rule to opening.js's.
+// three tracks to app-opening.css's, the lift rule to opening.js's.
 // Then what only this client can get wrong: a test tree draws nothing unless
 // armed, the first frame is the launch screen's (the quill, 44, centred), the
-// layer lifts on the reads and never later than the cap, and under reduced
-// motion nothing writes.
+// layer lifts on the reads and never later than the cap, a late frame holds the
+// move and never jumps it, and under reduced motion no name is drawn.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,39 +26,41 @@ import 'package:flutter_app/widgets/kit/kit_wordmark_path.g.dart';
 const _web = '../NoteLetter-web/src/styles/app-opening.css';
 const _json = '../NoteLetter-contracts/assets/opening/wordmark.json';
 
-/// A keyframes block's stops as (ms, value), every stop of a "0%, 12.31%"
-/// list included.
+/// A keyframes block's stops as (fraction, value).
 List<(double, double)> _stops(String css, String name, String fn) {
-  final start = css.indexOf('@keyframes $name {');
-  expect(start, isNot(-1), reason: '$name is in app-opening.css');
-  var depth = 0, end = start;
-  for (var i = css.indexOf('{', start); i < css.length; i++) {
-    if (css[i] == '{') depth++;
-    if (css[i] == '}' && --depth == 0) {
-      end = i;
-      break;
-    }
-  }
-  final body = css.substring(start, end);
-  final out = <(double, double)>[];
+  final body = RegExp(
+    '@keyframes $name \\{((?:[^{}]*\\{[^}]*\\})+)',
+  ).firstMatch(css);
+  expect(body, isNotNull, reason: '$name is in app-opening.css');
   final stop = RegExp(
-    r'([\d.]+%(?:,\s*[\d.]+%)*)\s*\{[^}]*?' + fn + r'\((-?[\d.]+)(?:px|deg)?\)',
+    r'(from|to|[\d.]+%)\s*\{[^}]*?' + fn + r'\((-?[\d.]+)(?:px|deg)?\)',
   );
-  for (final m in stop.allMatches(body)) {
-    final v = double.parse(m.group(2)!);
-    for (final p in m.group(1)!.split(',')) {
-      final pct = double.parse(p.trim().replaceAll('%', ''));
-      out.add((pct / 100 * KitOpening.signMs, v));
-    }
-  }
-  return out;
+  return [
+    for (final m in stop.allMatches(body!.group(1)!))
+      (
+        switch (m.group(1)!) {
+          'from' => 0,
+          'to' => 1,
+          final p => double.parse(p.replaceAll('%', '')) / 100,
+        },
+        double.parse(m.group(2)!),
+      ),
+  ];
 }
 
-void _same(List<(double, double)> web, List<KitKey> dart, String name) {
+/// A track is web's keyframes over web's own duration and delay.
+void _same(String css, String name, String fn, List<KitKey> dart) {
+  final run = RegExp(
+    'animation: $name (\\d+)ms (?:var\\(--ease-in-out\\) )?(\\d+)ms both',
+  ).firstMatch(css);
+  expect(run, isNotNull, reason: '$name runs once, after a delay');
+  final dur = int.parse(run!.group(1)!), wait = int.parse(run.group(2)!);
+  final web = _stops(css, name, fn);
   expect(dart.length, web.length, reason: '$name: one key per web stop');
   for (var i = 0; i < web.length; i++) {
-    expect(dart[i].ms, closeTo(web[i].$1, 1), reason: '$name stop $i: time');
-    expect(dart[i].v, closeTo(web[i].$2, 0.01), reason: '$name stop $i: value');
+    final at = wait + web[i].$1 * dur;
+    expect(dart[i].ms, closeTo(at, .5), reason: '$name stop $i: time');
+    expect(dart[i].v, web[i].$2, reason: '$name stop $i: value');
   }
 }
 
@@ -66,6 +70,25 @@ class _SignedIn extends ChangeNotifier implements AuthNotifier {
   bool get isLoggedIn => true;
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+/// Counts how often the page under the opening is made.
+class _Page extends StatefulWidget {
+  const _Page();
+  static int made = 0;
+  @override
+  State<_Page> createState() => _PageState();
+}
+
+class _PageState extends State<_Page> {
+  @override
+  void initState() {
+    super.initState();
+    _Page.made++;
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.expand();
 }
 
 Widget _app({bool still = false, AuthNotifier? auth}) {
@@ -128,30 +151,38 @@ void main() {
 
     test('the tracks are app-opening.css\'s keyframes', () {
       final css = File(_web).readAsStringSync();
-      _same(_stops(css, 'op-x', 'translateX'), KitOpeningTracks.x, 'op-x');
-      _same(_stops(css, 'op-y', 'translateY'), KitOpeningTracks.y, 'op-y');
-      _same(_stops(css, 'op-r', 'rotate'), KitOpeningTracks.r, 'op-r');
-      expect(css, contains('animation: op-wet 1300ms'));
-      expect(css, contains('29.23% { clip-path: inset(0 100% 0 0)'));
-      expect(KitOpeningTracks.wet.first.ms, closeTo(380, 1));
-      expect(KitOpeningTracks.wet.last.ms, closeTo(900, 1));
-      expect(KitOpeningTracks.dry.first.ms, closeTo(600, 1));
-      expect(KitOpeningTracks.dry.last.ms, closeTo(1120, 1));
-      expect(KitOpeningTracks.fade.first.ms, closeTo(1120, 1));
+      _same(css, 'op-x', 'translateX', KitOpeningTracks.x);
+      _same(css, 'op-cover', 'translateX', KitOpeningTracks.cover);
+      _same(css, 'op-r', 'rotate', KitOpeningTracks.r);
     });
 
     test('it lifts on opening.js\'s rule', () {
-      bool due(int e, int? r, [bool s = false]) =>
-          KitOpening.due(elapsed: e, readyFor: r, still: s);
-      expect(due(100, 200), isFalse, reason: 'the signature first');
-      expect(due(1300, 64), isTrue);
-      expect(due(1300, 20), isFalse, reason: "§40's quiet");
-      expect(due(2000, null), isFalse, reason: 'the reads are out');
-      expect(due(2400, null), isTrue, reason: 'never later than the cap');
-      expect(due(80, 64, true), isTrue, reason: 'still: only the page');
-      expect(KitOpening.signMs, 1300);
-      expect(KitOpening.capMs, 2400);
-      expect(KitOpening.out.inMilliseconds, 360);
+      bool due(int e, double p, int? r, [bool s = false]) =>
+          KitOpening.due(elapsed: e, played: p, readyFor: r, still: s);
+      expect(due(1200, 899, 200), isFalse, reason: 'the signature first');
+      expect(due(1200, 900, 64), isTrue);
+      expect(due(1200, 900, 20), isFalse, reason: "§40's quiet");
+      expect(due(2000, 900, null), isFalse, reason: 'the reads are out');
+      expect(due(2400, 300, null), isTrue, reason: 'never later than the cap');
+      expect(due(80, 0, 64, true), isTrue, reason: 'still: only the page');
+      final js = File(
+        '../NoteLetter-web/src/shell/opening.js',
+      ).readAsStringSync();
+      expect(js, contains('SIGN_MS = ${KitOpening.signMs};'));
+      expect(js, contains('CAP_MS = ${KitOpening.capMs};'));
+      expect(js, contains('QUIET_MS = ${KitOpening.quietMs};'));
+      expect(js, contains('OUT_MS = ${KitOpening.out.inMilliseconds};'));
+    });
+
+    test('it moves at a calm moment, and never waits past 1600', () {
+      bool starts(int e, bool r, int c) =>
+          KitOpening.starts(elapsed: e, ready: r, calm: c);
+      expect(starts(60, true, 3), isTrue, reason: 'the reads are in');
+      expect(starts(60, true, 2), isFalse, reason: 'the app is still building');
+      expect(starts(499, false, 9), isFalse, reason: 'the reads may land');
+      expect(starts(500, false, 3), isTrue);
+      expect(starts(1599, true, 0), isFalse);
+      expect(starts(1600, false, 0), isTrue);
     });
   });
 
@@ -286,21 +317,71 @@ void main() {
       await t.pumpAndSettle();
     });
 
-    testWidgets('signed out, it rests before the name, then goes', (t) async {
+    testWidgets('signed out, the quill draws aside, then it goes', (t) async {
       KitOpening.armed = true;
       await t.pumpWidget(_app());
-      await t.pump(const Duration(milliseconds: 1250));
-      expect(_quill, findsOneWidget, reason: 'the signature plays out');
-      await t.pump(const Duration(milliseconds: 60));
+      var last = t.getRect(_quill).left, most = 0.0;
+      for (var i = 0; i < 52; i++) {
+        await t.pump(const Duration(milliseconds: 16));
+        final x = t.getRect(_quill).left;
+        most = math.max(most, (x - last).abs());
+        last = x;
+      }
+      expect(
+        find.descendant(
+          of: find.byType(KitOpening),
+          matching: find.byWidgetPredicate(
+            (w) =>
+                w is DecoratedBox &&
+                w.decoration is BoxDecoration &&
+                (w.decoration as BoxDecoration).gradient != null,
+          ),
+        ),
+        findsNothing,
+        reason: 'the sheet is off the name, so it cannot blot the page',
+      );
       // At rest: the logo's place, before the name.
-      final r = t.getRect(_quill);
-      expect(r.left, closeTo(195 - 128, .5));
-      for (var i = 0; i < 30; i++) {
+      expect(t.getTopLeft(_quill).dx, closeTo(195 - 128, .5));
+      expect(most, lessThan(28), reason: 'a frame can show every step');
+      for (var i = 0; i < 40; i++) {
         await t.pump(const Duration(milliseconds: 16));
       }
-      await t.pump(const Duration(milliseconds: 400));
       expect(_quill, findsNothing);
       expect(find.text('Home'), findsOneWidget);
+    });
+
+    testWidgets('a late frame holds the move, it never jumps it', (t) async {
+      KitOpening.armed = true;
+      await t.pumpWidget(_app());
+      for (var i = 0; i < 20; i++) {
+        await t.pump(const Duration(milliseconds: 16));
+      }
+      final before = t.getRect(_quill).left;
+      expect(before, lessThan(195 - 22), reason: 'it is moving');
+      await t.pump(const Duration(milliseconds: 400));
+      expect((t.getRect(_quill).left - before).abs(), lessThan(20));
+      await t.pump(const Duration(seconds: 3));
+      await t.pumpAndSettle();
+    });
+
+    testWidgets('the app under it is made once: the layer goes, nothing '
+        'under it is built again', (t) async {
+      KitOpening.armed = true;
+      _Page.made = 0;
+      await t.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          // The scopes app.dart puts here hold state of their own.
+          builder: (context, child) =>
+              KitOpening(child: Stack(children: [const _Page(), child!])),
+          home: const SizedBox.shrink(),
+        ),
+      );
+      for (var i = 0; i < 90; i++) {
+        await t.pump(const Duration(milliseconds: 16));
+      }
+      expect(_quill, findsNothing);
+      expect(_Page.made, 1);
     });
 
     testWidgets('signed in with the reads out, the cap lifts it', (t) async {
@@ -315,7 +396,7 @@ void main() {
       expect(_quill, findsNothing);
     });
 
-    testWidgets('reduced motion: it stands still, writes nothing, goes when '
+    testWidgets('reduced motion: it stands still, draws no name, goes when '
         'the page is ready', (t) async {
       KitOpening.armed = true;
       await t.pumpWidget(_app(still: true));

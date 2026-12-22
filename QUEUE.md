@@ -3648,3 +3648,16 @@ a new obligation on a finished screen is a new item.
 - extra_gates: the score's port against web's (every cover at the stills, both stages), the clock (`minuteAt`, `morningAt`) against web's, the ground flat (no checker), the schedule against study-program.md's worked examples, reduced motion shows stills only
 - notes: Xavier 2026-12-22; approved the same day ("for now this is good"), with two changes that are in web already: the ground is flat, and one clock ticks from the afternoon through the night into the morning. The copy is to be reworked later, so keep every string in one place. The film (F-192) stays the hero. The page's old departments leave Flutter with this item, and with them three untrue lines (a letter timed to forgetting, a private podcast feed, "read-only, always"). Built 2026-12-22: the copy is all in landing_copy.dart; the score is held to web by day_reference.json. Above a phone the hero is still the reel (F-192's tablet stage replaces it), on the flat ground now. The page scrolls in a CustomScrollView: a SingleChildScrollView clamps an iPhone's pull on every layout, and the playing film laid the page out each frame.
 - placed: after F-249
+
+## F-251 · The opening is one move: the quill draws aside and the name comes out from behind it (kit §52, UI-only at 5.121.0)
+- status: done 2026-12-22
+- screen: none
+- route: none
+- spec: spec/component-kit.md §52; spec/features/opening.md
+- web: index.html; src/styles/app-opening.css; src/shell/opening.js; scripts/opening-check.mjs
+- flutter: lib/widgets/kit/kit_opening.dart; test/kit/opening_test.dart
+- folds: none
+- device_test: none (the launch is watched on Xavier's iPhone; a widget test cannot run a launch screen)
+- shots: none
+- extra_gates: flutter test test/kit/opening_test.dart
+- notes: Xavier 2026-12-22: the first opening lags and does not look good. Ported before he approves the look, because the phone carried the one he turned down. Three tracks held to app-opening.css. The move starts with the reads in or 500ms gone, and three frames on time; a late frame holds it (25ms a frame at most). Found: the layer going handed the app back bare, so everything under it was built twice, the second time in the frame it was first seen; the Stack stays now and a test counts it (2 on the old ending).

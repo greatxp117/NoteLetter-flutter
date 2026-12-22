@@ -1,16 +1,21 @@
-// Component kit §52 — the opening (features/opening.md; UI-only at 5.117.0;
-// Xavier 2026-12-16: "a nice animation for the app, going from opening to
-// loaded, maybe with the NoteLetter logo"). Web: index.html's #opening,
-// styles/app-opening.css, shell/opening.js — the tracks below are that file's
-// keyframes, in its milliseconds.
+// Component kit §52 — the opening (features/opening.md; redrawn 2026-12-22,
+// UI-only at 5.121.0). Web: index.html's #opening, styles/app-opening.css,
+// shell/opening.js — the tracks below are that file's, in its milliseconds.
 //
 // The launch screen draws the quill at 44 in the screen's centre on --bg
 // (ios/Runner/Base.lproj/LaunchScreen.storyboard, Android's launch_background),
-// so the first frame continues it: the quill moves to the name's start, writes
-// NOTELETTER in brick ink that dries to --fg, lifts and comes back over the
-// name to rest before it — the logo — and the layer fades once the first
-// screen's reads are in. Never later than [capMs]; under reduced motion the
-// quill stands still, nothing writes, and it goes as soon as the page is ready.
+// so the first frame continues it. Then one move: the quill draws aside, the
+// name comes out from behind it — the logo — and the layer fades once the
+// first screen's reads are in. Never later than [KitOpening.capMs]; under
+// reduced motion the quill stands still, no name is drawn, and it goes as soon
+// as the page is ready.
+//
+// Web's tracks run on the browser's compositor, clear of the app starting.
+// Here the app's first builds and the opening share one thread, so the move
+// (a) starts at a calm moment — the reads in, or [KitOpening.waitMs] gone, and
+// three frames running on time — standing on the launch screen's own picture
+// until then, and (b) runs on a clock no frame moves by more than
+// [KitOpening.stepMs]: a frame that comes late holds it, it never jumps.
 import 'dart:math' as math;
 
 import 'package:flutter/scheduler.dart' show Ticker;
@@ -53,56 +58,22 @@ double kitTrack(List<KitKey> keys, double ms) {
   return keys.last.v;
 }
 
-/// `--ease-glide`.
-const Cubic _glide = Cubic(0.37, 0, 0.63, 1);
-
-/// The return's fall (web `cubic-bezier(0.55, 0, 0.75, 0.6)`).
-const Cubic _fall = Cubic(0.55, 0, 0.75, 0.6);
-
-/// CSS's default `ease`, which the wet ink's fade takes.
-const Cubic _ease = Cubic(0.25, 0.1, 0.25, 1);
-
-/// The signature's tracks (app-opening.css `op-x`, `op-y`, `op-r`, `op-wet`,
-/// `op-dry`). x, y: the quill box's place in the mark (256 × 44); r: its turn
-/// in degrees about the nib; wet, dry: how much of the name is inked (0..1);
-/// fade: the wet ink's opacity.
+/// The signature's tracks (app-opening.css `op-x`, `op-cover`, `op-r`).
+/// x: the quill's and the name's place in the mark (256 × 44), 0 at rest;
+/// cover: the left edge of the sheet of ground that slides off the name;
+/// r: the feather's turn in degrees about the nib.
 abstract final class KitOpeningTracks {
-  static const x = [
-    KitKey(0, 106),
-    KitKey(160, 106, AppMotion.easeQuill),
-    KitKey(380, 58.4),
-    KitKey(900, 255.3, _glide),
-    KitKey(1300, 0),
-  ];
-  static const y = [
-    KitKey(0, 0),
-    KitKey(160, 0, AppMotion.easeQuill),
-    KitKey(380, -10.5, _glide),
-    KitKey(467, -12, _glide),
-    KitKey(553, -10.5, _glide),
-    KitKey(640, -12, _glide),
-    KitKey(727, -10.5, _glide),
-    KitKey(813, -12, _glide),
-    KitKey(900, -10.5, AppMotion.easeOut),
-    KitKey(1060, -30, _fall),
-    KitKey(1300, 0),
+  static const x = [KitKey(100, 106, AppMotion.easeInOut), KitKey(640, 0)];
+  static const cover = [
+    KitKey(100, 138, AppMotion.easeInOut),
+    KitKey(640, 260),
   ];
   static const r = [
-    KitKey(0, 0),
-    KitKey(160, 0, AppMotion.easeQuill),
-    KitKey(380, -6, _glide),
-    KitKey(467, -3, _glide),
-    KitKey(553, -7, _glide),
-    KitKey(640, -3, _glide),
-    KitKey(727, -7, _glide),
-    KitKey(813, -3, _glide),
-    KitKey(900, -6, AppMotion.easeOut),
-    KitKey(1060, -14, _glide),
-    KitKey(1300, 0),
+    KitKey(100, 0, AppMotion.easeGlide),
+    KitKey(404, 11, AppMotion.easeGlide),
+    KitKey(662.4, -3, AppMotion.easeGlide),
+    KitKey(860, 0),
   ];
-  static const wet = [KitKey(380, 0), KitKey(900, 1)];
-  static const fade = [KitKey(1120, 1, _ease), KitKey(1300, 0)];
-  static const dry = [KitKey(600, 0), KitKey(1120, 1)];
 }
 
 /// The launch layer over the app (lib/app.dart's builder).
@@ -110,8 +81,22 @@ class KitOpening extends StatefulWidget {
   final Widget child;
   const KitOpening({super.key, required this.child});
 
-  /// The signature: the quill back at rest before the name.
-  static const int signMs = 1300;
+  /// The signature: the name out, the feather still (at 860).
+  static const int signMs = 900;
+
+  /// Where the tracks leave the launch screen's picture. The quill has stood
+  /// there since the launch, so the clock starts here when the move does.
+  static const int moveMs = 100;
+
+  /// The longest the move waits for the reads: with it, a slow start still
+  /// lifts by 1300, as the first version always did.
+  static const int waitMs = 500;
+
+  /// The longest it waits for three frames on time, whatever the app is doing.
+  static const int calmMs = 1600;
+
+  /// The most one frame moves the clock.
+  static const double stepMs = 25;
 
   /// Never later than this after the first frame.
   static const int capMs = 2400;
@@ -134,75 +119,59 @@ class KitOpening extends StatefulWidget {
   static const Offset inkOrigin = Offset(57.9, 32.7);
   static const Offset nib = Offset(0.6, 43.2);
 
-  /// Whether it goes now. Pure, as web's `openingDue`.
+  /// Whether the move starts now. Pure. [calm]: frames running on time.
+  static bool starts({
+    required int elapsed,
+    required bool ready,
+    required int calm,
+  }) {
+    if (elapsed >= calmMs) return true;
+    return calm >= 3 && (ready || elapsed >= waitMs);
+  }
+
+  /// Whether it goes now. Pure, as web's `openingDue`; [played] is the
+  /// signature's own clock.
   static bool due({
     required int elapsed,
+    required double played,
     required int? readyFor,
     required bool still,
   }) {
     if (elapsed >= capMs) return true;
     if (readyFor == null || readyFor < quietMs) return false;
-    return still || elapsed >= signMs;
+    return still || played >= signMs;
   }
 
   @override
   State<KitOpening> createState() => _KitOpeningState();
 }
 
-class _KitOpeningState extends State<KitOpening> with TickerProviderStateMixin {
-  // The opening's clock is the frames': elapsed since the first one drawn.
-  late final Ticker _clock = createTicker((d) {
-    _elapsed = d;
-    _check();
-  });
+class _KitOpeningState extends State<KitOpening>
+    with SingleTickerProviderStateMixin {
+  // One ticker: the frames' own time. [_ms] is the signature's clock, [_gone01]
+  // the lift's, 0 to 1.
+  late final Ticker _clock = createTicker(_frame);
   Duration _elapsed = Duration.zero;
-  late final AnimationController _sign = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: KitOpening.signMs),
-  );
-  late final AnimationController _out = AnimationController(
-    vsync: this,
-    duration: KitOpening.out,
-  );
-  bool _on = KitOpening.armed;
+  final ValueNotifier<double> _ms = ValueNotifier(0);
+  final ValueNotifier<double> _gone01 = ValueNotifier(0);
+  int _calm = 0;
+  bool _moving = false;
+  final bool _armed = KitOpening.armed;
+  late bool _on = _armed;
   bool _lifting = false;
-  bool _started = false;
   bool _still = false;
   int? _readySince;
-  List<Listenable> _heard = const [];
 
   @override
   void initState() {
     super.initState();
-    if (!_on) return;
-    _out.addStatusListener((s) {
-      if (s == AnimationStatus.completed) _gone();
-    });
-    // Checked each frame: the reads, the signature and the cap.
-    _clock.start();
+    if (_on) _clock.start();
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!_on) return;
     _still = KitD.still(context);
-    if (!_started) {
-      _started = true;
-      if (!_still) _sign.forward();
-    }
-    for (final l in _heard) {
-      l.removeListener(_check);
-    }
-    _heard = [
-      ?Provider.of<AuthNotifier?>(context, listen: false),
-      ?Provider.of<DocumentsNotifier?>(context, listen: false),
-      ?Provider.of<SettingsNotifier?>(context, listen: false),
-      ?Provider.of<AiSettingsNotifier?>(context, listen: false),
-    ];
-    for (final l in _heard) {
-      l.addListener(_check);
-    }
   }
 
   /// The first screen is ready: signed out, at once (the sign-in screen
@@ -221,143 +190,184 @@ class _KitOpeningState extends State<KitOpening> with TickerProviderStateMixin {
         (ai == null || ai.genAI != GenAI.loading);
   }
 
-  void _check() {
-    if (!mounted || !_on || _lifting) return;
-    final now = _elapsed.inMilliseconds;
-    if (_ready()) {
-      _readySince ??= now;
-    } else {
-      _readySince = null;
+  void _frame(Duration at) {
+    if (!mounted || !_on) return;
+    final dt = (at - _elapsed).inMicroseconds / 1000;
+    _elapsed = at;
+    if (_lifting) {
+      // In real time: a late frame here shows the page sooner, not a jump.
+      final g = _gone01.value + dt / KitOpening.out.inMilliseconds;
+      if (g >= 1) return _gone();
+      _gone01.value = g;
+      return;
     }
-    final still = _still;
+    final now = at.inMilliseconds;
+    final ready = _ready();
+    _readySince = ready ? _readySince ?? now : null;
+    if (!_still) {
+      if (_moving) {
+        _ms.value = math.min(
+          _ms.value + math.min(dt, KitOpening.stepMs),
+          KitOpening.signMs.toDouble(),
+        );
+      } else {
+        _calm = dt > 0 && dt <= KitOpening.stepMs ? _calm + 1 : 0;
+        if (KitOpening.starts(elapsed: now, ready: ready, calm: _calm)) {
+          _moving = true;
+          _ms.value = KitOpening.moveMs.toDouble();
+        }
+      }
+    }
     if (!KitOpening.due(
       elapsed: now,
+      played: _ms.value,
       readyFor: _readySince == null ? null : now - _readySince!,
-      still: still,
+      still: _still,
     )) {
       return;
     }
     _lifting = true;
-    if (still) {
-      _gone();
-    } else {
-      _out.forward();
-    }
+    if (_still) _gone();
   }
 
   void _gone() {
-    if (_clock.isActive) _clock.stop();
-    for (final l in _heard) {
-      l.removeListener(_check);
-    }
-    _heard = const [];
+    _clock.stop();
     if (mounted) setState(() => _on = false);
   }
 
   @override
   void dispose() {
     _clock.dispose();
-    for (final l in _heard) {
-      l.removeListener(_check);
-    }
-    _sign.dispose();
-    _out.dispose();
+    _ms.dispose();
+    _gone01.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!_on) return widget.child;
+    if (!_armed) return widget.child;
     final t = Tokens.of(context);
-    final still = KitD.still(context);
-    final narrow = MediaQuery.sizeOf(context).width < 340;
+    // The app keeps its place in the tree when the layer goes: handing it back
+    // bare would build all of it again, in the frame it is first seen.
     return Stack(
+      fit: StackFit.expand,
       textDirection: TextDirection.ltr,
       children: [
         widget.child,
-        Positioned.fill(
-          child: IgnorePointer(
-            child: ExcludeSemantics(
-              child: AnimatedBuilder(
-                animation: Listenable.merge([_sign, _out]),
-                builder: (context, _) {
-                  final o = AppMotion.easeOut.transform(_out.value);
-                  return Opacity(
-                    opacity: 1 - o,
-                    child: ColoredBox(
-                      color: t.bg,
-                      child: Center(
-                        child: Transform.translate(
-                          offset: Offset(0, -6 * o),
-                          child: Transform.scale(
-                            scale: narrow ? 0.86 : 1,
-                            child: _Mark(
-                              ms: still ? 0 : _sign.value * KitOpening.signMs,
-                              ink: !still,
-                              fg: t.fg,
-                              wet: t.accent,
-                            ),
-                          ),
-                        ),
+        if (_on)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ExcludeSemantics(
+                child: ValueListenableBuilder(
+                  valueListenable: _gone01,
+                  builder: (context, g, mark) {
+                    // The logo goes first (--dur-fast), so it is never read
+                    // through the page; the ground after it (--dur-slow).
+                    final slow = KitOpening.out.inMilliseconds;
+                    final m = math.min(
+                      1.0,
+                      g * slow / AppMotion.durFast.inMilliseconds,
+                    );
+                    final ground = 1 - AppMotion.easeOut.transform(g);
+                    return ColoredBox(
+                      color: t.bg.withValues(alpha: t.bg.a * ground),
+                      child: Opacity(
+                        opacity: 1 - AppMotion.easeOut.transform(m),
+                        child: mark,
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                  child: Center(
+                    child: _Mark(ms: _ms, named: !_still, fg: t.fg, bg: t.bg),
+                  ),
+                ),
               ),
             ),
           ),
-        ),
       ],
     );
   }
 }
 
-/// The mark at [ms] into the signature.
+/// The mark, played by [ms]. Each part is painted once and only moved.
 class _Mark extends StatelessWidget {
-  final double ms;
-  final bool ink;
+  final ValueNotifier<double> ms;
+  final bool named;
   final Color fg;
-  final Color wet;
+  final Color bg;
 
   const _Mark({
     required this.ms,
-    required this.ink,
+    required this.named,
     required this.fg,
-    required this.wet,
+    required this.bg,
   });
+
+  /// Moved across by one of the tracks.
+  Widget _slide(List<KitKey> track, Widget child) => ValueListenableBuilder(
+    valueListenable: ms,
+    builder: (context, v, c) =>
+        Transform.translate(offset: Offset(kitTrack(track, v), 0), child: c),
+    child: child,
+  );
 
   @override
   Widget build(BuildContext context) {
-    final x = kitTrack(KitOpeningTracks.x, ms);
-    final y = kitTrack(KitOpeningTracks.y, ms);
-    final r = kitTrack(KitOpeningTracks.r, ms);
     return SizedBox.fromSize(
       size: KitOpening.mark,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          if (ink)
+          if (named) ...[
             Positioned.fill(
-              child: CustomPaint(
-                painter: _NamePainter(
-                  wet: kitTrack(KitOpeningTracks.wet, ms),
-                  fade: kitTrack(KitOpeningTracks.fade, ms),
-                  dry: kitTrack(KitOpeningTracks.dry, ms),
-                  wetColor: wet,
-                  dryColor: fg,
+              child: _slide(
+                KitOpeningTracks.x,
+                RepaintBoundary(child: CustomPaint(painter: _NamePainter(fg))),
+              ),
+            ),
+            // Web's .op-cover: the ground itself, its edge soft over 24. Gone
+            // once the name is out: the ground under it fades alone.
+            Positioned(
+              left: 0,
+              top: -8,
+              width: 240,
+              height: 60,
+              child: ValueListenableBuilder(
+                valueListenable: ms,
+                builder: (context, v, sheet) =>
+                    v >= KitOpeningTracks.cover.last.ms
+                    ? const SizedBox.shrink()
+                    : Transform.translate(
+                        offset: Offset(kitTrack(KitOpeningTracks.cover, v), 0),
+                        child: sheet,
+                      ),
+                child: RepaintBoundary(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [bg.withValues(alpha: 0), bg],
+                        stops: const [0, 24 / 240],
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
+          ],
           Positioned(
             left: 0,
             top: 0,
-            child: Transform.translate(
-              offset: Offset(x, y),
-              child: Transform.rotate(
-                angle: r * math.pi / 180,
-                alignment: Alignment.topLeft,
-                origin: KitOpening.nib,
-                child: KitQuill(size: 44, color: fg),
+            child: _slide(
+              KitOpeningTracks.x,
+              ValueListenableBuilder(
+                valueListenable: ms,
+                builder: (context, v, quill) => Transform.rotate(
+                  angle: kitTrack(KitOpeningTracks.r, v) * math.pi / 180,
+                  alignment: Alignment.topLeft,
+                  origin: KitOpening.nib,
+                  child: quill,
+                ),
+                child: RepaintBoundary(child: KitQuill(size: 44, color: fg)),
               ),
             ),
           ),
@@ -367,50 +377,20 @@ class _Mark extends StatelessWidget {
   }
 }
 
-/// The name in two inks, each revealed from its left edge (CSS `clip-path:
-/// inset(0 N% 0 0)` over the ink's box, 198.12 wide from x 57.9).
+/// The name: the wordmark's outlines at 0.26, in its place in the mark.
 class _NamePainter extends CustomPainter {
-  final double wet;
-  final double fade;
-  final double dry;
-  final Color wetColor;
-  final Color dryColor;
-
-  _NamePainter({
-    required this.wet,
-    required this.fade,
-    required this.dry,
-    required this.wetColor,
-    required this.dryColor,
-  });
+  final Color color;
+  const _NamePainter(this.color);
 
   static final Path _name = kWordmarkPath();
 
-  /// The ink box's width (web `.op-ink`): the viewBox's 762 at 0.26.
-  static const double _box = 762 * KitOpening.inkScale;
-
-  void _ink(Canvas canvas, double reveal, Color color) {
-    if (reveal <= 0 || color.a == 0) return;
-    const o = KitOpening.inkOrigin;
-    canvas.save();
-    canvas.clipRect(Rect.fromLTWH(o.dx, -40, _box * reveal, 120));
-    canvas.translate(o.dx, o.dy);
-    canvas.scale(KitOpening.inkScale);
-    canvas.drawPath(_name, Paint()..color = color);
-    canvas.restore();
-  }
-
   @override
   void paint(Canvas canvas, Size size) {
-    _ink(canvas, wet, wetColor.withValues(alpha: wetColor.a * fade));
-    _ink(canvas, dry, dryColor);
+    canvas.translate(KitOpening.inkOrigin.dx, KitOpening.inkOrigin.dy);
+    canvas.scale(KitOpening.inkScale);
+    canvas.drawPath(_name, Paint()..color = color);
   }
 
   @override
-  bool shouldRepaint(_NamePainter o) =>
-      o.wet != wet ||
-      o.fade != fade ||
-      o.dry != dry ||
-      o.wetColor != wetColor ||
-      o.dryColor != dryColor;
+  bool shouldRepaint(_NamePainter o) => o.color != color;
 }
