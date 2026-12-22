@@ -3636,15 +3636,15 @@ a new obligation on a finished screen is a new item.
 - placed: after F-248
 
 ## F-250 · The landing under the film is a day: an afternoon, a night, a morning and a year, moved by the scroll (ADR-313, UI-only at 5.120.0)
-- status: open
+- status: done 2026-12-22
 - screen: landing-actual
 - route: / (signed out)
 - spec: spec/decisions/ADR-313-the-landing-is-a-day.md
 - web: src/pages/LandingActual.jsx; src/pages/landing/dayScore.js; src/pages/landing/Day.jsx; src/pages/landing/Morning.jsx; src/pages/landing/Year.jsx; src/pages/landing/spacing.js; src/pages/landing/Close.jsx; src/styles/landing-acts.css
-- flutter: lib/site/landing_page.dart
+- flutter: lib/site/landing_page.dart; lib/site/landing_copy.dart; lib/site/landing_day.dart; lib/site/landing_pages.dart; lib/site/landing_morning.dart; lib/site/landing_year.dart; lib/site/landing_close.dart; lib/site/landing_parts.dart; lib/site/landing_bits.dart; lib/site/landing_depth.dart; lib/site/landing_reel.dart; lib/site/day_score.dart; lib/site/day_hand.g.dart; lib/widgets/kit/kit_reading.dart; lib/widgets/kit/kit_d_covers.dart; tool/day_reference.mjs; test/contract/day_score_test.dart; test/contract/day_reference.json; test/contract/landing_test.dart; integration_test/hold_screen_test.dart
 - folds: 5.120.0
 - device_test: none (signed out; no data read or written)
-- shots: landing-actual
+- shots: landing-actual; landing-afternoon; landing-filing; landing-dusk; landing-night; landing-morning; landing-year; landing-close
 - extra_gates: the score's port against web's (every cover at the stills, both stages), the clock (`minuteAt`, `morningAt`) against web's, the ground flat (no checker), the schedule against study-program.md's worked examples, reduced motion shows stills only
-- notes: Xavier 2026-12-22; approved the same day ("for now this is good"), with two changes that are in web already: the ground is flat, and one clock ticks from the afternoon through the night into the morning. The copy is to be reworked later, so keep every string in one place. The film (F-192) stays the hero. The page's old departments leave Flutter with this item, and with them three untrue lines (a letter timed to forgetting, a private podcast feed, "read-only, always").
+- notes: Xavier 2026-12-22; approved the same day ("for now this is good"), with two changes that are in web already: the ground is flat, and one clock ticks from the afternoon through the night into the morning. The copy is to be reworked later, so keep every string in one place. The film (F-192) stays the hero. The page's old departments leave Flutter with this item, and with them three untrue lines (a letter timed to forgetting, a private podcast feed, "read-only, always"). Built 2026-12-22: the copy is all in landing_copy.dart; the score is held to web by day_reference.json. Above a phone the hero is still the reel (F-192's tablet stage replaces it), on the flat ground now. The page scrolls in a CustomScrollView: a SingleChildScrollView clamps an iPhone's pull on every layout, and the playing film laid the page out each frame.
 - placed: after F-249

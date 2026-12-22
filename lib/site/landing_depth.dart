@@ -25,9 +25,9 @@ import '../theme/app_shadows.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import '../widgets/kit/kit_d_covers.dart' show KitCover;
-import '../widgets/kit/kit_ground.dart';
 import '../widgets/kit/kit_shell.dart' show KitQuill;
 import 'depth_score.dart';
+import 'landing_bits.dart' show landingTop;
 import 'landing_reel.dart' show reelTimecode;
 import 'reel_motion.dart' show clamp01, lerp, seg;
 
@@ -459,7 +459,6 @@ class _LandingDepthState extends State<LandingDepth> with SingleTickerProviderSt
   bool _ready = false;
   int _chapter = 0;
   Duration? _last;
-  ScrollableState? _scrollable;
   ScrollPosition? _pos;
 
   DepthGeo get _g => _score.g;
@@ -486,8 +485,7 @@ class _LandingDepthState extends State<LandingDepth> with SingleTickerProviderSt
       _chapter = _score.chapterAt(_ft);
       _clock.value = _ft;
     }
-    _scrollable = Scrollable.maybeOf(context);
-    final pos = _scrollable?.position;
+    final pos = Scrollable.maybeOf(context)?.position;
     if (pos != _pos) {
       _pos?.removeListener(_see);
       _pos = pos;
@@ -554,14 +552,12 @@ class _LandingDepthState extends State<LandingDepth> with SingleTickerProviderSt
   void _see() {
     if (!mounted) return;
     final box = context.findRenderObject();
-    final vp = _scrollable?.context.findRenderObject();
     if (box is! RenderBox || !box.attached || !box.hasSize) return;
+    final top = landingTop(context), h = box.size.height, pos = _pos;
     var seen = true;
-    if (vp is RenderBox && vp.attached && vp.hasSize) {
-      final r = box.localToGlobal(Offset.zero) & box.size;
-      final v = vp.localToGlobal(Offset.zero) & vp.size;
-      final i = r.intersect(v);
-      seen = i.width > 0 && i.height > 0 && (i.width * i.height) / (r.width * r.height) >= .04;
+    if (top != null && h > 0 && pos != null && pos.hasViewportDimension) {
+      final shown = math.min(top + h, pos.viewportDimension) - math.max(top, 0);
+      seen = shown / h >= .04;
     }
     if (seen != _visible) {
       _visible = seen;
@@ -587,35 +583,31 @@ class _LandingDepthState extends State<LandingDepth> with SingleTickerProviderSt
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          LayoutBuilder(builder: (context, box) {
-            final scale = box.maxWidth / _g.w;
-            return SizedBox(
-              height: _g.h * scale,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: t.bg,
-                  border: Border.symmetric(horizontal: BorderSide(color: t.border)),
-                ),
-                child: ClipRect(
-                  child: Stack(
-                    children: [
-                      Positioned.fill(child: KitGround(grain: false, child: const SizedBox.expand())),
-                      Positioned(
-                        left: 0,
-                        top: 0,
-                        child: IgnorePointer(
-                          child: ExcludeSemantics(
-                            child: Transform.scale(scale: scale, alignment: Alignment.topLeft, child: cast),
-                          ),
+          // The size is given from outside the LayoutBuilder, so a frame of the
+          // film lays out the stage and not the page around it.
+          AspectRatio(
+            aspectRatio: _g.w / _g.h,
+            child: LayoutBuilder(builder: (context, box) {
+              final scale = box.maxWidth / _g.w;
+              // the page's own flat ground: no plate is drawn around the film (ADR-313)
+              return ClipRect(
+                child: Stack(
+                  children: [
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      child: IgnorePointer(
+                        child: ExcludeSemantics(
+                          child: Transform.scale(scale: scale, alignment: Alignment.topLeft, child: cast),
                         ),
                       ),
-                      _wayIn(t, scale),
-                    ],
-                  ),
+                    ),
+                    _wayIn(t, scale),
+                  ],
                 ),
-              ),
-            );
-          }),
+              );
+            }),
+          ),
           const SizedBox(height: 14),
           Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: _controls(t)),
           Padding(

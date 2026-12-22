@@ -68,6 +68,10 @@ import 'package:flutter_app/services/sweep_ledger.dart';
 import 'package:flutter_app/pages/sources/camera_roll.dart';
 import 'package:flutter_app/pages/sources_page.dart';
 import 'package:flutter_app/widgets/quick_add.dart';
+import 'package:flutter_app/site/day_score.dart';
+import 'package:flutter_app/site/landing_copy.dart';
+import 'package:flutter_app/site/landing_day.dart';
+import 'package:flutter_app/site/landing_year.dart';
 
 import 'fake_picker.dart';
 import 'review_tasks.dart';
@@ -259,8 +263,12 @@ Future<void> _holdOne(WidgetTester tester, _Hold h) async {
   // after load is whatever instant its clock reached. Pause it and ask for
   // chapter 05's still — what web's theme-shots drives its landing frame to,
   // and what a reduced-motion visitor opens on.
-  if (route == '/landing') await _stillThePlate(tester);
-  await reachState(tester, h.state);
+  if (route == '/landing') {
+    await _stillThePlate(tester);
+    await _landingPart(tester, h.state);
+  } else {
+    await reachState(tester, h.state);
+  }
   // A state that focuses a field (the shelf picker's search, the create
   // sheet, a typed query) raises the SOFTWARE keyboard on a simulator with no
   // hardware keyboard attached — half the frame, and nothing the reference
@@ -480,20 +488,22 @@ Future<void> leaveState(WidgetTester tester, String holdState) async {
   }
 }
 
-/// Pause the landing's film on chapter 05's still, then put the page back at
-/// its top. The controls are below a phone's fold, so the page scrolls to
-/// them first — on screen, a playing film's clock runs, which is how a play
-/// is told from a pause.
+/// Pause the landing's film on its last chapter's still, then put the page
+/// back at its top: 06 of the film in depth on a phone (F-192), 05 of the reel
+/// above one. The controls may be below the fold, so the page scrolls to them
+/// first — on screen, a playing film's clock runs, which is how a play is told
+/// from a pause.
 Future<void> _stillThePlate(WidgetTester tester) async {
-  final play = find.byKey(const ValueKey('reel-play'));
+  final depth = find.byKey(const ValueKey('depth-play')).evaluate().isNotEmpty;
+  final play = find.byKey(ValueKey(depth ? 'depth-play' : 'reel-play'));
   if (play.evaluate().isEmpty) fail('the landing has no Plate I controls');
   final page = Scrollable.of(tester.element(play)).position;
-  await tester.ensureVisible(play);
+  await Scrollable.ensureVisible(tester.element(play), alignment: .6);
   for (var i = 0; i < 5; i++) {
     await tester.pump(const Duration(milliseconds: 200));
   }
-  String tc() =>
-      tester.widget<Text>(find.textContaining(' / 00:36').first).data ?? '';
+  final code = find.textContaining(RegExp(r'^\d\d:\d\d / \d\d:\d\d$'));
+  String tc() => tester.widget<Text>(code.first).data ?? '';
   Future<bool> moving() async {
     final a = tc();
     for (var i = 0; i < 8; i++) {
@@ -507,15 +517,39 @@ Future<void> _stillThePlate(WidgetTester tester) async {
     await tester.pump(const Duration(milliseconds: 200));
   }
   if (await moving()) fail('Plate I would not pause');
-  await tester.tap(find.byKey(const ValueKey('reel-ch-4')));
+  await tester.tap(find.byKey(ValueKey(depth ? 'depth-ch-5' : 'reel-ch-4')));
   for (var i = 0; i < 5; i++) {
     await tester.pump(const Duration(milliseconds: 200));
   }
-  if (tc() != '00:33 / 00:36') {
+  if (!depth && tc() != '00:33 / 00:36') {
     fail('Plate I is at ${tc()}, not chapter 05\'s still');
   }
   page.jumpTo(0);
   for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+}
+
+/// The landing under its film is a walk (ADR-313), so it is shot a window at a
+/// time, where web's theme-shots stops: `afternoon`, `filing`, `dusk`,
+/// `night`, `morning`, `year`, `close`. No state is the top of the page.
+Future<void> _landingPart(WidgetTester tester, String part) async {
+  if (part.isEmpty) return;
+  final day = tester.state<LandingDayState>(find.byType(LandingDay));
+  final page = Scrollable.of(tester.element(find.byType(LandingDay))).position;
+  double topOf(Finder f) => page.pixels + tester.getTopLeft(f).dy;
+  page.jumpTo(switch (part) {
+    'afternoon' => day.offsetOf(dayStills[0])!,
+    'filing' => day.offsetOf(dayStills[5])!,
+    'dusk' => day.offsetOf(DayAt.dusk + .24)!,
+    'night' => day.offsetOf(dayStills[6])!,
+    'morning' => topOf(find.text(LandingCopy.letterTitle)) - 170,
+    'year' => topOf(find.byType(LandingYear)) + 260,
+    'close' => page.maxScrollExtent,
+    _ => throw ArgumentError('the landing has no part "$part"'),
+  });
+  // the letter's remarks draw themselves in; the year plays itself out
+  for (var i = 0; i < (part == 'year' ? 110 : 25); i++) {
     await tester.pump(const Duration(milliseconds: 200));
   }
 }

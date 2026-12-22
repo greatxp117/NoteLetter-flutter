@@ -155,7 +155,6 @@ Color kitFromOklab(double lightness, double a, double b) {
 }
 
 /// CSS `color-mix(in oklab, a wa, b)` for two opaque colours.
-@visibleForTesting
 Color kitMixOklab(Color a, Color b, double wa) {
   final (l1, a1, b1) = kitOklab(a);
   final (l2, a2, b2) = kitOklab(b);

@@ -44,7 +44,7 @@ import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import '../widgets/kit/kit_ground.dart';
 import '../widgets/kit/kit_shell.dart' show KitQuill;
-import 'landing_bits.dart' show svgPath;
+import 'landing_bits.dart' show landingTop, svgPath;
 import 'reel_motion.dart';
 import 'reel_score.dart';
 
@@ -2200,7 +2200,6 @@ class _LandingReelState extends State<LandingReel>
   bool _ready = false;
   int _chapter = 0;
   Duration? _last;
-  ScrollableState? _scrollable;
   ScrollPosition? _pos;
   bool _hoverPlay = false;
 
@@ -2220,8 +2219,7 @@ class _LandingReelState extends State<LandingReel>
       _clock.value = _t;
       _sec.value = _t.floor();
     }
-    _scrollable = Scrollable.maybeOf(context);
-    final pos = _scrollable?.position;
+    final pos = Scrollable.maybeOf(context)?.position;
     if (pos != _pos) {
       _pos?.removeListener(_measure);
       _pos = pos;
@@ -2298,19 +2296,12 @@ class _LandingReelState extends State<LandingReel>
   void _measure() {
     if (!mounted) return;
     final box = context.findRenderObject();
-    final vp = _scrollable?.context.findRenderObject();
     if (box is! RenderBox || !box.attached || !box.hasSize) return;
+    final top = landingTop(context), h = box.size.height, pos = _pos;
     var seen = true;
-    if (vp is RenderBox && vp.attached && vp.hasSize) {
-      final r = box.localToGlobal(Offset.zero) & box.size;
-      final v = vp.localToGlobal(Offset.zero) & vp.size;
-      final i = r.intersect(v);
-      final area = r.width * r.height;
-      seen =
-          i.width > 0 &&
-          i.height > 0 &&
-          area > 0 &&
-          (i.width * i.height) / area >= .04;
+    if (top != null && h > 0 && pos != null && pos.hasViewportDimension) {
+      final shown = math.min(top + h, pos.viewportDimension) - math.max(top, 0);
+      seen = shown / h >= .04;
     }
     if (seen != _visible) {
       _visible = seen;
@@ -2415,8 +2406,7 @@ class _LandingReelState extends State<LandingReel>
 
   Widget _stage(Tokens t, bool phone) => LayoutBuilder(
     builder: (context, box) {
-      final side = phone ? 0.0 : 1.0;
-      final inner = box.maxWidth - 2 * side;
+      final inner = box.maxWidth;
       final l = layoutFor(inner);
       if (l.name != _layout.name) _switchLayout(l);
       final fit = fitFor(l, inner);
@@ -2424,25 +2414,12 @@ class _LandingReelState extends State<LandingReel>
         child: _Cast(t, _cut, _layout, _field, _parts, widget.day).world(),
       );
       _worldTokens = t;
-      final radius = phone ? BorderRadius.zero : AppRadius.mdR;
-      return Container(
+      // the page's own flat ground: no plate is drawn around the film (ADR-313)
+      return SizedBox(
         height: fit.height,
-        decoration: BoxDecoration(
-          color: t.bg,
-          border: phone
-              ? Border.symmetric(horizontal: BorderSide(color: t.border))
-              : Border.all(color: t.border),
-          borderRadius: radius,
-        ),
-        child: ClipRRect(
-          borderRadius: phone
-              ? BorderRadius.zero
-              : BorderRadius.circular(AppRadius.md - 1),
+        child: ClipRect(
           child: Stack(
             children: [
-              Positioned.fill(
-                child: KitGround(grain: false, child: const SizedBox.expand()),
-              ),
               Positioned(
                 left: fit.left,
                 top: 0,
@@ -2455,21 +2432,6 @@ class _LandingReelState extends State<LandingReel>
                     ),
                   ),
                 ),
-              ),
-              // `--shadow-inset`: its two hairlines.
-              const Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                height: 1,
-                child: ColoredBox(color: AppShadows.insetTop),
-              ),
-              const Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                height: 1,
-                child: ColoredBox(color: AppShadows.insetBottom),
               ),
             ],
           ),

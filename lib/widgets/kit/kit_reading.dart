@@ -398,7 +398,11 @@ class KitDropCap extends StatelessWidget {
   /// The paragraph's own reading style; it must carry a size and a height.
   final TextStyle style;
 
-  const KitDropCap(this.text, {super.key, required this.style});
+  /// The cap's own type where a letter sets it otherwise (the landing's
+  /// specimen, `.mo-body p.is-drop`); null is [capStyle].
+  final TextStyle? cap;
+
+  const KitDropCap(this.text, {super.key, required this.style, this.cap});
 
   /// The leading punctuation and the first letter — what `::first-letter`
   /// takes (`“Quarterly` caps `“Q`), and the rest of the paragraph.
@@ -424,7 +428,7 @@ class KitDropCap extends StatelessWidget {
     if (cap.isEmpty) return Text(text, style: style);
     final scaler = MediaQuery.textScalerOf(context);
     final dir = Directionality.of(context);
-    final capS = capStyle(context);
+    final capS = this.cap ?? capStyle(context);
     return LayoutBuilder(builder: (context, c) {
       final capPainter = TextPainter(
         text: TextSpan(text: cap, style: capS),
