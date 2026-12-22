@@ -118,8 +118,10 @@ void main() {
 
   testWidgets(
       'Continue with Google on an unconfigured build says so, and does not '
-      'crash', (tester) async {
-    // `flutter test` runs as Android, whose OAuth client does not exist yet.
+      'crash',
+      // iOS and Android are both set up, so the unconfigured build is macOS's.
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      (tester) async {
     expect(GoogleSignInSetup.available, isFalse);
     tester.view.physicalSize = const Size(402 * 3, 874 * 3);
     tester.view.devicePixelRatio = 3;

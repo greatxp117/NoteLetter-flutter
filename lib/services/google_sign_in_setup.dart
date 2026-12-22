@@ -26,10 +26,12 @@ class GoogleSignInSetup {
   /// registers it as a URL scheme.
   static const bool iosReady = true;
 
-  /// `google-services.json` has an Android OAuth client (`client_type` 1).
-  /// It does not yet: no SHA-1 fingerprint is registered for
-  /// `xp.NoteLetter.Flutter` in the Firebase console.
-  static const bool androidReady = false;
+  /// `google-services.json` has an Android OAuth client (`client_type` 1), for
+  /// the one key registered so far: the Mac's debug key, which signs release
+  /// APKs too (`android/app/build.gradle.kts`). A build signed with any other
+  /// key, Play's included, gets a DEVELOPER_ERROR until that key's SHA-1 is
+  /// registered as well.
+  static const bool androidReady = true;
 
   /// The web OAuth client (`client_type` 3 in `google-services.json`) —
   /// Android's Credential Manager asks for an id token minted FOR this client,

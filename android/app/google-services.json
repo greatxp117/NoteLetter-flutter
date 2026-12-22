@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "402841655223-kduu8t66g0b8142p1f138db052c9u4jg.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "xp.NoteLetter.Flutter",
+            "certificate_hash": "3bf30d0911a50ab99e6b7e4c8211bb52f33be3b1"
+          }
+        },
+        {
           "client_id": "402841655223-h6f2mc0ir141s18smscd6shvqkspsr44.apps.googleusercontent.com",
           "client_type": 3
         }
