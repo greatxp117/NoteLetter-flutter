@@ -17,6 +17,7 @@
 library;
 
 export 'kit_ask_answer.dart';
+export 'kit_back_swipe.dart';
 export 'kit_bleed.dart';
 export 'kit_busy_mark.dart';
 export 'kit_haptics.dart';

@@ -4,14 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../theme/tokens.dart';
+import 'kit_back_swipe.dart';
 import 'kit_ground.dart';
 
 // ── §40 Phone: the app navigates as a native app (ADR-309) ─────────────────
 //
 // A page you DRILL INTO — a shelf, a source, a study program, a settings page,
 // the Add page, Support — is PUSHED: it comes in with the platform's own slide
-// (iOS's, with its edge swipe back; Android's predictive back), and Back takes
-// it off the same way. A DESTINATION — a tab, a drawer row — changes plainly,
+// (iOS's; Android's predictive back), and Back takes it off the same way — or
+// the finger does: a swipe to the right that does not begin at the menu's edge
+// (`kit_back_swipe.dart`). A DESTINATION — a tab, a drawer row — changes plainly,
 // as a native tab bar does: the theme's transitions are zero
 // (`app_page_transitions.dart`), and a destination is never pushed.
 //
@@ -25,7 +27,7 @@ import 'kit_ground.dart';
 class KitNav {
   KitNav._();
 
-  /// Drill into [location]: pushed, so Back (or the edge swipe) returns here.
+  /// Drill into [location]: pushed, so Back (or the swipe back) returns here.
   static void open(BuildContext context, String location, {Object? extra}) {
     GoRouter.of(context).push(location, extra: extra);
   }
@@ -34,8 +36,8 @@ class KitNav {
   /// stack when that screen is the page beneath (the platform's slide back),
   /// otherwise straight there. A back control's label is a sentence, so it
   /// never pops to a page it did not name — a study session opened from Home
-  /// says *Study programs*, and goes there. The platform's own back (the edge
-  /// swipe, Android's back) still takes the page off whatever is beneath.
+  /// says *Study programs*, and goes there. The swipe back and Android's
+  /// back still take the page off whatever is beneath.
   static void back(BuildContext context, String named) {
     final router = GoRouter.of(context);
     final below = beneath(router);
@@ -68,7 +70,7 @@ class KitNav {
   }
 }
 
-/// A page you drill into: the platform's slide and back gesture, on its own
+/// A page you drill into: the platform's slide and the swipe back, on its own
 /// paper (`--surface` under the ground's grain and lattice), so it covers the
 /// page it slides over. Used by the router for every drill-down route.
 class KitPushPage<T> extends Page<T> {
@@ -87,8 +89,12 @@ class KitPushPage<T> extends Page<T> {
 }
 
 class _KitPushRoute<T> extends PageRoute<T>
-    with MaterialRouteTransitionMixin<T> {
+    with MaterialRouteTransitionMixin<T>
+    implements KitSwipeRoute {
   _KitPushRoute(KitPushPage<T> page) : super(settings: page);
+
+  @override
+  AnimationController? get swipeController => controller;
 
   static const _cupertino = CupertinoPageTransitionsBuilder();
   static const _android = PredictiveBackPageTransitionsBuilder();
@@ -123,7 +129,7 @@ class _KitPushRoute<T> extends PageRoute<T>
   @override
   Widget buildContent(BuildContext context) => ColoredBox(
         color: Tokens.of(context).surface,
-        child: KitGround(child: _page.child),
+        child: KitBackSwipe.route(child: KitGround(child: _page.child)),
       );
 
   @override
@@ -137,6 +143,16 @@ class _KitPushRoute<T> extends PageRoute<T>
     // *Prefer Cross-Fade Transitions* does (§40: none of the motion).
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
       return FadeTransition(opacity: animation, child: child);
+    }
+    // iOS's slide, with the swipe back in place of the platform's own, which
+    // begins in the menu's edge and so never answered (§40).
+    if (identical(_builder, _cupertino)) {
+      return kitSwipeSlide(
+        route: this,
+        animation: animation,
+        secondaryAnimation: secondaryAnimation,
+        child: child,
+      );
     }
     return _builder.buildTransitions<T>(
       this,

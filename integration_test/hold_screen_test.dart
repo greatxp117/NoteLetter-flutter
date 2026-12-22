@@ -581,6 +581,22 @@ Future<void> _readerJump(WidgetTester tester, String label) async {
   }
 }
 
+/// *Edit shelf* (library.md §Editing a shelf): the bar's pencil on a shelf.
+Future<void> _openShelfEdit(WidgetTester tester) async {
+  final edit = find.byWidgetPredicate(
+      (w) => w is KitSettingsButton && w.settings.label == 'Edit shelf');
+  for (var i = 0; i < 60 && edit.evaluate().isEmpty; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+  expect(edit, findsWidgets, reason: 'no Edit shelf in the bar');
+  await tester.tap(edit.first);
+  for (var i = 0; i < 6; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+  expect(find.byType(KitOverlaySheet), findsOneWidget,
+      reason: 'the Edit shelf sheet did not open');
+}
+
 /// Open the page's settings panel (kit §28): the app header's gear at 1024
 /// and under, the masthead's wider — the source page's *Source details*.
 Future<void> _openPageSettings(WidgetTester tester, String label) async {
@@ -2042,16 +2058,33 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
       expect(find.byType(KitOverlaySheet), findsOneWidget,
           reason: 'the §15 sheet did not open — this frame would be the tray');
       return;
-    // library.md §Shelf color — the twenty swatches live in Shelf settings
-    // (direction D, kit §28: the header's gear opens the panel), which no
-    // route reaches. A shelf whose stored colour is a legacy hex (Stories,
+    // library.md §Shelf color — the twenty swatches live in *Edit shelf* here
+    // (§Editing a shelf, 2026-12-22; Shelf settings wider), which no route
+    // reaches. A shelf whose stored colour is a legacy hex (Stories,
     // the seed's auto-created shelf) draws one more, read-only swatch (ruled
     // 2026-10-08); a shelf holding one of the twenty draws twenty.
     case 'color-picker':
-      await _openPageSettings(tester, 'Shelf settings');
-      await settle();
+      await _openShelfEdit(tester);
       expect(find.byType(KitSwatch), findsAtLeastNWidgets(20),
           reason: 'the picker did not open — this frame would be the shelf');
+      return;
+    // library.md §Editing a shelf (2026-12-22): *Edit shelf*, at its top.
+    case 'shelf-edit':
+      await _openShelfEdit(tester);
+      return;
+    // A shelf scrolled past its masthead: the bar's second row under its
+    // controls, no title over it, because the line names the page (§30.1).
+    case 'shelf-scrolled':
+      final shelfMast = find.byType(KitMasthead);
+      for (var i = 0; i < 60 && shelfMast.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      await settle();
+      final shelfPos = Scrollable.of(tester.element(shelfMast.first)).position;
+      shelfPos.jumpTo(700.0.clamp(0.0, shelfPos.maxScrollExtent));
+      await settle();
+      expect(find.byKey(const ValueKey('d-peek')), findsOneWidget,
+          reason: 'the page is too short to scroll its title away');
       return;
     // sources.md §Folder contents (4.59.0, ADR-096) — the import picker with
     // one folder's disclosure open. Needs the shim under NL_DEV_FAKES=1, whose
@@ -2104,9 +2137,9 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
       return;
     case 'shelf-letter':
     case 'shelf-letter-error':
-      await _openPageSettings(tester, 'Shelf settings');
+      await _openShelfEdit(tester);
+      await tester.ensureVisible(find.text('Feed today’s letter'));
       await settle();
-      expect(find.text('Feed today’s letter'), findsOneWidget);
       if (holdState == 'shelf-letter') return;
       // A REAL refusal, as the web frame's: `letter_mode` is a closed set, so
       // the request is rewritten to `loud` on its way out and the sentence in
@@ -2114,9 +2147,11 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
       ApiService.instance.httpClientAdapter = _RewriteLetterMode();
       await tester.tap(find
           .descendant(
-              of: find.byKey(const ValueKey('d-panel')),
-              matching: find.text('Lead'))
+              of: find.byType(KitOverlaySheet), matching: find.text('Lead'))
           .first);
+      await settle();
+      // Nothing is written until Save (library.md §Editing a shelf).
+      await tester.tap(find.text('Save'));
       for (var i = 0; i < 50; i++) {
         await tester.pump(const Duration(milliseconds: 200));
         if (find.byType(KitFailureInline).evaluate().isNotEmpty) break;
@@ -2986,8 +3021,10 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
       final readerPos = Scrollable.of(tester.element(mast.first)).position;
       readerPos.jumpTo(900.0.clamp(0.0, readerPos.maxScrollExtent));
       await settle();
-      expect(find.byKey(const ValueKey('d-bar-peek-title')), findsOneWidget,
-          reason: 'the bar did not carry the title over the line');
+      expect(find.byKey(const ValueKey('d-bar-title')), findsOneWidget,
+          reason: 'the bar did not carry the title');
+      expect(find.byKey(const ValueKey('d-peek')), findsOneWidget,
+          reason: 'nor the running line under it');
       return;
     // The full letter, drawn natively in its sheet (letters.md §The full
     // letter, 2026-12-21): Read the letter on the card, then scrolled into

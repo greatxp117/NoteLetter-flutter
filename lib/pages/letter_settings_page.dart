@@ -104,7 +104,7 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
   /// Save would then make it true.
   String? _cfgError;
 
-  final _scroll = ScrollController();
+  final _scroll = KitPageScrollController();
   final KitSections _sec = KitSections(const [
     'delivery',
     'composition',

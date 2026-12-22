@@ -429,7 +429,7 @@ void main() {
       expect(find.text('Feed today’s letter'), findsOneWidget);
       expect(find.text('HOW PROMINENTLY'), findsOneWidget);
       expect(find.text('THIS SHELF'), findsOneWidget);
-      for (final label in ['NAME', 'COLOR', 'INSIDE']) {
+      for (final label in ['NAME', 'DESCRIPTION', 'COLOR', 'INSIDE']) {
         expect(find.text(label), findsOneWidget);
       }
       expect(find.text('SPLIT'), findsNothing,
@@ -477,8 +477,11 @@ void main() {
       expect(KitPageTools.instance.openSettings(), isTrue);
       await tester.pump();
       String field() => tester
-          .widget<TextField>(find.descendant(
-              of: find.byType(KitTextField), matching: find.byType(TextField)))
+          .widget<TextField>(find
+              .descendant(
+                  of: find.byType(KitTextField),
+                  matching: find.byType(TextField))
+              .first) // Name, then Description
           .controller!
           .text;
       expect(field(), 'Recipes');

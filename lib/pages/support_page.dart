@@ -43,7 +43,7 @@ const String _answerWindow =
 
 class _SupportPageState extends State<SupportPage> {
   final _controller = TextEditingController();
-  final _scroll = ScrollController();
+  final _scroll = KitPageScrollController();
 
   /// Whether this visit has asked for the thread to be marked read.
   bool _markAsked = false;

@@ -66,7 +66,7 @@ const _dockRoom = 120.0;
 class _ChatPageState extends State<ChatPage> {
   final _controller = TextEditingController();
   final _composer = FocusNode();
-  final _scroll = ScrollController();
+  final _scroll = KitPageScrollController();
 
   /// The citation a §25 marker just pointed at (`{messageId}:{n}`), marked for
   /// [_markFor] so the eye lands on it after the scroll.
@@ -200,7 +200,7 @@ class _ChatPageState extends State<ChatPage> {
         final top = box.localToGlobal(Offset.zero, ancestor: vp).dy;
         final bottom = top + box.size.height;
         final room = _scroll.position.viewportDimension - _dockRoom;
-        if (top < 0 || bottom > room) {
+        if (top < KitBarInset.read(ctx) || bottom > room) {
           Scrollable.ensureVisible(
             ctx,
             alignment: 0.25,

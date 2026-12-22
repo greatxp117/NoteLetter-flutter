@@ -17,6 +17,7 @@ import '../../widgets/app_toast.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/kit/kit.dart';
 import '../../widgets/sidebar.dart' show shellAiOn;
+import 'shelf_edit_sheet.dart';
 import 'shelf_parts.dart';
 import 'shelf_sheet.dart';
 import 'split_shelf_sheet.dart';
@@ -46,10 +47,13 @@ class ShelfPage extends StatefulWidget {
 
 class _ShelfPageState extends State<ShelfPage> {
   final _name = TextEditingController();
+  final _desc = TextEditingController();
+  final _descFocus = FocusNode(debugLabel: 'shelf description');
 
   /// The name as the server last accepted it — what `_saveName` compares
   /// against, so a blur that changed nothing issues no request.
   String _savedName = '';
+  String _savedDesc = '';
   bool _nameBound = false;
 
   bool _savingColor = false;
@@ -59,6 +63,7 @@ class _ShelfPageState extends State<ShelfPage> {
   String? _letterWriting;
   String? _letterError;
   String? _nameError;
+  String? _descError;
   bool _moving = false;
   String? _moveError;
 
@@ -122,6 +127,9 @@ class _ShelfPageState extends State<ShelfPage> {
     _nameBound = false;
     _savedName = '';
     _name.clear();
+    _savedDesc = '';
+    _desc.clear();
+    _descError = null;
     _savingColor = false;
     _colorError = null;
     _savingLetter = false;
@@ -143,6 +151,8 @@ class _ShelfPageState extends State<ShelfPage> {
   @override
   void dispose() {
     _name.dispose();
+    _desc.dispose();
+    _descFocus.dispose();
     super.dispose();
   }
 
@@ -173,6 +183,69 @@ class _ShelfPageState extends State<ShelfPage> {
           selection: TextSelection.collapsed(offset: _savedName.length),
         );
       }
+    });
+  }
+
+  /// The description, as the name: saved when the field is left, back to the
+  /// server's on a refusal. Emptied, it is cleared.
+  Future<void> _saveDescription(Tag shelf) async {
+    final next = trimText(_desc.text);
+    if (next == _savedDesc) return;
+    final err = await context.read<TagsNotifier>().updateTag(
+      shelf.id,
+      description: next,
+    );
+    if (!mounted || widget.shelfId != shelf.id) return;
+    setState(() {
+      _descError = err;
+      if (err == null) {
+        _savedDesc = next;
+      } else {
+        _desc.value = TextEditingValue(
+          text: _savedDesc,
+          selection: TextSelection.collapsed(offset: _savedDesc.length),
+        );
+      }
+    });
+  }
+
+  /// *Edit shelf*, on a phone or a tablet: everything a shelf keeps in one
+  /// sheet with one Save (`shelf_edit_sheet.dart`). [describe] opens it in the
+  /// description.
+  void _edit(
+    Tag shelf,
+    List<Document> direct,
+    List<Tag> all,
+    ShelfTree tree, {
+    bool describe = false,
+  }) => showShelfEditSheet(
+    context,
+    shelf: shelf,
+    filedDirectly: direct.length,
+    describe: describe,
+    onSplit: () async {
+      await _requestSplit(shelf);
+      return _splitError;
+    },
+    onDelete: (over) => _confirmDelete(over, shelf, direct, all, tree),
+    onDeleted: () => _leaveDeleted(shelf),
+  );
+
+  /// *Add a description*, where a shelf that has none would show it: the
+  /// editor, with the cursor in it.
+  void _describe(
+    Tag shelf,
+    List<Document> direct,
+    List<Tag> all,
+    ShelfTree tree,
+  ) {
+    if (KitD.chrome(context)) {
+      _edit(shelf, direct, all, tree, describe: true);
+      return;
+    }
+    KitPageTools.instance.openSettings();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _descFocus.requestFocus();
     });
   }
 
@@ -269,6 +342,30 @@ class _ShelfPageState extends State<ShelfPage> {
     List<Tag> all,
     ShelfTree tree,
   ) async {
+    if (await _confirmDelete(context, shelf, vols, all, tree) && mounted) {
+      _leaveDeleted(shelf);
+    }
+  }
+
+  /// The shelf is going: back to the index, which says so.
+  void _leaveDeleted(Tag shelf) {
+    if (!mounted) return;
+    context.go('/shelves');
+    AppToast.show(
+      context,
+      'Deleting “${shelf.title}” in the background. '
+      "You'll find it in For your review.",
+    );
+  }
+
+  /// §18's confirmation, over [over]; true once the delete is recorded.
+  Future<bool> _confirmDelete(
+    BuildContext over,
+    Tag shelf,
+    List<Document> vols,
+    List<Tag> all,
+    ShelfTree tree,
+  ) async {
     final others = [
       for (final s in all)
         if (s.id != shelf.id) s,
@@ -290,7 +387,7 @@ class _ShelfPageState extends State<ShelfPage> {
         // 5.28.0 (ADR-185 §7): the confirm says where the children go.
         '${kids > 0 ? ' Its ${plural(kids, 'sub-shelf moves', 'sub-shelves move')} up ${upTitle != null ? 'into $upTitle' : 'to the top level'}.' : ''}';
     final done = await KitConfirm.show(
-      context,
+      over,
       title: 'Delete the “$title” shelf?',
       bodyWidget: StatefulBuilder(
         builder: (ctx, setLocal) => Column(
@@ -331,13 +428,7 @@ class _ShelfPageState extends State<ShelfPage> {
         }
       },
     );
-    if (done != true || !mounted) return;
-    context.go('/shelves');
-    AppToast.show(
-      context,
-      'Deleting “$title” in the background. '
-      "You'll find it in For your review.",
-    );
+    return done == true;
   }
 
   /// The proposal is a worker's and waits in For your review, where closing a
@@ -410,6 +501,7 @@ class _ShelfPageState extends State<ShelfPage> {
       _nameBound = true;
       _name.text = shelf.title;
       _savedName = shelf.title;
+      _desc.text = _savedDesc = shelf.description ?? '';
     }
 
     // The page counts the SUBTREE (5.28.0, ADR-185, INV-33); a split, a
@@ -446,6 +538,7 @@ class _ShelfPageState extends State<ShelfPage> {
       orElse: () => kSorts.first,
     )).$2;
     final items = kitSortSources(vols, _sort);
+    final phoneForm = KitD.chrome(context);
 
     final sheet = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -510,13 +603,16 @@ class _ShelfPageState extends State<ShelfPage> {
                 onTap: _fillBusy ? null : () => _findSources(shelf),
               ),
             // Last, in `--critical-text`: it opens §Deleting a shelf's §18
-            // confirmation; nothing is deleted from the sheet itself.
-            _FoldingAlso(
-              'Delete shelf',
-              icon: Icons.delete_outline,
-              danger: true,
-              onTap: () => _delete(shelf, direct, all, tree),
-            ),
+            // confirmation; nothing is deleted from the sheet itself. On a
+            // phone it ends *Edit shelf*, with everything else that changes
+            // the shelf.
+            if (!phoneForm)
+              _FoldingAlso(
+                'Delete shelf',
+                icon: Icons.delete_outline,
+                danger: true,
+                onTap: () => _delete(shelf, direct, all, tree),
+              ),
           ],
         ),
       ],
@@ -550,6 +646,12 @@ class _ShelfPageState extends State<ShelfPage> {
           '${unread ? '— passages' : kitCounted(passages, 'passage')}',
       title: name,
       stand: (shelf.description ?? '').isEmpty ? null : shelf.description,
+      standLink: (shelf.description ?? '').isEmpty
+          ? KitStandLink(
+              'Add a description',
+              onTap: () => _describe(shelf, direct, all, tree),
+            )
+          : null,
       // A control that says "this shelf" and asks the whole library is the
       // control lying (4.62.0, ADR-098): the scope rides the URL. Absent while
       // generative AI is off (5.29.0, ADR-186).
@@ -561,12 +663,19 @@ class _ShelfPageState extends State<ShelfPage> {
               onPressed: () => context.go('/ask/shelf/${shelf.id}'),
             )
           : null,
-      settings: KitPageSettings(
-        label: 'Shelf settings',
-        has: const ['letter'],
-        body: (context, close) =>
-            _settingsBody(shelf, direct, all, tree, parentId, eff),
-      ),
+      settings: phoneForm
+          ? KitPageSettings(
+              label: 'Edit shelf',
+              icon: Icons.edit_outlined,
+              has: const ['letter'],
+              onOpen: () => _edit(shelf, direct, all, tree),
+            )
+          : KitPageSettings(
+              label: 'Shelf settings',
+              has: const ['letter'],
+              body: (context, close) =>
+                  _settingsBody(shelf, direct, all, tree, parentId, eff),
+            ),
       under: notices.isEmpty ? null : KitLibNotices(children: notices),
       sheet: KitDSheet(
         namesPage: true,
@@ -671,8 +780,9 @@ class _ShelfPageState extends State<ShelfPage> {
   }
 
   /// Shelf settings (kit §28): *In your letter*, then *This shelf* — Name
-  /// (saved on blur), Color (the twenty and the read-only current swatch),
-  /// Inside (§20.2), Split (only at ≥ 5 volumes filed directly).
+  /// and Description (saved on blur), Color (the twenty and the read-only
+  /// current swatch), Inside (§20.2), Split (only at ≥ 5 volumes filed
+  /// directly). Wider than 1024; under it, *Edit shelf* (shelf_edit_sheet.dart).
   Widget _settingsBody(
     Tag shelf,
     List<Document> direct,
@@ -725,6 +835,26 @@ class _ShelfPageState extends State<ShelfPage> {
             },
             // A shelf's NAME, set in `.ss-input`'s serif — not the data mono.
             child: KitTextField(controller: _name, face: KitFieldFace.serif),
+          ),
+        ),
+        KitDFieldRow(
+          label: 'Description',
+          error: _descError,
+          child: Focus(
+            onFocusChange: (has) {
+              if (!has) _saveDescription(shelf);
+            },
+            child: KitTextField(
+              key: const ValueKey('shelf-description'),
+              controller: _desc,
+              focusNode: _descFocus,
+              placeholder: 'What belongs here? A sentence helps NoteLetter '
+                  'recognize what to file here.',
+              face: KitFieldFace.sans,
+              maxLength: shelfDescriptionMax,
+              minLines: 2,
+              maxLines: 6,
+            ),
           ),
         ),
         KitDFieldRow(

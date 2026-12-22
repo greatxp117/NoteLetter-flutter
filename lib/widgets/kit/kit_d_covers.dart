@@ -10,6 +10,8 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_controls.dart' show kKindByType, kitDocKind, kitKindLabel;
+import 'kit_d_parts.dart' show KitD;
+import 'kit_d_library.dart' show KitCoverColumns;
 import 'kit_lift.dart';
 import 'kit_shell.dart' show KitQuill;
 import 'kit_shelf_chips.dart' show KitShelvesRead;
@@ -329,6 +331,7 @@ class KitCover extends StatelessWidget {
             // The author's place on a note, an image and a set; the label
             // where nothing was stamped.
             date: date.isEmpty ? label : date,
+            opszMin: KitD.phone(context) ? 18 : 0,
           );
           return _frame(f, k,
               dark: dark,
@@ -453,6 +456,11 @@ class _F {
   final String label, title, by, date;
   final bool lead;
 
+  /// The least optical size the title is set at. The serif's letters widen as
+  /// it falls, so on a phone, three covers to a row, a title followed its size
+  /// down and wrapped a line early (web, the phone's `.cv-t`).
+  final double opszMin;
+
   const _F({
     required this.w,
     required this.cloth,
@@ -461,6 +469,7 @@ class _F {
     required this.by,
     required this.date,
     this.lead = false,
+    this.opszMin = 0,
   });
 
   double get h => w * 10 / 7;
@@ -807,6 +816,7 @@ Widget _title(
     color: color,
     fontStyle: italic ? FontStyle.italic : FontStyle.normal,
     letterSpacing: 0,
+    opsz: math.max(size * f.em, f.opszMin),
   );
   if (shadow) {
     style = style.copyWith(
@@ -2090,7 +2100,7 @@ class _KitCoverItemState extends State<KitCoverItem> {
 
 /// Home's *Recently added* in Grid (§33's cover strip): the newest volumes
 /// face-out in ONE row — `repeat(auto-fill, minmax(124px, 1fr))`, column gap
-/// 26, 12 above — as many of [items] as fit, the rest not drawn. Each cover in
+/// 26 (three on a phone, [KitCoverColumns]), 12 above — as many of [items] as fit, the rest not drawn. Each cover in
 /// its own home shelf's cloth, each line its shelf (a 7×9 cloth swatch and the
 /// name, or *Unshelved* — *—* for a shelved source while the shelves read is
 /// refused, F-201).
@@ -2119,8 +2129,10 @@ class KitCoverStrip extends StatelessWidget {
       final width = box.maxWidth.isFinite
           ? box.maxWidth
           : math.max(1, items.length) * (_minColumn + _gap) - _gap;
-      final columns =
-          math.max(1, ((width + _gap) / (_minColumn + _gap)).floor());
+      // Three to a row on a phone, as every grid of covers is (§33).
+      final row = KitCoverColumns.of(context, width,
+          min: _minColumn, colGap: _gap);
+      final columns = row.n;
       final shown = items.take(columns).toList();
 
       Widget item(Document doc) {
@@ -2154,7 +2166,7 @@ class KitCoverStrip extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               for (var i = 0; i < columns; i++) ...[
-                if (i > 0) const SizedBox(width: _gap),
+                if (i > 0) SizedBox(width: row.colGap),
                 Expanded(
                   child: i < shown.length
                       ? item(shown[i])

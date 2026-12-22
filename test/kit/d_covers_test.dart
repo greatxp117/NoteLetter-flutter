@@ -262,7 +262,7 @@ void main() {
       ({String title, Color? color})? homeOf(Document d) =>
           d.id.endsWith('3') ? null : (title: 'Medieval', color: shelf);
 
-      for (final (width, expected) in [(390.0, 2), (1200.0, 8)]) {
+      for (final (width, expected) in [(390.0, 3), (1200.0, 8)]) {
         await pumpBoth(
           tester,
           SizedBox(

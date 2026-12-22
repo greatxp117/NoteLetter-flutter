@@ -437,7 +437,10 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
           duration: duration, curve: AppMotion.easeOut, alignment: _anchorAlignment);
     }
     final top = viewport.getOffsetToReveal(ro, 0.0).offset;
-    final to = (top - _anchorAlignment * position.viewportDimension)
+    // Clear of the phone's bar's second row, which stands over the page.
+    final to = (top -
+            KitBarInset.read(ctx) -
+            _anchorAlignment * position.viewportDimension)
         .clamp(position.minScrollExtent, position.maxScrollExtent);
     if ((to - position.pixels).abs() < 0.5) return Future.value();
     if (duration == Duration.zero) {

@@ -11,6 +11,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_cards.dart' show KitPassageAction;
 import 'kit_controls.dart';
+import 'kit_failure.dart' show KitFailureInline;
 import 'kit_d_parts.dart' show KitD;
 import 'kit_lift.dart';
 import 'kit_pdf_stage.dart';
@@ -253,8 +254,9 @@ class KitOverlaySheet extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (docked)
-                // The grab handle: what says a swipe down closes it.
+              if (docked && holding == null)
+                // The grab handle: what says a swipe down closes it — absent
+                // from a sheet no swipe closes ([holding]).
                 Center(
                   child: Container(
                     margin: const EdgeInsets.only(top: 8),
@@ -328,8 +330,10 @@ class KitOverlaySheet extends StatelessWidget {
                     KitIconButton(
                       Icons.close,
                       tooltip: 'Close',
+                      // As the scrim and the back gesture leave it: a sheet
+                      // that asks first ([PopScope]) is asked here too.
                       onPressed:
-                          held ? null : () => Navigator.of(context).pop(),
+                          held ? null : () => Navigator.of(context).maybePop(),
                     ),
                   ],
                 ),
@@ -375,6 +379,48 @@ class KitOverlaySheet extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A §15 sheet's body that is a form: its fields one under another at the
+/// sheet's padding (16, and 18 under the last).
+class KitSheetForm extends StatelessWidget {
+  final List<Widget> children;
+  const KitSheetForm({super.key, required this.children});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: children,
+        ),
+      );
+}
+
+/// A form's way out, held in §15's foot: a refusal's sentence (§14.2) over the
+/// [actions], the one that writes first. In the foot and not under the last
+/// field, so neither is off the screen while a long form is being filled in.
+class KitSheetFoot extends StatelessWidget {
+  final List<Widget> actions;
+  final String? error;
+  const KitSheetFoot({super.key, required this.actions, this.error});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (error != null) ...[
+              KitFailureInline(error!),
+              const SizedBox(height: 10),
+            ],
+            Wrap(spacing: 8, runSpacing: 8, children: actions),
+          ],
+        ),
+      );
 }
 
 /// §15's **scrim** around a panel that has no §15 head — the reorganize sheet

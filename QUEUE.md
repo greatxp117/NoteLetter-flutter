@@ -3661,3 +3661,31 @@ a new obligation on a finished screen is a new item.
 - shots: none
 - extra_gates: flutter test test/kit/opening_test.dart
 - notes: Xavier 2026-12-22: the first opening lags and does not look good. Ported before he approves the look, because the phone carried the one he turned down. Three tracks held to app-opening.css. The move starts with the reads in or 500ms gone, and three frames on time; a late frame holds it (25ms a frame at most). Found: the layer going handed the app back bare, so everything under it was built twice, the second time in the frame it was first seen; the Stack stays now and a test counts it (2 on the old ending).
+
+## F-252 · Phone, Flutter first (ADR-309): the bar's running line takes a second row under the title; a swipe to the right from anywhere but the menu's edge goes back; covers three to a row (UI-only at 5.121.0)
+- status: blocked: Xavier's approval on his iPhone; web's phone port follows it
+- screen: reader-bar
+- route: /reader/seed-doc-pdf-complete
+- spec: spec/component-kit.md §30.1; spec/component-kit.md §33; spec/component-kit.md §40
+- web: src/kit/d/PhoneChrome.jsx; src/kit/d/motion.js; src/styles/app-library.css; src/styles/app-home-shelves.css
+- flutter: lib/widgets/kit/kit_d_frame.dart; lib/widgets/kit/kit_back_swipe.dart; lib/widgets/kit/kit_nav.dart; lib/widgets/kit/kit_d_library.dart; lib/widgets/kit/kit_d_covers.dart
+- folds: none
+- device_test: the same run: the bar's two rows, the swipe back with and without a page beneath, the menu's edge (PASS 2026-12-22)
+- shots: reader-bar; shelf-scrolled; sources-arrivals-grid; shelves-grid
+- extra_gates: test/kit/back_swipe_test.dart; test/kit/bar_title_test.dart; test/kit/cover_columns_test.dart
+- notes: Xavier 2026-12-22, three of four. The three-across grids are on web too (same day). iOS's own back gesture began in the menu's 20 points, so the menu always won and no swipe went back. Whatever a page brings to the top of its view clears the second row: KitPageScrollController for ensureVisible, _KitInsetReveal for the cursor and a screen reader, KitBarInset for the hand-made landings. The letter's sheet hands the page a scroller of its own, so there only the last two hold.
+- placed: after F-251
+
+## F-253 · Edit shelf: one sheet with one Save at 1024 or less, with the shelf's description; Description in Shelf settings wider; Add a description where a shelf has none (UI-only at 5.121.0)
+- status: blocked: Xavier's approval on his iPhone; web's phone port follows it
+- screen: shelf-edit
+- route: /shelves/seed-tag-recipes
+- spec: spec/screens/library.md §Editing a shelf; spec/component-kit.md §28
+- web: src/pages/ShelvesView.jsx
+- flutter: lib/pages/tags/shelf_edit_sheet.dart; lib/pages/tags/shelf_page.dart; lib/widgets/kit/kit_overlay.dart; lib/widgets/kit/kit_d_shelf.dart; lib/widgets/kit/kit_d_frame.dart
+- folds: none
+- device_test: integration_test/device_run_test.dart "Edit shelf saves" (PASS 2026-12-22, simulator 17 Pro)
+- shots: shelf-edit; shelf-color-picker; shelf-letter
+- extra_gates: test/kit/shelf_edit_sheet_test.dart
+- notes: Xavier 2026-12-22, one of four. The controls each wrote themselves in a panel, the name when its field was left, which a phone gives no sign of; the description could be written only as the shelf was made; Delete was in another sheet. Web has the Description field and the link at every width and keeps its panel on a phone until he approves the sheet.
+- placed: after F-252

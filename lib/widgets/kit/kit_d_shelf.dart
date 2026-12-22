@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
+import '../../theme/app_radius.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_lift.dart';
@@ -322,6 +323,26 @@ class KitDNote extends StatelessWidget {
   );
 }
 
+/// A shelf as a §15 sheet's lead: its mark in its own color, on the head's
+/// 36 tile tinted with it.
+class KitShelfMarkTile extends StatelessWidget {
+  final Color color;
+  const KitShelfMarkTile(this.color, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const ValueKey('shelf-mark-tile'),
+    width: 36,
+    height: 36,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.14),
+      borderRadius: AppRadius.smR,
+    ),
+    child: KitShelfMark(color, size: 18),
+  );
+}
+
 // ── Shelf settings, in the panel (`screens/library.md` §A shelf) ────────────
 
 /// A stacked panel row's label (web `.d-pnl .ss-label`): mono caps 10.5,
@@ -380,8 +401,8 @@ class KitDFieldRow extends StatelessWidget {
   );
 }
 
-/// *In your letter* in Shelf settings (`screens/library.md` §A shelf's place
-/// in the letter, ADR-122/185; web `.d-pnl .shelf-letter`), unboxed: *Feed
+/// *In your letter*, in Shelf settings and, at 1024 or less, in *Edit shelf*
+/// (§Editing a shelf; `screens/library.md` §A shelf's place in the letter, ADR-122/185; web `.d-pnl .shelf-letter`), unboxed: *Feed
 /// today's letter* (serif 600 16/22) over its sentence (sans 13/19
 /// `--fg-muted`; *{Mode} by {shelf}.* after it while the shelf inherits), the
 /// switch at the trailing edge; while on, *How prominently* — a §34 Switch,

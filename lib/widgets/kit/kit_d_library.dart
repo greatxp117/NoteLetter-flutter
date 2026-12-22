@@ -209,15 +209,15 @@ class KitLibAct extends StatelessWidget {
                     borderRadius: BorderRadius.circular(3),
                   )
                 : null,
-            // In a narrow arrival the label ellipsizes rather than
-            // overflowing its column; beside a service row it takes its own
-            // width.
+            // In a narrow arrival the label takes a second line, as web's
+            // wraps: three covers to a row, *Index it anyway* lost its last
+            // word. Beside a service row it takes its own width.
             child: LayoutBuilder(
               builder: (context, c) {
                 final text = kitWaitLabel(
                   label,
                   wait,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontFamily: AppTheme.fontSans,
@@ -471,14 +471,60 @@ class KitServiceList extends StatelessWidget {
     }
     return Padding(
       padding: const EdgeInsets.only(bottom: 36),
-      child: KitLibGrid(min: 300, colGap: 36, rowGap: 0, children: rows),
+      child: KitLibGrid(
+          min: 300, colGap: 36, rowGap: 0, covers: false, children: rows),
+    );
+  }
+}
+
+/// §33 — how many covers stand in a row of [width], and the gaps between them.
+///
+/// **A phone draws three to a row** (Xavier, 2026-12-22: *"On the grid view in
+/// mobile, it should be three sources to a row, not two"*): at 680 or less the
+/// gaps close to `22px 14px` and three covers share the row however narrow it
+/// is, a fourth joining only where each still has [phoneMin]. Wider, it is
+/// `repeat(auto-fill, minmax([min], 1fr))` at the gaps given. One rule, read by
+/// the wall, the arrivals and Home's strip, so no grid of covers can keep two.
+class KitCoverColumns {
+  final int n;
+  final double colGap;
+  final double rowGap;
+  final double itemWidth;
+
+  const KitCoverColumns._(this.n, this.colGap, this.rowGap, this.itemWidth);
+
+  static const int phoneRow = 3;
+  static const double phoneMin = 112;
+  static const double phoneColGap = 14;
+  static const double phoneRowGap = 22;
+
+  factory KitCoverColumns.of(
+    BuildContext context,
+    double width, {
+    required double min,
+    double colGap = 26,
+    double rowGap = 30,
+  }) {
+    final phone = KitD.phone(context);
+    final gap = phone ? phoneColGap : colGap;
+    final least = phone ? phoneMin : min;
+    final n = math.max(
+      phone ? phoneRow : 1,
+      ((width + gap) / (least + gap)).floor(),
+    );
+    return KitCoverColumns._(
+      n,
+      gap,
+      phone ? phoneRowGap : rowGap,
+      math.max(0, (width - (n - 1) * gap) / n),
     );
   }
 }
 
 /// `repeat(auto-fill, minmax({min}px, 1fr))` — as many equal columns of at
 /// least [min] as fit, [colGap] and [rowGap] apart. The arrivals' grid and
-/// the catalogue's wall (`136`, `30px 26px`), the services' (`300`, `36`).
+/// the catalogue's wall (`136`, `30px 26px`, both [covers], so three to a row
+/// on a phone — [KitCoverColumns]), the services' (`300`, `36`).
 class KitLibGrid extends StatelessWidget {
   final double min;
   final double colGap;
@@ -486,6 +532,9 @@ class KitLibGrid extends StatelessWidget {
 
   /// Room above the grid: the arrivals' 10, the wall's 14.
   final double top;
+
+  /// The children are covers (§33), and take a phone's three to a row.
+  final bool covers;
   final List<Widget> children;
 
   const KitLibGrid({
@@ -495,6 +544,7 @@ class KitLibGrid extends StatelessWidget {
     this.colGap = 26,
     this.rowGap = 30,
     this.top = 0,
+    this.covers = true,
   });
 
   @override
@@ -503,11 +553,17 @@ class KitLibGrid extends StatelessWidget {
     child: LayoutBuilder(
       builder: (context, c) {
         final w = c.maxWidth.isFinite ? c.maxWidth : min;
-        final n = math.max(1, ((w + colGap) / (min + colGap)).floor());
-        final itemW = (w - (n - 1) * colGap) / n;
+        final cols = covers
+            ? KitCoverColumns.of(context, w,
+                min: min, colGap: colGap, rowGap: rowGap)
+            : null;
+        final n = cols?.n ??
+            math.max(1, ((w + colGap) / (min + colGap)).floor());
+        final gap = cols?.colGap ?? colGap;
+        final itemW = cols?.itemWidth ?? (w - (n - 1) * gap) / n;
         return Wrap(
-          spacing: colGap,
-          runSpacing: rowGap,
+          spacing: gap,
+          runSpacing: cols?.rowGap ?? rowGap,
           children: [
             for (final ch in children) SizedBox(width: itemW, child: ch),
           ],

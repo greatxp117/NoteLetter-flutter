@@ -2171,6 +2171,9 @@ class KitTextField extends StatefulWidget {
   /// the page at `--surface`.
   final bool sunken;
 
+  /// The caller's, where something else puts the cursor here.
+  final FocusNode? focusNode;
+
   const KitTextField({
     super.key,
     required this.controller,
@@ -2185,6 +2188,7 @@ class KitTextField extends StatefulWidget {
     this.autofocus = false,
     this.face = KitFieldFace.mono,
     this.sunken = false,
+    this.focusNode,
   });
 
   @override
@@ -2195,7 +2199,8 @@ class _KitTextFieldState extends State<KitTextField> {
   // `.ss-input:focus` draws the accent border and a 4px `--accent-soft` ring;
   // `.timefield` (the mono data field) draws no focus state at all, so the
   // ring belongs to the serif and sans faces only.
-  final _focus = FocusNode();
+  FocusNode? _own;
+  late final FocusNode _focus = widget.focusNode ?? (_own = FocusNode());
 
   @override
   void initState() {
@@ -2208,7 +2213,7 @@ class _KitTextFieldState extends State<KitTextField> {
   @override
   void dispose() {
     _focus.removeListener(_onFocus);
-    _focus.dispose();
+    _own?.dispose();
     super.dispose();
   }
 

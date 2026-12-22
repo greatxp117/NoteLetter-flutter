@@ -25,6 +25,7 @@ import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_back_swipe.dart' show KitSwipeShield;
 import 'kit_bleed.dart';
 import 'kit_controls.dart';
 import 'kit_d_covers.dart' show KitCoverLead, KitCoverLeadSize;
@@ -1475,6 +1476,8 @@ class _CanvasState extends State<_Canvas> with TickerProviderStateMixin {
                         touchSlop: _dragSlop,
                       ),
                     ),
+                    // A drag here pans the map; it never turns the page (§40).
+                    child: KitSwipeShield(
                     child: Listener(
                       onPointerDown: (e) {
                         _pointers.add(e.pointer);
@@ -1529,6 +1532,7 @@ class _CanvasState extends State<_Canvas> with TickerProviderStateMixin {
                           ),
                         ),
                       ),
+                    ),
                     ),
                   );
                 },

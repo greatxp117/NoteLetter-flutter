@@ -207,8 +207,11 @@ void main() {
           // Gone under the bar, the title gives the bar the sheet's line.
           await showBarLine(tester);
           expect(peek, findsOneWidget);
+          // A row of its own under the controls, the bar's whole width.
+          expect(tester.getRect(peek).top, KitPhoneBar.height);
           expect(tester.getRect(peek).bottom,
-              lessThanOrEqualTo(KitPhoneBar.height));
+              KitPhoneBar.height + KitPhoneBar.lineHeight);
+          expect(tester.getSize(peek).width, size.width);
         }
       });
     }

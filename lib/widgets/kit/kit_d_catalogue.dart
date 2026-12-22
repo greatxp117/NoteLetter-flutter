@@ -17,6 +17,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_d_covers.dart' show KitCoverItem;
 import 'kit_d_format.dart';
+import 'kit_d_frame.dart' show KitBarInset;
 import 'kit_d_library.dart' show KitJumpLetters, KitLibGrid;
 import 'kit_d_parts.dart';
 import 'kit_d_shelves.dart' show KitShelfNode;
@@ -331,8 +332,9 @@ class _StickyLetterState extends State<_StickyLetter> {
       return;
     }
     final top = group.localToGlobal(Offset.zero, ancestor: vp).dy;
-    // The letter sits 12 into its group; it sticks once that reaches 16.
-    final double next = (16 - (top + 12))
+    // The letter sits 12 into its group; it sticks once that reaches 16 —
+    // under the phone's bar's second row, where the page has one.
+    final double next = (16 + KitBarInset.read(context) - (top + 12))
         .clamp(0.0, math.max(0.0, group.size.height - self.size.height - 12))
         .toDouble();
     if ((next - _shift).abs() > .5) setState(() => _shift = next);

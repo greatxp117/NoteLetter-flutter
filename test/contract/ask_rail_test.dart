@@ -90,8 +90,10 @@ void main() {
         findsOneWidget);
     expect(find.descendant(of: peek, matching: find.text('1')),
         findsOneWidget, reason: 'the count of conversations');
-    expect(tester.getRect(peek).bottom, lessThanOrEqualTo(KitPhoneBar.height),
-        reason: 'in the bar, at the top');
+    // Its own row, under the controls (§30.1, two rows since 2026-12-22).
+    expect(tester.getRect(peek).top, KitPhoneBar.height);
+    expect(tester.getRect(peek).bottom,
+        KitPhoneBar.height + KitPhoneBar.lineHeight);
 
     // The scrim folds it.
     await tester.tapAt(const Offset(200, 840));

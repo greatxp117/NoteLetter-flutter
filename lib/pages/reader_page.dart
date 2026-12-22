@@ -272,7 +272,7 @@ class _ReaderPageState extends State<ReaderPage> {
 
   /// The page's primary scroller: the sections follow it, and the running
   /// head's reading-progress rule is its fraction.
-  final ScrollController _scroll = ScrollController();
+  final KitPageScrollController _scroll = KitPageScrollController();
 
   /// Which section the reader is in (REPORTED from the scroll, never set by a
   /// tap), which have mounted, and the way to one (kit §29, web

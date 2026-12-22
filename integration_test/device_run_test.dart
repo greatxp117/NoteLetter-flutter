@@ -2165,6 +2165,101 @@ void main() {
     expect(backTo('All letters'), findsOneWidget);
   });
 
+  testWidgets(
+      "on the iPhone: Edit shelf saves a shelf's description and color in one "
+      'write; scrolled, a source\'s title stands over its running line; a '
+      'swipe from the middle goes back and one from the edge opens the menu',
+      (tester) async {
+    // QUEUE F-252, F-253 (Xavier, 2026-12-22). It asks nothing of the seed but
+    // that Recipes holds a volume.
+    final router = await pumpApp(tester);
+    Future<void> reach(Finder f, String what) async {
+      for (var i = 0; i < 60 && f.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(f, findsWidgets, reason: what);
+      await pumpFor(tester, total: const Duration(milliseconds: 600));
+    }
+
+    router.go('/shelves/seed-tag-recipes');
+    await reach(find.byType(KitRegisterRow), 'the shelf lists its volumes');
+
+    // ── Edit shelf ───────────────────────────────────────────────────────
+    const words = 'What to cook, and how.';
+    final sheet = find.byType(KitOverlaySheet);
+    try {
+      await _openShelfEdit(tester);
+      final plum = find.bySemanticsLabel('Deep plum');
+      await tester.ensureVisible(plum);
+      await pumpFor(tester, total: const Duration(milliseconds: 400));
+      await tester.tap(plum);
+      final about = find.descendant(
+          of: find.byKey(const ValueKey('shelf-edit-description')),
+          matching: find.byType(TextField));
+      await tester.ensureVisible(about);
+      await tester.enterText(about, words);
+      await pumpFor(tester, total: const Duration(milliseconds: 400));
+      await tester.tap(find.text('Save'));
+      for (var i = 0; i < 60 && sheet.evaluate().isNotEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(sheet, findsNothing, reason: 'saved, the sheet closes');
+      await reach(find.text(words), 'the stored description is the standfirst');
+      await _openShelfEdit(tester);
+      expect(
+          tester
+              .widgetList<KitSwatch>(find.byType(KitSwatch))
+              .any((w) => w.label == 'Deep plum' && w.selected),
+          isTrue,
+          reason: 'the stored color came back on the subscription');
+      await tester.tap(find.text('Cancel'));
+      for (var i = 0; i < 20 && sheet.evaluate().isNotEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(sheet, findsNothing, reason: 'unchanged, it closes unasked');
+    } finally {
+      await Api.instance.updateTag('seed-tag-recipes',
+          {'color': 'brick-400', 'description': _recipesDescription});
+    }
+
+    // ── a source: the bar's two rows, then the swipe back ────────────────
+    router.push('/reader/seed-doc-pdf-complete');
+    await reach(find.byType(KitMasthead), 'the source opened');
+    await tester.dragFrom(const Offset(200, 600), const Offset(0, -500));
+    await pumpFor(tester, total: const Duration(seconds: 1));
+    final title = find.byKey(const ValueKey('d-bar-title'));
+    final line = find.byKey(const ValueKey('d-peek'));
+    expect(title, findsOneWidget, reason: 'the title is in the bar');
+    expect(line, findsOneWidget, reason: 'the running line is under it');
+    expect(tester.getRect(line).top,
+        greaterThanOrEqualTo(tester.getRect(title).bottom),
+        reason: 'on a row of its own');
+
+    await tester.timedDragFrom(const Offset(120, 420), const Offset(260, 6),
+        const Duration(milliseconds: 260));
+    await pumpFor(tester, total: const Duration(milliseconds: 1200));
+    expect(router.state.matchedLocation, '/shelves/seed-tag-recipes',
+        reason: 'a swipe from the middle goes back');
+
+    // The shelf was opened with nothing under it: up the tree, to Shelves.
+    await tester.timedDragFrom(const Offset(120, 420), const Offset(260, 6),
+        const Duration(milliseconds: 260));
+    await pumpFor(tester, total: const Duration(milliseconds: 1200));
+    expect(router.state.matchedLocation, '/shelves',
+        reason: 'and with nothing beneath, up the tree');
+
+    // ── the menu's edge ──────────────────────────────────────────────────
+    router.push('/reader/seed-doc-pdf-complete');
+    await reach(find.byType(KitMasthead), 'the source opened again');
+    await tester.timedDragFrom(const Offset(4, 420), const Offset(300, 4),
+        const Duration(milliseconds: 260));
+    await pumpFor(tester, total: const Duration(milliseconds: 1200));
+    expect(find.byType(Drawer), findsOneWidget,
+        reason: 'the edge opens the menu');
+    expect(router.state.matchedLocation, '/reader/seed-doc-pdf-complete',
+        reason: 'and never goes back');
+  });
+
   testWidgets('shelves composes from the kit', (tester) async {
     // Screen 9/11 (QUEUE F-08), in direction D since F-143 (library.md
     // §Composition — Shelves and a shelf). The seed holds four shelves —
@@ -2213,17 +2308,16 @@ void main() {
         findsOneWidget);
     expect(find.byType(KitRegisterRow), findsNWidgets(2));
 
-    // Shelf settings, from the app header's gear (kit §28, §30). 2.20.0
-    // (ADR-025): the split control is ABSENT below five volumes, not
+    // Edit shelf, from the bar's pencil (library.md §Editing a shelf).
+    // 2.20.0 (ADR-025): the split control is ABSENT below five volumes, not
     // disabled: the endpoint 400s there, and a control that cannot work is
-    // worse than no control. Delete is the sheet's Also, never the panel's.
-    await _openPageSettings(tester, 'Shelf settings');
-    final panel = find.byKey(const ValueKey('d-panel'));
-    expect(panel, findsOneWidget);
+    // worse than no control. Delete ends the sheet.
+    await _openShelfEdit(tester);
+    final panel = find.byType(KitOverlaySheet);
     expect(find.descendant(of: panel, matching: find.text('Split this shelf')),
         findsNothing);
     expect(find.descendant(of: panel, matching: find.text('Delete shelf')),
-        findsNothing);
+        findsOneWidget);
 
     // §6.2 — twenty swatches (5.41.0, ADR-196), each announced by its NAME,
     // not its token.
@@ -2232,11 +2326,11 @@ void main() {
     expect(find.bySemanticsLabel('Deep plum'), findsOneWidget);
     expect(find.bySemanticsLabel('plum-600'), findsNothing);
 
-    // Write before move: the swatch moves only once `fn_update_tag` has
-    // answered, and what it then draws is what the SUBSCRIPTION carried back.
-    // The web swatch moved first until 2.15.0, so a 400 on every colour change
-    // looked like a success for months. The seed shelf is `brick-400`, whose
-    // NAME is Vermilion.
+    // One Save (2026-12-22): the swatch is a draft until then, and what the
+    // sheet opens on afterwards is what the SUBSCRIPTION carried back. The web
+    // swatch moved first until 2.15.0, so a 400 on every color change looked
+    // like a success for months. The seed shelf is `brick-400`, whose NAME is
+    // Vermilion.
     expect(
       tester
           .widgetList<KitSwatch>(find.byType(KitSwatch))
@@ -2248,14 +2342,25 @@ void main() {
       await tester.ensureVisible(plum);
       await pumpFor(tester, total: const Duration(milliseconds: 400));
       await tester.tap(plum);
-      for (var i = 0; i < 60; i++) {
+      await pumpFor(tester, total: const Duration(milliseconds: 400));
+      const words = 'What to cook, and how.';
+      final about = find.descendant(
+          of: find.byKey(const ValueKey('shelf-edit-description')),
+          matching: find.byType(TextField));
+      await tester.ensureVisible(about);
+      await tester.enterText(about, words);
+      await pumpFor(tester, total: const Duration(milliseconds: 400));
+      await tester.tap(find.text('Save'));
+      for (var i = 0; i < 60 && panel.evaluate().isNotEmpty; i++) {
         await tester.pump(const Duration(milliseconds: 200));
-        if (tester
-            .widgetList<KitSwatch>(find.byType(KitSwatch))
-            .any((w) => w.label == 'Deep plum' && w.selected)) {
-          break;
-        }
       }
+      expect(panel, findsNothing, reason: 'saved, the sheet closes');
+      for (var i = 0; i < 60 && find.text(words).evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(find.text(words), findsOneWidget,
+          reason: 'the stored description is the standfirst');
+      await _openShelfEdit(tester);
       expect(
         tester.widgetList<KitSwatch>(find.byType(KitSwatch)).any(
             (w) => w.label == 'Deep plum' && w.selected),
@@ -2265,8 +2370,8 @@ void main() {
       expect(find.byType(KitFailureInline), findsNothing);
     } finally {
       // Put the seed back, so the next run starts where this one did.
-      await Api.instance
-          .updateTag('seed-tag-recipes', {'color': 'brick-400'});
+      await Api.instance.updateTag('seed-tag-recipes',
+          {'color': 'brick-400', 'description': _recipesDescription});
     }
   });
 
@@ -2729,19 +2834,13 @@ void main() {
     }
     expect(find.byKey(const ValueKey('sub-shelf-seed-tag-baking')),
         findsOneWidget);
-    // Delete shelf is the last Also, in the critical ink.
+    // Delete shelf ends Edit shelf on a phone (2026-12-22), not the Also.
     final also = tester
         .widgetList<KitAlsoButton>(find.byType(KitAlsoButton))
         .map((b) => b.label)
         .toList();
     debugPrint('DEVICE-RUN F-143 shelf Also: $also');
-    expect(also.last, 'Delete shelf');
-    expect(
-        tester
-            .widget<KitAlsoButton>(
-                find.widgetWithText(KitAlsoButton, 'Delete shelf'))
-            .danger,
-        isTrue);
+    expect(also, isNot(contains('Delete shelf')));
     // Order: A–Z moves the volumes and the head's meta; the switch stays
     // where the reader is (it is not a row the page folds on).
     await tester.tap(find.text('A–Z').hitTestable());
@@ -2796,13 +2895,17 @@ void main() {
     await pumpFor(tester, total: const Duration(seconds: 1));
     expect(find.text('RECIPES'), findsNothing, reason: 'Finance is top level');
     try {
-      await _openPageSettings(tester, 'Shelf settings');
+      await _openShelfEdit(tester);
       final select = find.byType(KitShelfSelect);
       await tester.ensureVisible(select);
       await pumpFor(tester, total: const Duration(milliseconds: 400));
       await tester.tap(select);
       await pumpFor(tester, total: const Duration(milliseconds: 800));
       await tester.tap(find.text('Recipes').hitTestable().last);
+      await pumpFor(tester, total: const Duration(milliseconds: 600));
+      expect(find.text('RECIPES'), findsNothing,
+          reason: 'nothing moves until Save');
+      await tester.tap(find.text('Save'));
       for (var i = 0; i < 60; i++) {
         await tester.pump(const Duration(milliseconds: 200));
         if (find.text('RECIPES').evaluate().isNotEmpty) break;
@@ -2813,9 +2916,14 @@ void main() {
       expect(find.text('RECIPES'), findsOneWidget,
           reason: 'the stored parent came back on the subscription: the '
               'crumb names it');
+      await _openShelfEdit(tester);
+      await tester.ensureVisible(select);
+      await pumpFor(tester, total: const Duration(milliseconds: 400));
       await tester.tap(select);
       await pumpFor(tester, total: const Duration(milliseconds: 800));
       await tester.tap(find.text('Top level').hitTestable().last);
+      await pumpFor(tester, total: const Duration(milliseconds: 600));
+      await tester.tap(find.text('Save'));
       for (var i = 0; i < 60; i++) {
         await tester.pump(const Duration(milliseconds: 200));
         if (find.text('RECIPES').evaluate().isEmpty) break;
@@ -7760,6 +7868,20 @@ Future<void> _openSourceDetails(WidgetTester tester) async {
   }
   expect(find.byKey(const ValueKey('d-panel')), findsOneWidget,
       reason: 'Source details did not open');
+}
+
+/// The seed's own (`harness/seed.py`), put back after the shelf is described.
+const _recipesDescription = 'Cooking, recipes and kitchen technique';
+
+/// *Edit shelf*, from the bar's pencil (library.md §Editing a shelf).
+Future<void> _openShelfEdit(WidgetTester tester) async {
+  await tester.tap(find.byWidgetPredicate(
+      (w) => w is KitSettingsButton && w.settings.label == 'Edit shelf'));
+  for (var i = 0; i < 6; i++) {
+    await tester.pump(const Duration(milliseconds: 150));
+  }
+  expect(find.byType(KitOverlaySheet), findsOneWidget,
+      reason: 'Edit shelf did not open');
 }
 
 /// A D page's settings panel, from the app header's gear named [label]

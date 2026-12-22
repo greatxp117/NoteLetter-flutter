@@ -130,7 +130,7 @@ void main() {
     test('the router serves /guide with the page', () {
       final src = File('lib/router.dart').readAsStringSync();
       expect(src, contains("path: '/guide',"));
-      expect(src, contains('const GuidePage()'));
+      expect(src, contains('GuidePage(at: '));
     });
 
     test('analytics names it as web does (screen_name guide)', () {
