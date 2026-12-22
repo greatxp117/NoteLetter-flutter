@@ -11,9 +11,9 @@ import 'fixtures.dart';
 /// has not absorbed.
 ///
 /// Tagged `pin` (dart_test.yaml): while `QUEUE.md` has open items the pin is
-/// HELD at 4.4.0 by policy (spec/clients/flutter.md §Pin) and queue-mode
+/// HELD by policy (spec/clients/flutter.md §Pin) and queue-mode
 /// /conformance runs `-x pin`, reporting the exclusion as its own row. That is
-/// a policy, not a pass — the pin moves once, on the last queue item, with
+/// a policy, not a pass — the pin moves once the queue is empty, with
 /// this test included and green.
 ///
 /// The target is the canonical `VERSION` file, matching the web reference's

@@ -8,10 +8,9 @@ Flutter client. Part of the multi-repo workspace — read the umbrella
 run; `test/contract/pin_check_test.dart` parses this exact line and fails while
 it differs from `../NoteLetter-contracts/VERSION`).
 
-Since F-18 the pin moves with each version's Flutter tandem
-(`spec/clients/flutter.md` §Pin). [`QUEUE.md`](QUEUE.md)
-is the work queue; `/flutter-next` works it, `/parity flutter` refreshes it;
-never narrate here.
+The pin is held while [`QUEUE.md`](QUEUE.md) has open items
+(`spec/clients/flutter.md` §Pin). `/flutter-next` works the queue,
+`/parity flutter` refreshes it; never narrate here.
 Debug builds **refuse prod** — run through `tool/dev.sh`. Bundle id
 `xp.NoteLetter.Flutter` (`xp.NoteLetter` is the Swift app's).
 
@@ -51,7 +50,7 @@ asserts; a notifier building its own is untested.
 ```bash
 tool/dev.sh ios                               # emulator only, proven ours
 flutter analyze --no-fatal-infos --no-fatal-warnings
-flutter test test/contract test/kit           # pin included since F-18
+flutter test test/contract test/kit -x pin    # pin held, see above
 tool/shots_batch.sh <list> && tool/web_frames.sh <screen>…
 ```
 
