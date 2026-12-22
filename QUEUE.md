@@ -3634,3 +3634,17 @@ a new obligation on a finished screen is a new item.
 - extra_gates: test/kit/search_goto_test.dart: the matcher's order and aliases, the strong-match hold, one word waits, typing asks nothing, a pause asks once, Return always asks, a shelf's row opens its page
 - notes: Xavier 2026-12-21, item 2 of six. He chose: Go to as you type with no request; passages on a pause of 2+ words or Return; one strong title match holds the vector search back.
 - placed: after F-248
+
+## F-250 · The landing under the film is a day: an afternoon, a night, a morning and a year, moved by the scroll (ADR-313, UI-only at 5.120.0)
+- status: blocked: Xavier's approval of the look on web (noteletter.com, signed out); the port follows it
+- screen: landing-actual
+- route: / (signed out)
+- spec: spec/decisions/ADR-313-the-landing-is-a-day.md
+- web: src/pages/LandingActual.jsx; src/pages/landing/dayScore.js; src/pages/landing/Day.jsx; src/pages/landing/Morning.jsx; src/pages/landing/Year.jsx; src/pages/landing/spacing.js; src/pages/landing/Close.jsx; src/styles/landing-acts.css
+- flutter: lib/site/landing_page.dart
+- folds: 5.120.0
+- device_test: none (signed out; no data read or written)
+- shots: landing-actual
+- extra_gates: the score's port against web's (every cover at the stills, both stages), the schedule against study-program.md's worked examples, reduced motion shows stills only
+- notes: Xavier 2026-12-22. The film (F-192) stays the hero. The page's old departments leave Flutter with this item, and with them three untrue lines (a letter timed to forgetting, a private podcast feed, "read-only, always").
+- placed: after F-249
