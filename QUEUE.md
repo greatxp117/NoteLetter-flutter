@@ -2401,7 +2401,7 @@ a new obligation on a finished screen is a new item.
 - screen: letters, settings, notifications, support
 - route: /letters, /letters/settings, /settings, /settings/notifications, /support
 - spec: spec/screens/letters.md; spec/screens/settings.md; spec/screens/notifications.md; spec/screens/support.md
-- web: src/pages/LettersView.jsx; src/pages/letters/LetterRead.jsx; src/pages/letters/ReadingsQuick.jsx; src/pages/letters/ScriptureDayView.jsx; src/pages/LetterSettings.jsx; src/pages/SettingsView.jsx; src/pages/NotificationSettings.jsx; src/pages/SupportView.jsx; src/pages/ask/AskOff.jsx; src/shared/genAI.js; src/kit/d/LetterQuick.jsx; src/kit/d/LetterPassages.jsx
+- web: src/pages/LettersView.jsx; src/pages/letters/LetterRead.jsx; src/pages/letters/ReadingsQuick.jsx; src/pages/letters/ScriptureDayView.jsx; src/pages/LetterSettings.jsx; src/pages/SettingsView.jsx; src/pages/NotificationSettings.jsx; src/pages/SupportView.jsx; src/pages/ask/AskOff.jsx; src/shared/genAI.js; src/kit/d/LetterQuick.jsx; src/kit/d/LetterCompact.jsx
 - flutter: lib/app_providers.dart; lib/models/newsletter_settings.dart; lib/pages/ask/ask_off_page.dart; lib/pages/letter_settings_page.dart; lib/pages/letters_page.dart; lib/pages/letters/letter_host.dart; lib/pages/letters/letter_preview.dart; lib/pages/letters/letter_reader.dart; lib/pages/letters/pinned_sources.dart; lib/pages/letters/readings_letter.dart; lib/pages/letters/scripture_day_page.dart; lib/pages/notification_settings_page.dart; lib/pages/onboarding/steps.dart; lib/pages/onboarding/wizard.dart; lib/pages/reader_page.dart; lib/pages/settings_page.dart; lib/pages/settings/sources_section.dart; lib/pages/settings/summaries_section.dart; lib/pages/support_page.dart; lib/router.dart; lib/services/api.dart; lib/services/endpoint_budgets.dart; lib/services/firestore_service.dart; lib/state/ai_settings_notifier.dart; lib/state/support_notifier.dart; lib/widgets/kit/kit_cards.dart; lib/widgets/kit/kit_config.dart; lib/widgets/kit/kit_controls.dart; lib/widgets/kit/kit_d_frame.dart; lib/widgets/kit/kit_d_home.dart; lib/widgets/kit/kit_d_letter.dart; lib/widgets/kit/kit_d_letters.dart; lib/widgets/kit/kit_d_settings.dart; lib/widgets/kit/kit_d_shelf.dart; lib/widgets/kit/kit_d_support.dart; lib/widgets/kit/kit_letter.dart; lib/widgets/kit/kit_rows.dart; lib/widgets/kit/kit.dart; lib/widgets/sidebar.dart; lib/widgets/support_shell.dart
 - folds: 5.42.0; F-133
 - device_test: Letters' Contents jump to each section, Send now is held while it sends, Support's composer grows; generative AI off and back on
@@ -3608,31 +3608,31 @@ a new obligation on a finished screen is a new item.
 - placed: after F-246
 
 ## F-248 · Phone, Flutter first (ADR-309): the bar names the page over its line; one letter in two forms (the compact card with Read and Listen under the lede, the full letter as a native sheet whose running line follows its passages); Settings as a list that drills down (UI-only at 5.118.1)
-- status: blocked: Xavier's approval on his iPhone (frames taken 2026-12-21 against the alt-port seed); web's phone port follows it
+- status: done 2026-12-23
 - screen: settings
 - route: /settings
 - spec: spec/component-kit.md §30.1; spec/features/letter-forms.md; spec/screens/letters.md §The compact letter, §The full letter; spec/screens/library.md §Composition item 3; spec/screens/settings.md §Phone (native)
-- web: src/kit/d/PhoneChrome.jsx; src/kit/d/letter.js; src/pages/LettersView.jsx; src/pages/LibraryHome.jsx; src/pages/SettingsView.jsx
+- web: src/kit/d/PhoneChrome.jsx; src/kit/d/letter.js; src/kit/d/LetterCompact.jsx; src/kit/d/LetterFull.jsx; src/kit/d/SetList.jsx; src/pages/letters/LetterRead.jsx; src/pages/letters/LetterSheet.jsx; src/pages/LettersView.jsx; src/pages/LibraryHome.jsx; src/pages/settings/SettingsPhone.jsx
 - flutter: lib/widgets/kit/kit_d_frame.dart; lib/widgets/kit/kit_letter_compact.dart; lib/widgets/kit/kit_letter_doc.dart; lib/pages/letters/letter_reader.dart; lib/widgets/kit/kit_settings_list.dart; lib/pages/settings_page.dart; lib/router.dart
 - folds: 5.118.1
 - device_test: integration_test/device_run_test.dart (settings shows the Summaries section; the Plan row; Generative AI off) updated to the drill-down routes; not run this lane
 - shots: reader-bar; home-letter; letters; letter-sheet; letter-sheet-scrolled; settings; settings-ai; settings-appearance
 - extra_gates: test/kit/bar_title_test.dart; test/kit/letter_doc_test.dart; test/kit/d_settings_test.dart; test/contract/connect_card_test.dart; hold states reader-scrolled, letter-sheet, letter-sheet-scrolled
-- notes: Xavier 2026-12-21, items 1, 4, 5 and 6 of six. Items 2 (app-wide search) and 3 (junk inside a source) are separate lanes.
+- notes: Approved by Xavier 2026-12-23 ("yes, they are approved for the website as well"); web took it the same day. Xavier 2026-12-21, items 1, 4, 5 and 6 of six. Items 2 (app-wide search) and 3 (junk inside a source) are separate lanes.
 - placed: after F-247
 
 ## F-249 · Search goes app-wide: Go to lists the pages, settings, Guide sections, shelves, sources and letters a query names, with no request; the passages search runs on Return or a pause over two words, unless one place matches outright (UI-only at 5.118.1)
-- status: blocked: Xavier's approval on his iPhone; web's port (QuickSearch and Search) follows it
+- status: done 2026-12-23
 - screen: search
 - route: /search
 - spec: spec/screens/search.md §Go to, §When the passages search runs
-- web: src/overlays/QuickSearch.jsx; src/pages/SearchView.jsx
+- web: src/overlays/QuickSearch.jsx; src/pages/SearchView.jsx; src/pages/search/goTo.js
 - flutter: lib/pages/search/go_to.dart; lib/pages/search_page.dart; lib/pages/guide_page.dart; lib/router.dart
 - folds: 5.118.1
 - device_test: none (no data written; the matcher is pure and the timer is widget-tested)
 - shots: search-goto
 - extra_gates: test/kit/search_goto_test.dart: the matcher's order and aliases, the strong-match hold, one word waits, typing asks nothing, a pause asks once, Return always asks, a shelf's row opens its page
-- notes: Xavier 2026-12-21, item 2 of six. He chose: Go to as you type with no request; passages on a pause of 2+ words or Return; one strong title match holds the vector search back.
+- notes: Approved by Xavier 2026-12-23; web took it the same day. Xavier 2026-12-21, item 2 of six. He chose: Go to as you type with no request; passages on a pause of 2+ words or Return; one strong title match holds the vector search back.
 - placed: after F-248
 
 ## F-250 · The landing under the film is a day: an afternoon, a night, a morning and a year, moved by the scroll (ADR-313, UI-only at 5.120.0)
