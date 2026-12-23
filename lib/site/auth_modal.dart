@@ -397,7 +397,7 @@ class _ModalType {
   );
 }
 
-/// The left half — `From the welcome issue`, the reference's copy verbatim.
+/// The left half — a quotation under `On reading`, the reference's copy verbatim.
 class _Editorial extends StatelessWidget {
   const _Editorial();
 
@@ -431,7 +431,7 @@ class _Editorial extends StatelessWidget {
           ),
           const SizedBox(height: 28),
           Text(
-            'From the welcome issue'.toUpperCase(),
+            'On reading'.toUpperCase(),
             style: SiteType(t).asideEyebrow,
           ),
           const SizedBox(height: 14),
@@ -441,8 +441,8 @@ class _Editorial extends StatelessWidget {
             ),
             padding: const EdgeInsets.only(left: 16),
             child: Text(
-              '"Maintenance has no photograph. The roof held; that is why it '
-              'is not in the history book."',
+              '“Some books are to be tasted, others to be swallowed, and some '
+              'few to be chewed and digested.”',
               style: AppTheme.serif(
                 fontSize: 22,
                 height: 1.35,
@@ -452,7 +452,7 @@ class _Editorial extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 18),
-          Text('— Ines Moreau · §01 · Apr 7', style: type.legal),
+          Text('Francis Bacon · Of Studies', style: type.legal),
           const Spacer(),
           const SizedBox(height: 28),
           Container(height: 1, color: t.rule),

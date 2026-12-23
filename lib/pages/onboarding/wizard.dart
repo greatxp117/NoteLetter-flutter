@@ -135,9 +135,9 @@ const List<(String, String)> _quotes = [
     'Rilke · Letters to a Young Poet',
   ),
   (
-    'A library is a place where attention is preserved — the stacks remember '
-        'what we ourselves do not.',
-    'Reading notes',
+    'Knowledge is of two kinds. We know a subject ourselves, or we know where '
+        'we can find information upon it.',
+    'Samuel Johnson · Boswell’s Life',
   ),
   (
     'The universe (which others call the Library) is composed of an indefinite '
