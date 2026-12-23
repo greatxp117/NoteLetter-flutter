@@ -24,6 +24,7 @@ import 'package:flutter_app/widgets/quick_add.dart';
 
 import 'shelves_harness.dart';
 import '../support/kit_icon_finder.dart';
+import '../support/leaving.dart';
 
 /// Quick add (F-152; web `overlays/QuickAdd.jsx`, `image-set-choice.test.js`):
 /// the sheet's anatomy and words, the phone sheet and the wide dialog, the
@@ -773,7 +774,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
       await tester.tap(find.text(title));
-      await tester.pump();
+      await letItLeave(tester);
     }
 
     Future<void> addLink(WidgetTester tester, String url) async {
@@ -956,7 +957,7 @@ void main() {
       await tester.tap(find.text('Create shelf'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      await tester.pump(const Duration(milliseconds: 300));
+      await letItLeave(tester);
       expect(find.text('It goes on what you add next.'), findsNothing,
           reason: 'the sheet closed, and the reader stayed');
       final made = wire.sent.singleWhere((r) => r.path.endsWith('fn_create_tag'));

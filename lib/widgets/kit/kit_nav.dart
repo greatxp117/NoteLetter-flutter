@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../theme/tokens.dart';
 import 'kit_back_swipe.dart';
 import 'kit_ground.dart';
+import 'kit_leave.dart';
 
 // ── §40 Phone: the app navigates as a native app (ADR-309) ─────────────────
 //
@@ -36,15 +37,20 @@ class KitNav {
   /// stack when that screen is the page beneath (the platform's slide back),
   /// otherwise straight there. A back control's label is a sentence, so it
   /// never pops to a page it did not name — a study session opened from Home
-  /// says *Study programs*, and goes there. The swipe back and Android's
-  /// back still take the page off whatever is beneath.
+  /// says *Study programs*, and goes there, the page it left sliding off over
+  /// it ([KitLeftPage]). The swipe back and Android's back still take the page
+  /// off whatever is beneath.
   static void back(BuildContext context, String named) {
     final router = GoRouter.of(context);
     final below = beneath(router);
     if (router.canPop() && below != null && below == Uri.parse(named).path) {
       router.pop();
     } else {
+      final left = ModalRoute.of(context) is KitSwipeRoute
+          ? KitLeftPage.of(context)
+          : null;
       router.go(named);
+      left?.slideOff();
     }
   }
 

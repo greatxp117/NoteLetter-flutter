@@ -7,6 +7,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_text.dart';
 import '../../theme/app_motion.dart';
+import 'kit_leave.dart';
 
 /// `--dur-fast`. Spelled the way the rest of the kit spells it — there is no
 /// duration token file, and inventing one here would put half the app's
@@ -113,7 +114,8 @@ class _KitAnchoredPopoverState extends State<KitAnchoredPopover> {
   void _set(bool open) {
     if (_open == open) return;
     setState(() => _open = open);
-    open ? _controller.show() : _controller.hide();
+    // Closed, it is hidden once it has gone (§40 *Leaving*).
+    if (open) _controller.show();
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
@@ -195,11 +197,23 @@ class _KitAnchoredPopoverState extends State<KitAnchoredPopover> {
         followerAnchor: Alignment.topRight,
         offset: const Offset(0, KitAnchoredPopover._gap),
         child: IgnorePointer(
-          child: _PopoverPanel(
-            headLabel: widget.headLabel,
-            headValue: widget.headValue,
-            body: widget.body,
-            foot: widget.foot,
+          child: KitStay(
+            duration: _durFast,
+            reverseDuration: AppMotion.durBase,
+            onGone: _controller.hide,
+            builder: !_open
+                ? null
+                : (context, a) => KitComes(
+                      a: a,
+                      from: KitComing.rise,
+                      by: 4,
+                      child: _PopoverPanel(
+                        headLabel: widget.headLabel,
+                        headValue: widget.headValue,
+                        body: widget.body,
+                        foot: widget.foot,
+                      ),
+                    ),
           ),
         ),
       ),
@@ -207,9 +221,10 @@ class _KitAnchoredPopoverState extends State<KitAnchoredPopover> {
   }
 }
 
-/// Panel · beak · head · body · foot. Enters on `opacity` plus a 4px rise over
-/// `--dur-fast` `--ease-out`, as the reference does.
-class _PopoverPanel extends StatefulWidget {
+/// Panel · beak · head · body · foot. It enters on `opacity` plus a 4px rise
+/// over `--dur-fast`, as the reference does, and leaves the same way over
+/// `--dur-base` ([KitStay], §40 *Leaving*).
+class _PopoverPanel extends StatelessWidget {
   final String headLabel;
   final String headValue;
   final List<Widget> body;
@@ -223,121 +238,94 @@ class _PopoverPanel extends StatefulWidget {
   });
 
   @override
-  State<_PopoverPanel> createState() => _PopoverPanelState();
-}
-
-class _PopoverPanelState extends State<_PopoverPanel> {
-  bool _in = false;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() => _in = true);
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
 
-    return AnimatedOpacity(
-      opacity: _in ? 1 : 0,
-      duration: _durFast,
-      curve: AppMotion.easeOut,
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: _in ? 1 : 0),
-        duration: _durFast,
-        curve: AppMotion.easeOut,
-        builder: (context, v, child) =>
-            Transform.translate(offset: Offset(0, 4 * (1 - v)), child: child),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              // The gap the beak stands in, so the panel body starts below it.
-              margin: const EdgeInsets.only(top: KitAnchoredPopover._beak / 2),
-              padding: const EdgeInsets.fromLTRB(14, 13, 14, 11),
-              decoration: BoxDecoration(
-                color: t.surfaceRaised,
-                borderRadius: AppRadius.mdR,
-                border: Border.all(color: t.border),
-                boxShadow: AppShadows.s3,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          // The gap the beak stands in, so the panel body starts below it.
+          margin: const EdgeInsets.only(top: KitAnchoredPopover._beak / 2),
+          padding: const EdgeInsets.fromLTRB(14, 13, 14, 11),
+          decoration: BoxDecoration(
+            color: t.surfaceRaised,
+            borderRadius: AppRadius.mdR,
+            border: Border.all(color: t.border),
+            boxShadow: AppShadows.s3,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Head — the mono caps label, the figure in
+              // serif, closed by a rule.
+              Row(
                 children: [
-                  // Head — the mono caps label, the figure in
-                  // serif, closed by a rule.
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          widget.headLabel.toUpperCase(),
-                          style: KitText.capsLabel(
-                            context,
-                            fontSize: 9.5,
-                            letterSpacing: 0.1,
-                            color: t.fgSubtle,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        widget.headValue,
-                        style: AppTheme.serif(
-                          fontSize: 18,
-                          height: 1.1,
-                          fontWeight: FontWeight.w500,
-                          color: t.fg,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 9),
-                  Container(height: 1, color: t.rule),
-                  const SizedBox(height: 9),
-                  ...widget.body,
-                  if (widget.foot != null) ...[
-                    const SizedBox(height: 11),
-                    Container(height: 1, color: t.rule),
-                    const SizedBox(height: 9),
-                    Text(
-                      widget.foot!,
-                      style: AppTheme.mono(
-                        fontSize: 9,
-                        height: 13 / 9,
-                        letterSpacing: 0.04 * 9,
+                  Expanded(
+                    child: Text(
+                      headLabel.toUpperCase(),
+                      style: KitText.capsLabel(
+                        context,
+                        fontSize: 9.5,
+                        letterSpacing: 0.1,
                         color: t.fgSubtle,
                       ),
                     ),
-                  ],
-                ],
-              ),
-            ),
-            // The beak — the same surface and border, so panel and beak read
-            // as one object rather than a panel with a triangle beside it.
-            Positioned(
-              top: 0,
-              right: KitAnchoredPopover._beakInset,
-              child: Transform.rotate(
-                angle: 0.7853981633974483, // 45°
-                child: Container(
-                  width: KitAnchoredPopover._beak,
-                  height: KitAnchoredPopover._beak,
-                  decoration: BoxDecoration(
-                    color: t.surfaceRaised,
-                    border: Border(
-                      top: BorderSide(color: t.border),
-                      left: BorderSide(color: t.border),
+                  ),
+                  Text(
+                    headValue,
+                    style: AppTheme.serif(
+                      fontSize: 18,
+                      height: 1.1,
+                      fontWeight: FontWeight.w500,
+                      color: t.fg,
                     ),
                   ),
+                ],
+              ),
+              const SizedBox(height: 9),
+              Container(height: 1, color: t.rule),
+              const SizedBox(height: 9),
+              ...body,
+              if (foot != null) ...[
+                const SizedBox(height: 11),
+                Container(height: 1, color: t.rule),
+                const SizedBox(height: 9),
+                Text(
+                  foot!,
+                  style: AppTheme.mono(
+                    fontSize: 9,
+                    height: 13 / 9,
+                    letterSpacing: 0.04 * 9,
+                    color: t.fgSubtle,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        // The beak — the same surface and border, so panel and beak read
+        // as one object rather than a panel with a triangle beside it.
+        Positioned(
+          top: 0,
+          right: KitAnchoredPopover._beakInset,
+          child: Transform.rotate(
+            angle: 0.7853981633974483, // 45°
+            child: Container(
+              width: KitAnchoredPopover._beak,
+              height: KitAnchoredPopover._beak,
+              decoration: BoxDecoration(
+                color: t.surfaceRaised,
+                border: Border(
+                  top: BorderSide(color: t.border),
+                  left: BorderSide(color: t.border),
                 ),
               ),
             ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }

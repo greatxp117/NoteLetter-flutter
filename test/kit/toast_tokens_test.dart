@@ -27,12 +27,12 @@ Future<BuildContext> _host(WidgetTester tester, ThemeData theme) async {
 /// The 3px level rule down the toast's leading edge.
 Color _rule(WidgetTester tester) => tester
     .widget<ColoredBox>(find.descendant(
-        of: find.byType(SnackBar), matching: find.byType(ColoredBox)))
+        of: find.bySubtype<SnackBar>(), matching: find.byType(ColoredBox)))
     .color;
 
 Color _glyph(WidgetTester tester) => tester
     .widget<KitIcon>(find.descendant(
-        of: find.byType(SnackBar), matching: find.byType(KitIcon)))
+        of: find.bySubtype<SnackBar>(), matching: find.byType(KitIcon)))
     .color!;
 
 void main() {
@@ -54,7 +54,7 @@ void main() {
         expect(_rule(tester), e.value, reason: '${e.key} rule');
         expect(_glyph(tester), e.value, reason: '${e.key} glyph');
         final card = tester.widget<Container>(find
-            .descendant(of: find.byType(SnackBar), matching: find.byType(Container))
+            .descendant(of: find.bySubtype<SnackBar>(), matching: find.byType(Container))
             .first);
         final deco = card.decoration! as BoxDecoration;
         expect(deco.color, t.surface);

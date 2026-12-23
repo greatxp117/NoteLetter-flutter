@@ -4,6 +4,7 @@ import '../../shared/cooldown.dart';
 import '../../theme/app_radius.dart';
 import '../../theme/tokens.dart';
 import 'kit_controls.dart';
+import 'kit_leave.dart';
 import 'kit_text.dart';
 import 'kit_wait.dart';
 
@@ -99,15 +100,15 @@ class KitConfirm extends StatefulWidget {
     String? waitKey,
     String? busyLabel,
   }) {
-    return showDialog<bool>(
+    return showKitDialog<bool>(
       context: context,
+      barrierColor: Tokens.of(context).scrim,
       // §18 rule 4: the scrim cancels — at every moment but one. The barrier
       // and Esc both arrive as `Navigator.maybePop`, which the panel's
       // [PopScope] refuses while the call is in flight (rule 3), so a reader
       // cannot tap away from a delete mid-flight and be left unable to tell
       // whether it happened. Until 2026-10-05 this was `false` outright, and
       // the scrim — a REQUIRED part — cancelled nothing at all.
-      barrierDismissible: true,
       builder: (_) => KitConfirm(
         title: title,
         body: body,

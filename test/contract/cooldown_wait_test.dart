@@ -658,7 +658,7 @@ void main() {
       expect(find.byType(KitFailureInline), findsNothing);
       expect(find.text(sentence), findsOneWidget,
           reason: 'said once — not also a toast');
-      expect(find.byType(SnackBar), findsNothing,
+      expect(find.bySubtype<SnackBar>(), findsNothing,
           reason: 'not an error toast: nothing broke');
       expect(_folderRescan(), findsOneWidget,
           reason: 'no number, so no countdown — the control is not held');
@@ -704,7 +704,7 @@ void main() {
           find.ancestor(
               of: find.text(sentence), matching: find.byType(KitFailureInline)),
           findsOneWidget);
-      expect(find.byType(SnackBar), findsNothing);
+      expect(find.bySubtype<SnackBar>(), findsNothing);
       await tester.pumpAndSettle(const Duration(seconds: 5));
     });
   });

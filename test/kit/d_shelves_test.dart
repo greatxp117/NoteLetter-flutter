@@ -283,6 +283,7 @@ void main() {
       if (find.byKey(const ValueKey('shelves-sheet-story')).hitTestable()
           .evaluate().isEmpty) {
         await tester.tap(_rich('1 of 3'));
+        await tester.pump();
       }
       await tester.pump(const Duration(milliseconds: 600));
       await tester.tap(find.byKey(const ValueKey('shelves-sheet-story')));

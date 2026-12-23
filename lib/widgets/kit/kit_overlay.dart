@@ -1,5 +1,3 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/foundation.dart' show ValueListenable, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_html/flutter_html.dart';
@@ -13,6 +11,7 @@ import 'kit_cards.dart' show KitPassageAction;
 import 'kit_controls.dart';
 import 'kit_failure.dart' show KitFailureInline;
 import 'kit_d_parts.dart' show KitD;
+import 'kit_leave.dart';
 import 'kit_lift.dart';
 import 'kit_pdf_stage.dart';
 import 'kit_shell.dart' show KitGlyph;
@@ -168,6 +167,13 @@ class KitOverlaySheet extends StatelessWidget {
         backgroundColor: Colors.transparent,
         elevation: 0,
         barrierColor: Tokens.of(context).scrim,
+        // §40 *Leaving*: up from the foot, and back down to it.
+        sheetAnimationStyle: AnimationStyle(
+          duration: KitD.dur(context, AppMotion.durSlow),
+          reverseDuration: KitD.dur(context, AppMotion.durSlow),
+          curve: AppMotion.easeQuill,
+          reverseCurve: kitLeaveCurve,
+        ),
         builder: (ctx) => KitOverlaySheet(
           icon: icon,
           title: title,
@@ -185,30 +191,26 @@ class KitOverlaySheet extends StatelessWidget {
         ),
       );
     }
-    return showDialog<void>(
-        context: navigator?.context ?? context,
-        useRootNavigator: navigator == null,
-        barrierColor: Tokens.of(context).scrim,
-        // §15's scrim is tinted AND blurred 3px; the barrier alone is the tint,
-        // so the screen behind read sharp through it.
-        builder: (ctx) => BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 3, sigmaY: 3),
-          child: KitOverlaySheet(
-            icon: icon,
-            title: title,
-            subtitle: subtitle,
-            width: width,
-            heightFactor: heightFactor,
-            holding: holding,
-            heading: heading,
-            lead: lead,
-            foot: foot,
-            mark: mark,
-            subtitleAction: subtitleAction,
-            child: Builder(builder: builder),
-          ),
-        ),
-      );
+    // §15's scrim is tinted AND blurred 3px; the barrier alone is the tint.
+    return showKitDialog<void>(
+      context: navigator?.context ?? context,
+      useRootNavigator: navigator == null,
+      barrierColor: Tokens.of(context).scrim,
+      builder: (ctx) => KitOverlaySheet(
+        icon: icon,
+        title: title,
+        subtitle: subtitle,
+        width: width,
+        heightFactor: heightFactor,
+        holding: holding,
+        heading: heading,
+        lead: lead,
+        foot: foot,
+        mark: mark,
+        subtitleAction: subtitleAction,
+        child: Builder(builder: builder),
+      ),
+    );
   }
 
   @override
@@ -455,14 +457,11 @@ class KitScrimPanel extends StatelessWidget {
     required WidgetBuilder builder,
     NavigatorState? navigator,
   }) =>
-      showDialog<void>(
+      showKitDialog<void>(
         context: navigator?.context ?? context,
         useRootNavigator: navigator == null,
         barrierColor: Tokens.of(context).scrimSheet,
-        builder: (ctx) => BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 3, sigmaY: 3),
-          child: Builder(builder: builder),
-        ),
+        builder: builder,
       );
 
   @override
@@ -1206,8 +1205,10 @@ class KitLightbox extends StatelessWidget {
 
   static Future<void> show(BuildContext context,
           {required String url, String? caption}) =>
-      showDialog<void>(
+      showKitDialog<void>(
         context: context,
+        blur: false,
+        from: KitComing.fade,
         // The scrim is the dialog's own barrier, and pressing it closes —
         // a sheet with only a button to close it is one a gesture cannot leave.
         barrierColor: Tokens.of(context).scrim,

@@ -22,6 +22,7 @@ import 'kit_keyboard.dart' show KitKeyboardRegion;
 import 'kit_busy_mark.dart';
 import '../../theme/app_motion.dart';
 import 'kit_icon.dart';
+import 'kit_leave.dart';
 
 /// One chip in a §20 row: the shelf, and whether the item has it only because
 /// its document does (the muted weight).
@@ -505,12 +506,12 @@ mixin _PickerAnchor<W extends StatefulWidget> on State<W> {
   final _anchorKey = GlobalKey();
   final _group = Object();
 
-  /// The panel's slide from the control's leading edge, or null while closed.
-  double? _shift;
+  /// The panel's slide from the control's leading edge.
+  double _shift = 0;
   double _width = KitShelfChipEditor.panelWidth;
   bool _above = false;
 
-  bool get _pickerOpen => _shift != null;
+  bool _pickerOpen = false;
 
   /// [listRows] — the rows the list opens with, to know the panel's height
   /// before it exists.
@@ -528,6 +529,7 @@ mixin _PickerAnchor<W extends StatefulWidget> on State<W> {
     final roomBelow = at.dy + controlH + 6 + h <= view.height - 16;
     final roomAbove = at.dy - 6 - h >= 16;
     setState(() {
+      _pickerOpen = true;
       _shift = x;
       _width = w;
       _above = !roomBelow && roomAbove;
@@ -535,10 +537,8 @@ mixin _PickerAnchor<W extends StatefulWidget> on State<W> {
     _portal.show();
   }
 
-  void _hidePicker() {
-    _portal.hide();
-    setState(() => _shift = null);
-  }
+  /// Closed at once; hidden once it has gone (§40 *Leaving*).
+  void _hidePicker() => setState(() => _pickerOpen = false);
 
   Widget _anchored({
     required WidgetBuilder panel,
@@ -561,14 +561,25 @@ mixin _PickerAnchor<W extends StatefulWidget> on State<W> {
                     _above ? Alignment.topLeft : Alignment.bottomLeft,
                 followerAnchor:
                     _above ? Alignment.bottomLeft : Alignment.topLeft,
-                offset: Offset(_shift ?? 0, _above ? -6 : 6),
-                child: TapRegion(
-                  groupId: _group,
-                  onTapOutside: (_) => onOutside(),
-                  // Kit §44 rule 6: the field and its list are one region, so
-                  // scrolling the list or touching its ground keeps the
-                  // keyboard up and the picker open.
-                  child: KitKeyboardRegion(child: panel(context)),
+                offset: Offset(_shift, _above ? -6 : 6),
+                child: KitStay(
+                  onGone: _portal.hide,
+                  builder: !_pickerOpen
+                      ? null
+                      : (context, a) => KitComes(
+                            a: a,
+                            from: _above ? KitComing.rise : KitComing.drop,
+                            by: 4,
+                            child: TapRegion(
+                              groupId: _group,
+                              onTapOutside: (_) => onOutside(),
+                              // Kit §44 rule 6: the field and its list are one
+                              // region, so scrolling the list or touching its
+                              // ground keeps the keyboard up and the picker
+                              // open.
+                              child: KitKeyboardRegion(child: panel(context)),
+                            ),
+                          ),
                 ),
               ),
             ),

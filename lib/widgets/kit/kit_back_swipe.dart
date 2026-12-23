@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/cupertino.dart' show CupertinoPageTransition;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/gestures.dart';
@@ -220,8 +222,8 @@ class _RightwardDrag extends HorizontalDragGestureRecognizer {
 
 /// The page under the finger. What the platform's own back gesture does with
 /// its route (`CupertinoRouteTransitionMixin`), for a drag that may begin
-/// anywhere: it lets go where the platform's does, and settles on this app's
-/// own curve.
+/// anywhere: it lets go where the platform's does, and settles over what is left
+/// of the way, slowing as it goes.
 class _Follow {
   final ModalRoute<Object?> route;
   final NavigatorState navigator;
@@ -240,6 +242,10 @@ class _Follow {
 
   void move(double by) => controller.value -= by;
 
+  /// [AppMotion.durSlow] for most of a page's width, less for less.
+  static Duration _over(double way) => AppMotion.durSlow *
+      math.max(0.45, math.min(1, way * 1.4));
+
   void end(double velocity) {
     final current = route.isCurrent;
     final bool stay;
@@ -255,7 +261,7 @@ class _Follow {
       if (current) navigator.pop();
       if (controller.isAnimating) {
         controller.animateBack(0,
-            duration: AppMotion.durSlow, curve: AppMotion.easeQuill);
+            duration: _over(controller.value), curve: AppMotion.easeOut);
       }
     }
     // Staying, or a page that would not go yet: the Reader asks about unsaved
@@ -264,7 +270,7 @@ class _Follow {
     // route leaves from wherever it stands.
     if (stay || (route.isCurrent && !controller.isAnimating)) {
       controller.animateTo(1,
-          duration: AppMotion.durSlow, curve: AppMotion.easeQuill);
+          duration: _over(1 - controller.value), curve: AppMotion.easeOut);
     }
     if (!controller.isAnimating) {
       navigator.didStopUserGesture();

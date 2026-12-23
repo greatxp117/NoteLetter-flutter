@@ -15,6 +15,7 @@ import 'kit_d_parts.dart';
 import 'kit_ground.dart';
 import 'kit_busy_mark.dart';
 import 'kit_icon.dart';
+import 'kit_leave.dart';
 
 // ── The camera roll in direction D (5.43.0, ADR-198; F-146) ─────────────────
 //
@@ -165,7 +166,12 @@ class KitFlowFrame extends StatelessWidget {
         child: builder(context),
       ),
       transitionBuilder: (context, a, b, child) {
-        final v = AppMotion.easeQuill.transform(a.value);
+        // Quill in, and off on --ease-in-out (§40 *Leaving*): quill played
+        // backwards holds still, then drops.
+        final v = (a.status == AnimationStatus.reverse
+                ? kitLeaveCurve
+                : AppMotion.easeQuill)
+            .transform(a.value);
         return Opacity(
           opacity: v,
           child: Transform.translate(

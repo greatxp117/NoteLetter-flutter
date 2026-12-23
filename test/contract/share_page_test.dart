@@ -25,6 +25,7 @@ import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 
 import '../kit/shelves_harness.dart';
+import '../support/leaving.dart';
 
 /// The add's request, recorded when it is sent; [hold] keeps the answer back.
 class _ShareWire implements HttpClientAdapter {
@@ -523,7 +524,7 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 200));
         await tester.tap(find.text(title));
-        await tester.pump();
+        await letItLeave(tester);
       }
 
       const sentence = 'Optional. NoteLetter still adds its own as it reads.';

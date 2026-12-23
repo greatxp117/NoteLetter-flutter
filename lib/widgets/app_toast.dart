@@ -9,11 +9,14 @@ import '../models/notification_channel.dart';
 import '../services/firestore_service.dart';
 import '../state/activity_notifier.dart';
 import '../state/auth_notifier.dart';
+import '../theme/app_motion.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_shadows.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
+import 'kit/kit_d_parts.dart' show KitD;
 import 'kit/kit_icon.dart';
+import 'kit/kit_leave.dart';
 
 enum ToastType { success, error, info }
 
@@ -47,7 +50,11 @@ class AppToast {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(
+        snackBarAnimationStyle: AnimationStyle(
+          duration: KitD.dur(context, AppMotion.durBase),
+          reverseDuration: KitD.dur(context, AppMotion.durBase),
+        ),
+        _KitNotice(
           duration: const Duration(seconds: 4),
           behavior: SnackBarBehavior.floating,
           margin: const EdgeInsets.all(16),
@@ -105,6 +112,63 @@ class AppToast {
   }
 }
 
+/// The framework's notice with this app's coming and going (§40 *Leaving*): its
+/// own fades out over the first quarter of the way back, some 70ms, which is a
+/// cut. The messenger still runs the clock; the content is what moves with it.
+class _KitNotice extends SnackBar {
+  const _KitNotice({
+    super.key,
+    required super.content,
+    super.duration,
+    super.behavior,
+    super.margin,
+    super.padding,
+    super.backgroundColor,
+    super.elevation,
+    super.animation,
+  });
+
+  @override
+  SnackBar withAnimation(Animation<double> newAnimation, {Key? fallbackKey}) =>
+      _KitNotice(
+        key: key ?? fallbackKey,
+        duration: duration,
+        behavior: behavior,
+        margin: margin,
+        padding: padding,
+        backgroundColor: backgroundColor,
+        elevation: elevation,
+        animation: kAlwaysCompleteAnimation,
+        content: _NoticeMotion(animation: newAnimation, child: content),
+      );
+}
+
+class _NoticeMotion extends StatefulWidget {
+  final Animation<double> animation;
+  final Widget child;
+  const _NoticeMotion({required this.animation, required this.child});
+
+  @override
+  State<_NoticeMotion> createState() => _NoticeMotionState();
+}
+
+class _NoticeMotionState extends State<_NoticeMotion> {
+  late final CurvedAnimation _a = CurvedAnimation(
+      parent: widget.animation,
+      curve: AppMotion.easeQuill,
+      reverseCurve: kitLeaveCurve);
+
+  @override
+  void dispose() {
+    _a.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      KitComes(a: _a, from: KitComing.rise, by: 8, child: widget.child);
+}
+
 /// One toast the host is showing: an activity event's title and sentence.
 class _Raised {
   final String id;
@@ -148,6 +212,9 @@ class _ActivityToastHostState extends State<ActivityToastHost> {
   final _feed = ToastFeed();
   Set<String> _levels = const {};
   List<_Raised> _toasts = const [];
+
+  /// What is drawn: [_toasts], and each one still on its way out where it stood.
+  List<_Raised> _drawn = const [];
   StreamSubscription<List<NotificationChannel>>? _channelSub;
   StreamSubscription<List<ActivityItem>>? _feedSub;
   Timer? _timer;
@@ -182,13 +249,22 @@ class _ActivityToastHostState extends State<ActivityToastHost> {
   /// Every change starts the six seconds again, as the reference's effect
   /// over `[toasts]` does.
   void _set(List<_Raised> next) {
-    setState(() => _toasts = next);
+    _draw(next);
     _timer?.cancel();
     if (next.isEmpty) return;
     _timer = Timer(ActivityToastHost.stand, () {
-      if (mounted) setState(() => _toasts = const []);
+      if (mounted) _draw(const []);
     });
   }
+
+  void _draw(List<_Raised> next) => setState(() {
+        final had = {for (final t in _drawn) t.id};
+        _toasts = next;
+        _drawn = [for (final t in next) if (!had.contains(t.id)) t, ..._drawn];
+      });
+
+  void _gone(String id) =>
+      setState(() => _drawn = [for (final t in _drawn) if (t.id != id) t]);
 
   void _dismiss(String id) =>
       _set([for (final t in _toasts) if (t.id != id) t]);
@@ -202,6 +278,7 @@ class _ActivityToastHostState extends State<ActivityToastHost> {
     _feed.reset();
     _levels = const {};
     _toasts = const [];
+    _drawn = const [];
   }
 
   @override
@@ -212,7 +289,8 @@ class _ActivityToastHostState extends State<ActivityToastHost> {
 
   @override
   Widget build(BuildContext context) {
-    if (_toasts.isEmpty) return widget.child;
+    if (_drawn.isEmpty) return widget.child;
+    final standing = {for (final t in _toasts) t.id};
     final inset = MediaQuery.viewPaddingOf(context);
     return Stack(
       children: [
@@ -231,16 +309,27 @@ class _ActivityToastHostState extends State<ActivityToastHost> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  for (final (i, t) in _toasts.indexed) ...[
-                    if (i > 0) const SizedBox(height: 10),
-                    ActivityToastCard(
+                  for (final (i, t) in _drawn.indexed)
+                    Padding(
                       key: ValueKey(t.id),
-                      level: t.level,
-                      title: t.title,
-                      text: t.text,
-                      onDismiss: () => _dismiss(t.id),
+                      padding: EdgeInsets.only(top: i > 0 ? 10 : 0),
+                      child: KitStay(
+                        onGone: () => _gone(t.id),
+                        builder: !standing.contains(t.id)
+                            ? null
+                            : (context, a) => KitComes(
+                                  a: a,
+                                  from: KitComing.rise,
+                                  by: 8,
+                                  child: ActivityToastCard(
+                                    level: t.level,
+                                    title: t.title,
+                                    text: t.text,
+                                    onDismiss: () => _dismiss(t.id),
+                                  ),
+                                ),
+                      ),
                     ),
-                  ],
                 ],
               ),
             ),

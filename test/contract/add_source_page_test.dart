@@ -23,6 +23,7 @@ import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 
 import '../support/kit_bar.dart';
+import '../support/leaving.dart';
 import 'sources_harness.dart';
 
 /// Add a source in direction D (screens/sources.md §Composition, *Add a
@@ -242,7 +243,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
     await tester.tap(find.text('Reading list'));
-    await tester.pump();
+    await letItLeave(tester);
     await add('https://example.com/shelved');
     expect(ingest.bodies.last['tagIds'], ['s1']);
     // On a D page a chip is §35's shelf tag, as web's `.hx-d .ms-shelf`.

@@ -1934,7 +1934,7 @@ void main() {
     expect(find.byType(KitMessageCard), findsWidgets);
     expect(find.byType(KitThreadNote), findsOneWidget,
         reason: 'last_sender == user ⇒ the awaiting line, exactly once');
-    expect(find.byType(SnackBar), findsNothing);
+    expect(find.bySubtype<SnackBar>(), findsNothing);
   });
 
   testWidgets('notifications composes from the kit', (tester) async {
@@ -1977,7 +1977,7 @@ void main() {
     await pumpFor(tester, total: const Duration(seconds: 1));
     expect(find.byKey(const ValueKey('notif-type')), findsOneWidget);
     expect(find.text('Add channel'), findsOneWidget);
-    expect(find.byType(SnackBar), findsNothing,
+    expect(find.bySubtype<SnackBar>(), findsNothing,
         reason: 'a rejection is a §14.2 line beside the control, never a toast');
   });
 
@@ -2011,7 +2011,7 @@ void main() {
     expect(find.byType(ListTile), findsNothing);
     expect(find.byType(SwitchListTile), findsNothing);
     expect(find.byType(ChoiceChip), findsNothing);
-    expect(find.byType(SnackBar), findsNothing);
+    expect(find.bySubtype<SnackBar>(), findsNothing);
 
     // §Scripture (F-12, ADR-027 §7) — the control that writes the client-local
     // `nl-scripture` flag: without it the flag has a reader and no writer.
@@ -3095,7 +3095,7 @@ void main() {
       expect(find.byType(KitStudyChip), findsOneWidget);
       expect(find.byType(Card), findsNothing);
       expect(find.byType(ListTile), findsNothing);
-      expect(find.byType(SnackBar), findsNothing);
+      expect(find.bySubtype<SnackBar>(), findsNothing);
     } finally {
       if (programId != null) {
         await Api.instance.deleteStudyProgram(programId);

@@ -487,7 +487,7 @@ void main() {
       }
       expect(find.text('Queued 0 folders and 1 file from Google Drive.'),
           findsOneWidget);
-      expect(find.byType(SnackBar), findsNothing);
+      expect(find.bySubtype<SnackBar>(), findsNothing);
       // F-208 (5.95.1, §The cloud notices): Notion offers databases and
       // pages; the three file services keep folders and files.
       expect(cloudQueuedNotice(1, 60, 'notion'),

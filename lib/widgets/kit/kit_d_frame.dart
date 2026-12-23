@@ -30,6 +30,7 @@ import 'kit_shell.dart' show KitGlyph, KitShellCompact;
 import 'kit_text.dart';
 import 'kit_busy_mark.dart';
 import 'kit_icon.dart';
+import 'kit_leave.dart';
 
 // ── Direction D's frame (component-kit §26–§30) ─────────────────────────────
 //
@@ -1022,22 +1023,58 @@ class KitSettingsPanel extends StatelessWidget {
 }
 
 /// Escape closes what is open: a D overlay's key handler.
-class _EscapeCloses extends StatelessWidget {
+///
+/// [on] turns it off and leaves [child] mounted where it was: wrapping a thing
+/// only while it is open mounts it anew each time, so nothing in it is ever
+/// seen to open or close (the bar's sheet, until 2026-12-23).
+class _EscapeCloses extends StatefulWidget {
   final VoidCallback onEscape;
+  final bool on;
   final Widget child;
-  const _EscapeCloses({required this.onEscape, required this.child});
+  const _EscapeCloses({
+    required this.onEscape,
+    this.on = true,
+    required this.child,
+  });
+
+  @override
+  State<_EscapeCloses> createState() => _EscapeClosesState();
+}
+
+class _EscapeClosesState extends State<_EscapeCloses> {
+  final _node = FocusNode(debugLabel: 'EscapeCloses');
+
+  @override
+  void didUpdateWidget(_EscapeCloses old) {
+    super.didUpdateWidget(old);
+    if (widget.on == old.on) return;
+    // It takes the keyboard when it opens, and gives it back when it closes.
+    _node.canRequestFocus = widget.on;
+    widget.on ? _node.requestFocus() : _node.unfocus();
+  }
+
+  @override
+  void dispose() {
+    _node.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => Focus(
-    autofocus: true,
+    focusNode: _node,
+    autofocus: widget.on,
+    canRequestFocus: widget.on,
+    skipTraversal: !widget.on,
     onKeyEvent: (node, e) {
-      if (e is KeyDownEvent && e.logicalKey == LogicalKeyboardKey.escape) {
-        onEscape();
+      if (widget.on &&
+          e is KeyDownEvent &&
+          e.logicalKey == LogicalKeyboardKey.escape) {
+        widget.onEscape();
         return KeyEventResult.handled;
       }
       return KeyEventResult.ignored;
     },
-    child: child,
+    child: widget.child,
   );
 }
 
@@ -2566,7 +2603,7 @@ class _KitPhoneBarState extends State<KitPhoneBar> {
     final Widget middle = AnimatedSwitcher(
       duration: base,
       switchInCurve: AppMotion.easeQuill,
-      switchOutCurve: AppMotion.easeOut,
+      switchOutCurve: kitLeaveCurve,
       transitionBuilder: rises,
       child: !titled
           ? const SizedBox.shrink(key: ValueKey('d-bar-middle-off'))
@@ -2592,7 +2629,7 @@ class _KitPhoneBarState extends State<KitPhoneBar> {
     final Widget line = AnimatedSwitcher(
       duration: base,
       switchInCurve: AppMotion.easeQuill,
-      switchOutCurve: AppMotion.easeOut,
+      switchOutCurve: kitLeaveCurve,
       layoutBuilder: (current, previous) => Stack(
         alignment: Alignment.topCenter,
         children: [...previous, ?current],
@@ -2694,7 +2731,7 @@ class _KitPhoneBarState extends State<KitPhoneBar> {
         : ClipRect(
             child: AnimatedAlign(
               duration: slow,
-              curve: AppMotion.easeQuill,
+              curve: _open ? AppMotion.easeQuill : kitLeaveCurve,
               alignment: Alignment.topCenter,
               heightFactor: _open ? 1 : 0,
               child: ExcludeFocus(
@@ -2740,21 +2777,18 @@ class _KitPhoneBarState extends State<KitPhoneBar> {
     Widget bar = AnimatedContainer(
       key: const ValueKey('d-bar-fill'),
       duration: slow,
-      curve: AppMotion.easeQuill,
+      curve: _open ? AppMotion.easeQuill : kitLeaveCurve,
       decoration: BoxDecoration(
         color: _open || widget.solid
             ? t.surface
             : t.surface.withValues(alpha: 0.86 * under),
         borderRadius: radius,
-        border: _open
-            ? null
-            : Border(
-                bottom: BorderSide(
-                  color: t.border.withValues(alpha: t.border.a * under),
-                ),
-              ),
         boxShadow: _open ? AppShadows.s3 : null,
       ),
+      // The hairline's own point. A border that comes and goes takes its
+      // padding with it, and the container then mounts all it holds anew: the
+      // sheet jumped open and shut.
+      padding: const EdgeInsets.only(bottom: 1),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2785,17 +2819,35 @@ class _KitPhoneBarState extends State<KitPhoneBar> {
         ],
       ),
     );
-    // The blur only while the page runs under the bar: a clear bar at rest
-    // costs no backdrop pass.
-    if (under > 0 && !(MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
-      bar = ClipRRect(
-        borderRadius: radius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 20 * under, sigmaY: 20 * under),
-          child: bar,
+    bar = Stack(
+      children: [
+        bar,
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 1,
+          child: IgnorePointer(
+            child: ColoredBox(
+              color: t.border.withValues(
+                  alpha: _open ? 0 : t.border.a * under),
+            ),
+          ),
         ),
-      );
-    }
+      ],
+    );
+    // The blur only while the page runs under the bar: a clear bar at rest
+    // costs no backdrop pass. Turned off, never taken away: the bar would be
+    // mounted anew around it.
+    bar = ClipRRect(
+      borderRadius: radius,
+      child: BackdropFilter(
+        enabled: under > 0 &&
+            !(MediaQuery.maybeDisableAnimationsOf(context) ?? false),
+        filter: ImageFilter.blur(sigmaX: 20 * under, sigmaY: 20 * under),
+        child: bar,
+      ),
+    );
     bar = Semantics(
       container: true,
       explicitChildNodes: true,
@@ -2827,7 +2879,7 @@ class _KitPhoneBarState extends State<KitPhoneBar> {
             left: 0,
             right: 0,
             top: 0,
-            child: _open ? _EscapeCloses(onEscape: _fold, child: bar) : bar,
+            child: _EscapeCloses(on: _open, onEscape: _fold, child: bar),
           ),
         ],
       ),
@@ -3114,12 +3166,13 @@ class _KitDPageState extends State<KitDPage> {
   }
 
   /// The panel's place: dropped from the phone's bar at 1024 and under; under
-  /// the masthead's gear wider than that.
+  /// the masthead's gear wider than that. It comes and goes by [a].
   Widget _panelLayer(
     BuildContext context,
     BoxConstraints c,
     KitPageSettings s,
     VoidCallback close,
+    Animation<double> a,
   ) {
     final t = Tokens.of(context);
     final chrome = KitD.chrome(context);
@@ -3143,17 +3196,9 @@ class _KitDPageState extends State<KitDPage> {
       width = math.min(400, w - 32);
       maxH = math.max(200, h - top - 24);
     }
-    final panel = TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: KitD.dur(context, AppMotion.durBase),
-      curve: AppMotion.easeQuill,
-      builder: (context, v, child) => Opacity(
-        opacity: v,
-        child: Transform.translate(
-          offset: Offset(0, -4 * (1 - v)),
-          child: child,
-        ),
-      ),
+    final panel = KitComes(
+      a: a,
+      by: 4,
       child: Container(
         key: const ValueKey('d-panel'),
         width: width,
@@ -3185,11 +3230,8 @@ class _KitDPageState extends State<KitDPage> {
     return Stack(
       children: [
         Positioned.fill(
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: 1),
-            duration: KitD.dur(context, AppMotion.durBase),
-            curve: AppMotion.easeOut,
-            builder: (context, v, child) => Opacity(opacity: v, child: child),
+          child: FadeTransition(
+            opacity: a,
             child: GestureDetector(
               key: const ValueKey('d-panel-scrim'),
               behavior: HitTestBehavior.opaque,
@@ -3207,6 +3249,11 @@ class _KitDPageState extends State<KitDPage> {
       ],
     );
   }
+
+  KitStayBuilder _layer(KitPageSettings s, VoidCallback close) =>
+      (context, a) => LayoutBuilder(
+            builder: (context, c) => _panelLayer(context, c, s, close, a),
+          );
 
   @override
   Widget build(BuildContext context) {
@@ -3406,20 +3453,18 @@ class _KitDPageState extends State<KitDPage> {
                   ),
                 ),
               ),
-              if (widget.panel != null)
-                Positioned.fill(
-                  child: LayoutBuilder(
-                    builder: (context, cc) =>
-                        _panelLayer(context, cc, widget.panel!, _closePanel),
-                  ),
-                )
-              else if (_open && widget.settings?.body != null)
-                Positioned.fill(
-                  child: LayoutBuilder(
-                    builder: (context, cc) =>
-                        _panelLayer(context, cc, widget.settings!, _close),
-                  ),
+              Positioned.fill(
+                child: KitStay(
+                  duration: AppMotion.durBase,
+                  reverseDuration: AppMotion.durSlow,
+                  builder: switch ((widget.panel, widget.settings)) {
+                    (final KitPageSettings p, _) => _layer(p, _closePanel),
+                    (_, final KitPageSettings s) when _open && s.body != null =>
+                      _layer(s, _close),
+                    _ => null,
+                  },
                 ),
+              ),
               // §30.1: over the page and its panel, so its controls answer
               // while the panel is open.
               if (chrome)

@@ -150,7 +150,7 @@ void main() {
     expect(api.sent.single.data, {'provider': 'notion'},
         reason: 'no folder_id: the whole provider');
     expect(find.byType(KitFailureInline), findsNothing);
-    expect(find.byType(SnackBar), findsNothing,
+    expect(find.bySubtype<SnackBar>(), findsNothing,
         reason: 'a scan that started says nothing — progress arrives on the '
             'folders, as on the reference');
   });
@@ -218,7 +218,7 @@ void main() {
         findsOneWidget,
         reason: 'a wait is calm copy, not §14.2');
     expect(find.byType(KitFailureInline), findsNothing);
-    expect(find.byType(SnackBar), findsNothing);
+    expect(find.bySubtype<SnackBar>(), findsNothing);
 
     await step(tester, const Duration(seconds: 1));
     expect(_link('Rescan all · 0:01'), findsOneWidget, reason: 'it counts down');
@@ -249,7 +249,7 @@ void main() {
             of: find.byType(KitFailureInline), matching: find.text(sentence)),
         findsOneWidget,
         reason: 'the server\'s sentence, verbatim, in the §14.2 slot');
-    expect(find.byType(SnackBar), findsNothing,
+    expect(find.bySubtype<SnackBar>(), findsNothing,
         reason: 'it stays where it can be read');
     expect(
         tester.getTopLeft(find.byType(KitFailureInline)).dy,
@@ -291,7 +291,7 @@ void main() {
             of: find.byType(KitFailureInline), matching: find.text(sentence)),
         findsOneWidget,
         reason: 'the server\'s sentence, verbatim, in the §14.2 slot');
-    expect(find.byType(SnackBar), findsNothing, reason: 'never a toast');
+    expect(find.bySubtype<SnackBar>(), findsNothing, reason: 'never a toast');
     expect(
         tester.getTopLeft(find.byType(KitFailureInline)).dy,
         lessThan(tester.getTopLeft(find.text('/Papers')).dy),
@@ -303,7 +303,7 @@ void main() {
     expect(find.byType(KitFailureInline), findsNothing,
         reason: 'the next ask clears the last answer before it is sent');
     await tester.pumpAndSettle();
-    expect(find.byType(SnackBar), findsNothing,
+    expect(find.bySubtype<SnackBar>(), findsNothing,
         reason: 'a rescan that started says nothing — progress arrives on the '
             'folders, as on the reference');
   });

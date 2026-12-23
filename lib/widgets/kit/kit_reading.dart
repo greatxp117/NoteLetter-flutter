@@ -12,6 +12,7 @@ import 'kit_controls.dart';
 import 'kit_rows.dart' show KitSettingLink;
 import '../../theme/app_motion.dart';
 import 'kit_icon.dart';
+import 'kit_leave.dart';
 
 /// The manuscript's reading controls (reader.md §Reading state & typography,
 /// web `ManuscriptPanel.jsx` + `app-source.css` `.ms-type` · `.ms-progress` ·
@@ -62,11 +63,11 @@ class _KitTypeControlsState extends State<KitTypeControls> {
   final _group = Object();
   double _shift = 0;
   double _width = KitTypeControls.panelWidth;
+  bool _open = false;
 
   void _toggle() {
-    if (_portal.isShowing) {
-      _portal.hide();
-      setState(() {});
+    if (_open) {
+      _close();
       return;
     }
     final box = _anchorKey.currentContext?.findRenderObject() as RenderBox?;
@@ -79,6 +80,7 @@ class _KitTypeControlsState extends State<KitTypeControls> {
     var x = 0.0;
     if (right - w < 16) x = 16 - (right - w);
     setState(() {
+      _open = true;
       _width = w;
       _shift = x;
     });
@@ -86,9 +88,9 @@ class _KitTypeControlsState extends State<KitTypeControls> {
   }
 
   void _close() {
-    if (!_portal.isShowing) return;
-    _portal.hide();
-    setState(() {});
+    if (!_open) return;
+    // Hidden once it has gone (§40 *Leaving*).
+    setState(() => _open = false);
   }
 
   @override
@@ -108,18 +110,28 @@ class _KitTypeControlsState extends State<KitTypeControls> {
               targetAnchor: Alignment.bottomRight,
               followerAnchor: Alignment.topRight,
               offset: Offset(_shift, 8),
-              child: TapRegion(
-                groupId: _group,
-                onTapOutside: (_) => _close(),
-                child: CallbackShortcuts(
-                  bindings: {
-                    const SingleActivator(LogicalKeyboardKey.escape): _close,
-                  },
-                  child: Focus(
-                    autofocus: true,
-                    child: _TypePanel(groups: widget.groups),
-                  ),
-                ),
+              child: KitStay(
+                onGone: _portal.hide,
+                builder: !_open
+                    ? null
+                    : (context, a) => KitComes(
+                          a: a,
+                          by: 4,
+                          child: TapRegion(
+                            groupId: _group,
+                            onTapOutside: (_) => _close(),
+                            child: CallbackShortcuts(
+                              bindings: {
+                                const SingleActivator(
+                                    LogicalKeyboardKey.escape): _close,
+                              },
+                              child: Focus(
+                                autofocus: true,
+                                child: _TypePanel(groups: widget.groups),
+                              ),
+                            ),
+                          ),
+                        ),
               ),
             ),
           ),
@@ -127,7 +139,7 @@ class _KitTypeControlsState extends State<KitTypeControls> {
             key: _anchorKey,
             child: Semantics(
               label: 'Reading preferences',
-              expanded: _portal.isShowing,
+              expanded: _open,
               child: KitButton.ghost('Aa',
                   // IcoText, as this client draws it everywhere (F-77 (6)).
                   icon: Icons.title,

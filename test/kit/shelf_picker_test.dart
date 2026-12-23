@@ -17,6 +17,8 @@ import 'package:flutter_app/shared/shelf_pick.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 
+import '../support/leaving.dart';
+
 Tag _s(String id, String title, [int? n]) => Tag(
       id: id,
       userId: 'u',
@@ -163,7 +165,7 @@ void main() {
       expect(find.textContaining('Pasta'), findsNothing);
       expect(find.textContaining('Create'), findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      await tester.pump();
+      await letItLeave(tester);
       expect(added, ['t2']);
       expect(field(), findsNothing);
     });
@@ -198,7 +200,7 @@ void main() {
       await host(tester);
       await open(tester);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await tester.pump();
+      await letItLeave(tester);
       expect(field(), findsNothing);
       expect(added, isEmpty);
       expect(created, isEmpty);

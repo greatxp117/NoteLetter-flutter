@@ -10,6 +10,7 @@ import 'package:flutter_app/theme/tokens.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 import '../support/kit_icon_finder.dart';
 import '../support/kit_bar.dart';
+import '../support/leaving.dart';
 
 /// Direction D's kit (component-kit §26–§42, §1.2's compact rail and Reader's
 /// card, §13 in D) — every part pumped in BOTH themes, and the behaviour each
@@ -391,12 +392,12 @@ void main() {
 
         await open();
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-        await tester.pump();
+        await letItLeave(tester);
         expect(find.text('panel body'), findsNothing, reason: 'Escape closes');
 
         await open();
         await tester.tapAt(const Offset(195, 700));
-        await tester.pump();
+        await letItLeave(tester);
         expect(
           find.text('panel body'),
           findsNothing,
@@ -405,7 +406,7 @@ void main() {
 
         await open();
         await tester.tap(find.byKey(const ValueKey('d-panel-close')));
-        await tester.pump();
+        await letItLeave(tester);
         expect(find.text('panel body'), findsNothing, reason: 'Close closes');
       },
     );
@@ -583,27 +584,27 @@ void main() {
           );
           expect(barSheet, findsNothing, reason: 'the line is the way now');
           await tester.tap(barLine);
-          await tester.pump(const Duration(milliseconds: 400));
+          await letItLeave(tester);
           expect(
-            find.bySemanticsLabel('II The shelves'),
+            find.semantics.byLabel('II The shelves'),
             findsNothing,
             reason: 'the line folds it',
           );
 
           await drop();
           await tester.tapAt(const Offset(195, 800));
-          await tester.pump(const Duration(milliseconds: 400));
+          await letItLeave(tester);
           expect(
-            find.bySemanticsLabel('II The shelves'),
+            find.semantics.byLabel('II The shelves'),
             findsNothing,
             reason: 'the scrim folds it',
           );
 
           await drop();
           await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-          await tester.pump(const Duration(milliseconds: 400));
+          await letItLeave(tester);
           expect(
-            find.bySemanticsLabel('II The shelves'),
+            find.semantics.byLabel('II The shelves'),
             findsNothing,
             reason: 'Escape folds it',
           );
@@ -613,7 +614,7 @@ void main() {
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 600));
           expect(
-            find.bySemanticsLabel('II The shelves'),
+            find.semantics.byLabel('II The shelves'),
             findsNothing,
             reason: 'a row the page names folds it',
           );

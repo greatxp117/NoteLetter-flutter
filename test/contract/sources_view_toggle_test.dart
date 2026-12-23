@@ -325,6 +325,7 @@ void main() {
           findsOneWidget);
       // A kind narrows it, and the peek counts the narrowing.
       await tester.tap(find.byKey(const ValueKey('d-peek')));
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       await tester.tap(find.text('Notes'));
       await tester.pump();

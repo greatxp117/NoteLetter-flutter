@@ -30,8 +30,10 @@ import 'kit_bleed.dart';
 import 'kit_controls.dart';
 import 'kit_d_covers.dart' show KitCoverLead, KitCoverLeadSize;
 import 'kit_d_format.dart' show kitThousands;
+import 'kit_d_parts.dart' show KitD;
 import 'kit_frame.dart' show KitScrollView;
 import 'kit_icon.dart';
+import 'kit_leave.dart';
 
 /// §24 — the Relationship map (5.25.0, ADR-177; a field of shelves from
 /// 5.107.0, ADR-300; the spread and the zooming wheel, addendum 1): a shelf is
@@ -250,8 +252,16 @@ class _KitRelationshipMapState extends State<KitRelationshipMap> {
   void _enterFullScreen() {
     Navigator.of(context, rootNavigator: true).push(
       PageRouteBuilder<void>(
-        transitionDuration: Duration.zero,
-        reverseTransitionDuration: Duration.zero,
+        // It comes in over the page and goes back into it (§40 *Leaving*).
+        transitionDuration: KitD.dur(context, AppMotion.durBase),
+        reverseTransitionDuration: KitD.dur(context, AppMotion.durSlow),
+        transitionsBuilder: (_, a, _, child) => FadeTransition(
+          opacity: CurvedAnimation(
+              parent: a,
+              curve: AppMotion.easeOut,
+              reverseCurve: kitLeaveCurve),
+          child: child,
+        ),
         pageBuilder: (ctx, _, _) => _FullScreenMap(
           session: _s,
           windowSize: widget.windowSize,

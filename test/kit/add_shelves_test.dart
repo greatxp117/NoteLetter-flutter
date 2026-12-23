@@ -12,6 +12,8 @@ import 'package:flutter_app/widgets/kit/kit.dart';
 
 import 'shelves_harness.dart';
 
+import '../support/leaving.dart';
+
 /// §20.1's panel: what holds its search field, in the overlay.
 Finder _panel() => find.ancestor(
       of: find.byKey(const ValueKey('shelf-pick-search')),
@@ -193,7 +195,7 @@ void main() {
       await pump(tester);
       await open(tester);
       await tester.tap(find.text('Attention'));
-      await tester.pump();
+      await letItLeave(tester);
       expect(chosen.ids, ['a']);
       expect(find.text('Attention'), findsOneWidget, reason: 'the chip');
       expect(find.byType(KitBusyMark), findsNothing, reason: 'no chip is busy');
@@ -265,7 +267,7 @@ void main() {
       await pump(tester);
       await open(tester);
       await tester.tap(find.text('Attention'));
-      await tester.pump();
+      await letItLeave(tester);
       // The press key is 'add' now: an add in flight must not spin + Shelf.
       await pump(tester, disabled: true);
       expect(find.byType(KitBusyMark), findsNothing);

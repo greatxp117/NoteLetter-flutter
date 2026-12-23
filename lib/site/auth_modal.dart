@@ -5,12 +5,15 @@ import 'package:url_launcher/url_launcher.dart';
 import '../services/auth_errors.dart';
 import '../services/auth_service.dart';
 import '../state/pending_letter_setup.dart';
+import '../theme/app_motion.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_shadows.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import '../widgets/kit/kit_failure.dart';
+import '../widgets/kit/kit_d_parts.dart' show KitD;
+import '../widgets/kit/kit_leave.dart';
 import 'site_sheet.dart';
 import '../widgets/kit/kit_busy_mark.dart';
 
@@ -36,23 +39,15 @@ Future<void> showAuthModal(BuildContext context, AuthMode mode) {
     barrierDismissible: true,
     barrierLabel: 'Close',
     barrierColor: t.scrim,
-    transitionDuration: const Duration(milliseconds: 220),
+    transitionDuration: KitD.dur(context, AppMotion.durSlow),
     pageBuilder: (context, _, _) => AuthModal(initialMode: mode),
     transitionBuilder: (context, anim, _, child) {
       final curved = CurvedAnimation(
         parent: anim,
-        curve: const Cubic(0.2, 0.7, 0.2, 1),
+        curve: AppMotion.easeQuill,
+        reverseCurve: kitLeaveCurve,
       );
-      return FadeTransition(
-        opacity: curved,
-        child: SlideTransition(
-          position: Tween(
-            begin: const Offset(0, 0.02),
-            end: Offset.zero,
-          ).animate(curved),
-          child: child,
-        ),
-      );
+      return KitComes(a: curved, from: KitComing.rise, child: child);
     },
   );
 }
