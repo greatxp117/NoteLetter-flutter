@@ -72,6 +72,10 @@ void _fades(List<_Frame> seen, {required int ms}) {
   expect(seen.length * 16, greaterThanOrEqualTo(ms));
   expect(seen.first.o, greaterThan(.9), reason: 'it starts from where it was');
   expect(seen.last.o, lessThan(.15), reason: 'and is all but gone at the end');
+  // The quill's curve run backwards holds still and then drops: at half its time
+  // it still shows .97 of the thing.
+  expect(seen[seen.length ~/ 2].o, inInclusiveRange(.2, .8),
+      reason: 'half way through, it is half way gone');
   for (var i = 1; i < seen.length; i++) {
     expect(seen[i - 1].o - seen[i].o, lessThan(.35),
         reason: 'no frame is a cut (${seen[i - 1].o} to ${seen[i].o})');
@@ -208,6 +212,46 @@ void main() {
     await tester.pump();
     expect(find.byType(TextField).hitTestable(), findsNothing);
     _fades(await _leaves(tester, find.byType(TextField)), ms: 180);
+  });
+
+  testWidgets('a popover goes over --dur-base', (tester) async {
+    await _pump(
+        tester,
+        const Align(
+          alignment: Alignment.topCenter,
+          child: KitAnchoredPopover(
+            headLabel: 'Match',
+            headValue: '81',
+            semanticsLabel: 'Why it matched',
+            body: [Text('the figures')],
+            child: Padding(padding: EdgeInsets.all(12), child: Text('81%')),
+          ),
+        ));
+    await tester.tap(find.text('81%'));
+    await tester.pumpAndSettle();
+    expect(find.text('the figures'), findsOneWidget);
+    await tester.tap(find.text('81%'));
+    _fades(await _leaves(tester, find.text('the figures')), ms: 180);
+  });
+
+  testWidgets('the reading controls go over --dur-base', (tester) async {
+    await _pump(
+        tester,
+        Align(
+          alignment: Alignment.topRight,
+          child: KitTypeControls(groups: [
+            KitTypeGroup(
+                label: 'Text size',
+                options: const ['Smaller', 'Larger'],
+                selected: 0,
+                onChanged: (_) {}),
+          ]),
+        ));
+    await tester.tap(find.byType(KitTypeControls));
+    await tester.pumpAndSettle();
+    expect(find.text('Larger'), findsOneWidget);
+    await tester.tapAt(const Offset(195, 800));
+    _fades(await _leaves(tester, find.text('Larger')), ms: 180);
   });
 
   testWidgets('a notice goes over --dur-base', (tester) async {
