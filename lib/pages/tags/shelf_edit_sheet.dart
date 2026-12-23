@@ -14,6 +14,10 @@
 /// only what changed, so a new name and a new description re-embed the shelf
 /// once. A refusal is the server's sentence over the buttons and the sheet
 /// keeps every edit; leaving with edits unsaved is asked about.
+///
+/// It also holds everything else done to a shelf (`shelf_tools.dart`): its
+/// sub-shelves, finding sources for it, a split, the delete. Those are requests
+/// of their own, no part of Save.
 library;
 
 import 'package:flutter/material.dart';
@@ -27,8 +31,8 @@ import '../../shared/trim_text.dart';
 import '../../state/tags_notifier.dart';
 import '../../widgets/kit/kit.dart';
 import 'shelf_parts.dart';
-import 'split_shelf_sheet.dart' show splitMinDocuments;
-import 'shelf_sheet.dart' show CreateTag, shelfDescriptionMax, shelfTitleMax;
+import 'shelf_sheet.dart';
+import 'shelf_tools.dart';
 
 /// Opens the sheet over [context]'s page. The sheet owns the draft, which goes
 /// with the sheet's last frame, not with the press that closed it. [describe]
@@ -38,7 +42,8 @@ Future<void> showShelfEditSheet(
   BuildContext context, {
   required Tag shelf,
   required int filedDirectly,
-  required Future<String?> Function() onSplit,
+  required bool canBackfill,
+  required ValueChanged<Tag> onOpenShelf,
   required Future<bool> Function(BuildContext over) onDelete,
   required VoidCallback onDeleted,
   bool describe = false,
@@ -66,7 +71,8 @@ Future<void> showShelfEditSheet(
       edit: edit,
       describe: describe,
       filedDirectly: filedDirectly,
-      onSplit: onSplit,
+      canBackfill: canBackfill,
+      onOpenShelf: onOpenShelf,
       onDelete: onDelete,
       onDeleted: onDeleted,
     ),
@@ -197,8 +203,11 @@ class ShelfEditBody extends StatefulWidget {
   /// The volumes filed on this shelf itself: a split is offered from five.
   final int filedDirectly;
 
-  /// Asks for a split; null, or the refusal's sentence.
-  final Future<String?> Function() onSplit;
+  /// The library holds a complete source: finding sources is offered.
+  final bool canBackfill;
+
+  /// Opens a sub-shelf, once this sheet is gone (and an edit asked about).
+  final ValueChanged<Tag> onOpenShelf;
 
   /// Opens §Deleting a shelf's confirmation over the sheet; true once the
   /// delete is under way. The sheet then closes, and [onDeleted] leaves the
@@ -210,7 +219,8 @@ class ShelfEditBody extends StatefulWidget {
     super.key,
     required this.edit,
     required this.filedDirectly,
-    required this.onSplit,
+    required this.canBackfill,
+    required this.onOpenShelf,
     required this.onDelete,
     required this.onDeleted,
     this.describe = false,
@@ -221,29 +231,12 @@ class ShelfEditBody extends StatefulWidget {
 }
 
 class _ShelfEditBodyState extends State<ShelfEditBody> {
-  bool _splitting = false;
-  bool _splitAsked = false;
-  String? _splitError;
   bool _asking = false;
 
   @override
   void dispose() {
     widget.edit.dispose();
     super.dispose();
-  }
-
-  Future<void> _split() async {
-    setState(() {
-      _splitting = true;
-      _splitError = null;
-    });
-    final refused = await widget.onSplit();
-    if (!mounted) return;
-    setState(() {
-      _splitting = false;
-      _splitError = refused;
-      _splitAsked = refused == null;
-    });
   }
 
   Future<void> _delete() async {
@@ -254,9 +247,31 @@ class _ShelfEditBodyState extends State<ShelfEditBody> {
     leave();
   }
 
-  /// The scrim, the close button and Android's back, with edits unsaved.
-  Future<void> _askToLeave() async {
-    if (_asking || widget.edit.busy) return;
+  /// A sub-shelf: leaves for it, asking first when there is an edit to lose.
+  Future<void> _openShelf(Tag to) async {
+    final open = widget.onOpenShelf;
+    if (!widget.edit.dirty) {
+      Navigator.of(context).pop();
+    } else if (!await _askToLeave()) {
+      return;
+    }
+    open(to);
+  }
+
+  /// A new one is made over the sheet and joins the list, the edits as they
+  /// were.
+  void _newSubShelf() => showShelfSheet(
+        context,
+        canBackfill: widget.canBackfill,
+        land: null,
+        shelves: context.read<TagsNotifier>().tags,
+        parent: widget.edit.shelf,
+      );
+
+  /// The scrim, the close button, Android's back and a sub-shelf, with edits
+  /// unsaved. True once the sheet has been left.
+  Future<bool> _askToLeave() async {
+    if (_asking || widget.edit.busy) return false;
     _asking = true;
     final sheet = Navigator.of(context);
     final leave = await KitConfirm.show(
@@ -268,7 +283,9 @@ class _ShelfEditBodyState extends State<ShelfEditBody> {
       onConfirm: () async => null,
     );
     _asking = false;
-    if (leave == true && sheet.mounted) sheet.pop();
+    if (leave != true || !sheet.mounted) return false;
+    sheet.pop();
+    return true;
   }
 
   @override
@@ -347,6 +364,15 @@ class _ShelfEditBodyState extends State<ShelfEditBody> {
                   ),
                 ),
               ),
+              KitDFieldRow(
+                label: 'Sub-shelves',
+                child: ShelfSubRows(
+                  shelf: shelf,
+                  held: edit.busy,
+                  onOpen: _openShelf,
+                  onNew: _newSubShelf,
+                ),
+              ),
               const KitDLabel('In your letter'),
               KitShelfLetter(
                 mode: mode,
@@ -356,31 +382,12 @@ class _ShelfEditBodyState extends State<ShelfEditBody> {
                 held: edit.busy,
                 onMode: (m) => edit.set(() => edit.letterMode = m),
               ),
-              KitSheetAlso(
-                children: [
-                  if (widget.filedDirectly >= splitMinDocuments)
-                    KitAlsoButton(
-                      _splitting ? 'Asking' : 'Split this shelf',
-                      icon: Icons.call_split,
-                      busy: _splitting,
-                      onTap: _splitting || _splitAsked || edit.busy
-                          ? null
-                          : _split,
-                    ),
-                  if (_splitAsked)
-                    const KitRowNote(
-                      'A split is being suggested — it will wait for you in '
-                      'For your review. Nothing changes until you confirm '
-                      'there.',
-                    ),
-                  if (_splitError != null) KitFailureInline(_splitError!),
-                  KitAlsoButton(
-                    'Delete shelf',
-                    icon: Icons.delete_outline,
-                    danger: true,
-                    onTap: edit.busy ? null : _delete,
-                  ),
-                ],
+              ShelfAlso(
+                shelf: shelf,
+                filedDirectly: widget.filedDirectly,
+                canBackfill: widget.canBackfill,
+                held: edit.busy,
+                onDelete: _delete,
               ),
             ],
           ),

@@ -318,6 +318,10 @@ const Map<String, List<KitWebShape>> kitWebIcons = {
     KitWebShape.path('M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', fill: false, stroke: true),
     KitWebShape.path('M17 8l-5-5-5 5M12 3v12', fill: false, stroke: true),
   ],
+  'IcoUser': [
+    KitWebShape.circle(12, 8, 4, fill: false, stroke: true),
+    KitWebShape.path('M4 21a8 8 0 0 1 16 0', fill: false, stroke: true),
+  ],
   'IcoX': [
     KitWebShape.path('M18 6 6 18M6 6l12 12', fill: false, stroke: true),
   ],

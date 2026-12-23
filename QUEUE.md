@@ -3703,3 +3703,17 @@ a new obligation on a finished screen is a new item.
 - extra_gates: test/kit/leaving_test.dart
 - notes: Xavier 2026-12-23: "the dismiss animations are too sudden/nonexistent right now, fix that". Three faults. A dialog left on Flutter's 150ms fade, and a popover, a picker, the settings panel and the map's full screen left with nothing. What did reverse ran the quill's curve backwards, which holds still and then drops. And the bar was wrapped only while it was open (its Escape, its border, its blur), so each opening and closing mounted it anew: its dropped sheet's fold had never played since direction D. A test that reads the screen after closing something lets it leave first (test/support/leaving.dart), and a notice is found with find.bySubtype<SnackBar>().
 - placed: after F-253
+
+## F-255 · Edit shelf is the one place a shelf is changed: its sub-shelves, Find sources, Split and Delete with its fields, in one order at every width; a refused row in quick add is brought into view (UI-only at 5.121.0)
+- status: done 2026-12-23
+- screen: shelf-edit
+- route: /shelves/seed-tag-recipes
+- spec: spec/screens/library.md §Editing a shelf; spec/screens/sources.md §Quick add
+- web: src/pages/shelves/ShelfEditSheet.jsx; src/pages/shelves/parts.jsx; src/pages/ShelvesView.jsx; src/overlays/QuickAdd.jsx
+- flutter: lib/pages/tags/shelf_tools.dart; lib/pages/tags/shelf_edit_sheet.dart; lib/pages/tags/shelf_page.dart; lib/widgets/kit/kit_d_shelf.dart; lib/widgets/quick_add.dart
+- folds: none
+- device_test: none (its finders are updated in device_run_test.dart's two shelves runs and not yet run: another workspace held the simulator)
+- shots: shelf-edit
+- extra_gates: test/kit/shelf_edit_sheet_test.dart; test/kit/d_shelves_test.dart; test/kit/quick_add_test.dart
+- notes: Xavier 2026-12-23: "the subshelf stuff and the other shelf options are separate, which makes them hard to find". ShelfSubRows and ShelfAlso (shelf_tools.dart) are drawn by both forms, so they cannot part again; the page's own sheet keeps Order, Sub-shelves, the figures, Edit shelf and See on map. Compared with web in both forms and themes from a widget render.
+- placed: after F-254

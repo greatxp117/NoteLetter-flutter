@@ -75,7 +75,7 @@ Future<_Tags> _rename(WidgetTester tester, String? answer) async {
     ),
   ));
   await tester.pump();
-  // Direction D: the name is in Shelf settings, the page's §28 panel.
+  // Direction D: the name is in Edit shelf, the page's §28 panel.
   expect(KitPageTools.instance.openSettings(), isTrue);
   await tester.pump();
 

@@ -20,7 +20,7 @@ import '../../widgets/sidebar.dart' show shellAiOn;
 import 'shelf_edit_sheet.dart';
 import 'shelf_parts.dart';
 import 'shelf_sheet.dart';
-import 'split_shelf_sheet.dart';
+import 'shelf_tools.dart';
 import '../../shared/shelf_tree.dart';
 import '../../shared/shelf_pick.dart' show libraryReadLine;
 
@@ -66,15 +66,6 @@ class _ShelfPageState extends State<ShelfPage> {
   String? _descError;
   bool _moving = false;
   String? _moveError;
-
-  /// "Find sources for this shelf" and "Split this shelf" start background
-  /// tasks (4.102.0, ADR-136); each holds its control while asking and keeps
-  /// a refusal beside it (§14.2).
-  bool _fillBusy = false;
-  String? _fillError;
-  bool _splitBusy = false;
-  bool _splitRequested = false;
-  String? _splitError;
 
   /// The volumes' order (kit §32 `SORTS`): Recent · A–Z · Most passages.
   String _sort = 'recent';
@@ -137,11 +128,6 @@ class _ShelfPageState extends State<ShelfPage> {
     _nameError = null;
     _moving = false;
     _moveError = null;
-    _fillBusy = false;
-    _fillError = null;
-    _splitBusy = false;
-    _splitRequested = false;
-    _splitError = null;
     _sort = 'recent';
     _elsewhere = null;
     _elsewhereError = null;
@@ -222,14 +208,16 @@ class _ShelfPageState extends State<ShelfPage> {
     context,
     shelf: shelf,
     filedDirectly: direct.length,
+    canBackfill: context.read<DocumentsNotifier>().complete.isNotEmpty,
     describe: describe,
-    onSplit: () async {
-      await _requestSplit(shelf);
-      return _splitError;
-    },
+    onOpenShelf: _openShelf,
     onDelete: (over) => _confirmDelete(over, shelf, direct, all, tree),
     onDeleted: () => _leaveDeleted(shelf),
   );
+
+  void _openShelf(Tag to) {
+    if (mounted) KitNav.open(context, '/shelves/${to.id}');
+  }
 
   /// *Add a description*, where a shelf that has none would show it: the
   /// editor, with the cursor in it.
@@ -431,53 +419,6 @@ class _ShelfPageState extends State<ShelfPage> {
     return done == true;
   }
 
-  /// The proposal is a worker's and waits in For your review, where closing a
-  /// sheet cannot lose it (4.102.0).
-  Future<void> _findSources(Tag shelf) async {
-    setState(() {
-      _fillBusy = true;
-      _fillError = null;
-    });
-    final refused = await requestShelfBackfill(shelf.id);
-    if (!mounted) return;
-    setState(() {
-      _fillBusy = false;
-      _fillError = refused;
-    });
-    if (refused == null) {
-      AppToast.show(context, backfillStartedToast(shelf.title));
-    }
-  }
-
-  Future<void> _requestSplit(Tag shelf) async {
-    setState(() {
-      _splitBusy = true;
-      _splitError = null;
-    });
-    String? refused;
-    try {
-      await Api.instance.requestShelfSplit(shelf.id);
-    } on ApiException catch (e) {
-      refused = e.message;
-    } catch (_) {
-      // Not swallowed: no envelope came back; rendered beside the control.
-      refused = 'That request could not be completed.';
-    }
-    if (!mounted) return;
-    setState(() {
-      _splitBusy = false;
-      _splitError = refused;
-      _splitRequested = refused == null;
-    });
-    if (refused == null) {
-      AppToast.show(
-        context,
-        'Suggesting a split of “${shelf.title}” in the background. '
-        "You'll find it in For your review.",
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final docs = context.watch<DocumentsNotifier>();
@@ -522,7 +463,6 @@ class _ShelfPageState extends State<ShelfPage> {
         ? const <ShelfPassageRow>[]
         : passagesFromOtherSources(_elsewhere!, docs.documents, subtree);
     final crumbs = tree.ancestors(shelf.id).reversed.toList();
-    final kids = tree.childrenOf(shelf.id);
     final parentId = tree.parent[shelf.id];
     final eff = tree.letterMode(shelf.id);
     final modeLabel = KitShelfLetter.labelOf(eff.mode);
@@ -550,29 +490,16 @@ class _ShelfPageState extends State<ShelfPage> {
           onChanged: (v) => setState(() => _sort = v),
         ),
         const KitDLabel('Sub-shelves'),
-        KitShelfRows(
-          children: [
-            for (final k in kids)
-              KitShelfRow(
-                key: ValueKey('sub-shelf-${k.id}'),
-                title: k.title.isEmpty ? 'Untitled' : k.title,
-                color: kitShelfColorOf(context, k.color),
-                count: unread
-                    ? '—'
-                    : kitThousands(shelfVolumes(k, docs.complete, tree).length),
-                onTap: () => KitNav.open(context, '/shelves/${k.id}'),
-              ),
-            KitShelfRow.create(
-              title: 'New sub-shelf',
-              onTap: () => showShelfSheet(
-                context,
-                canBackfill: canBackfill,
-                land: (id) => context.go('/shelves/$id'),
-                shelves: all,
-                parent: shelf,
-              ),
-            ),
-          ],
+        ShelfSubRows(
+          shelf: shelf,
+          onOpen: _openShelf,
+          onNew: () => showShelfSheet(
+            context,
+            canBackfill: canBackfill,
+            land: (id) => context.go('/shelves/$id'),
+            shelves: all,
+            parent: shelf,
+          ),
         ),
         KitFigures(
           label: 'The shelf',
@@ -585,41 +512,29 @@ class _ShelfPageState extends State<ShelfPage> {
             ('In your letter', modeLabel),
           ],
         ),
+        // What changes the shelf is *Edit shelf*, all of it (Xavier,
+        // 2026-12-23); the sheet is what it is browsed with.
         KitSheetAlso(
           children: [
+            _FoldingAlso(
+              'Edit shelf',
+              icon: Icons.edit_outlined,
+              onTap: phoneForm
+                  ? () => _edit(shelf, direct, all, tree)
+                  : KitPageTools.instance.openSettings,
+            ),
             _FoldingAlso(
               'See on map',
               icon: KitMapGlyph.icon,
               // The focus rides `extra`, never the URL (INV-25b, ADR-177).
               onTap: () => KitNav.open(context, '/shelves/map', extra: shelf.id),
             ),
-            // §Backfill review from the shelf's own page (4.83.0, ADR-117):
-            // absent with no complete source — there is nothing to read.
-            if (canBackfill)
-              _FoldingAlso(
-                _fillBusy ? 'Asking' : 'Find sources for this shelf',
-                icon: Icons.search,
-                busy: _fillBusy,
-                onTap: _fillBusy ? null : () => _findSources(shelf),
-              ),
-            // Last, in `--critical-text`: it opens §Deleting a shelf's §18
-            // confirmation; nothing is deleted from the sheet itself. On a
-            // phone it ends *Edit shelf*, with everything else that changes
-            // the shelf.
-            if (!phoneForm)
-              _FoldingAlso(
-                'Delete shelf',
-                icon: Icons.delete_outline,
-                danger: true,
-                onTap: () => _delete(shelf, direct, all, tree),
-              ),
           ],
         ),
       ],
     );
 
     final notices = <Widget>[
-      if (_fillError != null) KitFailureInline(_fillError!),
       // The shelf was read — its name is the title — so the line names the
       // read that was refused (kit §14.3, F-206), never the shelf.
       if (libError != null)
@@ -663,19 +578,16 @@ class _ShelfPageState extends State<ShelfPage> {
               onPressed: () => context.go('/ask/shelf/${shelf.id}'),
             )
           : null,
-      settings: phoneForm
-          ? KitPageSettings(
-              label: 'Edit shelf',
-              icon: Icons.edit_outlined,
-              has: const ['letter'],
-              onOpen: () => _edit(shelf, direct, all, tree),
-            )
-          : KitPageSettings(
-              label: 'Shelf settings',
-              has: const ['letter'],
-              body: (context, close) =>
-                  _settingsBody(shelf, direct, all, tree, parentId, eff),
-            ),
+      settings: KitPageSettings(
+        label: 'Edit shelf',
+        icon: Icons.edit_outlined,
+        has: const ['letter'],
+        onOpen: phoneForm ? () => _edit(shelf, direct, all, tree) : null,
+        body: phoneForm
+            ? null
+            : (context, close) => _settingsBody(
+                shelf, direct, all, tree, parentId, eff, canBackfill, close),
+      ),
       under: notices.isEmpty ? null : KitLibNotices(children: notices),
       sheet: KitDSheet(
         namesPage: true,
@@ -779,10 +691,9 @@ class _ShelfPageState extends State<ShelfPage> {
     );
   }
 
-  /// Shelf settings (kit §28): *In your letter*, then *This shelf* — Name
-  /// and Description (saved on blur), Color (the twenty and the read-only
-  /// current swatch), Inside (§20.2), Split (only at ≥ 5 volumes filed
-  /// directly). Wider than 1024; under it, *Edit shelf* (shelf_edit_sheet.dart).
+  /// *Edit shelf* wider than 1024, in kit §28's panel: the sheet's contents
+  /// (shelf_edit_sheet.dart) in the sheet's order, each control writing itself
+  /// — Name and Description when they are left.
   Widget _settingsBody(
     Tag shelf,
     List<Document> direct,
@@ -790,6 +701,8 @@ class _ShelfPageState extends State<ShelfPage> {
     ShelfTree tree,
     String? parentId,
     ShelfLetterMode eff,
+    bool canBackfill,
+    VoidCallback close,
   ) {
     final valid = [
       for (final s in all)
@@ -806,25 +719,9 @@ class _ShelfPageState extends State<ShelfPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const KitDLabel('In your letter', top: 18),
-        KitShelfLetter(
-          mode: eff.mode,
-          inheritedFrom: inheritedFrom,
-          canInherit: shelf.ownLetterMode != null && parentId != null,
-          held: _savingLetter,
-          inheritBusy: _savingLetter && _letterWriting == null,
-          // The switch writes `muted`, or `mixed` from off; §34's slide switch
-          // writes the rest and marks itself.
-          switchBusy: _savingLetter &&
-              _letterWriting != null &&
-              (_letterWriting == 'muted' || eff.mode == 'muted'),
-          error: _letterError,
-          onMode: (m) => _setLetterMode(shelf, m),
-        ),
-        const KitDLabel('This shelf'),
         KitDFieldRow(
           label: 'Name',
-          top: 4,
+          top: 18,
           error: _nameError,
           // The reference saves on blur. A keystroke-by-keystroke write
           // would re-embed the tag on every letter typed (`fn_update_tag`
@@ -895,40 +792,48 @@ class _ShelfPageState extends State<ShelfPage> {
             ),
           ),
         ),
-        // 2.20.0 (ADR-025) — offered only at >= 5 volumes filed directly,
-        // and ABSENT below that rather than disabled: the endpoint 400s
-        // there, and there is nothing to divide. The suggestion runs in the
-        // background and waits in For your review (4.102.0).
-        if (direct.length >= splitMinDocuments)
-          KitDFieldRow(
-            label: 'Split',
-            error: _splitError,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (_splitRequested)
-                  const KitRowNote(
-                    'A split is being suggested — it will wait for you in '
-                    'For your review. Nothing changes until you confirm '
-                    'there.',
-                  )
-                else ...[
-                  KitButton.secondary(
-                    _splitBusy ? 'Asking' : 'Split this shelf',
-                icon: Icons.call_split,
-                busy: _splitBusy,
-                    onPressed: _splitBusy ? null : () => _requestSplit(shelf),
-                  ),
-                  const SizedBox(height: 8),
-                  KitRowNote(
-                    'Divide ${kitCounted(direct.length, 'volume')} into '
-                    'narrower shelves. The suggestion waits in For your '
-                    'review; nothing changes until you confirm.',
-                  ),
-                ],
-              ],
+        KitDFieldRow(
+          label: 'Sub-shelves',
+          child: ShelfSubRows(
+            shelf: shelf,
+            onOpen: (to) {
+              close();
+              _openShelf(to);
+            },
+            onNew: () => showShelfSheet(
+              context,
+              canBackfill: canBackfill,
+              land: null,
+              shelves: all,
+              parent: shelf,
             ),
           ),
+        ),
+        const KitDLabel('In your letter'),
+        KitShelfLetter(
+          mode: eff.mode,
+          inheritedFrom: inheritedFrom,
+          canInherit: shelf.ownLetterMode != null && parentId != null,
+          held: _savingLetter,
+          inheritBusy: _savingLetter && _letterWriting == null,
+          // The switch writes `muted`, or `mixed` from off; §34's slide switch
+          // writes the rest and marks itself.
+          switchBusy: _savingLetter &&
+              _letterWriting != null &&
+              (_letterWriting == 'muted' || eff.mode == 'muted'),
+          error: _letterError,
+          onMode: (m) => _setLetterMode(shelf, m),
+        ),
+        ShelfAlso(
+          key: ValueKey('also-${shelf.id}'),
+          shelf: shelf,
+          filedDirectly: direct.length,
+          canBackfill: canBackfill,
+          onDelete: () {
+            close();
+            _delete(shelf, direct, all, tree);
+          },
+        ),
       ],
     );
   }
@@ -999,30 +904,22 @@ class _ShelfPageState extends State<ShelfPage> {
 class _FoldingAlso extends StatelessWidget {
   final String label;
   final IconData icon;
-  final VoidCallback? onTap;
-  final bool danger;
-  final bool busy;
+  final VoidCallback onTap;
 
   const _FoldingAlso(
     this.label, {
     required this.icon,
     required this.onTap,
-    this.danger = false,
-    this.busy = false,
   });
 
   @override
   Widget build(BuildContext context) => KitAlsoButton(
     label,
     icon: icon,
-    danger: danger,
-    busy: busy,
-    onTap: onTap == null
-        ? null
-        : () {
-            KitSheetScope.pick(context);
-            onTap!();
-          },
+    onTap: () {
+      KitSheetScope.pick(context);
+      onTap();
+    },
   );
 }
 

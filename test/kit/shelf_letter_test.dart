@@ -93,7 +93,7 @@ Future<_Tags> _pump(WidgetTester tester, {String? mode}) async {
     ),
   ));
   await tester.pump();
-  // Direction D: *In your letter* is Shelf settings' first group (kit §28).
+  // Direction D: *In your letter* is a group of Edit shelf (kit §28).
   expect(KitPageTools.instance.openSettings('letter'), isTrue);
   await tester.pump();
   return tags;

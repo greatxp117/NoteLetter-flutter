@@ -559,7 +559,21 @@ class _QuickAddState extends State<QuickAdd> {
       ),
       AddShelves(chosen: _chosen),
       KitAddPriority(chosen: _weighed),
-      if (rows.isNotEmpty) KitQaAdded(ready: ready, rows: rows),
+      if (rows.isNotEmpty)
+        KitQaAdded(
+          ready: ready,
+          // A refusal is brought into view as it arrives: on a phone its row
+          // stands under the fields, behind the sheet's foot, and Add seemed
+          // to do nothing (web found it, 2026-12-23).
+          rows: [
+            for (final (i, r) in rows.indexed)
+              KitIntoView(
+                key: ValueKey(_items[i].id),
+                arrival: r.state == KitQaState.error ? _items[i] : null,
+                child: r,
+              ),
+          ],
+        ),
       const KitQaOr('or connect a service'),
       KitQaHang(
         below: fail == null

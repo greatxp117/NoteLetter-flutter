@@ -356,7 +356,7 @@ void main() {
 
   group('A shelf (/shelves/{id})', () {
     for (final dark in [false, true]) {
-      testWidgets('the frame: crumb, folio, Ask this shelf, Shelf settings, '
+      testWidgets('the frame: crumb, folio, Ask this shelf, Edit shelf, '
           'the sheet in order (${dark ? 'dark' : 'light'})', (tester) async {
         await _pump(tester, const ShelfPage(shelfId: 'bake'), dark: dark);
         // The crumb: All shelves, then the ancestors, outermost first.
@@ -367,7 +367,7 @@ void main() {
         expect(find.text('Baking'), findsWidgets);
         expect(KitPageTools.instance.action?.label, 'Ask this shelf');
         expect(KitPageTools.instance.action?.short, 'Ask shelf');
-        expect(KitPageTools.instance.settings?.label, 'Shelf settings');
+        expect(KitPageTools.instance.settings?.label, 'Edit shelf');
         // The sheet: the mark, Order, Sub-shelves, The shelf, Also — in
         // that order down the card.
         final order = [
@@ -382,12 +382,12 @@ void main() {
               greaterThan(tester.getTopLeft(order[i - 1]).dy));
         }
         expect(find.text('New sub-shelf'), findsOneWidget);
-        // Delete shelf is the last Also.
-        final also = ['See on map', 'Find sources for this shelf', 'Delete shelf'];
-        for (var i = 1; i < also.length; i++) {
-          expect(tester.getTopLeft(find.text(also[i])).dy,
-              greaterThan(tester.getTopLeft(find.text(also[i - 1])).dy));
-        }
+        // What changes the shelf is Edit shelf, all of it (2026-12-23).
+        expect([
+          for (final b in tester
+              .widgetList<KitAlsoButton>(find.byType(KitAlsoButton)))
+            b.label,
+        ], ['Edit shelf', 'See on map']);
         expect(find.text('The volumes'), findsOneWidget);
         expect(find.text('Bread at Home'), findsOneWidget);
         expect(tester.takeException(), isNull);
@@ -420,23 +420,30 @@ void main() {
       expect(find.byKey(const ValueKey('sub-shelf-bake')), findsOneWidget);
     });
 
-    testWidgets('Shelf settings: In your letter, then This shelf\'s stacked '
-        'rows; no Delete in the panel', (tester) async {
-      await _pump(tester, const ShelfPage(shelfId: 'bake'));
-      expect(KitPageTools.instance.openSettings('letter'), isTrue);
-      await tester.pump();
-      // The panel's group label, and the sheet's figure of the same name.
-      expect(find.text('IN YOUR LETTER'), findsNWidgets(2));
-      expect(find.text('Feed today’s letter'), findsOneWidget);
-      expect(find.text('HOW PROMINENTLY'), findsOneWidget);
-      expect(find.text('THIS SHELF'), findsOneWidget);
-      for (final label in ['NAME', 'DESCRIPTION', 'COLOR', 'INSIDE']) {
-        expect(find.text(label), findsOneWidget);
+    testWidgets('Edit shelf wider than 1024 is the panel, everything that '
+        'changes a shelf in the sheet\'s order', (tester) async {
+      await _pump(tester, const ShelfPage(shelfId: 'cook'));
+      // The sheet's own row opens it too.
+      await tester.tap(find.text('Edit shelf'));
+      await tester.pumpAndSettle();
+      final panel = find.byType(KitSettingsPanel);
+      expect(panel, findsOneWidget);
+      double y(String t) => tester
+          .getTopLeft(find.descendant(of: panel, matching: find.text(t)))
+          .dy;
+      const order = [
+        'NAME', 'DESCRIPTION', 'COLOR', 'INSIDE', 'SUB-SHELVES', //
+        'Baking', 'New sub-shelf', 'IN YOUR LETTER', 'Feed today’s letter',
+        'ALSO', 'Find sources for this shelf', 'Delete shelf',
+      ];
+      for (var i = 1; i < order.length; i++) {
+        expect(y(order[i]), greaterThan(y(order[i - 1])), reason: order[i]);
       }
-      expect(find.text('SPLIT'), findsNothing,
+      expect(find.text('Split this shelf'), findsNothing,
           reason: 'only at five volumes filed directly');
-      expect(find.text('Delete shelf'), findsOneWidget,
-          reason: 'the sheet\'s Also only — not a Danger row in the panel');
+      expect(find.text('Save'), findsNothing,
+          reason: 'the panel\'s controls write themselves');
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('loading is the skeleton frame, never Shelf Not Found',

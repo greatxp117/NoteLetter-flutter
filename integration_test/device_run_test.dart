@@ -2318,6 +2318,12 @@ void main() {
         findsNothing);
     expect(find.descendant(of: panel, matching: find.text('Delete shelf')),
         findsOneWidget);
+    // Its sub-shelves are here as well (2026-12-23).
+    expect(
+        find.descendant(
+            of: panel,
+            matching: find.byKey(const ValueKey('sub-shelf-seed-tag-baking'))),
+        findsOneWidget);
 
     // §6.2 — twenty swatches (5.41.0, ADR-196), each announced by its NAME,
     // not its token.
@@ -2834,13 +2840,14 @@ void main() {
     }
     expect(find.byKey(const ValueKey('sub-shelf-seed-tag-baking')),
         findsOneWidget);
-    // Delete shelf ends Edit shelf on a phone (2026-12-22), not the Also.
+    // What changes the shelf is Edit shelf, all of it (2026-12-23); the
+    // Also opens it.
     final also = tester
         .widgetList<KitAlsoButton>(find.byType(KitAlsoButton))
         .map((b) => b.label)
         .toList();
     debugPrint('DEVICE-RUN F-143 shelf Also: $also');
-    expect(also, isNot(contains('Delete shelf')));
+    expect(also, ['Edit shelf', 'See on map']);
     // Order: A–Z moves the volumes and the head's meta; the switch stays
     // where the reader is (it is not a row the page folds on).
     await tester.tap(find.text('A–Z').hitTestable());

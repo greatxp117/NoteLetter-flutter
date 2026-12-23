@@ -310,6 +310,28 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    testWidgets('a refusal is brought into view over the foot, once',
+        (tester) async {
+      await openFrom(tester, const Size(390, 640));
+      await tester.ensureVisible(_linkField);
+      await tester.enterText(_linkField, 'not a link');
+      await tester.pumpAndSettle();
+      final position = Scrollable.of(tester.element(_linkField)).position;
+      final from = position.pixels;
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      final said = find
+          .textContaining('That doesn’t look like a link NoteLetter can read');
+      expect(tester.getBottomLeft(said).dy,
+          lessThanOrEqualTo(tester.getTopLeft(find.byType(KitQaFoot)).dy));
+      expect(position.pixels, greaterThan(from),
+          reason: 'it had to be brought');
+      // The reader may scroll away from it.
+      position.jumpTo(0);
+      await tester.pumpAndSettle();
+      expect(position.pixels, 0);
+    });
+
     testWidgets('on a phone it rises from the foot, with its foot',
         (tester) async {
       await openFrom(tester, const Size(390, 844));

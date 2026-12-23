@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
 import '../../theme/app_radius.dart';
+import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_lift.dart';
@@ -174,15 +175,16 @@ class KitShelfRow extends StatelessWidget {
 /// A sheet's list of [KitShelfRow]s (web `.lx-shelves`): a column of ruled
 /// rows beside the column, wrapping lines (gap `0 22px`) when the sheet is
 /// stacked or is the running head — set 16 in, so the current row's dot has
-/// room.
+/// room. [held]: a write is in flight around them (§6.1 State — Held).
 class KitShelfRows extends StatelessWidget {
   final List<Widget> children;
-  const KitShelfRows({super.key, required this.children});
+  final bool held;
+  const KitShelfRows({super.key, required this.children, this.held = false});
 
   @override
   Widget build(BuildContext context) {
     final lines = KitSheetScope.maybeOf(context)?.lines ?? false;
-    return Padding(
+    final rows = Padding(
       padding: EdgeInsets.only(left: lines ? 16 : 0),
       child: lines
           ? Wrap(spacing: 22, children: children)
@@ -190,6 +192,10 @@ class KitShelfRows extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: children,
             ),
+    );
+    return IgnorePointer(
+      ignoring: held,
+      child: Opacity(opacity: held ? AppSpacing.heldOpacity : 1, child: rows),
     );
   }
 }

@@ -19,6 +19,7 @@ import 'package:flutter_app/services/firestore_service.dart';
 import 'package:flutter_app/state/documents_notifier.dart';
 import 'package:flutter_app/state/tags_notifier.dart';
 import 'package:flutter_app/theme/app_theme.dart';
+import 'package:flutter_app/widgets/kit/kit.dart';
 import '../support/shelf_passages_reads.dart';
 
 class _Capture implements HttpClientAdapter {
@@ -101,11 +102,15 @@ Future<_Capture> _delete(WidgetTester tester,
     child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
   ));
   await tester.pump();
-  // Direction D: *Delete shelf* is the sheet's last *Also*, and it only opens
-  // the §18 confirm — nothing is deleted from the sheet itself.
+  // *Delete shelf* ends *Edit shelf*, and it only opens the §18 confirm:
+  // nothing is deleted from the panel itself.
+  expect(KitPageTools.instance.openSettings(), isTrue);
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(find.text('Delete shelf'));
+  await tester.pumpAndSettle();
   await tester.tap(find.text('Delete shelf'));
   await tester.pumpAndSettle();
-  // The panel's own confirm (the sheet's row is the first match).
+  // The confirm's own button.
   await tester.tap(find.text('Delete shelf').last);
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 50));

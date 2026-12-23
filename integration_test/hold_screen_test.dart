@@ -2059,7 +2059,7 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
           reason: 'the §15 sheet did not open — this frame would be the tray');
       return;
     // library.md §Shelf color — the twenty swatches live in *Edit shelf* here
-    // (§Editing a shelf, 2026-12-22; Shelf settings wider), which no route
+    // (§Editing a shelf, 2026-12-22), which no route
     // reaches. A shelf whose stored colour is a legacy hex (Stories,
     // the seed's auto-created shelf) draws one more, read-only swatch (ruled
     // 2026-10-08); a shelf holding one of the twenty draws twenty.
@@ -2117,8 +2117,7 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
       await settle();
       return;
     // library.md §A shelf's place in the letter (4.88.0, ADR-122) — in
-    // direction D the first group of Shelf settings (kit §28), the panel the
-    // header's gear drops.
+    // direction D a group of *Edit shelf* (§Editing a shelf).
     // A shelf's *Passages from other sources* (F-242, 5.115.0, ADR-310):
     // the frame opens on its head, as web's `shelf-elsewhere` crops to it.
     // The two seeded passages' `auto_tag_ids` are written before the run
