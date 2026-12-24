@@ -1,7 +1,8 @@
 // The landing's day (ADR-313) as web's own modules say it is: the numbers and
 // words test/contract/day_score_test.dart holds lib/site/day_score.dart to, and
-// the note's handwriting (web handwriting.js) as path strings. Regenerate when
-// web's dayScore.js, spacing.js or handwriting.js changes:
+// the note's handwriting (web handwriting.js) as path strings. Web's page moved
+// on after 971280a (ADR-317) and dayScore.js went with it, so this runs only
+// beside a web checkout at that commit:
 //   node tool/day_reference.mjs
 import { writeFileSync } from 'node:fs';
 const web = (f) => import(new URL(`../../NoteLetter-web/src/pages/landing/${f}`, import.meta.url).href);

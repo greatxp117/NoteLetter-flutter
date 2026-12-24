@@ -48,6 +48,22 @@ Future<void> _loadFonts() async {
 
 final _shot = GlobalKey();
 
+/// The web commit this port is of. Web's landing is another page since
+/// (ADR-317, F-261), so its words are read from this commit, not from the tree.
+const _webRef = '971280a';
+
+/// A web file as [_webRef] has it.
+String _source(String path) {
+  final r = Process.runSync('git', [
+    '-C',
+    '../NoteLetter-web',
+    'show',
+    '$_webRef:$path',
+  ]);
+  if (r.exitCode != 0) fail('git show $_webRef:$path — ${r.stderr}');
+  return r.stdout as String;
+}
+
 void main() {
   setUpAll(_loadFonts);
 
@@ -62,7 +78,7 @@ void main() {
       'src/pages/LandingActual.jsx',
       for (final f in ['Day', 'Morning', 'Year']) 'src/pages/landing/$f.jsx',
       'src/pages/landing/spacing.js',
-    ].map((f) => File('../NoteLetter-web/$f').readAsStringSync()).join('\n'));
+    ].map(_source).join('\n'));
     final mine = File('lib/site/landing_copy.dart').readAsStringSync();
     // the sentence built from the count is held below
     final body = mine.replaceFirst(RegExp(r'static String asked\([\s\S]*?\n  }\n'), '');

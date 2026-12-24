@@ -72,13 +72,15 @@ class _CaptureAdapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-// ── «uuid#N» request-input decoding ─────────────────────────────────────────
+// ── request-input decoding: «uuid#N» and «iso8601» ──────────────────────────
 // The client sends a real uuid where a fixture request carries the «uuid#N»
-// identity sentinel; decode so the builder emits a uuid that [match] then
-// validates against the token in the expected body.
+// identity sentinel, and a real date where it carries «iso8601» (5.125.0's
+// `settings-retired-date-range`); decode so the builder emits one that [match]
+// then validates against the token in the expected body.
 final _uuidTok = RegExp(r'^«uuid#(\d+)»$');
-dynamic _decodeUuids(dynamic v) {
+dynamic _decodeTokens(dynamic v) {
   if (v is String) {
+    if (v == '«iso8601»') return '2026-01-01T00:00:00Z';
     final m = _uuidTok.firstMatch(v);
     if (m != null) {
       final d = m.group(1)![0];
@@ -86,8 +88,8 @@ dynamic _decodeUuids(dynamic v) {
     }
     return v;
   }
-  if (v is List) return v.map(_decodeUuids).toList();
-  if (v is Map) return v.map((k, val) => MapEntry(k, _decodeUuids(val)));
+  if (v is List) return v.map(_decodeTokens).toList();
+  if (v is Map) return v.map((k, val) => MapEntry(k, _decodeTokens(val)));
   return v;
 }
 
@@ -670,9 +672,9 @@ void main() {
           // Body may be absent (DELETE); id/token then arrives via the query.
           final b = <String, dynamic>{
             if (req['body'] is Map)
-              ...(_decodeUuids(req['body']) as Map).cast<String, dynamic>(),
+              ...(_decodeTokens(req['body']) as Map).cast<String, dynamic>(),
             if (req['query'] is Map)
-              ...(_decodeUuids(req['query']) as Map).cast<String, dynamic>(),
+              ...(_decodeTokens(req['query']) as Map).cast<String, dynamic>(),
           };
           Object? threw;
           try {
