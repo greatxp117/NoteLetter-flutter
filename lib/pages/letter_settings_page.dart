@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
 import '../models/newsletter.dart';
+import '../shared/reader_origin.dart';
 import '../shared/trim_text.dart';
 import '../models/newsletter_settings.dart';
 import '../models/scripture_newsletter_settings.dart';
@@ -45,15 +46,21 @@ class LetterSettingsPage extends StatefulWidget {
   /// signed-in account.
   final String Function() accountEmail;
 
-  /// Opened from Settings' *Your letter* row (`?from=settings`): the way back
-  /// names Settings and returns there, rather than to a Letters page the
-  /// reader never visited.
-  final bool fromSettings;
+  /// Where it was opened from (`?from=`): `settings`, Settings' *Your letter*
+  /// row, or a page of the app's own ([settingsFrom] — Home's letter card). The
+  /// way back names it and returns there, rather than to a Letters page the
+  /// reader never visited. Letters without one.
+  final String? from;
+
+  /// The section to open at (`?at=readings`: the readings letter's *Settings*
+  /// on Letters).
+  final String? at;
 
   const LetterSettingsPage({
     super.key,
     this.accountEmail = _signedInEmail,
-    this.fromSettings = false,
+    this.from,
+    this.at,
   });
 
   @override
@@ -97,6 +104,9 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
   /// The settings read answered — until then the folio says nothing about
   /// the schedule and Save cannot fire.
   bool _populated = false;
+
+  /// [LetterSettingsPage.at] has been scrolled to.
+  bool _landed = false;
 
   /// The settings read was refused (§14.1, INV-24): *Delivery* is the failure
   /// alone, and *Composition* is not drawn — a form rendered against the
@@ -412,6 +422,18 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
     final ids = [for (final s in secs) s.id];
     if (!listEquals(_sec.ids, ids)) _sec.ids = ids;
     int n(String id) => ids.indexOf(id);
+    // Once per opening, and only when the form above that section is drawn: a
+    // jump over its skeleton would land where the section no longer is.
+    final at = widget.at;
+    if (!_landed && at != null && ids.contains(at) && _populated) {
+      _landed = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _sec.jump(at);
+      });
+    }
+    final origin = widget.from == 'settings'
+        ? const ReaderOrigin('Settings', '/settings')
+        : namedOrigin(widget.from);
 
     // The folio states the schedule the form holds — nothing until the read
     // answers, and nothing over a refused one.
@@ -445,15 +467,10 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
 
     return KitDPage(
       folio: ['Letters', 'Settings', ?schedule].join(' · '),
-      back: widget.fromSettings
-          ? KitDBackControl(
-              'Settings',
-              onTap: () => KitNav.back(context, '/settings'),
-            )
-          : KitDBackControl(
-              'Letters',
-              onTap: () => KitNav.back(context, '/letters'),
-            ),
+      back: KitDBackControl(
+        origin?.label ?? 'Letters',
+        onTap: () => KitNav.back(context, origin?.path ?? '/letters'),
+      ),
       // On a phone the folio cannot fit beside the crumb, so it stands under
       // it, as web's `flex-wrap` puts it (Support's fits, and stays inline).
       crumbStacks: true,

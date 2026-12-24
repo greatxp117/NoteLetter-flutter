@@ -13,10 +13,10 @@ import '../../widgets/kit/kit.dart';
 export '../../shared/priority.dart';
 
 /// §Source priority (4.118.0, ADR-155; built on web 2026-10-12, ruled into the
-/// reader 2026-10-13). Under the Shelves row and in its anatomy: the mono caps
-/// label, a kit §34 Switch (§6.8's Segmented control until D), the stored
-/// number in mono beside the label, and
-/// one quiet line under them. A finished source's own settings — its shelves,
+/// reader 2026-10-13). A group of the page's sheet, under Shelves: the sheet's
+/// own label with the stored number in mono at the end of its line, a kit §34
+/// Switch (§6.8's Segmented control until D) across the sheet on one line, and
+/// one quiet line under it. A finished source's own settings — its shelves,
 /// its priority and Delete — live here, the one screen about a single source
 /// (ADR-138 §Rationale); the library rows carry no control (`sources.md`
 /// §Per-source affordances).
@@ -88,7 +88,6 @@ class _SourcePriorityRowState extends State<SourcePriorityRow> {
     final on = priorityChoice(widget.doc);
     final value = widget.doc.sourcePriority;
 
-    final label = Text('PRIORITY', style: KitText.monoCaps(context));
     // The stored number, never one solved for: a document with none draws no
     // figure.
     final figure = value == null
@@ -103,6 +102,8 @@ class _SourcePriorityRowState extends State<SourcePriorityRow> {
     final track = KitSlideSwitch<String>(
       label: 'Priority',
       variant: KitSlideVariant.priority,
+      fill: true,
+      height: 36,
       held: _busy != null,
       value: on,
       options: [
@@ -113,17 +114,19 @@ class _SourcePriorityRowState extends State<SourcePriorityRow> {
       onChanged: (id) =>
           _choose(priorityChoices.firstWhere((c) => c.id == id)),
     );
-    const gapX = SizedBox(width: 10);
     const gapY = SizedBox(height: 8);
 
-    // In Source details (kit §28): the label and the figure on one line, the
-    // switch under them at its own width, then the quiet line — web's
-    // `.doc-priority` wrap in the panel (reader-details, light and phone).
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(children: [label, if (figure != null) ...[gapX, figure]]),
-        gapY,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            const Expanded(child: KitDLabel('Priority')),
+            ?figure,
+          ],
+        ),
         track,
         gapY,
         Text(

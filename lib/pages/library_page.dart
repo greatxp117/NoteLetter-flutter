@@ -9,12 +9,11 @@ import '../models/document.dart';
 import '../models/newsletter.dart';
 import '../models/study.dart';
 import '../services/analytics.dart';
-import '../services/api.dart';
-import '../services/api_service.dart' show ApiException;
 import '../services/error_text.dart';
 import '../services/firestore_service.dart';
 import '../shared/document_window.dart';
 import '../shared/local_flags.dart';
+import '../shared/reader_origin.dart';
 import '../state/documents_notifier.dart';
 import '../state/newsletter_notifier.dart';
 import '../state/review_inbox.dart';
@@ -34,7 +33,7 @@ import 'tags/suggest_shelves.dart';
 /// The edition's masthead (§26) — folio `{date} · {N} sources · {N}
 /// passages`, the greeting with its accent clause, a standfirst of the letter
 /// sentence and the desk sentence — with *Add a source* as the page's one
-/// action and *Letter settings* (§28 LetterQuick) as its settings. The sheet
+/// action; the letter card opens Letter settings. The sheet
 /// (§29, *On this page*) is Contents over the desk ledger; on a phone it runs
 /// as the running head (§30). The column: the setup checklist strip while
 /// setup is unfinished, *Your first sources* in an empty library, the letter
@@ -78,7 +77,7 @@ class _LibraryPageState extends State<LibraryPage> {
       context.read<TagsNotifier>().start();
       context.read<NewsletterNotifier>().load();
       // The schedule (the next-letter line, the letter chips), the checklist's
-      // letter step and LetterQuick all read the settings document.
+      // letter step all read the settings document.
       context.read<SettingsNotifier>().loadAll();
       // The shell's one inbox (INV-30); idempotent — the rail starts it too.
       context.read<ReviewInbox?>()?.start();
@@ -318,9 +317,7 @@ class _LibraryPageState extends State<LibraryPage> {
     final toggle = model.total > 0 ? const KitViewToggle() : null;
     final canBackfill = model.total > 0;
 
-    void openLetterSettings() {
-      if (!KitPageTools.instance.openSettings()) open('/letters/settings');
-    }
+    void openLetterSettings() => open(settingsFrom('/letters/settings', '/'));
 
     void newShelf() => showShelfSheet(
       context,
@@ -339,11 +336,6 @@ class _LibraryPageState extends State<LibraryPage> {
         short: 'Add',
         icon: Icons.add,
         onPressed: () => QuickAdd.show(context),
-      ),
-      settings: KitPageSettings(
-        label: 'Letter settings',
-        has: const ['letter'],
-        body: (context, close) => _LetterQuickHost(close: close),
       ),
       sections: _sec,
       sheet: KitDSheet(
@@ -581,48 +573,6 @@ class _SetupChecklist extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-/// §28's body on Home: LetterQuick over the settings document the app already
-/// reads ([SettingsNotifier]). Each write is one `fn_newsletter_settings` PUT
-/// built in `services/api.dart`, then a re-read, so the schedule Home draws
-/// (and the letter chips) follow it.
-class _LetterQuickHost extends StatelessWidget {
-  final VoidCallback close;
-  const _LetterQuickHost({required this.close});
-
-  @override
-  Widget build(BuildContext context) {
-    final settings = context.watch<SettingsNotifier>();
-    final router = GoRouter.maybeOf(context);
-    return KitLetterQuick(
-      settings: settings.newsletter,
-      readError: settings.newsletter == null ? settings.readError : null,
-      write: (patch) => writeLetterSettings(settings, patch),
-      onEverySetting: () {
-        close();
-        router?.push('/letters/settings');
-      },
-    );
-  }
-}
-
-/// One LetterQuick write: the PUT, then the settings document re-read. The
-/// server's sentence on a refusal.
-@visibleForTesting
-Future<KitLetterWrite> writeLetterSettings(
-  SettingsNotifier settings,
-  Map<String, dynamic> patch,
-) async {
-  try {
-    final res = await Api.instance.updateNewsletterSettings(patch);
-    unawaited(settings.loadAll());
-    return KitLetterWrite(response: res);
-  } on ApiException catch (e) {
-    return KitLetterWrite(error: e.message);
-  } catch (_) {
-    return const KitLetterWrite(error: 'The change was not saved.');
   }
 }
 

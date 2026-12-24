@@ -183,14 +183,14 @@ void main() {
       final tools = KitPageTools.instance;
       final home = Object(), reader = Object();
       KitSettingsHandle h(String l) => KitSettingsHandle(
-          label: l, open: false, held: false, has: const [],
+          label: l, open: false, held: false,
           toggle: () {}, show: () {});
-      tools.register(home, null, h('Letter settings'));
-      tools.register(reader, null, h('Source details'));
-      tools.register(home, null, h('Letter settings')); // the transition
-      expect(tools.settings?.label, 'Letter settings');
+      tools.register(home, null, h('Edit shelf'));
+      tools.register(reader, null, h('Second page'));
+      tools.register(home, null, h('Edit shelf')); // the transition
+      expect(tools.settings?.label, 'Edit shelf');
       tools.clear(home);
-      expect(tools.settings?.label, 'Source details',
+      expect(tools.settings?.label, 'Second page',
           reason: 'the page still mounted takes the chrome back');
       tools.clear(reader);
       expect(tools.settings, isNull);
@@ -240,7 +240,7 @@ void main() {
             onPressed: () => added++,
           ),
           settings: KitPageSettings(
-            label: 'Letter settings',
+            label: 'Edit shelf',
             body: (_, _) => const Text('body'),
           ),
         ),
@@ -248,7 +248,7 @@ void main() {
       );
       expect(find.byType(KitSearchField), findsOneWidget);
       expect(find.text('Write a letter'), findsOneWidget);
-      expect(find.bySemanticsLabel('Letter settings'), findsOneWidget);
+      expect(find.bySemanticsLabel('Edit shelf'), findsOneWidget);
       await tester.tap(find.text('Write a letter'));
       expect(added, 1);
     });
@@ -372,7 +372,7 @@ void main() {
             appBar: KitAppHeader(onMenu: () {}, onSearch: () {}),
             body: page(
               settings: KitPageSettings(
-                label: 'Letter settings',
+                label: 'Edit shelf',
                 body: (_, close) => Column(
                   children: [
                     const KitDLabel('Scheduled delivery', top: 18),
@@ -384,7 +384,7 @@ void main() {
           ),
         );
         Future<void> open() async {
-          await tester.tap(find.bySemanticsLabel('Letter settings').first);
+          await tester.tap(find.bySemanticsLabel('Edit shelf').first);
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 300));
           expect(find.text('panel body'), findsOneWidget);
@@ -420,7 +420,7 @@ void main() {
             appBar: KitAppHeader(onMenu: () {}, onSearch: () {}),
             body: page(
               settings: KitPageSettings(
-                label: 'Letter settings',
+                label: 'Edit shelf',
                 body: (_, _) => const Text('panel body'),
               ),
             ),
@@ -433,7 +433,7 @@ void main() {
         );
         final scrim = find.byKey(const ValueKey('d-tabbar-scrim'));
         expect(scrim, findsNothing);
-        await tester.tap(find.bySemanticsLabel('Letter settings').first);
+        await tester.tap(find.bySemanticsLabel('Edit shelf').first);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
         expect(scrim.hitTestable(), findsOneWidget);
@@ -449,7 +449,7 @@ void main() {
       },
     );
 
-    testWidgets('openSettings(topic) opens only where the panel covers it', (
+    testWidgets('openSettings opens the panel a page has, and no other', (
       tester,
     ) async {
       await pumpApp(
@@ -457,19 +457,19 @@ void main() {
         Scaffold(
           body: page(
             settings: KitPageSettings(
-              label: 'Letter settings',
-              has: const ['letter'],
+              label: 'Edit shelf',
               body: (_, _) => const Text('panel body'),
             ),
           ),
         ),
         size: const Size(1280, 900),
       );
-      expect(KitPageTools.instance.openSettings('study'), isFalse);
-      expect(KitPageTools.instance.openSettings('letter'), isTrue);
+      expect(KitPageTools.instance.openSettings(), isTrue);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('panel body'), findsOneWidget);
+      await pumpApp(tester, Scaffold(body: page()), size: const Size(1280, 900));
+      expect(KitPageTools.instance.openSettings(), isFalse);
     });
   });
 

@@ -33,8 +33,8 @@ class SettingsNotifier extends ChangeNotifier {
   /// The settings read's refusal, as §14.3 says it (web `failureDetail`): a
   /// Firestore read carries no envelope of ours, so the SDK's own words are
   /// never shown (ADR-111). Null while the read is out and once it answers.
-  /// Each host puts its own sentence before it (F-193): the panels say
-  /// *Your letter settings could not be read — …* (web LetterQuick.jsx:50),
+  /// Each host puts its own sentence before it (F-193): Letters says *The
+  /// schedule could not be read — …* under its Delivery figures (web),
   /// Letter settings' §14.1 block carries it as its detail.
   String? get readError => _readError;
 

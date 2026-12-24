@@ -82,6 +82,11 @@ class _Fs extends FirestoreService {
         : NewsletterSettings.fromJson(s);
   }
 
+  /// The archive a delivery turned on is read again for.
+  @override
+  Stream<List<Newsletter>> subscribeNewsletters({int limit = 30}) =>
+      const Stream.empty();
+
   @override
   Future<Newsletter?> getLatestLetter() async {
     if (letterError != null) throw letterError!;
@@ -228,6 +233,7 @@ Future<SettingsNotifier> _letterSettings(
   Brightness b = Brightness.light,
   List<Tag> shelves = const [],
   String account = 'reader@example.com',
+  String? at,
 }) async {
   FirestoreService.instance = fs;
   addTearDown(FirestoreService.resetInstance);
@@ -235,7 +241,7 @@ Future<SettingsNotifier> _letterSettings(
   await _pumpAt(
     tester,
     '/letters/settings',
-    LetterSettingsPage(accountEmail: () => account),
+    LetterSettingsPage(accountEmail: () => account, at: at),
     size: size,
     b: b,
     providers: [
@@ -733,6 +739,73 @@ void main() {
     });
   });
 
+  group('Letter settings: Scheduled delivery', () {
+    KitConfigToggle toggle(WidgetTester tester) => tester
+        .widget<KitConfigToggle>(find.byKey(const ValueKey('lset-schedule')));
+
+    testWidgets('writes before it moves, held while the write is out, and says '
+        'what was sent', (tester) async {
+      final gate = Completer<void>();
+      await _letterSettings(tester, _Fs(settings: const {'enabled': false}));
+      ApiService.instance.httpClientAdapter = _HeldApi(gate.future);
+      final row = find.byKey(const ValueKey('lset-schedule'));
+      // Said BEFORE the switch is touched (2.30.0 rule 5).
+      expect(find.textContaining('Turning this on sends a letter'),
+          findsOneWidget);
+      await tester.tap(
+        find.descendant(of: row, matching: find.byType(KitSwitch)),
+      );
+      await tester.pump();
+      expect(toggle(tester).value, isFalse,
+          reason: 'nothing moves while the write is out');
+      expect(toggle(tester).onChanged, isNull, reason: 'held');
+      gate.complete();
+      await _settle(tester);
+      expect(toggle(tester).value, isTrue);
+      await _unmount(tester);
+    });
+
+    testWidgets('a refused write leaves the switch where it was, and says why',
+        (tester) async {
+      await _letterSettings(tester, _Fs(settings: const {'enabled': false}));
+      ApiService.instance.httpClientAdapter =
+          _Api((_) => (400, {'error': 'deliveryTime must be HH:MM.'}));
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('lset-schedule')),
+          matching: find.byType(KitSwitch),
+        ),
+      );
+      await _settle(tester);
+      expect(toggle(tester).value, isFalse);
+      expect(toggle(tester).onChanged, isNotNull);
+      expect(
+        find.widgetWithText(KitFailureInline, 'deliveryTime must be HH:MM.'),
+        findsOneWidget,
+      );
+      await _unmount(tester);
+    });
+
+    testWidgets('?at=readings opens at the readings letter, once',
+        (tester) async {
+      final fs = _Fs(
+        settings: const {'enabled': true},
+        letter: _built(),
+        readings: const ScriptureNewsletterSettings(),
+      );
+      double top() =>
+          tester.getTopLeft(find.text('The readings letter').last).dy;
+      await _letterSettings(tester, fs);
+      final unasked = top();
+      await _unmount(tester);
+      await _letterSettings(tester, fs, at: 'readings');
+      await tester.pump(const Duration(seconds: 1));
+      expect(top(), lessThan(unasked - 200),
+          reason: 'the page has moved to its readings section');
+      await _unmount(tester);
+    });
+  });
+
   group('Letter settings: Composition', () {
     testWidgets('Letter length opens Composition: §48 over the stored '
         'minutes, a draft until Save', (tester) async {
@@ -743,8 +816,6 @@ void main() {
       final len = find.byKey(const ValueKey('lset-length'));
       await tester.ensureVisible(len);
       expect(tester.widget<KitLetterLength>(len).value, 6);
-      expect(tester.widget<KitLetterLength>(len).onCommit, isNull,
-          reason: 'a draft host writes nothing of its own');
       expect(find.text('About 6 min'), findsOneWidget);
       expect(find.text('Passages per letter'.toUpperCase()), findsNothing);
       await _unmount(tester);

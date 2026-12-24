@@ -2,9 +2,9 @@
 
 folded-through: 5.80.0
 pin-holds-at: 5.24.0
-retired-shots: shelf-backfill-review   # 4.102.0 (ADR-136): the in-sheet review is a stored task now; its pair is web's review-backfill on /review
+retired-shots: shelf-backfill-review; letters-settings; letters-length-saving   # 4.102.0 (ADR-136): the in-sheet review is a stored task now; its pair is web's review-backfill on /review; F-256 (2026-12-23) deleted the Letters page's settings panel, which the other two are frames of
 retired-paths: lib/pages/library/document_detail_sheet.dart; lib/widgets/kit/kit_section_rail.dart; lib/pages/search/result_card.dart; lib/pages/search/reading_pane.dart; lib/pages/sources/file_under.dart; lib/widgets/kit/kit_capture.dart; lib/shared/relmap_layout.dart   # F-99 (2026-10-13): the library row's Priority & tags sheet; a finished source's priority is the reader's (sources.md §Per-source affordances). F-142 (2026-10-30): §19's section rail retired with direction D — the source page's sheet carries Contents (kit §29) F-143 (2026-10-30): Search in direction D reads a result in place among its neighbours (search.md §Composition), so the result card and the reading pane retired with web's ResultCard + ReadingPane (ResultD, lib/pages/search/result_d.dart). F-156 (2026-11-03): File under left the return page and the import picker (5.52.0, ADR-203) — an import is shelved by indexing (INV-12). F-183 (2026-11-11): kit §23's capture card, retired by 5.43.0 (ADR-198), was still on disk unmounted; F-125 lists it. F-222 (2026-12-10): the map's column layout gave way to shelves as places (5.107.0, ADR-300) — the graph kept as lib/shared/relmap_graph.dart, the field in lib/shared/shelf_field.dart; F-159 lists it.
-retired-web-paths: src/pages/sources/ShelfView.jsx; src/styles/app-sources-shelf.css; src/pages/letters/LetterBarActions.jsx; src/pages/map/relmapLayout.js   # direction D (web redesign-d 2026-10-30): W1 deleted the spine view (the Library is List / Grid); W4 deleted the letter bar's actions (a68efb7); 5.107.0 (ADR-300) replaced the shelf map's columns with shelfField.js
+retired-web-paths: src/pages/sources/ShelfView.jsx; src/styles/app-sources-shelf.css; src/pages/letters/LetterBarActions.jsx; src/pages/map/relmapLayout.js; src/kit/d/LetterQuick.jsx; src/pages/letters/ReadingsQuick.jsx   # direction D (web redesign-d 2026-10-30): W1 deleted the spine view (the Library is List / Grid); W4 deleted the letter bar's actions (a68efb7); 5.107.0 (ADR-300) replaced the shelf map's columns with shelfField.js; F-256 (2026-12-23) deleted the letter panels, each a copy of Letter settings
 
 Driver: `/flutter-next` (one item per run, top to bottom). Refresh: `/parity flutter`.
 Lint: `python3 tool/queue.py lint`. Format and rules: the header of `tool/queue.py`.
@@ -3424,7 +3424,7 @@ a new obligation on a finished screen is a new item.
 - flutter: lib/widgets/kit/kit_busy_mark.dart; lib/widgets/kit/kit_d_parts.dart; lib/widgets/app_layout.dart; lib/app.dart; lib/pages/onboarding/wizard.dart; lib/widgets/kit/kit_quick_add.dart; test/kit/busy_mark_test.dart; test/kit/quick_add_test.dart; test/kit/status_bar_test.dart
 - folds: 5.113.0
 - device_test: on the iPhone: Save in Letter settings, held on a slow answer, reads Saving with a quill whose top is level with the S; the clock and battery are white over the plum header on Home, Library and a reader, in both themes, and dark on the sign-in page in the light theme; quick add's note field runs the card's width with Save note under it at the right
-- shots: quickadd-priority; letters-length-saving
+- shots: quickadd-priority
 - extra_gates: python3 ../NoteLetter-contracts/harness/busy_mark_check.py --only flutter
 - notes: Xavier 2026-12-11, on 84024eb: "the plume should be the same size as the letters. Right now, it looks a little bigger. Also, the status bar text should be white. I also don't like the design of the note field. It seems like the horizontal space could be used more effectively." Implemented the same day with web (contracts 7d9a1ac6): KitBusyMark's quill 0.72em at 0.155em (its path fills its box, so at 1em it stood 1.05em over the baseline), 1.4em wide, widthFor 1.7/1.4; KitD.statusBarOnChrome on AppLayout's Scaffolds and the wizard, KitD.statusBarOnGround(theme) at the MaterialApp root (a style once set stays until a region says otherwise, so without it signing out left white glyphs on paper); KitQaNoteRow a Column, the field across the card and Save note in a bar 6 under it, its mark 14 beside the 14 label (it was 12). Tests red on the previous source at 3. The two frames in shots are owed: the simulator was not run (machine at load ~700-870 with swap full); the device run is the acceptance.
 - placed: after F-236
@@ -3717,3 +3717,16 @@ a new obligation on a finished screen is a new item.
 - extra_gates: test/kit/shelf_edit_sheet_test.dart; test/kit/d_shelves_test.dart; test/kit/quick_add_test.dart
 - notes: Xavier 2026-12-23: "the subshelf stuff and the other shelf options are separate, which makes them hard to find". ShelfSubRows and ShelfAlso (shelf_tools.dart) are drawn by both forms, so they cannot part again; the page's own sheet keeps Order, Sub-shelves, the figures, Edit shelf and See on map. Compared with web in both forms and themes from a widget render.
 - placed: after F-254
+
+## F-256 · A setting has one home: a source's Shelves and Priority stand on its sheet above the catalog card, and the settings buttons on the source page, the Library, Home and Letters are gone (UI-only at 5.121.0)
+- status: done 2026-12-23
+- screen: reader
+- route: /reader/seed-doc-pdf-complete
+- spec: spec/component-kit.md §28; spec/component-kit.md §20.1; spec/screens/reader.md §Composition (direction D); spec/screens/letters.md §Composition; spec/screens/sources.md §Composition; spec/screens/library.md §Composition
+- web: src/pages/ReaderView.jsx; src/pages/SourcesBrowse.jsx; src/pages/LibraryHome.jsx; src/pages/LettersView.jsx; src/pages/LetterSettings.jsx; src/shared/ShelfPicker.jsx
+- flutter: lib/pages/reader_page.dart; lib/pages/reader/source_priority.dart; lib/pages/reader/summary_panel.dart; lib/pages/library_page.dart; lib/pages/sources_page.dart; lib/pages/letters_page.dart; lib/pages/letters/readings_letter.dart; lib/pages/letter_settings_page.dart; lib/pages/settings_page.dart; lib/shared/reader_origin.dart; lib/widgets/kit/kit_shelf_chips.dart
+- folds: none
+- device_test: none (device_run_test.dart's priority, F-142, F-210 and F-226 runs are updated for the sheet and not yet run)
+- shots: reader
+- extra_gates: test/contract/one_home_test.dart; test/kit/shelf_picker_test.dart; test/kit/d_letter_settings_support_test.dart
+- notes: Xavier 2026-12-23: "(shelves thing, and priority) should be part of the dropdown above the catalog card section ... that settings button should be removed from the source page ... and anything else where settings have ended up on multiple pages". KitLetterQuick, ReadingsQuick and Letter length's own write are deleted. A settings page opened by a link carries ?from= and names that page as its way back (settingsFrom, namedOrigin); /letters/settings?at=readings opens at the readings letter. The shelf picker's add control is lower on a phone now, so the picker stands on the keyboard its own field raises (_AboveKeyboard). Compared with web in both themes from a widget render.

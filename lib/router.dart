@@ -353,7 +353,12 @@ List<RouteBase> appRoutes() {
             GoRoute(
               path: '/settings/summaries',
               pageBuilder: (context, state) =>
-                  _pushed(state, const SummariesSettingsPage()),
+                  _pushed(
+                    state,
+                    SummariesSettingsPage(
+                      from: state.uri.queryParameters['from'],
+                    ),
+                  ),
             ),
             GoRoute(
               path: '/settings/scripture',
@@ -457,8 +462,8 @@ List<RouteBase> appRoutes() {
               pageBuilder: (context, state) => _pushed(
                 state,
                 LetterSettingsPage(
-                  fromSettings:
-                      state.uri.queryParameters['from'] == 'settings',
+                  from: state.uri.queryParameters['from'],
+                  at: state.uri.queryParameters['at'],
                 ),
               ),
             ),

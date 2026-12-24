@@ -135,7 +135,7 @@ void main() {
 
   testWidgets('an inherited letter mode is said as inherited', (tester) async {
     await _pump(tester, const ShelfPage(shelfId: 'app'));
-    expect(KitPageTools.instance.openSettings('letter'), isTrue);
+    expect(KitPageTools.instance.openSettings(), isTrue);
     await tester.pump();
     expect(
         find.text('This shelf is muted — passages only on muted shelves '

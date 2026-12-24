@@ -774,8 +774,8 @@ class KitDayCycle extends StatelessWidget {
 }
 
 /// §14.2 where a D note would stand — [top] under what it speaks of (10, as
-/// `.dp-note`): Letters' delivery switch refused (`.d-lq-err`), the readings
-/// letter's settings unread (`.letters-err`, 24).
+/// `.dp-note`): Letters' schedule unread, the readings letter's settings unread
+/// (`.letters-err`, 24).
 class KitDFailureNote extends StatelessWidget {
   final String text;
   final double top;

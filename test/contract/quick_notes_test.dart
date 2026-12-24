@@ -173,15 +173,15 @@ void main() {
           ['0', '—', '—', '—', '0']);
     });
 
-    test('Filing: the volume\'s shelf is fixed, said as a sentence', () {
+    test('The volume\'s shelf is fixed, said as a sentence', () {
       final shelves = [_shelf('b', 'Birds')];
       expect(notesVolumeShelfSentence(_volume(tagId: 'b'), shelves),
-          'Birds. A note moves from its own Shelves, above.');
+          'Birds. A note moves from its own Shelves, in Notes.');
       expect(notesVolumeShelfSentence(_volume(), shelves),
           'None — these notes are on no shelf. A note moves from its own '
-          'Shelves, above.');
+          'Shelves, in Notes.');
       expect(notesVolumeShelfSentence(_volume(tagId: 'gone'), shelves),
-          'Its shelf. A note moves from its own Shelves, above.');
+          'Its shelf. A note moves from its own Shelves, in Notes.');
     });
   });
 }

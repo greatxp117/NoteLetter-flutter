@@ -1,4 +1,3 @@
-import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,7 +9,6 @@ import 'package:flutter_app/models/newsletter_settings.dart';
 import 'package:flutter_app/models/study.dart';
 import 'package:flutter_app/models/tag.dart';
 import 'package:flutter_app/shared/local_flags.dart';
-import 'package:flutter_app/state/activation_message.dart';
 import 'package:flutter_app/theme/app_colors.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
@@ -20,7 +18,7 @@ import 'package:flutter_app/widgets/kit/kit.dart';
 /// part pumped in BOTH themes and the behaviour its required parts name:
 /// the letter's states (refused, in flight, none built, built — its
 /// passages read as TEXT), the ledger's dash and quiet sentence, the shelf
-/// listing's failure-first order, and LetterQuick writing before it moves.
+/// listing's failure-first order.
 
 Newsletter _letter(String id, Map<String, dynamic> json) =>
     Newsletter.fromJson(id, {'user_id': 'u1', ...json});
@@ -864,151 +862,6 @@ void main() {
     });
   });
 
-  group('§28 LetterQuick', () {
-    Widget quick(
-      NewsletterSettings? s,
-      Future<KitLetterWrite> Function(Map<String, dynamic>) write, {
-      String? readError,
-    }) => KitLetterQuick(
-      settings: s,
-      readError: readError,
-      write: write,
-      onEverySetting: () {},
-    );
-
-    testWidgets('reading, refused, and the hint before the switch', (
-      tester,
-    ) async {
-      Future<KitLetterWrite> none(Map<String, dynamic> _) async =>
-          const KitLetterWrite();
-      await pumpBoth(
-        tester,
-        () => quick(null, none),
-        check: (b) async =>
-            expect(find.text('Reading your letter settings…'), findsOneWidget),
-      );
-      await pumpBoth(
-        tester,
-        () => quick(null, none, readError: 'Could not load.'),
-        check: (b) async => expect(
-          find.widgetWithText(
-            KitFailureInline,
-            'Your letter settings could not be read — Could not load.',
-          ),
-          findsOneWidget,
-        ),
-      );
-      await pumpBoth(
-        tester,
-        () => quick(const NewsletterSettings(enabled: false), none),
-        check: (b) async {
-          expect(find.text('Paused'), findsOneWidget);
-          expect(find.text(activationHint), findsOneWidget);
-          expect(find.text('Every letter setting →'), findsOneWidget);
-        },
-      );
-    });
-
-    testWidgets('the switch writes BEFORE it moves, and says what was sent', (
-      tester,
-    ) async {
-      final pending = Completer<KitLetterWrite>();
-      final sent = <Map<String, dynamic>>[];
-      await pumpBoth(
-        tester,
-        () => quick(const NewsletterSettings(enabled: false), (p) {
-          sent.add(p);
-          return pending.future;
-        }),
-      );
-      await tester.tap(find.byType(KitSwitch));
-      await tester.pump();
-      expect(sent.single['enabled'], isTrue);
-      expect(sent.single['deliveryTime'], '07:00');
-      expect(
-        sent.single.containsKey('timezone'),
-        isTrue,
-        reason: 'the hour goes with its zone',
-      );
-      expect(
-        tester.widget<KitSwitch>(find.byType(KitSwitch)).value,
-        isFalse,
-        reason: 'it has not moved while the write is out',
-      );
-      expect(
-        tester.widget<KitSwitch>(find.byType(KitSwitch)).onChanged,
-        isNull,
-        reason: 'held',
-      );
-      pending.complete(
-        const KitLetterWrite(
-          response: {
-            'activationSend': {'queued': true},
-          },
-        ),
-      );
-      await tester.pump();
-      await tester.pump();
-      expect(tester.widget<KitSwitch>(find.byType(KitSwitch)).value, isTrue);
-      expect(find.textContaining('A letter is on its way'), findsOneWidget);
-    });
-
-    testWidgets('a refusal stays put and is said under it', (tester) async {
-      await pumpBoth(
-        tester,
-        () => quick(
-          const NewsletterSettings(enabled: true, frequency: 'daily'),
-          (_) async => const KitLetterWrite(error: 'Not allowed.'),
-        ),
-      );
-      await tester.tap(find.text('Weekly'));
-      await tester.pump();
-      await tester.pump();
-      expect(
-        find.widgetWithText(KitFailureInline, 'Not allowed.'),
-        findsOneWidget,
-      );
-      final sw = tester.widget<KitSlideSwitch<String>>(
-        find.byType(KitSlideSwitch<String>),
-      );
-      expect(sw.value, 'daily');
-    });
-
-    testWidgets('the time commits on submit and reverts on refusal', (
-      tester,
-    ) async {
-      final sent = <Map<String, dynamic>>[];
-      await pumpBoth(
-        tester,
-        () => quick(
-          const NewsletterSettings(
-            enabled: true,
-            deliveryTime: '07:00',
-            timezone: 'Europe/London',
-          ),
-          (p) async {
-            sent.add(p);
-            return const KitLetterWrite(error: 'Refused.');
-          },
-        ),
-      );
-      final field = find.byKey(const ValueKey('d-lq-time'));
-      await tester.enterText(field, '9:30');
-      expect(sent, isEmpty, reason: 'no write per keystroke');
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await tester.pump();
-      await tester.pump();
-      expect(sent.single, {
-        'deliveryTime': '09:30',
-        'timezone': 'Europe/London',
-      });
-      expect(
-        tester.widget<TextField>(field).controller!.text,
-        '07:00',
-        reason: 'back to what the last read stored',
-      );
-    });
-  });
   // Kit §29 (2026-12-11): the lines are set, not swept.
   group('§29 the skeleton lines', () {
     Future<void> lines(WidgetTester tester, {bool still = false}) =>

@@ -162,12 +162,10 @@ class KitDScope extends InheritedWidget {
   bool updateShouldNotify(KitDScope oldWidget) => false;
 }
 
-/// Marks the inside of a §28 settings panel (web `.d-pnl`). A Settings
-/// section reused there — the source page's *Summary style*, the Library's
-/// own — drops its section header and its rows' icon plates, and its row list
-/// goes flat: no card, border, shadow or row inset (web `.d-pnl .set-section
-/// .lib-section-h, .d-pnl .set-row-ico {display: none}` and `.d-pnl
-/// :is(.set-rows, .set-row)`). The panel's own [KitDLabel] names the group.
+/// Marks the inside of a §28 settings panel (web `.d-pnl`). Setting rows drawn
+/// there drop their section header and icon plates, and the row list goes flat:
+/// no card, border, shadow or row inset. The panel's own [KitDLabel] names the
+/// group.
 class KitPanelScope extends InheritedWidget {
   const KitPanelScope({super.key, required super.child});
 
@@ -780,8 +778,7 @@ class KitSlideSwitch<T> extends StatefulWidget {
   final bool held;
   final KitSlideVariant variant;
 
-  /// The options share the track's width (LetterQuick's switches span the
-  /// panel).
+  /// The options share the track's width equally.
   final bool expand;
 
   /// The options fill the track's width each by its own label (`flex: 1 1

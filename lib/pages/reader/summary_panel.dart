@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import '../../models/document.dart';
 import '../../services/api.dart';
 import '../../services/api_service.dart';
 import '../../shared/cooldown.dart';
+import '../../shared/reader_origin.dart';
 import '../../widgets/kit/kit.dart';
 import 'reader_ui.dart';
 
@@ -122,15 +122,15 @@ class _RegenerateControlState extends State<_RegenerateControl> {
               // 4.3.1: regenerate applies the CURRENT prompt, so a reader
               // looking at a summary they want different is one step from the
               // field that changes it. Permissive (SHOULD).
-              // Direction D: the style lives in the page's own settings
-              // panel (Source details, kit §28) — the link opens it; only a
-              // page with no such panel sends it to Settings.
+              // The style's one home is Settings (kit §28); its back control
+              // names this source.
               KitSettingLink('Edit your summary style',
                   icon: Icons.arrow_forward,
                   onTap: () {
-                    if (!KitPageTools.instance.openSettings('summaries')) {
-                      context.go('/settings');
-                    }
+                    KitNav.open(context, settingsFrom(
+                      '/settings/summaries',
+                      '/reader/${widget.docId}',
+                    ));
                   }),
             ],
           ),

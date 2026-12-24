@@ -31,7 +31,6 @@ import 'reader/source_freshness.dart';
 import 'reader/source_priority.dart';
 import 'reader/speed_read_panel.dart';
 import 'reader/summary_panel.dart';
-import 'settings/summaries_section.dart';
 import 'tags/shelf_sheet.dart';
 import '../services/api.dart';
 import '../services/api_service.dart';
@@ -60,8 +59,8 @@ import '../services/now_playing.dart';
 /// (a crumb whose back control names the screen the Reader was opened FROM,
 /// §The way back, then the folio; the title; the byline and the freshness
 /// notice in the standfirst's place), the one toolbar (*Add to letter*, short
-/// *To letter*; the gear is *Source details*), the sheet *In this volume*
-/// (the identity block, Contents, the catalogue card, Finish, Also) — on a
+/// *To letter*), the sheet *In this volume* (the identity block, Contents,
+/// Shelves, Priority, the catalog card, Finish, Also) — on a
 /// phone the running head, with its reading-progress rule — and the seven
 /// sections in the column, each under its §31 head, mounting on approach.
 /// Until D this was a Reading frame under a §2.1 chapter opening with the
@@ -175,16 +174,16 @@ List<KitFigureRow> notesLedger(Document doc, List<Chunk> chunks) => [
       KitFigureRow('Views', '${doc.viewCount}'),
     ];
 
-/// Source details' Filing for a Notes volume: its shelf, fixed.
+/// The sheet's *Shelf* for a Notes volume: the one it is on, fixed.
 @visibleForTesting
 String notesVolumeShelfSentence(Document doc, List<Tag> shelves) {
   final id = doc.notesVolumeTagId;
   if (id == null) {
     return 'None — these notes are on no shelf. A note moves from its own '
-        'Shelves, above.';
+        'Shelves, in Notes.';
   }
   final title = shelves.where((s) => s.id == id).firstOrNull?.title;
-  return '${title ?? 'Its shelf'}. A note moves from its own Shelves, above.';
+  return '${title ?? 'Its shelf'}. A note moves from its own Shelves, in Notes.';
 }
 
 /// The masthead's folio: `{shelf} · {kind} · Added {Mon D, YYYY}` — the first
@@ -211,7 +210,7 @@ String readerLoadingFolio(BuildContext context, Document row, Tag? shelf) => [
   kitTypeLabel(row.type),
 ].join(' · ');
 
-/// The Filing row's §14.2 slot (web DocumentShelves, F-196): its own refused
+/// The Shelves row's §14.2 slot (web DocumentShelves, F-196): its own refused
 /// write, which is the newer, else a refused tags read's line — the read
 /// leaves every id unresolved, and a row of no chips says this source is on
 /// no shelf.
@@ -546,13 +545,6 @@ class _ReaderPageState extends State<ReaderPage> {
           ? KitReaderByline(author: author)
           : const KitSkeletonLines(lines: [KitSkelLine(0.3)], top: 14),
       action: _toLetter(disabled: true),
-      // Held, not absent: the gear is where Source details will be. It opens
-      // nothing until the source is read.
-      settings: KitPageSettings(
-        label: 'Source details',
-        held: true,
-        body: (context, close) => const SizedBox.shrink(),
-      ),
       controller: _scroll,
       sheet: KitDSheet(
         label: 'In this volume',
@@ -657,49 +649,31 @@ class _ReaderPageState extends State<ReaderPage> {
       readingTime: readingTimeLabel(doc),
     );
 
-    // Filing (§Document shelves, §Source priority) and the summary style live
-    // in Source details, the page's settings panel (kit §28).
-    final filing = complete;
-    final details = (filing || aiOn)
-        ? KitPageSettings(
-            label: 'Source details',
-            has: aiOn ? const ['summaries'] : const [],
-            body: (context, close) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // The panel's first label stands 18 under its head's rule
-                // (web `.d-pnl-h + .d-l`); a group after a reused Settings
-                // section, 28 (`.d-pnl .set-section + .d-l`).
-                if (filing) ...[
-                  const KitDLabel('Filing', top: 18),
-                  // A volume's shelf is fixed (ADR-297 §7): its notes move,
-                  // one by one, from each entry's Shelves.
-                  if (isNotes)
-                    KitFixedShelfRow(notesVolumeShelfSentence(doc, shelves))
-                  else
-                    _documentShelves(
-                      shelves,
-                      shelvesRefused ? shelvesRead.error : null,
-                    ),
-                  const SizedBox(height: 14),
-                  SourcePriorityRow(
-                    docId: widget.docId,
-                    doc: _document ?? doc,
-                    onSaved: (v) => setState(
-                      () => _document = _document?.withSourcePriority(v),
-                    ),
-                  ),
-                ],
-                // Settings' own section, not a copy: one writer of the style.
-                // Absent while generative AI is off (5.29).
-                if (aiOn) ...[
-                  KitDLabel('Summary style', top: filing ? 28 : 18),
-                  const SummariesSection(),
-                ],
-              ],
-            ),
-          )
-        : null;
+    // Shelves and priority (§Document shelves, §Source priority): what a reader
+    // sets on this one source, on the sheet between its sections and its
+    // catalog card. They were in a settings panel behind a gear, beside a copy
+    // of Settings' summary style (Xavier, 2026-12-23).
+    final filing = <Widget>[
+      if (complete) ...[
+        KitDLabel(isNotes ? 'Shelf' : 'Shelves'),
+        // A volume's shelf is fixed (ADR-297 §7): its notes move, one by one,
+        // from each entry's Shelves.
+        if (isNotes)
+          KitFixedShelfRow(notesVolumeShelfSentence(doc, shelves))
+        else
+          _documentShelves(
+            shelves,
+            shelvesRefused ? shelvesRead.error : null,
+          ),
+        SourcePriorityRow(
+          docId: widget.docId,
+          doc: _document ?? doc,
+          onSaved: (v) => setState(
+            () => _document = _document?.withSourcePriority(v),
+          ),
+        ),
+      ],
+    ];
 
     // Also: the quieter actions, destructive last (kit §29). Each carries its
     // own §18 confirm where it re-derives or deletes. Only what this source
@@ -786,6 +760,7 @@ class _ReaderPageState extends State<ReaderPage> {
           label: 'Sections of this source',
           onJump: jump,
         ),
+        ...filing,
         // The catalogue card: every figure comes from the document this
         // screen already loaded. Two may be the dash: Words where the indexer
         // stored no count, Listen where a document with its own audio has no
@@ -885,8 +860,7 @@ class _ReaderPageState extends State<ReaderPage> {
           ],
         ),
         action: _toLetter(),
-        settings: details,
-        controller: _scroll,
+          controller: _scroll,
         sections: sections,
         sheet: KitDSheet(
           label: 'In this volume',
@@ -994,10 +968,7 @@ class _ReaderPageState extends State<ReaderPage> {
   /// the whole document's `tag_ids` — each drawn as a §35 shelf tag in D —
   /// shown for every complete document; with no shelves at all it is the add
   /// control alone, and its picker is where a first shelf is made from here.
-  /// It sits in Source details, read from the document as it is NOW (the
-  /// panel outlives the build that opened it).
-  /// [tags] are the ones [build] watched: this runs inside the panel's own
-  /// build, where watching from the page's context is not allowed.
+  /// It stands on the page's sheet, under Contents.
   ///
   /// [readError] is a refused tags read's §14.3 sentence: the row says so
   /// rather than show a shelved source on no shelf ([readerFilingError]).
@@ -1005,7 +976,6 @@ class _ReaderPageState extends State<ReaderPage> {
     final byId = {for (final t in tags) t.id: t};
     final current = _document?.tagIds ?? const <String>[];
     return KitShelfChipEditor(
-      label: 'Shelves',
       chips: [
         for (final id in current)
           if (byId[id] != null) KitShelfChip(byId[id]!),

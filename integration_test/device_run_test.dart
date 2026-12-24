@@ -712,18 +712,20 @@ void main() {
   testWidgets("the reader sets a source's priority", (tester) async {
     // reader.md §Source priority (4.118.0, ADR-155). The WRITE: a real
     // fn_update_document through the shim, the stamp it leaves, and the reset
-    // Default sends — leaving the seed as it found it (no stamp, 0.5). In
-    // direction D the row is in Source details, the page's settings panel.
+    // Default sends — leaving the seed as it found it (no stamp, 0.5). The row
+    // is on the page's sheet, under Shelves.
     const docId = 'seed-doc-pdf-complete';
     final ref = FirebaseFirestore.instance.collection('documents').doc(docId);
     final router = await pumpApp(tester);
     router.go('/reader/$docId');
     await _readerLoaded(tester);
-    await _openSourceDetails(tester);
+    await _dropHead(tester);
+    await tester.ensureVisible(find.byType(SourcePriorityRow));
+    await pumpFor(tester, total: const Duration(milliseconds: 400));
 
     final label = find.text('PRIORITY');
     expect(label, findsOneWidget,
-        reason: 'Source details draws no Priority row under its Shelves row');
+        reason: 'the sheet draws no Priority row under its Shelves row');
     final track = find.descendant(
         of: find.byType(SourcePriorityRow),
         matching: find.byType(KitSlideSwitch<String>));
@@ -761,11 +763,11 @@ void main() {
 
   // F-142 (direction D, screens/reader.md §Composition): the source page on
   // a phone — the seven sections under their §31 heads, the running head that
-  // says where the reader is with its reading-progress rule, and Source
-  // details dropping from the app header.
+  // says where the reader is with its reading-progress rule, and Shelves and
+  // Priority on the sheet it drops, between Contents and the catalog card.
   testWidgets(
       "the seven sections, the running head '§ II · Manuscript · 2 of 7' and its "
-      "progress rule, Source details in the panel", (tester) async {
+      "progress rule, Shelves and Priority on the sheet", (tester) async {
     KitPageTools.instance.reset();
     final router = await pumpApp(tester);
     router.go('/reader/seed-doc-pdf-complete');
@@ -888,27 +890,41 @@ void main() {
         'offset=${pos.pixels.round()}/${pos.maxScrollExtent.round()}');
     expect(progress(), closeTo(1, 0.02), reason: 'the end is the whole rule');
 
-    // ── Source details: the header's gear drops the page's panel ──
-    await _openSourceDetails(tester);
-    final headerBottom = tester.getBottomLeft(find.byType(KitAppHeader)).dy;
-    expect(tester.getTopLeft(find.byKey(const ValueKey('d-panel'))).dy,
-        closeTo(headerBottom, 1),
-        reason: 'the panel drops from the app header');
-    for (final t in const ['FILING', 'SHELVES', 'PRIORITY', 'SUMMARY STYLE']) {
-      expect(find.text(t), findsOneWidget, reason: 'Source details lacks $t');
-    }
+    // ── The sheet: Shelves and Priority, then the catalog card ──
+    expect(
+        find.descendant(
+            of: find.byType(KitAppHeader),
+            matching: find.byType(KitSettingsButton)),
+        findsNothing,
+        reason: 'a source has no settings of its own to open');
+    await _dropHead(tester);
+    final order = [
+      for (final t in const ['SHELVES', 'PRIORITY', 'THE CATALOG CARD'])
+        tester.getTopLeft(find.text(t)).dy,
+    ];
+    expect(order, [...order]..sort(),
+        reason: 'Shelves, Priority, then the catalog card');
     // The shelves as §35 tags: no chip, the shelf's name underlined.
     expect(find.descendant(
             of: find.byType(KitShelfChipEditor),
             matching: find.byType(KitShelfTag)),
         findsOneWidget,
-        reason: 'Filing draws the document shelf as a §35 tag');
-    // On a phone the panel runs to the page's foot, so it closes by its own
-    // Close (Escape and the scrim are the other two, kit §28).
-    await tester.tap(find.byKey(const ValueKey('d-panel-close')));
+        reason: 'Shelves draws the document shelf as a §35 tag');
+    // The picker opens over the dropped sheet, and leaving it keeps the sheet.
+    final plus = find.descendant(
+        of: find.byType(KitShelfChipEditor), matching: find.text('Shelf'));
+    await tester.ensureVisible(plus);
+    await pumpFor(tester, total: const Duration(milliseconds: 400));
+    await tester.tap(plus);
     await pumpFor(tester, total: const Duration(milliseconds: 600));
-    expect(find.byKey(const ValueKey('d-panel')), findsNothing,
-        reason: 'Close closes the panel');
+    expect(find.byKey(const ValueKey('shelf-pick-search')).hitTestable(),
+        findsOneWidget, reason: 'the picker is under the sheet, or not there');
+    await tester.tapAt(const Offset(4, 300));
+    await pumpFor(tester, total: const Duration(milliseconds: 800));
+    expect(find.byKey(const ValueKey('shelf-pick-search')), findsNothing,
+        reason: 'a press beside the picker closes it');
+    expect(find.text('PRIORITY').hitTestable(), findsOneWidget,
+        reason: 'and leaves the sheet as it was');
     expect(tester.takeException(), isNull);
   });
 
@@ -2383,9 +2399,7 @@ void main() {
 
   testWidgets(
       'on the iPhone: a quick note\'s field in quick add and on a shelf\'s '
-      'page is three lines tall while empty and Enter adds a line; dragging '
-      'Letter length in the Letters panel and letting go shows Saving… with '
-      'the turning mark beside the minutes until the write lands',
+      'page is three lines tall while empty and Enter adds a line',
       (tester) async {
     // QUEUE F-226 (kit §46, §48 rule 4; UI-only at 5.110.0). Xavier
     // 2026-12-10, from his iPhone: "the quick notes should be multiple-line
@@ -2446,76 +2460,6 @@ void main() {
         reason: 'three 24-tall lines and 7 above and below');
     debugPrint('DEVICE-RUN F-226 shelf composer: empty '
         '${shelfEmpty.toStringAsFixed(0)}');
-
-    // ── Letter length: Saving… while its own write is out ──────────────────
-    router.go('/letters');
-    final gear = find.descendant(
-        of: find.byType(KitAppHeader),
-        matching: find.byWidgetPredicate((w) =>
-            w is KitSettingsButton && w.settings.label == 'Letter settings'));
-    for (var i = 0; i < 60 && gear.evaluate().isEmpty; i++) {
-      await tester.pump(const Duration(milliseconds: 200));
-    }
-    await pumpFor(tester, total: const Duration(milliseconds: 800));
-    await _openPageSettings(tester, 'Letter settings');
-    final len = find.byKey(const ValueKey('d-lq-length'));
-    for (var i = 0; i < 40 && len.evaluate().isEmpty; i++) {
-      await tester.pump(const Duration(milliseconds: 200));
-    }
-    expect(len, findsOneWidget, reason: 'the panel drew no Letter length');
-    await Scrollable.ensureVisible(tester.element(len),
-        alignment: 0.3, duration: Duration.zero);
-    await pumpFor(tester, total: const Duration(milliseconds: 400));
-    final slider = find.descendant(of: len, matching: find.byType(Slider));
-    expect(slider.hitTestable(), findsOneWidget,
-        reason: 'the slider is under something: a press would miss it');
-    final readout = find.descendant(
-        of: len, matching: find.textContaining(RegExp(r'^About \d+ min$')));
-    final before = int.parse(RegExp(r'\d+')
-        .firstMatch(tester.widget<Text>(readout).data!)!
-        .group(0)!);
-    final saving = find.descendant(of: len, matching: find.text('Saving…'));
-    expect(saving, findsNothing);
-    final gate = _Gate('/fn_newsletter_settings');
-    ApiService.instance.httpClientAdapter = gate;
-    try {
-      // A real drag from the thumb to another step, in steps, then let go.
-      final track = tester.getRect(slider);
-      final max = kitLengthMaxFor(before);
-      final from = track.left + track.width * (before - 1) / (max - 1);
-      final to = track.left + track.width * (before >= 5 ? 0.1 : 0.9);
-      final g = await tester.startGesture(Offset(from, track.center.dy));
-      await tester.pump(const Duration(milliseconds: 100));
-      for (var i = 1; i <= 8; i++) {
-        await g.moveTo(Offset(from + (to - from) * i / 8, track.center.dy));
-        await tester.pump(const Duration(milliseconds: 40));
-      }
-      final dragged = tester.widget<Text>(readout).data;
-      await g.up();
-      await pumpFor(tester, total: const Duration(milliseconds: 500));
-      debugPrint('DEVICE-RUN F-226 drag: track $track, About $before min → '
-          '"$dragged" while held down, gate waiting ${gate.waiting}');
-      expect(dragged, isNot('About $before min'),
-          reason: 'the drag did not move the slider');
-      expect(gate.waiting, isTrue, reason: 'letting go sent nothing');
-      expect(saving, findsOneWidget,
-          reason: 'the write is out and the readout does not say so');
-      expect(find.descendant(of: len, matching: find.byType(KitBusyMark)),
-          findsOneWidget);
-      debugPrint('DEVICE-RUN F-226 Letter length: About $before min → '
-          '"${tester.widget<Text>(readout).data}", Saving… shown');
-      gate.release();
-      for (var i = 0; i < 40 && saving.evaluate().isNotEmpty; i++) {
-        await tester.pump(const Duration(milliseconds: 200));
-      }
-      expect(saving, findsNothing, reason: 'Saving… stayed after it landed');
-    } finally {
-      gate.release();
-      ApiService.instance.resetTestSeams();
-    }
-    // The length as it was.
-    await Api.instance.updateNewsletterSettings({'itemsPerNewsletter': before});
-    await pumpFor(tester, total: const Duration(milliseconds: 600));
   });
 
   testWidgets(
@@ -6080,10 +6024,9 @@ void main() {
       }
       router.go('/reader/seed-doc-pdf-complete');
       await _readerLoaded(tester);
-      await _openSourceDetails(tester);
+      await _dropHead(tester);
       final add = find.descendant(
-          of: find.byKey(const ValueKey('d-panel')),
-          matching: find.text('Shelf'));
+          of: find.byType(KitShelfChipEditor), matching: find.text('Shelf'));
       await tester.ensureVisible(add);
       await tester.pump();
       await tester.tap(add);
@@ -7862,21 +7805,6 @@ Future<void> _readerJump(WidgetTester tester, String label) async {
   }
 }
 
-/// The page's settings panel, from the app header's gear (kit §28, §30).
-Future<void> _openSourceDetails(WidgetTester tester) async {
-  final gear = find.descendant(
-      of: find.byType(KitAppHeader),
-      matching: find.byWidgetPredicate((w) =>
-          w is KitSettingsButton && w.settings.label == 'Source details'));
-  expect(gear, findsOneWidget, reason: 'the header draws Source details');
-  await tester.tap(gear);
-  for (var i = 0; i < 4; i++) {
-    await tester.pump(const Duration(milliseconds: 150));
-  }
-  expect(find.byKey(const ValueKey('d-panel')), findsOneWidget,
-      reason: 'Source details did not open');
-}
-
 /// The seed's own (`harness/seed.py`), put back after the shelf is described.
 const _recipesDescription = 'Cooking, recipes and kitchen technique';
 
@@ -7891,27 +7819,16 @@ Future<void> _openShelfEdit(WidgetTester tester) async {
       reason: 'Edit shelf did not open');
 }
 
-/// A D page's settings panel, from the app header's gear named [label]
-/// (kit §28, §30) — the same press a reader makes on a phone.
-Future<void> _openPageSettings(WidgetTester tester, String label) async {
-  final gear = find.descendant(
-      of: find.byType(KitAppHeader),
-      matching: find.byWidgetPredicate(
-          (w) => w is KitSettingsButton && w.settings.label == label));
-  expect(gear, findsOneWidget, reason: 'the header draws $label');
-  await tester.tap(gear);
-  for (var i = 0; i < 4; i++) {
-    await tester.pump(const Duration(milliseconds: 150));
-  }
-  expect(find.byKey(const ValueKey('d-panel')), findsOneWidget,
-      reason: '$label did not open');
-}
-
 /// A D page's running head (kit §30), dropped by a tap on its line.
 Future<void> _dropHead(WidgetTester tester) async {
+  // The line once the masthead has gone under the bar, the bar's own button
+  // before (§30.1): one of the two is always there.
   final peek = find.byKey(const ValueKey('d-peek'));
-  expect(peek, findsOneWidget, reason: 'no running head on this page');
-  await tester.tap(peek);
+  final way = peek.evaluate().isNotEmpty
+      ? peek
+      : find.byKey(const ValueKey('d-bar-sheet'));
+  expect(way, findsOneWidget, reason: 'no way to the sheet on this page');
+  await tester.tap(way);
   for (var i = 0; i < 5; i++) {
     await tester.pump(const Duration(milliseconds: 150));
   }

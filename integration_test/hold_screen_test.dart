@@ -422,7 +422,6 @@ Future<void> leaveState(WidgetTester tester, String holdState) async {
     case 'letter-chips':
       await LocalFlags.setSourceView('list');
     case 'unpin-held':
-    case 'letters-length-saving':
       ApiService.instance.resetTestSeams();
     case 'oauth-picked-refused':
     case 'oauth-picked-empty':
@@ -597,41 +596,24 @@ Future<void> _openShelfEdit(WidgetTester tester) async {
       reason: 'the Edit shelf sheet did not open');
 }
 
-/// Open the page's settings panel (kit §28): the app header's gear at 1024
-/// and under, the masthead's wider — the source page's *Source details*.
-Future<void> _openPageSettings(WidgetTester tester, String label) async {
-  // By the widget, not its semantics label: a hold runs with no semantics
-  // tree, so `bySemanticsLabel` finds nothing (the first batch, 2026-10-30).
-  final page = find.byKey(const ValueKey('rx-page'));
-  final gear = find.byWidgetPredicate(
-      (w) => w is KitSettingsButton && w.settings.label == label);
-  // The source page's own key, or any page's gear: a shelf has no `rx-page`.
-  for (var i = 0;
-      i < 60 && page.evaluate().isEmpty && gear.evaluate().isEmpty;
-      i++) {
+/// The page's sheet, dropped from the running head at 1024 and under; wider it
+/// already stands beside the column.
+Future<void> _dropSheet(WidgetTester tester) async {
+  final peek = find.byKey(const ValueKey('d-peek'));
+  final row = find.byType(SourcePriorityRow, skipOffstage: false);
+  for (var i = 0; i < 60 && row.evaluate().isEmpty; i++) {
     await tester.pump(const Duration(milliseconds: 200));
   }
-  for (var i = 0; i < 60 && gear.evaluate().isEmpty; i++) {
-    await tester.pump(const Duration(milliseconds: 200));
+  expect(row, findsOneWidget, reason: 'the sheet draws no Priority');
+  final button = find.byKey(const ValueKey('d-bar-sheet'));
+  if (peek.evaluate().isNotEmpty) {
+    await tester.tap(peek);
+  } else if (button.evaluate().isNotEmpty) {
+    await tester.tap(button);
   }
-  if (gear.evaluate().isEmpty) {
-    debugPrint('HOLD-DIAG gears=${[
-      for (final w in tester.widgetList<KitSettingsButton>(
-          find.byType(KitSettingsButton, skipOffstage: false)))
-        w.settings.label
-    ]} tools=${KitPageTools.instance.settings?.label} '
-        'page=${page.evaluate().length} '
-        'route=${page.evaluate().isEmpty ? '-' : '${ModalRoute.of(tester.element(page))?.settings.name}/${ModalRoute.of(tester.element(page))?.isCurrent}/${ModalRoute.of(tester.element(page))?.isActive}'} '
-        'routes=${[for (final e in find.byType(Navigator, skipOffstage: false).evaluate()) (e as StatefulElement).state is NavigatorState ? 'nav' : '?']} '
-        'header=${find.byType(KitAppHeader, skipOffstage: false).evaluate().length}');
-  }
-  expect(gear, findsWidgets, reason: 'no $label gear');
-  await tester.tap(gear.first);
   for (var i = 0; i < 6; i++) {
     await tester.pump(const Duration(milliseconds: 200));
   }
-  expect(find.byKey(const ValueKey('d-panel')), findsOneWidget,
-      reason: 'the $label panel did not open');
 }
 
 /// A row of the sheet's *Also* (kit §29): opened from the running head on a
@@ -2255,21 +2237,11 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
     // chosen through a REAL fn_update_document (the shim), so the lit segment
     // and the 0.80 beside it are the server's answer. [leaveState] presses
     // Default after both frames: the seed carries no stamp.
-    // Direction D: Filing lives in Source details, the page's settings panel
-    // (kit §28) — web's `readerDetails` opens it from the gear.
+    // The row stands on the page's sheet (kit §29) — web's `readerFiling`
+    // drops it from the running head.
     case 'priority-high':
-      await _openPageSettings(tester, 'Source details');
+      await _dropSheet(tester);
       await _pressPriority(tester, 'High');
-      // The press brought the switch on inside the panel's own scroller; put
-      // the panel back at its top, as web's frame is (Filing, then Priority).
-      tester
-          .state<ScrollableState>(find
-              .descendant(
-                  of: find.byKey(const ValueKey('d-panel')),
-                  matching: find.byType(Scrollable))
-              .first)
-          .position
-          .jumpTo(0);
       await settle();
       return;
     // F-196 — web theme-shots `shelves-read-refused`: §14.2 in a §20 host
@@ -2313,10 +2285,11 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
       return;
     case 'shelf-picker':
     case 'shelf-picker-search':
-      await _openPageSettings(tester, 'Source details');
-      // Already on screen at the panel's top: an ensureVisible would align
-      // it to the top edge and scroll Filing's label away (2026-10-30).
-      final plus = find.text('Shelf');
+      await _dropSheet(tester);
+      final plus = find.descendant(
+          of: find.byType(KitShelfChipEditor), matching: find.text('Shelf'));
+      await tester.ensureVisible(plus);
+      await settle();
       await tester.tap(plus);
       await settle();
       final search = find.byKey(const ValueKey('shelf-pick-search'));
@@ -2522,44 +2495,6 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
           alignment: 0.0,
           duration: Duration.zero);
       await settle();
-      return;
-    // F-221: the Letters page's settings panel (kit §28), its Letter length
-    // a §48 slider (web's letters-settings frame).
-    case 'letters-settings':
-      await _openPageSettings(tester, 'Letter settings');
-      final quick = find.byKey(const ValueKey('d-lq-length'));
-      for (var i = 0; i < 40 && quick.evaluate().isEmpty; i++) {
-        await tester.pump(const Duration(milliseconds: 200));
-      }
-      expect(quick, findsOneWidget, reason: 'the panel drew no Letter length');
-      await settle();
-      return;
-    // F-226: Letter length while its own write is out (kit §48 rule 4,
-    // Xavier 2026-12-10) — *Saving…* with the busy mark after the minutes,
-    // the slider, ends and note held. The write is held open by an adapter
-    // that never answers, as web routes it, so nothing is stored; [leaveState]
-    // gives the real one back.
-    case 'letters-length-saving':
-      await _openPageSettings(tester, 'Letter settings');
-      final len = find.byKey(const ValueKey('d-lq-length'));
-      for (var i = 0; i < 40 && len.evaluate().isEmpty; i++) {
-        await tester.pump(const Duration(milliseconds: 200));
-      }
-      expect(len, findsOneWidget, reason: 'the panel drew no Letter length');
-      await settle();
-      ApiService.instance.httpClientAdapter =
-          _NeverAnswers('/fn_newsletter_settings');
-      final track =
-          tester.getRect(find.descendant(of: len, matching: find.byType(Slider)));
-      // A tap at 70% of the track: a pointer's end commits at once (§48).
-      await tester.tapAt(
-          Offset(track.left + track.width * 0.7, track.center.dy));
-      for (var i = 0; i < 20; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      expect(find.descendant(of: len, matching: find.text('Saving…')),
-          findsOneWidget,
-          reason: 'the state this frame exists for is not on the screen');
       return;
     case 'letter-settings-librarian':
       await settle();

@@ -57,6 +57,19 @@ class ReaderOrigin {
   const ReaderOrigin(this.label, this.path);
 }
 
+/// A settings page opened from a page that links to it (kit §28, *A setting has
+/// one home*): [path] carrying where it was opened from, for [namedOrigin].
+String settingsFrom(String path, String from) =>
+    Uri(path: path, queryParameters: {'from': from}).toString();
+
+/// The page a settings page was opened from, or null when `from` names none of
+/// the app's own (web `namedOrigin`): that page then names its own parent.
+ReaderOrigin? namedOrigin(String? from,
+    {List<Tag> tags = const [], List<Document> documents = const []}) {
+  final o = readerOrigin(from, tags: tags, documents: documents);
+  return o.path == from ? o : null;
+}
+
 /// Resolve a `?from=` into a label and a destination.
 ///
 /// A value is honoured only when it is one of the app's OWN addresses, matched

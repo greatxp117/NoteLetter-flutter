@@ -108,7 +108,7 @@ bool _delivers(String frequency, int d) => switch (frequency) {
 /// An unknown frequency reads as daily (the backend's default).
 ///
 /// Web reads the wall clock in the schedule's `timezone`; this client has no
-/// zone database, and the zone it stores is the device's own (LetterQuick
+/// zone database, and the zone it stores is the device's own (Letter settings
 /// writes `deviceTimezone`), so the device clock is the same clock in every
 /// case a reader can reach from here.
 String? kitNextAt(String? hhmm, {String frequency = 'daily', DateTime? now}) {

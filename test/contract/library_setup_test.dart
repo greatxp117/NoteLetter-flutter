@@ -265,8 +265,8 @@ void main() {
   });
 
   group('the page’s tools', () {
-    testWidgets('Add a source is the one action (short Add); Letter settings '
-        'is the panel, its body LetterQuick', (tester) async {
+    testWidgets('Add a source is the one action (short Add); no settings '
+        'button — the letter card opens Letter settings', (tester) async {
       SharedPreferences.setMockInitialValues({});
       await _pump(
         tester,
@@ -278,16 +278,11 @@ void main() {
       final tools = KitPageTools.instance;
       expect(tools.action?.label, 'Add a source');
       expect(tools.action?.short, 'Add');
-      expect(tools.settings?.label, 'Letter settings');
+      expect(tools.settings, isNull);
       expect(
         find.widgetWithText(KitActionButton, 'Add a source'),
         findsOneWidget,
       );
-      expect(tools.openSettings(), isTrue);
-      await pumpFrames(tester, 4);
-      expect(find.byType(KitLetterQuick), findsOneWidget);
-      expect(find.text('Scheduled delivery'), findsOneWidget);
-      expect(find.text('Every letter setting →'), findsOneWidget);
     });
   });
 

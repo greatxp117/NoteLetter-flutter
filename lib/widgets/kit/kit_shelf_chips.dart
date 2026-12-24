@@ -40,7 +40,7 @@ class KitShelfChip {
 /// until the host's call resolves and it rebuilds with new chips. While a write
 /// is in flight ([busy]) every control is disabled.
 ///
-/// Required parts: an optional mono caps [label] (the reader's `Shelves`) ·
+/// Required parts: an optional mono caps [label] ·
 /// one chip per shelf — a 6px dot in its stored colour, hairline-bordered, the
 /// title, a remove control whose accessible name says what comes off what · the
 /// dashed `+ Shelf` add control, **always present** · the §14.2 inline
@@ -562,7 +562,7 @@ mixin _PickerAnchor<W extends StatefulWidget> on State<W> {
                 followerAnchor:
                     _above ? Alignment.bottomLeft : Alignment.topLeft,
                 offset: Offset(_shift, _above ? -6 : 6),
-                child: KitStay(
+                child: _AboveKeyboard(child: KitStay(
                   onGone: _portal.hide,
                   builder: !_pickerOpen
                       ? null
@@ -580,11 +580,80 @@ mixin _PickerAnchor<W extends StatefulWidget> on State<W> {
                               child: KitKeyboardRegion(child: panel(context)),
                             ),
                           ),
-                ),
+                )),
               ),
             ),
             child: child,
           ),
+        ),
+      );
+}
+
+/// §20.1 Stay in the viewport, with the keyboard up: the panel's own field
+/// raises it, so the panel stands on it (8 clear), its field and list in reach,
+/// as far up as 8 under the status bar. Measured where the panel IS, after each
+/// change of the window's metrics: the control it hangs from can sit anywhere,
+/// low on a page's dropped sheet included.
+class _AboveKeyboard extends StatefulWidget {
+  final Widget child;
+  const _AboveKeyboard({required this.child});
+
+  @override
+  State<_AboveKeyboard> createState() => _AboveKeyboardState();
+}
+
+class _AboveKeyboardState extends State<_AboveKeyboard>
+    with WidgetsBindingObserver {
+  double _lift = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _measureNext();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeMetrics() => _measureNext();
+
+  void _measureNext() {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  void _measure() {
+    if (!mounted) return;
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return;
+    final view = View.of(context);
+    final dpr = view.devicePixelRatio;
+    final keyboard = view.viewInsets.bottom / dpr;
+    var lift = 0.0;
+    if (keyboard > 0) {
+      final top = box.localToGlobal(Offset.zero).dy;
+      final over = top + box.size.height + 8 -
+          (view.physicalSize.height / dpr - keyboard);
+      final room = top - view.padding.top / dpr - 8;
+      lift = math.max(0, math.min(over, room));
+    }
+    if (lift != _lift) setState(() => _lift = lift);
+  }
+
+  @override
+  Widget build(BuildContext context) => Transform.translate(
+        offset: Offset(0, -_lift),
+        child: NotificationListener<SizeChangedLayoutNotification>(
+          onNotification: (_) {
+            _measureNext();
+            return true;
+          },
+          child: SizeChangedLayoutNotifier(child: widget.child),
         ),
       );
 }
@@ -786,36 +855,23 @@ class _KitShelfSelectState extends State<KitShelfSelect>
   }
 }
 
-/// A Notes volume's Filing row (5.105.0, ADR-297 §7; web `.doc-shelves` with
-/// `.doc-shelves-fixed`): the editor's *Shelf* label, then the sentence that
-/// says which shelf — fixed, so no chips and no add control (sans 13/19
-/// `--fg-muted`).
+/// A Notes volume's shelf (5.105.0, ADR-297 §7; web `.doc-shelves-fixed`): the
+/// sentence that says which one — fixed, so no chips and no add control (sans
+/// 13/19 `--fg-muted`). The sheet's *Shelf* label is the host's.
 class KitFixedShelfRow extends StatelessWidget {
   final String sentence;
   const KitFixedShelfRow(this.sentence, {super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final t = Tokens.of(context);
-    final d = KitDScope.of(context);
-    return Wrap(
-      spacing: 10,
-      runSpacing: 8,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Text('SHELF', style: d ? _labelStyleD(t) : _labelStyle(t)),
-        Text(
-          sentence,
-          style: TextStyle(
-            fontFamily: AppTheme.fontSans,
-            fontSize: 13,
-            height: 19 / 13,
-            color: t.fgMuted,
-          ),
+  Widget build(BuildContext context) => Text(
+        sentence,
+        style: TextStyle(
+          fontFamily: AppTheme.fontSans,
+          fontSize: 13,
+          height: 19 / 13,
+          color: Tokens.of(context).fgMuted,
         ),
-      ],
-    );
-  }
+      );
 }
 
 TextStyle _labelStyle(Tokens t) => AppTheme.mono(

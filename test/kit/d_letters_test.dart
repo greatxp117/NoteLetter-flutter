@@ -10,7 +10,6 @@
 //   · the panel's delivery switch writes before it moves;
 //   · a 402 phone renders the page whole, in both themes.
 
-import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -482,97 +481,6 @@ void main() {
       final a = KitPageTools.instance.action!;
       expect(a.label, 'Add a delivery address');
       expect(a.short, 'Address');
-    });
-
-    Future<void> openPanel(WidgetTester tester) async {
-      expect(KitPageTools.instance.openSettings('letter'), isTrue);
-      await lettersFrames(tester);
-    }
-
-    KitSwitch deliverySwitch(WidgetTester tester) => tester.widget<KitSwitch>(
-      find.descendant(
-        of: find.byKey(const ValueKey('d-letters-delivery')),
-        matching: find.byType(KitSwitch),
-      ),
-    );
-
-    testWidgets('the panel\'s delivery switch writes before it moves', (
-      tester,
-    ) async {
-      final write = Completer<String?>();
-      final settings = LettersSettings(
-        const NewsletterSettings(enabled: false, emailAddress: 'r@x.test'),
-        onDelivery: (_) => write.future,
-      );
-      await pumpLetters(
-        tester,
-        LettersReads(letters: [_no3()]),
-        settings: settings,
-      );
-      await openPanel(tester);
-      final row = find.byKey(const ValueKey('d-letters-delivery'));
-      expect(
-        find.descendant(of: row, matching: find.text('Paused')),
-        findsOneWidget,
-      );
-      // Said BEFORE the switch is touched (2.30.0 rule 5).
-      expect(
-        find.textContaining('Turning this on sends a letter'),
-        findsOneWidget,
-      );
-      await tester.tap(
-        find.descendant(
-          of: find.byKey(const ValueKey('d-letters-delivery')),
-          matching: find.byType(KitSwitch),
-        ),
-      );
-      await lettersFrames(tester, 2);
-      expect(settings.deliveryWrites, [true]);
-      expect(
-        deliverySwitch(tester).value,
-        isFalse,
-        reason: 'nothing moves while the write is out',
-      );
-      expect(deliverySwitch(tester).onChanged, isNull, reason: 'held');
-      write.complete(null);
-      await lettersFrames(tester);
-      expect(deliverySwitch(tester).value, isTrue);
-      expect(
-        find.descendant(of: row, matching: find.text('Every day at 7:00 AM')),
-        findsOneWidget,
-      );
-      expect(find.textContaining('A letter is on its way'), findsOneWidget);
-    });
-
-    testWidgets('a refused delivery write leaves the switch where it was', (
-      tester,
-    ) async {
-      final settings = LettersSettings(
-        const NewsletterSettings(enabled: false, emailAddress: 'r@x.test'),
-        onDelivery: (_) async => 'Scheduled delivery could not be changed.',
-      );
-      await pumpLetters(
-        tester,
-        LettersReads(letters: [_no3()]),
-        settings: settings,
-      );
-      await openPanel(tester);
-      await tester.tap(
-        find.descendant(
-          of: find.byKey(const ValueKey('d-letters-delivery')),
-          matching: find.byType(KitSwitch),
-        ),
-      );
-      await lettersFrames(tester);
-      expect(deliverySwitch(tester).value, isFalse);
-      expect(deliverySwitch(tester).onChanged, isNotNull);
-      expect(
-        find.ancestor(
-          of: find.text('Scheduled delivery could not be changed.'),
-          matching: find.byType(KitFailureInline),
-        ),
-        findsOneWidget,
-      );
     });
 
     testWidgets(

@@ -9,15 +9,11 @@ import 'package:provider/provider.dart';
 import '../models/newsletter.dart';
 import '../models/newsletter_settings.dart';
 import '../services/analytics.dart';
-import '../services/api.dart';
-import '../services/api_service.dart';
 import '../services/auth_service.dart';
 import '../services/now_playing.dart';
 import '../shared/cooldown.dart';
 import '../shared/dates.dart';
-import '../state/activation_message.dart';
 import '../state/newsletter_notifier.dart';
-import '../state/schedule.dart';
 import '../state/scripture_letter_notifier.dart';
 import '../state/settings_notifier.dart';
 import '../widgets/kit/kit.dart';
@@ -41,13 +37,6 @@ const String lettersBuildingLede =
 /// The folio's and the Delivery figures' word for a schedule (direction D).
 const Map<String, String> _cadence = {
   'daily': 'Daily',
-  'weekdays': 'Weekdays',
-  'weekly': 'Weekly',
-};
-
-/// …and the panel's (kit LetterQuick's *How often* words).
-const Map<String, String> _panelCadence = {
-  'daily': 'Every day',
   'weekdays': 'Weekdays',
   'weekly': 'Weekly',
 };
@@ -146,9 +135,9 @@ List<LettersMonth> lettersByMonth(List<Newsletter> rows, {DateTime? now}) {
 ///
 /// The D frame: the masthead (folio `Letters · {N} letters · {when}`, *Letters*,
 /// the standfirst); the page's one action *Send now* — or *Add a delivery
-/// address* with no recipient — and *Letter settings* as its settings (kit
-/// LetterQuick with this page's own delivery row and the readings letter's
-/// rows). What Send now answered stands under the masthead. The sheet
+/// address* with no recipient. The latest letter's *Letter settings* and the
+/// readings letter's *Settings* open that page. What Send now answered stands
+/// under the masthead. The sheet
 /// *Contents* (the latest letter, the readings letter, each month, readings
 /// sent), the Delivery figures, what is pinned for the next letter, and *Read
 /// the latest letter*. The column: the latest letter under its kicker, the
@@ -210,9 +199,6 @@ class _LettersPageState extends State<LettersPage> {
 
   String? _sendMessage;
   String? _sendError;
-  String? _scheduleOutcome;
-  String? _scheduleError;
-  bool _scheduleBusy = false;
 
   // The letter's parts, parsed once per record (the body is read as text).
   Newsletter? _partsOf;
@@ -366,66 +352,6 @@ class _LettersPageState extends State<LettersPage> {
     await _sendNow();
   }
 
-  Future<void> _toggleSchedule(bool next) async {
-    final settings = context.read<SettingsNotifier>();
-    final stored = settings.newsletter;
-    if (stored == null) return;
-    setState(() {
-      _scheduleBusy = true;
-      _scheduleOutcome = null;
-      _scheduleError = null;
-    });
-    final known = context.read<NewsletterNotifier>().knownLetterIds;
-    // Write BEFORE the switch moves (ADR-022). An optimistic toggle that
-    // silently reverts on reload is indistinguishable from one that worked.
-    final error = await settings.setScheduledDelivery(
-      enabled: next,
-      deliveryTime: stored.deliveryTime.isEmpty ? '07:00' : stored.deliveryTime,
-      timezone: stored.timezone.isNotEmpty ? stored.timezone : deviceTimezone(),
-    );
-    if (!mounted) return;
-    setState(() {
-      _scheduleBusy = false;
-      _scheduleError = error;
-      // 2.30.0 (ADR-031) — what the activation send did, read from the
-      // response and never assumed. The backend owns the decision.
-      _scheduleOutcome = error == null
-          ? activationMessage(settings.lastActivation)
-          : null;
-    });
-    // The activation send's letter is found the way Send now's is: its
-    // record lands in the archive, building (4.76.0), and until it does a
-    // *Sending…* row stands for it (web `pushPending` on `activationSend`).
-    final queued =
-        (settings.lastActivation?['activationSend'] as Map?)?['queued'] == true;
-    if (error == null && next && queued) {
-      context.read<NewsletterNotifier>().pushPending(known);
-    }
-  }
-
-  /// One LetterQuick write from the panel: the PUT, then the settings
-  /// document re-read (the panel and this page draw what was read).
-  Future<KitLetterWrite> _writeSettings(
-    SettingsNotifier settings,
-    Map<String, dynamic> patch,
-  ) async {
-    try {
-      final res = await Api.instance.updateNewsletterSettings(patch);
-      unawaited(settings.loadAll());
-      return KitLetterWrite(response: res);
-    } on ApiException catch (e) {
-      return KitLetterWrite(error: e.message);
-    } catch (_) {
-      return const KitLetterWrite(error: 'The change was not saved.');
-    }
-  }
-
-  void _openPanel() {
-    if (!KitPageTools.instance.openSettings('letter')) {
-      KitNav.open(context, '/letters/settings');
-    }
-  }
-
   KitLetterParts? _partsFor(Newsletter? letter) {
     if (!identical(letter, _partsOf)) {
       _partsOf = letter;
@@ -560,37 +486,6 @@ class _LettersPageState extends State<LettersPage> {
           )
         : null;
 
-    // The panel's delivery row in LetterQuick's own form: the schedule as
-    // read — the dash before the read answers — and the switch, which carries
-    // the activation send. Write before you move: held while the write is
-    // out, it moves only on the re-read.
-    final scheduleRow = KitLetterSwitchRow(
-      key: const ValueKey('d-letters-delivery'),
-      title: 'Scheduled delivery',
-      line: cfg == null
-          ? '—'
-          : cfg.enabled
-          ? '${_panelCadence[cfg.frequency] ?? 'Every day'} at '
-                '${kitClock(cfg.deliveryTime) ?? cfg.deliveryTime}'
-          : 'Paused',
-      value: cfg?.enabled,
-      label: 'Scheduled delivery',
-      busy: _scheduleBusy,
-      onChanged: _scheduleBusy || cfg == null
-          ? null
-          : (v) => _toggleSchedule(v),
-    );
-    // The refusal (§14.2), or what the activation send did, or — while off,
-    // BEFORE the switch is touched — what turning it on will do (2.30.0).
-    final note =
-        _scheduleOutcome ??
-        (cfg != null && !cfg.enabled ? activationHint : null);
-    final Widget? scheduleNotice = _scheduleError != null
-        ? KitDFailureNote(_scheduleError!)
-        : note != null
-        ? KitDNote(note)
-        : null;
-
     final parts = _partsFor(latest);
     final latestState = latest != null
         ? KitLatestState.built
@@ -613,22 +508,6 @@ class _LettersPageState extends State<LettersPage> {
           'Every letter your library has written you, and the one arriving '
           'next.',
       action: action,
-      settings: KitPageSettings(
-        label: 'Letter settings',
-        has: const ['letter'],
-        body: (context, close) => KitLetterQuick(
-          settings: settings.newsletter,
-          readError: settings.newsletter == null ? settings.readError : null,
-          write: (patch) => _writeSettings(settings, patch),
-          onEverySetting: () {
-            close();
-            GoRouter.maybeOf(context)?.push('/letters/settings');
-          },
-          switchRow: scheduleRow,
-          notice: scheduleNotice,
-          extra: rlShown ? const ReadingsQuick() : null,
-        ),
-      ),
       under: line,
       sections: _sec,
       sheet: KitDSheet(
@@ -654,6 +533,12 @@ class _LettersPageState extends State<LettersPage> {
                 ),
               ],
             ),
+            // The dash alone reads the same as a schedule still being read
+            // (§14, INV-24).
+            if (cfg == null && settings.readError != null)
+              KitDFailureNote(
+                'The schedule could not be read — ${settings.readError}',
+              ),
             PinnedSources(
               settings: cfg,
               onOpen: (d) => context.push('/reader/${d.id}'),
@@ -688,7 +573,8 @@ class _LettersPageState extends State<LettersPage> {
               onPassage: latest == null
                   ? null
                   : (i) => _openLetter(latest, at: i),
-              onSettings: _openPanel,
+              onSettings: () =>
+                  KitNav.open(context, '/letters/settings'),
             ),
           ),
 
@@ -708,7 +594,10 @@ class _LettersPageState extends State<LettersPage> {
               child: ReadingsLetterSection(
                 issues: readingsRows,
                 onOpen: _openLetter,
-                onSettings: _openPanel,
+                onSettings: () => KitNav.open(
+                  context,
+                  '/letters/settings?at=readings',
+                ),
               ),
             ),
           ],

@@ -23,7 +23,7 @@
 ///     authoring lectionary knowledge in the one place a reader cannot check.
 library;
 
-import 'package:flutter/material.dart' show Icons, TextEditingController;
+import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
@@ -87,7 +87,6 @@ class ReadingsLetterSection extends StatelessWidget {
         KitSectionHead(
           'The readings letter',
           small: true,
-          actions: [if (cfg.enabled) KitHxLink('Settings', onTap: onSettings)],
         ),
         if (cfg.enabled)
           _OnCard(
@@ -178,147 +177,6 @@ class ReadingsSentSection extends StatelessWidget {
       onTap: n.status != 'empty' && n.readings.isNotEmpty
           ? () => onOpen(n)
           : null,
-    );
-  }
-}
-
-/// The readings letter's own rows in the Letters settings panel (web
-/// `ReadingsQuick`; LetterQuick's `extra`), under the daily letter's: *The
-/// readings letter* label, *Daily readings* with its switch — `Arrives at
-/// {time}` / `Off` — and, while on, its hour with its zone. Every control
-/// draws what was STORED and moves only when the write comes back (write
-/// before you move): turning it on writes the whole starting document
-/// ([ScriptureLetterNotifier.turnOn]); off and the hour are writes of the
-/// document with that one change. The hour is a draft committed on blur or
-/// Enter; a refused write puts the field back to what is stored. A refusal is
-/// §14.2 under the rows.
-class ReadingsQuick extends StatefulWidget {
-  const ReadingsQuick({super.key});
-
-  @override
-  State<ReadingsQuick> createState() => _ReadingsQuickState();
-}
-
-class _ReadingsQuickState extends State<ReadingsQuick> {
-  /// The switch's own write, as against the hour's (§6.1 Busy).
-  bool _switchPressed = false;
-
-  final TextEditingController _time = TextEditingController();
-  final FocusNode _focus = FocusNode();
-  bool _editing = false;
-  late final ScriptureLetterNotifier _n;
-
-  @override
-  void initState() {
-    super.initState();
-    _n = context.read<ScriptureLetterNotifier>();
-    _time.text = _stored;
-    _focus.addListener(_onFocus);
-    _n.addListener(_sync);
-  }
-
-  /// A new read (or an accepted write) is what the field shows, unless the
-  /// reader is typing in it.
-  void _sync() {
-    if (!_editing && !_focus.hasFocus && _time.text != _stored) {
-      _time.text = _stored;
-    }
-  }
-
-  @override
-  void dispose() {
-    _n.removeListener(_sync);
-    _focus.removeListener(_onFocus);
-    _focus.dispose();
-    _time.dispose();
-    super.dispose();
-  }
-
-  String get _stored {
-    final t = _n.settings?.deliveryTime ?? '';
-    return t.isEmpty ? '06:30' : t;
-  }
-
-  void _onFocus() {
-    if (_focus.hasFocus) {
-      _editing = true;
-      return;
-    }
-    if (_editing) _commit();
-  }
-
-  /// `6:5`-shaped input is padded to the stored `HH:MM`; anything else is sent
-  /// as typed, and the endpoint's refusal is what the reader sees.
-  static String _normalise(String raw) {
-    final m = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(raw.trim());
-    if (m == null) return raw.trim();
-    return '${m.group(1)!.padLeft(2, '0')}:${m.group(2)}';
-  }
-
-  Future<void> _commit() async {
-    _editing = false;
-    final cfg = _n.settings;
-    final draft = _normalise(_time.text);
-    if (cfg == null || draft.isEmpty || draft == _stored) {
-      setState(() => _time.text = _stored);
-      return;
-    }
-    // 2.29.0 — the hour goes with its zone, or it is read as UTC.
-    await _n.save(
-      cfg.copyWith(
-        deliveryTime: draft,
-        timezone: cfg.timezone.isEmpty ? deviceTimezone() : cfg.timezone,
-      ),
-    );
-    if (!mounted) return;
-    // What is stored now: the write, or — refused — the last read.
-    if (!_focus.hasFocus) setState(() => _time.text = _stored);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final n = context.watch<ScriptureLetterNotifier>();
-    final cfg = n.settings;
-    if (cfg == null) return const SizedBox.shrink();
-    final on = cfg.enabled;
-    final time = cfg.deliveryTime.isEmpty ? '06:30' : cfg.deliveryTime;
-    final busy = n.isSaving;
-    if (!busy) _switchPressed = false;
-    return Column(
-      key: const ValueKey('d-lq-rl'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const KitDLabel('The readings letter'),
-        KitLetterSwitchRow(
-          key: const ValueKey('d-lq-rl-switch'),
-          title: 'Daily readings',
-          line: on ? 'Arrives at ${kitClock(time) ?? time}' : 'Off',
-          value: on,
-          label: 'The readings letter',
-        busy: busy && _switchPressed,
-          onChanged: busy
-              ? null
-              : (_) {
-                  _switchPressed = true;
-                  on ? n.save(cfg.copyWith(enabled: false)) : n.turnOn();
-                },
-        ),
-        if (on) ...[
-          const SizedBox(height: 12),
-          KitLetterTimeField(
-            fieldKey: const ValueKey('d-lq-rl-time'),
-            label: 'Readings delivery time',
-            controller: _time,
-            focusNode: _focus,
-            readOnly: busy,
-            zone: cfg.timezone.isEmpty ? null : cfg.timezone,
-          ),
-        ],
-        if (n.saveError != null) ...[
-          const SizedBox(height: 12),
-          KitFailureInline(n.saveError!),
-        ],
-      ],
     );
   }
 }

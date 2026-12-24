@@ -24,10 +24,7 @@ import '../theme/tokens.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/file_uploader.dart';
 import '../widgets/kit/kit.dart';
-import '../widgets/sidebar.dart' show shellAiOn;
 import 'reader/reader_prefs.dart';
-import 'settings/sources_section.dart';
-import 'settings/summaries_section.dart';
 import 'sources/browse_section.dart';
 import 'sources/cloud_imports.dart';
 import 'sources/cloud_sync_copy.dart';
@@ -269,7 +266,6 @@ class _SourcesPageState extends State<SourcesPage> {
     final docs = context.watch<DocumentsNotifier>();
     final tags = context.watch<TagsNotifier>();
     final upload = context.watch<UploadNotifier>();
-    final aiOn = shellAiOn(context);
     final dark = Tokens.of(context).isDark;
 
     final model = kitShelfModel(tags.tags, docs.documents);
@@ -519,24 +515,6 @@ class _SourcesPageState extends State<SourcesPage> {
             )
           : null,
       onPanelClose: () => setState(() => _cameraPanel = false),
-      settings: KitPageSettings(
-        label: 'Library settings',
-        // Summaries only while generative AI is on (5.29.0, ADR-186): with it
-        // off no summary is written, and Settings hides the section the same
-        // way.
-        has: aiOn ? const ['summaries', 'sources'] : const ['sources'],
-        // Settings' own sections, each under its own mono caps head (§3's
-        // eyebrow: *Summaries*, *Sources*) — the label web's panel draws over
-        // a section whose own head it hides; drawing both here would name
-        // each section twice.
-        body: (context, close) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (aiOn) const SummariesSection(),
-            const SourcesSection(),
-          ],
-        ),
-      ),
       under: KitLibNotices(children: _notices()),
       sheet: KitDSheet(
         label: none ? 'What you can add' : 'Filters',

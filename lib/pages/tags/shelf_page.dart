@@ -581,7 +581,6 @@ class _ShelfPageState extends State<ShelfPage> {
       settings: KitPageSettings(
         label: 'Edit shelf',
         icon: Icons.edit_outlined,
-        has: const ['letter'],
         onOpen: phoneForm ? () => _edit(shelf, direct, all, tree) : null,
         body: phoneForm
             ? null

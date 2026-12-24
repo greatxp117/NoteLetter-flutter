@@ -28,9 +28,8 @@ import '../../services/error_text.dart';
 /// whose control strip is the mode's own controls — the three dimensions as
 /// §34 Switches that fill their row and wrap on a narrow phone
 /// ([KitWrapSwitch]), a draft until *Save style*. On Settings the page draws
-/// the group's §31 head and the row is in the ruled register; in a §28 panel
-/// (the Library's *Library settings*, the source page's *Source details*) the
-/// panel's label names it and the row is flat. The rejection is a §14.2 line
+/// the group's §31 head and the row is in the ruled register. This is the
+/// style's one home (kit §28). The rejection is a §14.2 line
 /// at the control; a failed READ of the stored style is a §14.1 block
 /// (INV-24), never the default rendered as if it were the reader's choice.
 class SummariesSection extends StatefulWidget {

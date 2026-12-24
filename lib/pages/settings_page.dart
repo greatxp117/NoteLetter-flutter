@@ -11,9 +11,11 @@ import '../services/api_service.dart';
 import '../shared/local_flags.dart';
 import '../shared/plan.dart';
 import '../shared/plan_limit_signal.dart';
+import '../shared/reader_origin.dart';
 import '../state/ai_settings_notifier.dart';
 import '../state/auth_notifier.dart';
 import '../state/cloud_notifier.dart';
+import '../state/documents_notifier.dart';
 import '../state/settings_notifier.dart';
 import '../state/theme_notifier.dart';
 import '../theme/tokens.dart';
@@ -267,10 +269,15 @@ class SettingsSubpage extends StatefulWidget {
   final String? stand;
   final Widget child;
 
+  /// Where a page that links here was (`?from=`); the way back is Settings
+  /// without one.
+  final String? from;
+
   const SettingsSubpage({
     super.key,
     required this.title,
     this.stand,
+    this.from,
     required this.child,
   });
 
@@ -290,17 +297,25 @@ class _SettingsSubpageState extends State<SettingsSubpage> {
   }
 
   @override
-  Widget build(BuildContext context) => KitDPage(
-    folio: 'Settings',
-    back: KitDBackControl(
-      'Settings',
-      onTap: () => KitNav.back(context, '/settings'),
-    ),
-    crumbStacks: true,
-    title: widget.title,
-    stand: widget.stand,
-    child: KitDSetScope(child: widget.child),
-  );
+  Widget build(BuildContext context) {
+    final origin = widget.from == null
+        ? null
+        : namedOrigin(
+            widget.from,
+            documents: context.watch<DocumentsNotifier?>()?.documents ?? const [],
+          );
+    return KitDPage(
+      folio: 'Settings',
+      back: KitDBackControl(
+        origin?.label ?? 'Settings',
+        onTap: () => KitNav.back(context, origin?.path ?? '/settings'),
+      ),
+      crumbStacks: true,
+      title: widget.title,
+      stand: widget.stand,
+      child: KitDSetScope(child: widget.child),
+    );
+  }
 }
 
 /// Appearance: the theme, as three rows with a check on the one chosen.
@@ -355,7 +370,10 @@ class AiSettingsPage extends StatelessWidget {
 /// Summaries (settings.md §Summaries section) — reached only while generative
 /// AI is on; an address reached while it is off says so.
 class SummariesSettingsPage extends StatelessWidget {
-  const SummariesSettingsPage({super.key});
+  /// The source whose *Edit your summary style* opened it.
+  final String? from;
+
+  const SummariesSettingsPage({super.key, this.from});
 
   @override
   Widget build(BuildContext context) {
@@ -363,6 +381,7 @@ class SummariesSettingsPage extends StatelessWidget {
     final aiOn = ai == null || ai.aiOn;
     return SettingsSubpage(
       title: 'Summaries',
+      from: from,
       child: aiOn
           ? const SummariesSection()
           : const KitDNone('Summaries are off while generative AI is off.'),

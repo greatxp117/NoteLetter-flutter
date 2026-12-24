@@ -33,6 +33,12 @@ final _stories = _s('t2', 'Stories', 1);
 final _postwar = _s('t3', 'Post-war Studies', 0);
 final _finance = _s('t4', 'Finance', 2);
 
+Future<void> _run(WidgetTester tester) async {
+  for (var i = 0; i < 8; i++) {
+    await tester.pump(const Duration(milliseconds: 60));
+  }
+}
+
 void main() {
   group('matching', () {
     test('folds case and accents, keeping a map to the original characters',
@@ -222,6 +228,47 @@ void main() {
       await open(tester);
       expect(find.text('3'), findsOneWidget);
       expect(find.text('0'), findsNothing);
+    });
+
+    testWidgets('stands on the keyboard its own field raises, and goes back '
+        'when the keyboard does', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 400, 18, 0),
+            child: KitShelfChipEditor(
+              chips: const [],
+              addable: [_pasta, _stories, _postwar, _finance],
+              onAdd: (_) {},
+              onRemove: (_) {},
+              onCreate: (_) {},
+              removeLabel: (s) => 'Take this source off ${s.title}',
+            ),
+          ),
+        ),
+      ));
+      await tester.tap(find.text('Shelf'));
+      await _run(tester);
+      final field = find.byKey(const ValueKey('shelf-pick-search'));
+      final last = find.text('New shelf…');
+      final rest = tester.getTopLeft(field).dy;
+      expect(rest, greaterThan(400), reason: 'below the control');
+
+      tester.view.viewInsets = const FakeViewPadding(bottom: 336);
+      await _run(tester);
+      expect(tester.getBottomLeft(last).dy, lessThan(844 - 336),
+          reason: 'the whole list is over the keyboard');
+      expect(tester.getTopLeft(field).dy, greaterThan(0));
+      // Where it is drawn is where it is pressed.
+      expect(find.text('Finance').hitTestable(), findsOneWidget);
+
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await _run(tester);
+      expect(tester.getTopLeft(field).dy, rest);
     });
 
     testWidgets('on a phone the panel stays 16px inside the viewport',

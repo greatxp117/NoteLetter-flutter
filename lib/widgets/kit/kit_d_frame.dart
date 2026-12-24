@@ -73,15 +73,15 @@ class KitPageAction {
 }
 
 /// The page's settings as it declares them (§28): the panel's [label] (the
-/// gear's accessible name), its [body] — handed `close`, so a link inside it
-/// to a fuller page may close it — the topics it covers ([has], for
-/// [KitPageTools.openSettings]), and [held] while a write is in flight.
+/// control's accessible name), its [body] — handed `close` — and [held] while a
+/// write is in flight. Only a page whose settings are the thing it shows has
+/// any (a shelf's *Edit shelf*): a setting has one home, and no page draws a
+/// copy of one.
 class KitPageSettings {
   final String label;
 
   /// The §28 panel's body. Null only with [onOpen].
   final Widget Function(BuildContext context, VoidCallback close)? body;
-  final List<String> has;
   final bool held;
 
   /// Opens something of the page's own instead of the panel — a shelf's *Edit
@@ -93,7 +93,6 @@ class KitPageSettings {
   const KitPageSettings({
     required this.label,
     this.body,
-    this.has = const [],
     this.held = false,
     this.onOpen,
     this.icon = Icons.settings_outlined,
@@ -106,7 +105,6 @@ class KitSettingsHandle {
   final String label;
   final bool open;
   final bool held;
-  final List<String> has;
   final VoidCallback toggle;
   final VoidCallback show;
 
@@ -120,7 +118,6 @@ class KitSettingsHandle {
     required this.label,
     required this.open,
     required this.held,
-    required this.has,
     required this.toggle,
     required this.show,
   });
@@ -215,12 +212,11 @@ class KitPageTools extends ChangeNotifier {
     }
   }
 
-  /// A link on the page naming its own settings opens the panel instead of
-  /// leaving (web `openPageSettings`). With [topic], only where the panel
-  /// covers it. False when there is no such panel: the caller navigates.
-  bool openSettings([String? topic]) {
+  /// A control on the page naming its own settings (*Edit shelf* in a shelf's
+  /// sheet) opens the panel (web `openPageSettings`). False when it has none.
+  bool openSettings() {
     final s = _settings;
-    if (s == null || (topic != null && !s.has.contains(topic))) return false;
+    if (s == null) return false;
     if (!s.open) s.show();
     return true;
   }
@@ -3096,7 +3092,6 @@ class _KitDPageState extends State<KitDPage> {
         leaves: true,
         open: false,
         held: s.held,
-        has: s.has,
         toggle: own,
         show: own,
       );
@@ -3106,7 +3101,6 @@ class _KitDPageState extends State<KitDPage> {
       icon: s.icon,
       open: _open,
       held: s.held,
-      has: s.has,
       toggle: () => _setOpen(!_open),
       show: () => _setOpen(true),
     );

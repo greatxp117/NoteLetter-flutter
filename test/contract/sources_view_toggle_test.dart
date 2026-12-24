@@ -230,10 +230,10 @@ void main() {
         'created_at': _oct,
       }),
     ]);
-    // The page's tools reach the chrome: Add a source, Library settings.
+    // The page's one tool reaches the chrome: Add a source.
     expect(KitPageTools.instance.action?.label, 'Add a source');
     expect(KitPageTools.instance.action?.short, 'Add');
-    expect(KitPageTools.instance.settings?.label, 'Library settings');
+    expect(KitPageTools.instance.settings, isNull);
 
     expect(find.textContaining('— VOLUMES'), findsNothing,
         reason: 'measured: the folio draws its figures');
