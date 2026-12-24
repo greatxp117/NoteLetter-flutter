@@ -192,6 +192,101 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  // Xavier 2026-12-24: one control to turn them all on or off (F-258).
+  KitButton all(WidgetTester tester, String mode) =>
+      tester.widget(find.byKey(ValueKey('draw-from-all-$mode')));
+  Future<void> pressAll(WidgetTester tester, String mode) async {
+    await tester.tap(find.byKey(ValueKey('draw-from-all-$mode')));
+    await tester.pump();
+  }
+
+  testWidgets('Turn all off writes only the switches that have to move, and '
+      'Turn all on brings them back', (tester) async {
+    final tags = await _pump(tester, _shelves());
+    await pressAll(tester, 'muted');
+    // Taxes is off already, and Invoices takes that from it.
+    expect(tags.writes.map((w) => '${w.id} ${w.mode}'), [
+      'rec muted',
+      'sto muted',
+    ]);
+    expect(all(tester, 'muted').busy, isTrue);
+    expect(all(tester, 'mixed').onPressed, isNull);
+    expect(row(tester, 'rec').onChanged, isNull, reason: 'held');
+    expect(row(tester, 'rec').busy, isFalse, reason: 'the button is pressed');
+    expect(row(tester, 'tax').onChanged, isNotNull);
+    tags.writes[0].answer.complete(null);
+    await tester.pump();
+    expect((row(tester, 'rec').value, row(tester, 'sto').value), (false, true));
+    tags.writes[1].answer.complete(null);
+    await tester.pump();
+    expect(find.text('0 of 4 shelves'), findsOneWidget);
+    expect(all(tester, 'muted').onPressed, isNull, reason: 'nothing to move');
+    tags.writes.clear();
+    await pressAll(tester, 'mixed');
+    expect(tags.writes.map((w) => '${w.id} ${w.mode}').toSet(), {
+      'rec mixed',
+      'tax mixed',
+      'sto mixed',
+    });
+    for (final w in tags.writes) {
+      w.answer.complete(null);
+    }
+    await tester.pump();
+    expect(find.text('all shelves'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a few writes are out at once, and none starts after a refusal', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    addTearDown(tester.view.reset);
+    final tags = await _pump(tester, [
+      for (var i = 0; i < 9; i++) _shelf('s$i', 'Shelf $i'),
+    ]);
+    await pressAll(tester, 'muted');
+    expect(tags.writes, hasLength(4));
+    tags.writes[0].answer.complete(null);
+    await tester.pump();
+    expect(tags.writes, hasLength(5));
+    tags.writes[1].answer.complete('You are offline.');
+    await tester.pump();
+    for (final i in [2, 3, 4]) {
+      tags.writes[i].answer.complete(null);
+    }
+    await tester.pump();
+    await tester.pump();
+    expect(tags.writes, hasLength(5));
+    expect(find.byType(KitFailureInline), findsOneWidget);
+    expect(
+      find.text('5 shelves were not changed — You are offline.'),
+      findsOneWidget,
+    );
+    expect(find.text('5 of 9 shelves'), findsOneWidget);
+    expect(row(tester, 's8').onChanged, isNotNull, reason: 'nothing is held');
+    tags.writes.clear();
+    await pressAll(tester, 'muted');
+    expect(find.byType(KitFailureInline), findsNothing);
+    expect(tags.writes.map((w) => w.id), ['s1', 's5', 's6', 's7']);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Turn all goes on if the reader leaves, and is not offered over '
+      'one shelf', (tester) async {
+    final tags = await _pump(tester, [
+      for (var i = 0; i < 6; i++) _shelf('s$i', 'Shelf $i'),
+    ]);
+    await pressAll(tester, 'muted');
+    await tester.pumpWidget(const SizedBox());
+    for (var i = 0; i < 6; i++) {
+      tags.writes[i].answer.complete(null);
+      await tester.pump();
+    }
+    expect(tags.writes, hasLength(6));
+    await _pump(tester, [_shelf('a', 'Pasta')]);
+    expect(find.text('Turn all off'), findsNothing);
+  });
+
   testWidgets('all shelves, no shelves, and a read that was refused', (
     tester,
   ) async {

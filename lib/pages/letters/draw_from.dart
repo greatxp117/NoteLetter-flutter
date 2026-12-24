@@ -16,6 +16,12 @@ import '../../widgets/kit/kit.dart';
 ///
 /// Each switch writes when it is pressed and moves once its write has landed.
 /// Only its own row is held, so a reader can go down the list without waiting.
+///
+/// *Turn all on* and *Turn all off* press only the switches that have to move:
+/// a shelf that takes its mode from the one above follows it, and gets none of
+/// its own. At the first refusal no further write starts, and one line says how
+/// many were not changed: the same sentence under thirty-six rows says it no
+/// better.
 class LetterDrawFrom extends StatefulWidget {
   const LetterDrawFrom({super.key});
 
@@ -30,6 +36,16 @@ class _LetterDrawFromState extends State<LetterDrawFrom> {
   final Map<String, ({String? was, String mode})> _landed = {};
   final Set<String> _busy = {};
   final Map<String, String> _errors = {};
+
+  /// The all-shelves press that is out: the mode it writes, and the shelves it
+  /// has still to change. They are held with no mark — the button is what was
+  /// pressed (kit §6.1).
+  String? _all;
+  final Set<String> _held = {};
+  String? _allError;
+
+  /// How many of its writes are out at once.
+  static const _atOnce = 4;
 
   Tag _shown(Tag s) {
     final w = _landed[s.id];
@@ -52,6 +68,7 @@ class _LetterDrawFromState extends State<LetterDrawFrom> {
     setState(() {
       _busy.add(shelf.id);
       _errors.remove(shelf.id);
+      _allError = null;
     });
     final err = await context
         .read<TagsNotifier>()
@@ -63,6 +80,54 @@ class _LetterDrawFromState extends State<LetterDrawFrom> {
         _landed[shelf.id] = (was: was, mode: mode);
       } else {
         _errors[shelf.id] = err;
+      }
+    });
+  }
+
+  Future<void> _pressAll(String mode, List<Tag> toMove) async {
+    // Read once: the writes go on if the reader leaves the page.
+    final tags = context.read<TagsNotifier>();
+    final queue = [...toMove];
+    var left = queue.length;
+    String? refusal;
+    void show(VoidCallback change) {
+      if (mounted) {
+        setState(change);
+      } else {
+        change();
+      }
+    }
+
+    setState(() {
+      _all = mode;
+      _allError = null;
+      _errors.clear();
+      _held.addAll(queue.map((s) => s.id));
+    });
+    Future<void> next() async {
+      while (queue.isNotEmpty && refusal == null) {
+        final shelf = queue.removeAt(0);
+        final err = await tags.updateTag(shelf.id, letterMode: mode);
+        show(() {
+          _held.remove(shelf.id);
+          if (err == null) {
+            left -= 1;
+            _landed[shelf.id] = (was: shelf.ownLetterMode, mode: mode);
+          } else {
+            refusal ??= err;
+          }
+        });
+      }
+    }
+
+    await Future.wait([for (var i = 0; i < _atOnce; i++) next()]);
+    show(() {
+      _all = null;
+      _held.clear();
+      if (refusal != null) {
+        _allError =
+            '${kitCounted(left, 'shelf was', 'shelves were')} not changed — '
+            '$refusal';
       }
     });
   }
@@ -86,6 +151,20 @@ class _LetterDrawFromState extends State<LetterDrawFrom> {
       for (final r in tree.ordered()) (r.shelf, tree.letterMode(r.shelf.id)),
     ];
     final on = rows.where((r) => r.$2.mode != 'muted').length;
+    bool own((Tag, ShelfLetterMode) r) => r.$2.from?.id == r.$1.id;
+    final toMove = {
+      'mixed': [
+        for (final r in rows)
+          if (own(r) && r.$2.mode == 'muted') stored[r.$1.id]!,
+      ],
+      'muted': [
+        for (final r in rows)
+          if (own(r)
+              ? r.$2.mode != 'muted'
+              : tree.parent[r.$1.id] == null)
+            stored[r.$1.id]!,
+      ],
+    };
     return KitFieldGroup(
       label: 'Draw from',
       note: on == rows.length
@@ -94,6 +173,37 @@ class _LetterDrawFromState extends State<LetterDrawFrom> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (rows.length > 1) ...[
+            // The first ghost's label on the column's edge, its ground in the
+            // gutter (web `.df-all`).
+            Transform.translate(
+              offset: const Offset(-14, -6),
+              child: Wrap(
+                children: [
+                  for (final (mode, label) in const [
+                    ('mixed', 'Turn all on'),
+                    ('muted', 'Turn all off'),
+                  ])
+                    KitButton(
+                      label,
+                      key: ValueKey('draw-from-all-$mode'),
+                      variant: KitButtonVariant.ghost,
+                      busy: _all == mode,
+                      onPressed: _all != null ||
+                              _busy.isNotEmpty ||
+                              toMove[mode]!.isEmpty
+                          ? null
+                          : () => _pressAll(mode, toMove[mode]!),
+                    ),
+                ],
+              ),
+            ),
+            if (_allError != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: KitFailureInline(_allError!, dense: true),
+              ),
+          ],
           for (final (shelf, eff) in rows)
             KitSourceToggle(
               key: ValueKey('draw-from-${shelf.id}'),
@@ -107,7 +217,9 @@ class _LetterDrawFromState extends State<LetterDrawFrom> {
               value: eff.mode != 'muted',
               busy: _busy.contains(shelf.id),
               error: _errors[shelf.id],
-              onChanged: (v) => _press(stored[shelf.id]!, v),
+              onChanged: _held.contains(shelf.id)
+                  ? null
+                  : (v) => _press(stored[shelf.id]!, v),
             ),
           const KitDConfigSub(
             'The same setting as “In your letter” on each shelf. A passage is '

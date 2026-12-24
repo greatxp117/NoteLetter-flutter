@@ -3743,3 +3743,16 @@ a new obligation on a finished screen is a new item.
 - shots: letter-settings-draw-from
 - extra_gates: none
 - notes: Xavier 2026-12-24: "it should just reflect what's on the shelf's own setting (i.e., two places for the same list)". LetterDrawFrom reads TagsNotifier and writes with TagsNotifier.updateTag(letterMode: muted | mixed): on = the effective mode is not muted; the row alone is held while its write is out; the switch moves when it lands and gives way to the stored mode as soon as the subscription brings it; a refusal is dense §14.2 under its row. KitSourceToggle gains path, note, semanticLabel, busy, error. Save sends nothing about shelves. Tests: letter_draw_from_test.dart (own / inherited / written / refused / refused read), the page's Save keys in d_letter_settings_support_test.dart.
+
+## F-258 · Draw from has Turn all on and Turn all off over its rows (UI-only at 5.122.0)
+- status: done 2026-12-24
+- screen: letter-settings
+- route: /letters/settings
+- spec: spec/screens/letters.md §Draw from
+- web: src/pages/letters/DrawFrom.jsx; src/styles/app-letters.css
+- flutter: lib/pages/letters/draw_from.dart; test/contract/letter_draw_from_test.dart
+- folds: none
+- device_test: none
+- shots: letter-settings-draw-from
+- extra_gates: none
+- notes: Xavier 2026-12-24: "Yes, add that control", one control over 36 shelves. Two ghost KitButtons; one press writes only the shelves that have to change (own mode muted for on; own lead or mixed, or a top-level shelf with none, for off), four at a time through TagsNotifier.updateTag. The pressed button carries the busy mark, the rows still to change are held without one. The first refusal starts no further write and is one dense §14.2 line with the number not changed. The writes go on if the page is left.
