@@ -176,6 +176,10 @@ class SettingsNotifier extends ChangeNotifier {
     return error;
   }
 
+  /// *Why this, today* in the narration (5.123.0, ADR-315): `{readAloudWhy}`
+  /// alone, from its own switch, moved by the re-read as [setReadAloud] is.
+  Future<String?> setReadAloudWhy(bool on) => _put({'readAloudWhy': on});
+
   /// One PUT path, so `activationSend` is captured and the stored document is
   /// re-read the same way whatever wrote it.
   Future<String?> _put(Map<String, dynamic> partial) async {

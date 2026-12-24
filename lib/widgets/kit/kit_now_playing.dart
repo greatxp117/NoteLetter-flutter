@@ -142,7 +142,7 @@ class _Bar extends StatelessWidget {
                 tooltip: 'Back 15s',
                 semantics: 'Back 15 seconds',
                 onTap: () => np.skip(-nowPlayingSkip),
-                child: KitIcon(Icons.replay, size: 22, color: t.fgMuted),
+                child: KitIcon(Icons.replay_10, size: 22, color: t.fgMuted),
               ),
             ],
             const SizedBox(width: 12),

@@ -88,6 +88,7 @@ class ListenPlayerCard extends StatelessWidget {
     required this.title,
     required this.view,
     this.error,
+    this.child,
   });
 
   final Widget seal;
@@ -95,6 +96,9 @@ class ListenPlayerCard extends StatelessWidget {
   final String title;
   final ListenView view;
   final String? error;
+
+  /// Between the transport and Speed: the letter's passage being heard.
+  final Widget? child;
 
   @override
   Widget build(BuildContext context) {
@@ -185,6 +189,7 @@ class ListenPlayerCard extends StatelessWidget {
           const SizedBox(width: 22),
           _skip(context, ui, back: false),
         ]),
+        ?child,
         _speedRow(context, ui),
       ]),
     );
@@ -242,7 +247,10 @@ class ListenPlayerCard extends StatelessWidget {
   /// mono "15" under it. Material has no fifteen-second glyph, so the arrow is
   /// `replay`, mirrored for forward.
   Widget _skip(BuildContext context, ReaderUi ui, {required bool back}) {
-    final glyph = KitIcon(Icons.replay, size: 26, color: ui.muted);
+    // Web's IcoBack15 and IcoFwd15: until 5.123.0 both drew the retry glyph,
+    // whose arrow runs the other way.
+    final glyph = KitIcon(back ? Icons.replay_10 : Icons.forward_10,
+        size: 26, color: ui.muted);
     // §49's ghost face (F-227): a round hitbox with nothing drawn at rest,
     // shown while it is up.
     return KitLift(
@@ -253,7 +261,7 @@ class ListenPlayerCard extends StatelessWidget {
       onPressed: () => view
           .seek(view.time.inMilliseconds / 1000 + (back ? -15 : 15)),
       icon: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-        back ? glyph : Transform.flip(flipX: true, child: glyph),
+        glyph,
         Positioned(
           bottom: -4,
           child: Text('15',

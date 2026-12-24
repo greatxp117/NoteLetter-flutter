@@ -32,6 +32,11 @@ class NewsletterSettings {
   /// anything (the server refuses turning it on without the plan).
   final bool readAloud;
 
+  /// Whether the narration says *Why this, today* before each passage
+  /// (5.123.0, ADR-315). Absent is ON. Written only by its own switch, as
+  /// [readAloud] is.
+  final bool readAloudWhy;
+
   /// The stored document carries a `deliveryTime`: [deliveryTime] reads the
   /// build's `07:00` when it does not, so it cannot say. The setup strip's
   /// letter step is done when the letter is on or a time is stored (web
@@ -58,6 +63,7 @@ class NewsletterSettings {
     this.itemsPerNewsletter = 5, // contract default
     this.excludeRecentDays = 7, // contract default
     this.readAloud = false,
+    this.readAloudWhy = true,
     this.timeStored = false,
   });
 
@@ -92,6 +98,7 @@ class NewsletterSettings {
       itemsPerNewsletter: items == null || items == 0 ? 5 : items,
       excludeRecentDays: count('excludeRecentDays') ?? 7,
       readAloud: json['readAloud'] == true,
+      readAloudWhy: json['readAloudWhy'] != false,
       timeStored:
           json['deliveryTime'] is String &&
           (json['deliveryTime'] as String).isNotEmpty,
@@ -128,6 +135,7 @@ class NewsletterSettings {
     int? itemsPerNewsletter,
     int? excludeRecentDays,
     bool? readAloud,
+    bool? readAloudWhy,
   }) {
     return NewsletterSettings(
       enabled: enabled ?? this.enabled,
@@ -141,6 +149,7 @@ class NewsletterSettings {
       itemsPerNewsletter: itemsPerNewsletter ?? this.itemsPerNewsletter,
       excludeRecentDays: excludeRecentDays ?? this.excludeRecentDays,
       readAloud: readAloud ?? this.readAloud,
+      readAloudWhy: readAloudWhy ?? this.readAloudWhy,
       timeStored: timeStored,
     );
   }

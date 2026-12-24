@@ -56,6 +56,7 @@ export 'kit_form.dart';
 export 'kit_frame.dart';
 export 'kit_ground.dart';
 export 'kit_headers.dart';
+export 'kit_heard_passage.dart';
 export 'kit_keyboard.dart';
 export 'kit_letter.dart';
 export 'kit_leave.dart';

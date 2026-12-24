@@ -43,6 +43,51 @@ const sourceNowReading = 'Now reading';
 
 enum NowPlayingKind { source, letter }
 
+/// Where one passage of a letter begins in its narration (`api/audio.md`
+/// §fn_letter_audio `passages`, 5.123.0, ADR-315).
+@immutable
+class HeardPassage {
+  const HeardPassage({
+    required this.documentId,
+    required this.title,
+    required this.source,
+    required this.startsAt,
+  });
+
+  final String documentId;
+  final String title;
+  final String source;
+
+  /// Seconds from the start of the recording.
+  final double startsAt;
+
+  /// The source's title, the passage's own when the source has none.
+  String get name => source.isNotEmpty
+      ? source
+      : title.isNotEmpty
+      ? title
+      : 'Untitled';
+
+  /// The answer's list, in letter order. Anything that is not one, or an entry
+  /// with no start, places nothing.
+  static List<HeardPassage> listFrom(Object? raw) => [
+    if (raw is List)
+      for (final p in raw)
+        if (p is Map && p['starts_at'] is num)
+          HeardPassage(
+            documentId: p['document_id'] as String? ?? '',
+            title: p['title'] as String? ?? '',
+            source: p['source'] as String? ?? '',
+            startsAt: (p['starts_at'] as num).toDouble(),
+          ),
+  ];
+
+  /// The passage playing at [time]: the last one that has begun, or -1 while
+  /// the letter's opening is read. The closing belongs to the last passage.
+  static int indexAt(List<HeardPassage> passages, Duration time) =>
+      passages.lastIndexWhere((p) => p.startsAt * 1000 <= time.inMilliseconds);
+}
+
 /// What the player holds: a source (its own audio or its narration) or a
 /// letter. [key] is `doc:{id}` or `letter:{id}`, as web's.
 @immutable
@@ -55,6 +100,7 @@ class NowPlayingItem {
     this.artist,
     this.artwork,
     this.refresh,
+    this.passages = const [],
   });
 
   final NowPlayingKind kind;
@@ -75,6 +121,10 @@ class NowPlayingItem {
   /// that never lapses.
   final Future<String?> Function()? refresh;
 
+  /// A letter's passages and where each begins; empty for a source, and for a
+  /// letter whose passages cannot be placed.
+  final List<HeardPassage> passages;
+
   String get key => '${kind == NowPlayingKind.letter ? 'letter' : 'doc'}:$id';
 
   /// The bar's first line: the card's own eyebrow.
@@ -88,7 +138,8 @@ class NowPlayingItem {
       title: title,
       artist: artist,
       artwork: artwork,
-      refresh: refresh);
+      refresh: refresh,
+      passages: passages);
 }
 
 /// The audio engine under the player: one source at a time. A seam, so the

@@ -138,6 +138,9 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
   bool _readAloud = false;
   bool _aloudBusy = false;
   String? _aloudError;
+  bool _readAloudWhy = true;
+  bool _whyBusy = false;
+  String? _whyError;
 
   /// The last letter the backend BUILT (4.98.0, ADR-131) — the preview's one
   /// source. `_letterLoaded` false until the read answers; `_letterError` is a
@@ -235,6 +238,7 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
 
   void _populateForm(NewsletterSettings s) {
     _readAloud = s.readAloud;
+    _readAloudWhy = s.readAloudWhy;
     setState(() {
       _populated = true;
       _saved = false;
@@ -368,6 +372,23 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
       _aloudBusy = false;
       _aloudError = error;
       if (error == null) _readAloud = settings.newsletter?.readAloud ?? next;
+    });
+  }
+
+  Future<void> _toggleReadAloudWhy(bool next) async {
+    final settings = context.read<SettingsNotifier>();
+    setState(() {
+      _whyBusy = true;
+      _whyError = null;
+    });
+    final error = await settings.setReadAloudWhy(next);
+    if (!mounted) return;
+    setState(() {
+      _whyBusy = false;
+      _whyError = error;
+      if (error == null) {
+        _readAloudWhy = settings.newsletter?.readAloudWhy ?? next;
+      }
     });
   }
 
@@ -641,6 +662,22 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
             onChanged: !_populated || _aloudBusy ? null : _toggleReadAloud,
           ),
           KitDSlot(_aloudError == null ? null : KitFailureInline(_aloudError!)),
+          // 5.123.0 (ADR-315): only while the letter is read aloud.
+          if (_readAloud) ...[
+            const SizedBox(height: 8),
+            KitConfigToggle(
+              key: const ValueKey('lset-read-aloud-why'),
+              icon: Icons.chat_bubble_outline,
+              title: 'Say why each passage was chosen',
+              description:
+                  'The voice reads “Why this, today” before each passage. '
+                  'The letter itself shows it either way.',
+              value: _readAloudWhy,
+              busy: _whyBusy,
+              onChanged: !_populated || _whyBusy ? null : _toggleReadAloudWhy,
+            ),
+            KitDSlot(_whyError == null ? null : KitFailureInline(_whyError!)),
+          ],
         ],
       ),
     ),

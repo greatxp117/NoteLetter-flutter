@@ -3756,3 +3756,16 @@ a new obligation on a finished screen is a new item.
 - shots: letter-settings-draw-from
 - extra_gates: none
 - notes: Xavier 2026-12-24: "Yes, add that control", one control over 36 shelves. Two ghost KitButtons; one press writes only the shelves that have to change (own mode muted for on; own lead or mixed, or a top-level shelf with none, for off), four at a time through TagsNotifier.updateTag. The pressed button carries the busy mark, the rows still to change are held without one. The first refusal starts no further write and is one dense §14.2 line with the number not changed. The writes go on if the page is left.
+
+## F-259 · The passage being heard: a playing letter names its source, with More and Less from this source (its Priority); Say why each passage was chosen (5.123.0, ADR-315)
+- status: done 2026-12-24
+- screen: letters
+- route: /letters/latest?listen=1
+- spec: spec/screens/letters.md §Listen; spec/api/audio.md; spec/decisions/ADR-315-more-or-less-from-a-source-while-listening.md
+- web: src/pages/letters/HeardPassage.jsx; src/pages/letters/LetterListen.jsx; src/pages/reader/Player.jsx; src/pages/LetterSettings.jsx
+- flutter: lib/pages/letters/heard_passage.dart; lib/widgets/kit/kit_heard_passage.dart; lib/services/now_playing.dart; lib/pages/letters/letter_listen.dart; lib/pages/reader/listen_player.dart; lib/models/newsletter_settings.dart; lib/state/settings_notifier.dart; lib/pages/letter_settings_page.dart; test/contract/letter_heard_passage_test.dart
+- folds: 5.123.0
+- device_test: none
+- shots: none
+- extra_gates: none
+- notes: Xavier 2026-12-24: "be able to, while listening, mark a button like more from this source or less from this source", and "ability to turn off the why this was chosen in the narration". HeardPassage.indexAt reads the app's player's clock over fn_letter_audio's passages, kept on NowPlayingItem. The buttons send fn_update_document {sourcePriority: 0.8 | 0.2 | null}, every answer kept under its own source. The stored priority is read with findOwnDocument, so a source deleted since is an empty answer, not a refusal. Compared with web in both themes from a widget render. The skip buttons draw web's IcoBack15 and IcoFwd15: both had drawn the retry glyph, whose arrow runs the other way.

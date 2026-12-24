@@ -564,7 +564,8 @@ class Api {
 
   /// The letter read aloud (5.100.0, ADR-293; api/audio.md §fn_letter_audio):
   /// a 1-hour signed URL for the narration of one of the reader's daily
-  /// letters, `{audio_url, cached}`. Asked only where [offersListen] offers it.
+  /// letters, `{audio_url, cached, passages}`: `passages` says where each one
+  /// begins (5.123.0, ADR-315). Asked only where [offersListen] offers it.
   Future<Map<String, dynamic>> letterAudio(String newsletterId) =>
       _http.post('/fn_letter_audio', data: {'newsletterId': newsletterId});
 

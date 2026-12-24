@@ -8,6 +8,7 @@ import '../../services/now_playing.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/kit/kit.dart';
 import '../reader/listen_player.dart';
+import 'heard_passage.dart';
 import 'letter_reader.dart' show letterTitle;
 
 /// The letter, read aloud (screens/letters.md §Listen, 5.100.0, ADR-293; web
@@ -111,6 +112,7 @@ class _LetterListenState extends State<LetterListen> {
           url: url,
           title: letterTitle(letter),
           artist: letterReadAloud,
+          passages: HeardPassage.listFrom(res['passages']),
           // A lapsed URL is asked for again, once (§45 rule 2).
           refresh: () async {
             final r = await Api.instance.letterAudio(id);
@@ -161,6 +163,13 @@ class _LetterListenState extends State<LetterListen> {
           title: letterTitle(widget.letter),
           view: view,
           error: _error ?? _np.error,
+          child: switch (_np.item?.passages) {
+            final List<HeardPassage> p when p.isNotEmpty => LetterHeardPassage(
+              passages: p,
+              time: view.time,
+            ),
+            _ => null,
+          },
         ),
       );
     }
