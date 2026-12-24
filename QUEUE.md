@@ -3769,3 +3769,16 @@ a new obligation on a finished screen is a new item.
 - shots: none
 - extra_gates: none
 - notes: Xavier 2026-12-24: "be able to, while listening, mark a button like more from this source or less from this source", and "ability to turn off the why this was chosen in the narration". HeardPassage.indexAt reads the app's player's clock over fn_letter_audio's passages, kept on NowPlayingItem. The buttons send fn_update_document {sourcePriority: 0.8 | 0.2 | null}, every answer kept under its own source. The stored priority is read with findOwnDocument, so a source deleted since is an empty answer, not a refusal. Compared with web in both themes from a widget render. The skip buttons draw web's IcoBack15 and IcoFwd15: both had drawn the retry glyph, whose arrow runs the other way.
+
+## F-260 · The serif is thicker, in seven roles: Source Serif 4 at 700 and optical size 36 where the display type was 600 at 60 (ADR-316, 5.124.0)
+- status: blocked: Xavier's approval of the look on web, asked 2026-12-24 (port after approval)
+- screen: all
+- route: every screen
+- spec: spec/decisions/ADR-316-the-serif-is-thicker-in-seven-roles.md; spec/design-tokens.md §Type; spec/component-kit.md
+- web: src/styles/theme.css; tests/contract/type-roles.test.js
+- flutter: lib/theme/app_theme.dart; lib/widgets/kit/kit_text.dart; lib/widgets/kit/kit_heard_passage.dart; lib/pages/reader/manuscript_panel.dart; lib/pages/reader/speed_read_panel.dart; lib/pages/search/search_field.dart; test/contract/type_roles_test.dart (new)
+- folds: 5.124.0
+- device_test: none (type only; no data read or written)
+- shots: none
+- extra_gates: a type_roles test reading design-tokens.md §Type's table (seven roles: weight light and dark, optical size, tracking) against app_theme.dart, and refusing a serif style that names a weight or an optical size of its own
+- notes: Xavier 2026-12-24: "let's go with Source Bold, but remember, almost everything is going to have to be changed for this new font set". Live on web, the letter and the extension the same day. The seven roles go in AppTheme (AppTheme.serif takes a role, not a weight and an opsz); every one of the 45 files that set a serif weight or an optical size names a role instead. Sizes and line heights do not move, except the sign-in title. KitHeardPassage's w400 italic is `aside`. Weights step down in the dark theme (display 700 to 680), so a role is resolved with the theme. All 729 of web's committed frames predate this: they are re-shot in ONE batch with this item, both clients' together (screenshot_pair_check holds the copies byte for byte), never screen by screen.
