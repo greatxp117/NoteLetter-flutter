@@ -781,7 +781,7 @@ class Api {
   // ── Newsletter (INV-09) ───────────────────────────────────────────────────
 
   /// Partial settings update; the caller supplies canonical keys
-  /// (`emailAddress`, `dateRangeDays`, …). Backend rejects unknown keys (2.0.0).
+  /// (`emailAddress`, `excludeRecentDays`, …). Backend rejects unknown keys (2.0.0).
   Future<Map<String, dynamic>> updateNewsletterSettings(
           Map<String, dynamic> partial) =>
       _http.put('/fn_newsletter_settings', data: partial);

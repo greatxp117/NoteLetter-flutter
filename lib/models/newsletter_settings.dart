@@ -1,10 +1,11 @@
 /// `/users/{uid}/settings/newsletter` — fields per contract data-model.md.
 /// `purposeEmbedding` is never read/rendered (INV-05); it isn't modeled here.
 ///
-/// Canonical field names (contract 2.0.0, ADR-009): `emailAddress` and
-/// `dateRangeDays`. The pre-2.0.0 names `email`/`lookbackDays` are gone — the
-/// backend now rejects them with a 400 (the write is all-or-nothing), so this
-/// model must both read and send only the canonical keys.
+/// The recipient is `emailAddress` (contract 2.0.0, ADR-009). The pre-2.0.0
+/// name `email` is gone — the backend rejects it with a 400 (the write is
+/// all-or-nothing), so this model must both read and send only the canonical
+/// key. The date range is retired (5.125.0, ADR-318): the letter draws from
+/// the whole library, so nothing here reads or sends one.
 class NewsletterSettings {
   final bool enabled;
   final String emailAddress;
@@ -13,7 +14,6 @@ class NewsletterSettings {
   final String frequency;
   final String purposeText;
   final List<String> sourceTypes;
-  final int dateRangeDays;
 
   /// How many items a letter carries. Contract-accepted since 2.0.0 and never
   /// modelled here. **Half of it is the per-letter pin cap** (INV-16), which is
@@ -59,7 +59,6 @@ class NewsletterSettings {
     this.frequency = 'daily',
     this.purposeText = '',
     this.sourceTypes = const [],
-    this.dateRangeDays = 30, // contract default (rolling window)
     this.itemsPerNewsletter = 5, // contract default
     this.excludeRecentDays = 7, // contract default
     this.readAloud = false,
@@ -94,7 +93,6 @@ class NewsletterSettings {
       frequency: text('frequency', 'daily'),
       purposeText: json['purposeText'] as String? ?? '',
       sourceTypes: (json['sourceTypes'] as List?)?.cast<String>() ?? [],
-      dateRangeDays: json['dateRangeDays'] as int? ?? 30,
       itemsPerNewsletter: items == null || items == 0 ? 5 : items,
       excludeRecentDays: count('excludeRecentDays') ?? 7,
       readAloud: json['readAloud'] == true,
@@ -117,7 +115,6 @@ class NewsletterSettings {
       if (emailAddress.isNotEmpty) 'emailAddress': emailAddress,
       if (purposeText.isNotEmpty) 'purposeText': purposeText,
       if (sourceTypes.isNotEmpty) 'sourceTypes': sourceTypes,
-      'dateRangeDays': dateRangeDays,
       'itemsPerNewsletter': itemsPerNewsletter,
       'excludeRecentDays': excludeRecentDays,
     };
@@ -131,7 +128,6 @@ class NewsletterSettings {
     String? frequency,
     String? purposeText,
     List<String>? sourceTypes,
-    int? dateRangeDays,
     int? itemsPerNewsletter,
     int? excludeRecentDays,
     bool? readAloud,
@@ -145,7 +141,6 @@ class NewsletterSettings {
       frequency: frequency ?? this.frequency,
       purposeText: purposeText ?? this.purposeText,
       sourceTypes: sourceTypes ?? this.sourceTypes,
-      dateRangeDays: dateRangeDays ?? this.dateRangeDays,
       itemsPerNewsletter: itemsPerNewsletter ?? this.itemsPerNewsletter,
       excludeRecentDays: excludeRecentDays ?? this.excludeRecentDays,
       readAloud: readAloud ?? this.readAloud,
