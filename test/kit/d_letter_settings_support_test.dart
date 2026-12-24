@@ -875,9 +875,13 @@ void main() {
       await _unmount(tester);
     });
 
-    testWidgets('Draw from counts in words: 1 shelf, all shelves', (
+    // ADR-314: which shelves are in is each shelf's own, so Save says nothing
+    // about them, and a list stored before 5.122.0 is read by nothing.
+    testWidgets('Draw from is the shelves’ own modes, and Save sends none', (
       tester,
     ) async {
+      final api = _Api();
+      ApiService.instance.httpClientAdapter = api;
       await _letterSettings(
         tester,
         _Fs(
@@ -890,6 +894,7 @@ void main() {
             'user_id': 'u1',
             'title': 'Pasta',
             'color': 'sage-500',
+            'letter_mode': 'muted',
           }),
           Tag.fromJson('s2', {
             'user_id': 'u1',
@@ -898,7 +903,19 @@ void main() {
           }),
         ],
       );
-      expect(find.text('1 shelf'), findsOneWidget);
+      expect(find.text('1 of 2 shelves'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey('lset-save')));
+      await tester.tap(find.byKey(const ValueKey('lset-save')));
+      await _settle(tester);
+      expect(api.sent.single.path, endsWith('/fn_newsletter_settings'));
+      expect((api.sent.single.data as Map).keys.toSet(), {
+        'emailAddress',
+        'frequency',
+        'deliveryTime',
+        'timezone',
+        'itemsPerNewsletter',
+        'excludeRecentDays',
+      });
       await _unmount(tester);
     });
   });

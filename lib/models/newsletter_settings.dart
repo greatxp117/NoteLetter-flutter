@@ -25,10 +25,6 @@ class NewsletterSettings {
   /// letter doesn't echo itself (2.2.0 surfaces this as an editable control).
   final int excludeRecentDays;
 
-  /// Shelf **titles**, not ids — they bias chunk scoring by topic rather than
-  /// scoping to a shelf (letters.md; web `topicFilters` in LetterSettings).
-  final List<String> topicFilters;
-
   /// The letter read aloud (5.100.0, ADR-293): each sent letter is narrated
   /// and Listen is offered on it ([offersListen]). Absent is off. Written ONLY
   /// by its own switch (`{readAloud}` alone), never by [toJson]: Save would
@@ -61,7 +57,6 @@ class NewsletterSettings {
     this.dateRangeDays = 30, // contract default (rolling window)
     this.itemsPerNewsletter = 5, // contract default
     this.excludeRecentDays = 7, // contract default
-    this.topicFilters = const [],
     this.readAloud = false,
     this.timeStored = false,
   });
@@ -96,7 +91,6 @@ class NewsletterSettings {
       dateRangeDays: json['dateRangeDays'] as int? ?? 30,
       itemsPerNewsletter: items == null || items == 0 ? 5 : items,
       excludeRecentDays: count('excludeRecentDays') ?? 7,
-      topicFilters: (json['topicFilters'] as List?)?.cast<String>() ?? const [],
       readAloud: json['readAloud'] == true,
       timeStored:
           json['deliveryTime'] is String &&

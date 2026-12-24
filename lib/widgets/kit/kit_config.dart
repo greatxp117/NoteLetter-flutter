@@ -306,15 +306,24 @@ class KitConfigStatic extends StatelessWidget {
 }
 
 /// `.src-toggle` — one row of a choose-from list inside a config group
-/// (letter settings' **Draw from**): the shelf's §35 cloth label (an 8px dot
-/// and a sans 14 name until 2026-12-13, `features/shelf-chooser-label.md`),
-/// a [KitSwitch] at the end; 9px of vertical padding and a `--rule` between
-/// rows, none above the first.
+/// (letter settings' **Draw from**, screens/letters.md): the shelf's §35 cloth
+/// label, a sub-shelf after its ancestors' [path], and a [KitSwitch] at the
+/// end. [note] says beside the label what the switch cannot (*Lead*, *Muted by
+/// Taxes*). The row writes for itself: [busy] is the §6.1 mark on its knob and
+/// [error] a dense §14.2 line under it. 9px of vertical padding and a `--rule`
+/// between rows, none above the first.
 class KitSourceToggle extends StatelessWidget {
   /// A `/tags.color` token name; an unknown value resolves muted.
   final String? colorToken;
   final String label;
+  final String? path;
+  final String? note;
+
+  /// The switch's accessible name.
+  final String? semanticLabel;
   final bool value;
+  final bool busy;
+  final String? error;
   final ValueChanged<bool>? onChanged;
   final bool first;
 
@@ -323,6 +332,11 @@ class KitSourceToggle extends StatelessWidget {
     required this.label,
     required this.value,
     this.colorToken,
+    this.path,
+    this.note,
+    this.semanticLabel,
+    this.busy = false,
+    this.error,
     this.onChanged,
     this.first = false,
   });
@@ -330,24 +344,50 @@ class KitSourceToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
+    final aside = TextStyle(
+      fontFamily: AppTheme.fontSans,
+      fontSize: 13,
+      height: 19 / 13,
+      color: t.fgMuted,
+    );
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 9),
       decoration: BoxDecoration(
         border: first ? null : Border(top: BorderSide(color: t.rule)),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: KitShelfTag(
-                title: label,
-                color: AppColors.shelfColor(colorToken, dark: t.isDark), // pair-ok: a shelf's stored colour is a fixed data token
+          Row(
+            children: [
+              Expanded(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (path != null) Text(path!.trimRight(), style: aside),
+                    KitShelfTag(
+                      title: label,
+                      color: AppColors.shelfColor(colorToken, dark: t.isDark), // pair-ok: a shelf's stored colour is a fixed data token
+                    ),
+                    if (note != null) Text(note!, style: aside),
+                  ],
+                ),
               ),
-            ),
+              const SizedBox(width: 10),
+              KitSwitch(
+                value: value,
+                busy: busy,
+                tooltip: semanticLabel,
+                onChanged: onChanged,
+              ),
+            ],
           ),
-          const SizedBox(width: 10),
-          KitSwitch(value: value, onChanged: onChanged),
+          if (error != null) ...[
+            const SizedBox(height: 6),
+            KitFailureInline(error!, dense: true),
+          ],
         ],
       ),
     );

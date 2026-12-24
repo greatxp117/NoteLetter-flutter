@@ -3730,3 +3730,16 @@ a new obligation on a finished screen is a new item.
 - shots: reader
 - extra_gates: test/contract/one_home_test.dart; test/kit/shelf_picker_test.dart; test/kit/d_letter_settings_support_test.dart
 - notes: Xavier 2026-12-23: "(shelves thing, and priority) should be part of the dropdown above the catalog card section ... that settings button should be removed from the source page ... and anything else where settings have ended up on multiple pages". KitLetterQuick, ReadingsQuick and Letter length's own write are deleted. A settings page opened by a link carries ?from= and names that page as its way back (settingsFrom, namedOrigin); /letters/settings?at=readings opens at the readings letter. The shelf picker's add control is lower on a phone now, so the picker stands on the keyboard its own field raises (_AboveKeyboard). Compared with web in both themes from a widget render.
+
+## F-257 · Letter settings' Draw from is each shelf's own In your letter: one switch per shelf over letter_mode, written as it is pressed; topicFilters is retired (5.122.0, ADR-314)
+- status: done 2026-12-24
+- screen: letter-settings
+- route: /letters/settings
+- spec: spec/screens/letters.md §Draw from; spec/component-kit.md §28; spec/decisions/ADR-314-the-letters-shelves-are-one-list.md; spec/features/shelf-letter.md
+- web: src/pages/letters/DrawFrom.jsx; src/pages/LetterSettings.jsx
+- flutter: lib/pages/letters/draw_from.dart; lib/pages/letter_settings_page.dart; lib/widgets/kit/kit_config.dart; lib/models/newsletter_settings.dart; lib/state/settings_notifier.dart; test/contract/letter_draw_from_test.dart; test/kit/d_letter_settings_support_test.dart
+- folds: 5.122.0
+- device_test: none
+- shots: letter-settings-draw-from
+- extra_gates: none
+- notes: Xavier 2026-12-24: "it should just reflect what's on the shelf's own setting (i.e., two places for the same list)". LetterDrawFrom reads TagsNotifier and writes with TagsNotifier.updateTag(letterMode: muted | mixed): on = the effective mode is not muted; the row alone is held while its write is out; the switch moves when it lands and gives way to the stored mode as soon as the subscription brings it; a refusal is dense §14.2 under its row. KitSourceToggle gains path, note, semanticLabel, busy, error. Save sends nothing about shelves. Tests: letter_draw_from_test.dart (own / inherited / written / refused / refused read), the page's Save keys in d_letter_settings_support_test.dart.

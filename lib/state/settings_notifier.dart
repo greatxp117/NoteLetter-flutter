@@ -106,7 +106,6 @@ class SettingsNotifier extends ChangeNotifier {
     String? purposeText,
     required int itemsPerNewsletter,
     required int excludeRecentDays,
-    List<String>? topicFilters,
   }) =>
       _put({
         'emailAddress': emailAddress,
@@ -118,7 +117,6 @@ class SettingsNotifier extends ChangeNotifier {
         'purposeText': ?purposeText,
         'itemsPerNewsletter': itemsPerNewsletter,
         'excludeRecentDays': excludeRecentDays,
-        if (topicFilters != null) 'topicFilters': topicFilters,
       });
 
   /// First-run onboarding's ONE write (`spec/screens/onboarding.md` §Rules).

@@ -40,7 +40,7 @@ import 'package:flutter_app/router.dart';
 import 'package:flutter_app/shared/local_flags.dart';
 import 'package:flutter_app/pages/letters/pinned_sources.dart' show pinFailedNote;
 import 'package:flutter_app/pages/sources/sync_folder_picker.dart';
-import 'package:flutter_app/pages/letter_settings_page.dart' show LetterDrawFrom;
+import 'package:flutter_app/pages/letters/draw_from.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 import 'package:flutter_app/widgets/kit/kit_letter_doc.dart' show KitLetterNative;
 import 'package:flutter_app/services/api.dart';
@@ -2460,7 +2460,7 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
       await Scrollable.ensureVisible(tester.element(length), alignment: 0.3);
       await settle();
       return;
-    // Web's `letter-settings-draw-from`: the shelves the letter leans on,
+    // Web's `letter-settings-draw-from`: each shelf's own place in the letter,
     // each its §35 label (UI-only at 5.114.0), the group under the top.
     case 'letter-settings-draw-from':
       await settle();

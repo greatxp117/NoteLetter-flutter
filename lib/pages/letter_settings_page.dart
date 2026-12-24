@@ -8,15 +8,14 @@ import '../shared/reader_origin.dart';
 import '../shared/trim_text.dart';
 import '../models/newsletter_settings.dart';
 import '../models/scripture_newsletter_settings.dart';
-import '../models/tag.dart';
 import '../shared/cooldown.dart';
 import '../state/activation_message.dart';
 import '../state/newsletter_notifier.dart';
 import '../state/schedule.dart';
 import '../state/scripture_letter_notifier.dart';
 import '../state/settings_notifier.dart';
-import '../state/tags_notifier.dart';
 import '../widgets/kit/kit.dart';
+import 'letters/draw_from.dart';
 import 'letters/letter_preview.dart';
 import 'letters/readings_letter.dart' show calendarLabel, calendarNote;
 import '../services/error_text.dart';
@@ -120,11 +119,6 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
     'composition',
     'latest',
   ]);
-
-  /// Draw from — held as shelf TITLES, which is what `topicFilters` stores
-  /// (web LetterSettings). A title no current shelf carries is dropped on the
-  /// next save, as the reference's id-mapped selection drops it.
-  final Set<String> _drawFrom = {};
 
   bool _saving = false;
 
@@ -254,9 +248,6 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
       _frequency = s.frequency;
       _itemsPerLetter = s.itemsPerNewsletter;
       _excludeRecentDays = s.excludeRecentDays;
-      _drawFrom
-        ..clear()
-        ..addAll(s.topicFilters);
     });
     _deliveryTimeCtrl.text = s.deliveryTime;
     _emailCtrl.text = s.emailAddress;
@@ -300,13 +291,10 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
       _saveError = null;
     });
     // `enabled` is deliberately NOT sent here — the switch above owns it.
-    final shelves = context.read<TagsNotifier>().tags;
     final settings = context.read<SettingsNotifier>();
     final purpose = trimText(_purposeCtrl.text);
     final purposeChanged = purpose != _purposeRead;
     final error = await settings.saveLetterSettings(
-      // Titles, not ids: they bias scoring by topic rather than scoping.
-      topicFilters: topicFiltersFor(shelves, _drawFrom),
       emailAddress: email,
       frequency: _frequency,
       deliveryTime: _deliveryTimeCtrl.text.trim(),
@@ -401,7 +389,6 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsNotifier>();
     final rl = context.watch<ScriptureLetterNotifier>();
-    final shelves = context.watch<TagsNotifier>().tags;
     final stored = rl.settings;
     if (stored != null && !_rlPopulated) _populateReadings(stored);
 
@@ -545,7 +532,7 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
               n: n('composition'),
               title: 'Composition',
               children: _populated
-                  ? [..._composition(shelves), save]
+                  ? [..._composition(), save]
                   : [
                       const KitSkeletonLines(
                         lines: [
@@ -728,7 +715,7 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
 
   // ── 2 Composition ──────────────────────────────────────────────────────
 
-  List<Widget> _composition(List<Tag> shelves) => [
+  List<Widget> _composition() => [
     KitFieldGroup(
       label: 'Letter length',
       first: true,
@@ -766,14 +753,8 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
         ],
       ),
     ),
-    // ── Draw from — the shelves the letter leans on ───────────────────────
-    if (shelves.isNotEmpty)
-      LetterDrawFrom(
-        shelves: shelves,
-        selected: _drawFrom,
-        onChanged: (title, v) =>
-            _edit(() => v ? _drawFrom.add(title) : _drawFrom.remove(title)),
-      ),
+    // ── Draw from — each shelf's own *In your letter*, never this form's ──
+    const LetterDrawFrom(),
     // The mission onboarding wrote, which the letter weights passages by
     // (screens/letters.md §Your librarian, 5.48.0): Composition's last field
     // on every client, a draft until Save. Settings' *Your librarian* row is
@@ -984,52 +965,5 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
         ),
       ),
     ];
-  }
-}
-
-/// What **Draw from** saves: the selected shelves' TITLES, in shelf order —
-/// `topicFilters` biases scoring by topic rather than scoping to a shelf. A
-/// stored title no current shelf carries is dropped, as web's id-mapped
-/// selection drops it.
-List<String> topicFiltersFor(List<Tag> shelves, Set<String> selected) => [
-  for (final t in shelves)
-    if (selected.contains(t.title)) t.title,
-];
-
-/// **Draw from** (web LetterSettings `.cfg-group`): a [KitFieldGroup] whose
-/// note counts the shelves in play (`all shelves` when none are), over one
-/// [KitSourceToggle] per shelf — each under a `--rule`, the first too (the
-/// group's label is the reference's first child, so no row is).
-class LetterDrawFrom extends StatelessWidget {
-  final List<Tag> shelves;
-  final Set<String> selected;
-  final void Function(String title, bool on) onChanged;
-
-  const LetterDrawFrom({
-    super.key,
-    required this.shelves,
-    required this.selected,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final on = topicFiltersFor(shelves, selected).length;
-    return KitFieldGroup(
-      label: 'Draw from',
-      note: on == 0 ? 'all shelves' : kitCounted(on, 'shelf', 'shelves'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final s in shelves)
-            KitSourceToggle(
-              label: s.title,
-              colorToken: s.color,
-              value: selected.contains(s.title),
-              onChanged: (v) => onChanged(s.title, v),
-            ),
-        ],
-      ),
-    );
   }
 }
