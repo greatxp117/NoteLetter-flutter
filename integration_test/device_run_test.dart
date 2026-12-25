@@ -5981,14 +5981,19 @@ void main() {
 
       // Rule 3: a drag of the results ends editing as the list moves.
       await up(field, 'Search, for the drag');
-      final row = rows.hitTestable().first;
-      expect(row, findsOneWidget, reason: 'no result above the keyboard');
+      // A result's top is what shows above the keyboard: the *Go to* row over
+      // the results (F-248's screens on) leaves its middle under it.
+      final row = rows.first;
+      final grip = tester.getTopLeft(row) + const Offset(60, 24);
+      expect(grip.dy, lessThan(tester.view.physicalSize.height /
+              tester.view.devicePixelRatio - kb()),
+          reason: 'no result above the keyboard');
       final page = find
           .ancestor(of: row, matching: find.byType(Scrollable))
           .first;
       final pos = tester.state<ScrollableState>(page).position;
       final before = pos.pixels;
-      await tester.dragFrom(tester.getCenter(row), const Offset(0, -160));
+      await tester.dragFrom(grip, const Offset(0, -160));
       await settle();
       expect(pos.pixels, isNot(before), reason: 'the drag did not scroll');
       down("a drag of Search's results");
@@ -6395,9 +6400,21 @@ void main() {
       final letter = np.item!.title;
       final letterKey = np.item!.key;
 
+      // An opened letter is a sheet over the app: its own way back closes it,
+      // and only then is its card off the screen.
+      Future<void> closeLetter() async {
+        await tester.tap(find.byKey(const ValueKey('d-bar-back')).last);
+        await until(() => find.byType(LetterListen).evaluate().isEmpty,
+            'the letter did not close');
+      }
+
+      await closeLetter();
       router.go('/sources');
       await pumpFor(tester, total: const Duration(seconds: 2));
-      expect(bar, findsOneWidget);
+      expect(bar, findsOneWidget,
+          reason: 'no bar once the letter was left: holding ${np.item?.key}, '
+              'its card on screen: ${np.cardOnScreen}, at '
+              '${router.state.uri}');
       expect(find.descendant(of: bar, matching: find.text(letter)),
           findsOneWidget);
       expect(
@@ -6415,6 +6432,7 @@ void main() {
       expect(np.item?.key, letterKey);
 
       // Close: the bar and the system's entry go.
+      await closeLetter();
       router.go('/sources');
       await pumpFor(tester, total: const Duration(seconds: 1));
       await tester.tap(find.descendant(of: bar, matching: find.byTooltip('Close')));
@@ -7786,13 +7804,18 @@ KitSections _readerSections(WidgetTester tester) => tester
     .widget<KitSecPeek>(find.byType(KitSecPeek, skipOffstage: false))
     .sections;
 
-/// A Contents jump (kit §29/§30): on a phone, drop the running head and tap
-/// the section's row, which folds it and scrolls there.
+/// A Contents jump (kit §29/§30): on a phone, drop the sheet and tap the
+/// section's row, which folds it and scrolls there. The bar offers the sheet
+/// two ways (F-248): its button while the page rests at its top, the running
+/// line once the masthead has gone under. A closed sheet stays in the tree, so
+/// finding its row says nothing about whether it can be pressed.
 Future<void> _readerJump(WidgetTester tester, String label) async {
-  final peek = find.byKey(const ValueKey('d-peek'));
-  if (peek.evaluate().isNotEmpty) {
-    await tester.tap(peek);
-    for (var i = 0; i < 4; i++) {
+  final line = find.byKey(const ValueKey('d-peek'));
+  final button = find.byKey(const ValueKey('d-bar-sheet'));
+  final opens = line.evaluate().isNotEmpty ? line : button;
+  if (opens.evaluate().isNotEmpty) {
+    await tester.tap(opens);
+    for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 150));
     }
   }

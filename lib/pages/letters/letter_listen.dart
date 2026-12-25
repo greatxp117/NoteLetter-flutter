@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../models/newsletter.dart';
-import '../../services/api.dart';
 import '../../services/api_service.dart';
 import '../../services/error_text.dart';
+import '../../services/letter_audio.dart';
 import '../../services/now_playing.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/kit/kit.dart';
@@ -95,33 +95,14 @@ class _LetterListenState extends State<LetterListen> {
     });
     bool current() => mounted && widget.letter.id == id;
     try {
-      final res = await Api.instance.letterAudio(id);
+      final item = await letterItem(letter);
       if (!current()) return;
-      final url = res['audio_url'] as String?;
-      // fn_letter_audio is synchronous: a 200 always carries `audio_url`
-      // (api/audio.md). A 200 without one is a failure, never a queue.
-      if (url == null || url.isEmpty) {
+      if (item == null) {
         setState(() => _error = listenLoadFailed);
         return;
       }
       setState(() => _asking = false);
-      await _np.start(
-        NowPlayingItem(
-          kind: NowPlayingKind.letter,
-          id: id,
-          url: url,
-          title: letterTitle(letter),
-          artist: letterReadAloud,
-          passages: HeardPassage.listFrom(res['passages']),
-          // A lapsed URL is asked for again, once (§45 rule 2).
-          refresh: () async {
-            final r = await Api.instance.letterAudio(id);
-            final u = r['audio_url'] as String?;
-            return u == null || u.isEmpty ? null : u;
-          },
-        ),
-        play: true,
-      );
+      await _np.start(item, play: true);
     } on ApiException catch (e) {
       if (current()) setState(() => _error = e.message);
     } catch (e) {

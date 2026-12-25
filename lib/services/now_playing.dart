@@ -348,6 +348,25 @@ class NowPlaying extends ChangeNotifier {
   bool get playing => _playing;
   String? get error => _error;
 
+  /// While a car is connected ([CarPlay], features/carplay.md) the system's
+  /// entry names the source being read where the lock screen says *The letter,
+  /// read aloud*: it is what the car's *Less* and *More* are about.
+  bool _namesPassages = false;
+  int _named = -1;
+  set namesPassages(bool on) {
+    if (on == _namesPassages) return;
+    _namesPassages = on;
+    _sync();
+  }
+
+  /// The system entry's second line.
+  String? get systemArtist {
+    final it = _item;
+    if (it == null || !_namesPassages || it.passages.isEmpty) return it?.artist;
+    final at = HeardPassage.indexAt(it.passages, _time);
+    return it.passages[at < 0 ? 0 : at].name;
+  }
+
   /// Speed (reader.md §Playback speed; §45 rule 3): the reader's stored rate,
   /// read live, so the Speed on a card and the system's rate are one value.
   double get rate => ReaderPrefs.current.value.rate;
@@ -572,7 +591,11 @@ class NowPlaying extends ChangeNotifier {
       _reasked = false;
     }
     notifyListeners();
+    if (_namesPassages && _passageNow != _named) _sync();
   }
+
+  int get _passageNow =>
+      HeardPassage.indexAt(_item?.passages ?? const [], _time);
 
   void _onDuration(Duration d) {
     if (_item == null) return;
@@ -620,6 +643,7 @@ class NowPlaying extends ChangeNotifier {
       s.clear();
       return;
     }
+    _named = _passageNow;
     s.show(it,
         position: _time,
         duration: _duration,
@@ -740,7 +764,7 @@ class NowPlayingHandler extends BaseAudioHandler
     final next = MediaItem(
       id: item.key,
       title: item.title.isEmpty ? 'Untitled' : item.title,
-      artist: item.artist,
+      artist: _np.isCurrent(item.key) ? _np.systemArtist : item.artist,
       album: nowPlayingAlbum,
       artUri: art != null ? Uri.tryParse(art) : _icon,
       duration: duration > Duration.zero ? duration : null,

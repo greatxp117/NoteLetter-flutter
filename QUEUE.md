@@ -3810,7 +3810,7 @@ a new obligation on a finished screen is a new item.
 - notes: Xavier 2026-12-24: "build reminders in the app for those who haven't written their purpose". Compared with web in both themes from a widget render; the study band and this card are one part now (KitOfferBand).
 
 ## F-263 · CarPlay, off until Apple grants the entitlement; and the app on iOS's scenes over one engine (UI-only at 5.125.0)
-- status: open
+- status: done 2026-12-24
 - screen: none
 - route: none
 - spec: spec/features/carplay.md; spec/component-kit.md §45; spec/screens/letters.md §Listen
@@ -3821,3 +3821,16 @@ a new obligation on a finished screen is a new item.
 - shots: none
 - extra_gates: xcodebuild test RunnerTests (CarScreensTests, OneEngineTests); RunnerUITests/WidgetLinkTests, warm and cold; tool/sweep_background_test.sh
 - notes: Xavier 2026-12-24: "Yes, I do want the CarPlay app". No car's display exists in Xcode 27's simulators, so the screen itself is unseen until the entitlement is granted and a phone is on a cable.
+
+## F-264 · A link opens its page, not the page under a sheet: the widget's Search came up beneath an open letter (UI-only at 5.125.0)
+- status: done 2026-12-24
+- screen: none
+- route: none
+- spec: spec/screens/widget.md §Deep links
+- web: none
+- flutter: lib/router.dart; lib/main.dart; test/contract/link_clears_overlays_test.dart (new); ios/RunnerUITests/WidgetLinkTests.swift
+- folds: none
+- device_test: none
+- shots: none
+- extra_gates: RunnerUITests/WidgetLinkTests testSearchOverAnOpenLetter, on the app just installed (xcodebuild ran an older one)
+- notes: Found while proving F-263's links. Its own test had passed: it asked for a keyboard, and there was one, over the letter. An overlay that is holding (a draft it asks about) still stays.

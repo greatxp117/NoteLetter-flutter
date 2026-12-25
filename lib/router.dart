@@ -88,6 +88,48 @@ String? widgetLinkLocation(Uri uri) {
   ).toString();
 }
 
+/// A link from outside while something stands over the page
+/// (screens/widget.md §Deep links). A link changes only the page, and an
+/// overlay is not one: the widget's Search came up beneath an open letter, the
+/// keyboard over it. So what stands over the page is closed first, on both
+/// stacks an overlay is pushed on: the root's (sheets, dialogs) and the support
+/// shell's (the letter, and a source pushed over it). One that is holding (a
+/// draft it would ask about, a call in flight: its [PopScope]) stays, with
+/// everything under it, and the link's page waits below.
+///
+/// Attached before the app draws, so it is asked before go_router's own
+/// observer, and it claims nothing: the link goes on to the router.
+class LinkClearsOverlays with WidgetsBindingObserver {
+  LinkClearsOverlays(this._router);
+  final GoRouter _router;
+
+  void attach() => WidgetsBinding.instance.addObserver(this);
+  void detach() => WidgetsBinding.instance.removeObserver(this);
+
+  @override
+  Future<bool> didPushRouteInformation(
+    RouteInformation routeInformation,
+  ) async {
+    final uri = routeInformation.uri;
+    if (widgetLinkLocation(uri) != null || uri.path.startsWith('/reader/')) {
+      if (_clear(_router.routerDelegate.navigatorKey.currentState)) {
+        _clear(supportShellNavigatorKey.currentState);
+      }
+    }
+    return false;
+  }
+
+  /// Down to the stack's first page. False when something held.
+  bool _clear(NavigatorState? nav) {
+    var held = false;
+    nav?.popUntil((r) {
+      if (r.isFirst) return true;
+      return held = r.popDisposition == RoutePopDisposition.doNotPop;
+    });
+    return !held;
+  }
+}
+
 GoRouter createRouter(AuthNotifier authNotifier) {
   return GoRouter(
     refreshListenable: authNotifier,

@@ -12,6 +12,13 @@ import WidgetKit
   static let appGroup = "group.xp.NoteLetter.Flutter"
   static let keychainGroup = "3SA8A2JP3T.xp.NoteLetter.Flutter.shared"
 
+  /// The app's ONE Flutter engine (features/carplay.md §One engine, two
+  /// scenes). It belongs to the app and not to a window, because a window is
+  /// not always there: a car opens the app with the phone locked, and iOS wakes
+  /// it in the background for the camera-roll sweep, with no scene at all. The
+  /// phone's window shows it (SceneDelegate.swift) and lets go of it.
+  @objc private(set) lazy var engine = FlutterEngine(name: "NoteLetter")
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -42,12 +49,22 @@ import WidgetKit
       print("NoteLetter: shared keychain group unavailable — \(error)")
     }
 
-    GeneratedPluginRegistrant.register(with: self)
+    // Before `super`: what the plugins registered here hear of the launch.
+    startEngine()
+
+    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  /// Runs `main()` and gives it its plugins and our channels. `main` itself
+  /// begins on the next turn of the run loop, so nothing it asks for is early.
+  private func startEngine() {
+    engine.run()
+    GeneratedPluginRegistrant.register(with: engine)
 
     // F-125 S1: the camera-roll sweep's native bridge (ios/Runner/CameraSweep).
     // Registering asks for nothing: the photo prompt fires only when the Dart
     // side calls `requestAccess`, on the user turning the sweep on (spec §1).
-    if let registrar = self.registrar(forPlugin: "NoteLetterCameraSweep") {
+    if let registrar = engine.registrar(forPlugin: "NoteLetterCameraSweep") {
       CameraSweepChannel.register(with: registrar.messenger())
       SweepBackgroundTask.connect(registrar.messenger())
     }
@@ -57,7 +74,7 @@ import WidgetKit
     // the App Group; a debug app on prod clears it, and the debug extension
     // then refuses (ios/Share/EmulatorConfig.swift). A release build never
     // writes, and a release extension never reads.
-    if let registrar = self.registrar(forPlugin: "NoteLetterShareConfig") {
+    if let registrar = engine.registrar(forPlugin: "NoteLetterShareConfig") {
       let channel = FlutterMethodChannel(
         name: "xp.noteletter/share_config", binaryMessenger: registrar.messenger())
       channel.setMethodCallHandler { call, result in
@@ -79,7 +96,7 @@ import WidgetKit
     // 5.100.0 (ADR-293): the home-screen widget's reload. The widget reads
     // its own data and reloads hourly; the app asks sooner when it knows the
     // widget is out of date (lib/services/home_widget.dart).
-    if let registrar = self.registrar(forPlugin: "NoteLetterHomeWidget") {
+    if let registrar = engine.registrar(forPlugin: "NoteLetterHomeWidget") {
       let channel = FlutterMethodChannel(
         name: "xp.noteletter/widget", binaryMessenger: registrar.messenger())
       channel.setMethodCallHandler { call, result in
@@ -89,7 +106,9 @@ import WidgetKit
       }
     }
 
-    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    if let registrar = engine.registrar(forPlugin: "NoteLetterCarPlay") {
+      CarScreens.shared.connect(messenger: registrar.messenger())
+    }
   }
 
   /// F-125 S4: the system woke or relaunched the app because the sweep's

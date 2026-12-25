@@ -1,11 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../services/api.dart';
-import '../../services/api_service.dart';
-import '../../services/error_text.dart';
-import '../../services/firestore_service.dart';
 import '../../services/now_playing.dart';
-import '../../shared/priority.dart';
+import '../../services/source_weights.dart';
 import '../../widgets/kit/kit.dart';
 
 /// The passage being heard (screens/letters.md §Listen, 5.123.0, ADR-315; web
@@ -13,10 +9,10 @@ import '../../widgets/kit/kit.dart';
 /// which passage this is, the source it comes from, and *More from this
 /// source* / *Less from this source*.
 ///
-/// Both are the source's own Priority ([priorityChoices]), High and Low,
-/// written with the call its page uses, so the two cannot disagree. Pressing
-/// the lit one puts the source back to the default. Write before you move: a
-/// button lights only once the server has the value.
+/// Both are the source's own Priority, High and Low, written with the call its
+/// page uses, so the two cannot disagree ([SourceWeights], which the car's
+/// buttons share). Pressing the lit one puts the source back to the default.
+/// Write before you move: a button lights only once the server has the value.
 class LetterHeardPassage extends StatefulWidget {
   const LetterHeardPassage({
     super.key,
@@ -37,14 +33,10 @@ const _notes = {
   'low': 'Priority Low. It weighs less in your letters and search.',
 };
 
-/// What stands in for a priority on a source that is not in the library.
-const _gone = 'gone';
-
 class _LetterHeardPassageState extends State<LetterHeardPassage> {
-  // Every answer is kept under its own source: the next passage may begin
-  // while a write for this one is out.
-  final Map<String, String> _chosen = {};
-  final Map<String, String> _busy = {};
+  final SourceWeights _weights = SourceWeights.instance;
+
+  /// The sources this card has read: each is asked once a mount.
   final Set<String> _asked = {};
   ({String docId, String name, String message})? _failed;
 
@@ -63,69 +55,38 @@ class _LetterHeardPassageState extends State<LetterHeardPassage> {
     _read();
   }
 
-  /// The source's stored priority, once per source.
-  Future<void> _read() async {
+  void _read() {
     final id = _passage.documentId;
-    if (id.isEmpty || !_asked.add(id)) return;
-    try {
-      final doc = await FirestoreService.instance.findOwnDocument(id);
-      if (!mounted) return;
-      setState(
-        () => _chosen.putIfAbsent(
-          id,
-          () => doc == null ? _gone : priorityChoice(doc),
-        ),
-      );
-    } catch (_) {
-      // Unread leaves both buttons unlit, and a press still sends exactly what
-      // it says.
-    }
+    if (id.isNotEmpty && _asked.add(id)) _weights.read(id);
   }
 
   Future<void> _press(String choice) async {
     final p = _passage;
-    final id = p.documentId;
-    final next = _chosen[id] == choice ? 'default' : choice;
-    setState(() {
-      _failed = null;
-      _busy[id] = choice;
-    });
-    String? error;
-    try {
-      await Api.instance.updateDocument(id, {
-        'sourcePriority': priorityChoices
-            .firstWhere((c) => c.id == next)
-            .value,
-      });
-    } on ApiException catch (e) {
-      error = e.message;
-    } catch (e) {
-      error = describeSdkError(e);
-    }
-    if (!mounted) return;
-    setState(() {
-      _busy.remove(id);
-      if (error == null) {
-        _chosen[id] = next;
-      } else {
-        _failed = (docId: id, name: p.name, message: error);
-      }
-    });
+    setState(() => _failed = null);
+    final error = await _weights.press(p.documentId, choice);
+    if (!mounted || error == null) return;
+    // The next passage may have begun while the write was out.
+    setState(
+      () => _failed = (docId: p.documentId, name: p.name, message: error),
+    );
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ListenableBuilder(listenable: _weights, builder: (_, _) => _card());
+
+  Widget _card() {
     final at = _at;
     final p = _passage;
     final id = p.documentId;
-    final lit = _chosen[id];
+    final lit = _weights.chosen(id);
     final failed = _failed;
     return KitHeardPassage(
       place: at < 0
           ? 'Up first'
           : 'Passage ${at + 1} of ${widget.passages.length}',
       source: p.name,
-      actions: id.isEmpty || lit == _gone
+      actions: !_weights.offers(id)
           ? const []
           : [
               for (final (choice, label, icon) in const [
@@ -137,8 +98,8 @@ class _LetterHeardPassageState extends State<LetterHeardPassage> {
                   label: label,
                   icon: icon,
                   on: lit == choice,
-                  busy: _busy[id] == choice,
-                  onPressed: _busy.containsKey(id)
+                  busy: _weights.busy(id) == choice,
+                  onPressed: _weights.busy(id) != null
                       ? null
                       : () => _press(choice),
                 ),

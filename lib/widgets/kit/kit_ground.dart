@@ -89,7 +89,13 @@ class KitGround extends StatefulWidget {
   /// Reads the tiles ahead of the first frame, so no page draws without its
   /// paper. A failure is said and survived: this is the ground, not the page.
   static Future<void> prepare() async {
-    final dpr = ui.PlatformDispatcher.instance.implicitView?.devicePixelRatio;
+    final view = ui.PlatformDispatcher.instance.implicitView;
+    // With no window yet (a car, or iOS waking the app in the background) the
+    // scale is 0, and a tile of no pixels is never decoded: `main` would wait
+    // on it for good. The ground builds its own when it is drawn.
+    final dpr = view == null || view.devicePixelRatio <= 0
+        ? null
+        : view.devicePixelRatio;
     await Future.wait([
       _Tiles.loadGrain(),
       if (dpr != null) ...[
