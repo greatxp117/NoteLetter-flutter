@@ -454,8 +454,8 @@ class _Editorial extends StatelessWidget {
           const SizedBox(height: 22),
           for (final line in const [
             'A daily letter from your own archive.',
-            'Chat with an editor you have trained.',
-            'Index stays private. Read-only on Notion + Drive.',
+            'Answers that quote your sources, word for word.',
+            'A library that’s private to you.',
           ])
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
