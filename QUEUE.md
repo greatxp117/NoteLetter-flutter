@@ -3808,3 +3808,16 @@ a new obligation on a finished screen is a new item.
 - shots: none
 - extra_gates: none
 - notes: Xavier 2026-12-24: "build reminders in the app for those who haven't written their purpose". Compared with web in both themes from a widget render; the study band and this card are one part now (KitOfferBand).
+
+## F-263 · CarPlay, off until Apple grants the entitlement; and the app on iOS's scenes over one engine (UI-only at 5.125.0)
+- status: open
+- screen: none
+- route: none
+- spec: spec/features/carplay.md; spec/component-kit.md §45; spec/screens/letters.md §Listen
+- web: none
+- flutter: ios/Runner/AppDelegate.swift; ios/Runner/SceneDelegate.swift (new); ios/Runner/CarPlay/CarScreens.swift (new); ios/Runner/CarPlay/CarState.swift (new); ios/Runner/Info.plist; lib/services/carplay.dart (new); lib/services/source_weights.dart (new); lib/services/letter_audio.dart (new); lib/services/now_playing.dart; test/contract/carplay_test.dart (new); ios/RunnerTests/CarScreensTests.swift (new); ios/RunnerTests/OneEngineTests.swift (new)
+- folds: none
+- device_test: signs in and reaches the library
+- shots: none
+- extra_gates: xcodebuild test RunnerTests (CarScreensTests, OneEngineTests); RunnerUITests/WidgetLinkTests, warm and cold; tool/sweep_background_test.sh
+- notes: Xavier 2026-12-24: "Yes, I do want the CarPlay app". No car's display exists in Xcode 27's simulators, so the screen itself is unseen until the entitlement is granted and a phone is on a cable.
