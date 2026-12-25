@@ -1448,28 +1448,22 @@ class KitLibPeek extends StatelessWidget {
           const SizedBox(width: 10),
         ],
         Expanded(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Flexible(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.serif(
-                    fontSize: 16.5,
-                    height: 22 / 16.5,
-                    fontWeight: FontWeight.w600,
-                    color: wait ? t.fgMuted : t.fg,
-                    opsz: 18,
-                  ),
-                ),
+          child: _TitleFirst(
+            title: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.serif(
+                fontSize: 16.5,
+                height: 22 / 16.5,
+                fontWeight: FontWeight.w600,
+                color: wait ? t.fgMuted : t.fg,
+                opsz: 18,
               ),
-              if (meta != null && meta!.isNotEmpty) ...[
-                const SizedBox(width: 9),
-                Flexible(
-                  child: Text(
+            ),
+            meta: meta == null || meta!.isEmpty
+                ? null
+                : Text(
                     meta!.toUpperCase(),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -1479,9 +1473,6 @@ class KitLibPeek extends StatelessWidget {
                       color: t.fgMuted,
                     ),
                   ),
-                ),
-              ],
-            ],
           ),
         ),
         if (count != null) ...[
@@ -1501,6 +1492,48 @@ class KitLibPeek extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// The line's words: the title as wide as it reads, and its [meta] in what is
+/// left — cut short, or not drawn at all under [_metaMin]. Two [Flexible]s
+/// halved the line between them, so *Hobbies & Recreation* was cut to make
+/// room a one-word meta never used (Xavier 2026-12-25: *"It cuts off the
+/// title, is it important?"*).
+class _TitleFirst extends StatelessWidget {
+  final Widget title;
+  final Widget? meta;
+  const _TitleFirst({required this.title, this.meta});
+
+  static const double _gap = 9;
+  static const double _metaMin = 44;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = meta;
+    if (m == null) return title;
+    return LayoutBuilder(
+      builder: (context, c) => Row(
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: c.maxWidth),
+            child: title,
+          ),
+          Flexible(
+            child: LayoutBuilder(
+              builder: (context, rest) => rest.maxWidth < _gap + _metaMin
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      padding: const EdgeInsets.only(left: _gap),
+                      child: m,
+                    ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

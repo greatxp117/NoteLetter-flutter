@@ -4,21 +4,23 @@ import '../../models/document.dart';
 import '../../shared/cloud_providers.dart';
 import '../../shared/sync_state.dart';
 import '../../state/integrations_read.dart';
+import '../../theme/app_radius.dart';
 import '../../theme/app_shadows.dart';
 import '../../theme/tokens.dart';
 import 'kit_icon.dart';
+import 'kit_provider_logo.dart';
 import 'kit_text.dart';
 
 /// Where a §53 mark is drawn — web `SyncMark`'s `size`.
 enum KitSyncMarkSize {
-  /// After a register row's title (§32): the glyph at 14.
+  /// After a register row's title (§32): the logo at 14.
   row(14),
 
-  /// A seal on a Grid cover's lower right (§33), the glyph at 12 on a 22
-  /// disc of `--surface`.
-  cover(12),
+  /// A seal on a Grid cover's lower right (§33), the logo at 13 on a 22
+  /// disc of `--surface`; a pill, 22 tall, when the turn stands beside it.
+  cover(13),
 
-  /// The reader's catalog card and the Original bar: the glyph at 13.
+  /// The reader's catalog card and the Original bar: the logo at 13.
   figure(13);
 
   const KitSyncMarkSize(this.glyph);
@@ -27,16 +29,20 @@ enum KitSyncMarkSize {
 
 /// Component kit §53 — the sync mark (5.118.0, ADR-311; web
 /// `kit/d/SyncMark.jsx`). A source that came from a connected service says so
-/// wherever a listing names it, and says whether it stays in sync: a sage turn
-/// for kept in sync, an ochre turn for a sync that is paused, and a quiet
-/// cloud for a source only brought in from the service (or whose sync is not
-/// known yet — the mark never claims a sync it has not read). Its words are
-/// its tooltip and its accessible name; the reader says them in full.
+/// wherever a listing names it, and says whether it stays in sync. **Which
+/// service** is the service's own logo ([KitProviderLogo]; Xavier 2026-12-25:
+/// *"what is now the generic cloud icon … should be the logo of the
+/// service"*). **Whether it stays in sync** is a turn beside the logo: sage
+/// for kept in sync, ochre for a sync that is paused. The logo alone is a
+/// source only brought in from the service, or whose sync is not known yet —
+/// the mark never claims a sync it has not read. A service with no logo here
+/// keeps the cloud. Its words are its tooltip and its accessible name; the
+/// reader says them in full.
 ///
 /// The state is read from the document AND the integrations
 /// ([syncStateOf], [IntegrationsRead]); a source with no
-/// `source_integration` draws nothing. The colour sits on the glyph, never on
-/// words, so the contrast gate reads it as a glyph's.
+/// `source_integration` draws nothing. The colour sits on the turn, never on
+/// words, so the contrast gate reads it as a glyph's; the logo keeps its own.
 class KitSyncMark extends StatelessWidget {
   final Document doc;
   final KitSyncMarkSize size;
@@ -64,26 +70,39 @@ class KitSyncMark extends StatelessWidget {
         if (s == null) return const SizedBox.shrink();
         final t = Tokens.of(context);
         final label = syncLabel(s)!;
-        final color = switch (s.state) {
+        final turn = switch (s.state) {
           KitSync.synced => t.positive,
           KitSync.paused => t.warning,
-          KitSync.from => t.fgSubtle,
+          KitSync.from => null,
         };
-        Widget glyph = KitIcon(
-          s.state == KitSync.from ? Icons.cloud_outlined : Icons.sync_rounded,
-          size: size.glyph,
-          color: color,
-        );
+        Widget glyph = KitProviderLogo.has(s.provider)
+            ? KitProviderLogo(provider: s.provider, size: size.glyph)
+            : KitIcon(Icons.cloud_outlined,
+                size: size.glyph, color: t.fgSubtle);
+        if (turn != null) {
+          glyph = Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              glyph,
+              const SizedBox(width: 3),
+              KitIcon(Icons.sync_rounded, size: size.glyph - 1, color: turn),
+            ],
+          );
+        }
         if (size == KitSyncMarkSize.cover) {
-          // `.sync-cover`: a 22 disc of the page's surface, a hairline
-          // `--border` and `--shadow-1`, so it reads on any cloth.
+          // The seal: the page's surface, a hairline `--border` and
+          // `--shadow-1`, so it reads on any cloth — a 22 disc for the logo, a
+          // pill of the same height when the turn is with it.
           glyph = Container(
-            width: 22,
             height: 22,
-            alignment: Alignment.center,
+            width: turn == null ? 22 : null,
+            padding: turn == null
+                ? null
+                : const EdgeInsets.symmetric(horizontal: 5),
+            alignment: turn == null ? Alignment.center : null,
             decoration: BoxDecoration(
               color: t.surface,
-              shape: BoxShape.circle,
+              borderRadius: BorderRadius.circular(AppRadius.pill(22)),
               border: Border.all(color: t.border),
               boxShadow: AppShadows.s1,
             ),

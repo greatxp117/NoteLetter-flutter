@@ -36,6 +36,7 @@ Document _doc(
   'type': type,
   'status': status,
   'chunk_count': ?chunks,
+  'word_count': ?(chunks == null ? null : chunks * 100),
   'view_count': views,
   'author': ?author,
   'created_at': created ?? DateTime(2026, 10, 30).millisecondsSinceEpoch,
@@ -166,9 +167,9 @@ void main() {
           ['c', 'b', 'a', 'd']);
     });
 
-    test('Most passages: a count never taken sorts as none; ties keep order',
+    test('Longest: a count never taken sorts as none; ties keep order',
         () {
-      expect([for (final v in kitSortSources([a, b, c, d], 'passages')) v.id],
+      expect([for (final v in kitSortSources([a, b, c, d], 'words')) v.id],
           ['b', 'a', 'd', 'c']);
     });
 
@@ -186,10 +187,10 @@ void main() {
       final letters =
           kitGroupSources(kitSortSources([a, b, c, d], 'title'), 'title');
       expect([for (final g in letters) g.key], ['#', 'A', 'L', 'Z']);
-      final run = kitGroupSources([a, b], 'passages');
+      final run = kitGroupSources([a, b], 'words');
       expect(run, hasLength(1));
       expect(run.single.label, isNull);
-      expect([for (final s in kSorts) s.$2], ['Recent', 'A–Z', 'Most passages']);
+      expect([for (final s in kSorts) s.$2], ['Recent', 'A–Z', 'Longest']);
     });
   });
 
@@ -466,7 +467,7 @@ void main() {
       expect(jumped, ['K']);
     });
 
-    testWidgets('the register: the rank leads under Most passages; A–Z files '
+    testWidgets('the register: the rank leads under Longest; A–Z files '
         'under its letters', (tester) async {
       final docs = [
         _doc('x', title: 'The Zebra', chunks: 9),
@@ -474,7 +475,7 @@ void main() {
       ];
       await pumpBoth(
         tester,
-        KitLibRegister(items: docs, sort: 'passages'),
+        KitLibRegister(items: docs, sort: 'words'),
         check: (_) {
           expect(find.text('01'), findsOneWidget);
           expect(find.text('02'), findsOneWidget);
@@ -502,8 +503,8 @@ void main() {
         check: (_) {
           expect(find.byType(KitCoverItem), findsNWidgets(2));
           expect(find.text('Unshelved'), findsNWidgets(2));
-          expect(find.text('1 passage'), findsOneWidget);
-          expect(find.textContaining('passages'), findsNothing,
+          expect(find.text('100 words'), findsOneWidget);
+          expect(find.textContaining('word'), findsOneWidget,
               reason: 'an uncounted cover draws no figure (ADR-109)');
         },
       );
@@ -553,7 +554,7 @@ void main() {
         check: (_) {
           expect(find.text('RECIPES · RECENT'), findsOneWidget);
           expect(find.text('ORDER'), findsOneWidget);
-          expect(find.text('Most passages'), findsOneWidget);
+          expect(find.text('Longest'), findsOneWidget);
         },
       );
       await tester.tap(find.text('Add link'));

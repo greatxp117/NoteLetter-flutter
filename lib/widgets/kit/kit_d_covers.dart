@@ -5,11 +5,13 @@ import 'package:flutter/material.dart';
 
 import '../../models/document.dart';
 import '../../shared/hyphenate.dart';
+import '../../shared/passage_figure.dart';
 import '../../shared/shelf_pick.dart' show noShelfWord;
 import '../../theme/app_colors.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_controls.dart' show kKindByType, kitDocKind, kitKindLabel;
+import 'kit_d_format.dart' show kitThousands;
 import 'kit_d_parts.dart' show KitD;
 import 'kit_d_library.dart' show KitCoverColumns;
 import 'kit_lift.dart';
@@ -579,7 +581,6 @@ Widget _frame(_F f, String k,
             Positioned(
               right: 0.07 * f.w,
               bottom: 0.05 * f.h,
-              width: 22,
               height: 22,
               child: mark,
             ),
@@ -1950,19 +1951,121 @@ class _SprocketPainter extends CustomPainter {
       old.period != period || old.color != color;
 }
 
+// ── The cover, whole ─────────────────────────────────────────────────────────
+
+/// §33's **passage tab**: an index tab standing out of the head of a cover,
+/// *¶ 5*, so the source itself says how many passages it holds (Xavier
+/// 2026-12-25: *"maybe there's a way that number of passages can be seen on the
+/// source icon itself?"*). It stands out of the cover because every object
+/// prints its words where a figure inside it would go. Paper, like the page it
+/// is cut from, in both themes. Never drawn for a count never taken (ADR-109),
+/// and never on a Cover lead.
+class KitPassageTab extends StatelessWidget {
+  final int count;
+  const KitPassageTab(this.count, {super.key});
+
+  /// How far it stands out of the cover's head.
+  static const double rise = 13;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Container(
+      height: rise + 4,
+      padding: const EdgeInsets.fromLTRB(6, 0, 6, 4),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [AppColors.coverPaper100, AppColors.coverPaper200],
+        ),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
+        boxShadow: [
+          BoxShadow(color: _a(_ink, 0.16), spreadRadius: 0.5),
+          BoxShadow(
+              color: _a(_ink, 0.12), offset: const Offset(0, 1), blurRadius: 2),
+        ],
+      ),
+      child: Center(
+        widthFactor: 1,
+        child: Text.rich(
+          TextSpan(
+            text: '¶ ',
+            style: AppTheme.mono(fontSize: 9, height: 1, color: _inkSoft),
+            children: [
+              TextSpan(
+                text: kitThousands(count),
+                style: AppTheme.mono(
+                    fontSize: 9.5,
+                    height: 1,
+                    fontWeight: FontWeight.w500,
+                    color: _ink),
+              ),
+            ],
+          ),
+          textScaler: TextScaler.noScaling,
+          maxLines: 1,
+        ),
+      ),
+    ),
+  );
+}
+
+/// One source's whole object as Grid draws it: the [KitCover], its passage tab
+/// behind its head and §53's seal at its foot. The cover item lifts it; a
+/// shelf's card stands it on its board. It is a picture: whoever draws it says
+/// its words ([wordsOf]).
+class KitCoverObject extends StatelessWidget {
+  final Document doc;
+  final Color? shelf;
+
+  /// 0..1 — the item's lift, which deepens the cover's shadow.
+  final double lift;
+
+  const KitCoverObject({super.key, required this.doc, this.shelf, this.lift = 0});
+
+  /// What the object shows, in words: *Taxes (unread), 5 passages — From
+  /// Google Drive*.
+  static String wordsOf(Document doc) =>
+      '${_titleOf(doc)}${doc.viewCount == 0 ? ' (unread)' : ''}'
+      '${doc.chunkCount == null ? '' : ', ${passagesLabel(doc.chunkCount)}'}'
+      '${kitSyncWords(doc)}';
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    clipBehavior: Clip.none,
+    children: [
+      if (doc.chunkCount != null)
+        Positioned(
+          top: -KitPassageTab.rise,
+          left: 7,
+          child: KitPassageTab(doc.chunkCount!),
+        ),
+      KitCover._lifted(
+        doc: doc,
+        shelf: shelf,
+        lift: lift,
+        mark: kitFromService(doc)
+            ? KitSyncMark(doc: doc, size: KitSyncMarkSize.cover)
+            : null,
+      ),
+    ],
+  );
+}
+
 // ── The cover item ───────────────────────────────────────────────────────────
 
 /// A cover as a link to its source (§6.4.3) with a mono line under it (§33's
 /// cover item, web `CoverItem`). The cover is hidden from assistive technology;
-/// the item reads the title, and *(unread)* while `view_count` is 0.
+/// the item reads the title, *(unread)* while `view_count` is 0, its passages
+/// and its service ([KitCoverObject.wordsOf]).
 class KitCoverItem extends StatefulWidget {
   final Document doc;
 
   /// The home shelf's colour, resolved for the theme; null → ink.
   final Color? shelf;
 
-  /// The line under the cover — a passage figure (absent, never 0, when
-  /// uncounted) or the shelf. Mono 10.5 at `--fg-subtle`, one line.
+  /// The line under the cover — its words (absent, never 0, when uncounted)
+  /// or the shelf. Mono 10.5 at `--fg-subtle`, one line.
   final Widget? meta;
 
   /// The in-app open; null → [KitSourceLink]'s default (push the reader).
@@ -1993,7 +2096,6 @@ class _KitCoverItemState extends State<KitCoverItem> {
     final t = Tokens.of(context);
     final doc = widget.doc;
     final ring = _radiusOf(kitCoverOf(doc.type).$1, 5);
-    final synced = kitFromService(doc);
 
     return KitSourceLink(
       docId: doc.id,
@@ -2006,8 +2108,7 @@ class _KitCoverItemState extends State<KitCoverItem> {
         builder: (context, _) => MergeSemantics(
         child: Semantics(
           link: true,
-          label: '${_titleOf(doc)}${doc.viewCount == 0 ? ' (unread)' : ''}'
-              '${synced ? kitSyncWords(doc) : ''}',
+          label: KitCoverObject.wordsOf(doc),
           child: FocusableActionDetector(
             mouseCursor: SystemMouseCursors.click,
             actions: <Type, Action<Intent>>{
@@ -2035,20 +2136,17 @@ class _KitCoverItemState extends State<KitCoverItem> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    // The passage tab's room, kept by every item, so covers
+                    // with and without a count stand on one line.
+                    const SizedBox(height: KitPassageTab.rise),
                     KitLift.move(
                       context,
                       v,
                       Stack(
                         clipBehavior: Clip.none,
                         children: [
-                          KitCover._lifted(
-                              doc: doc,
-                              shelf: widget.shelf,
-                              lift: v,
-                              mark: synced
-                                  ? KitSyncMark(
-                                      doc: doc, size: KitSyncMarkSize.cover)
-                                  : null),
+                          KitCoverObject(
+                              doc: doc, shelf: widget.shelf, lift: v),
                           // Focus: a 2px --accent outline 3px off the cover.
                           if (_focus)
                             Positioned(

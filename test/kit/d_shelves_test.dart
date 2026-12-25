@@ -71,6 +71,7 @@ Document _doc(String id, String title, List<String> tags, {int day = 1}) =>
       status: DocumentStatus.complete,
       createdAt: DateTime(2026, 7, day).millisecondsSinceEpoch,
       chunkCount: 3,
+      wordCount: 700,
       tagIds: tags,
     );
 
@@ -362,7 +363,7 @@ void main() {
         // The crumb: All shelves, then the ancestors, outermost first.
         expect(find.text('ALL SHELVES'), findsOneWidget);
         expect(find.text('RECIPES'), findsOneWidget);
-        expect(find.text('SHELF · 1 VOLUME · 3 PASSAGES'),
+        expect(find.text('SHELF · 1 VOLUME · 700 WORDS'),
             findsOneWidget);
         expect(find.text('Baking'), findsWidgets);
         expect(KitPageTools.instance.action?.label, 'Ask this shelf');
@@ -396,8 +397,8 @@ void main() {
 
     testWidgets('auto-created reads in the folio and the mark', (tester) async {
       await _pump(tester, const ShelfPage(shelfId: 'story'));
-      expect(find.text('SHELF · AUTO-CREATED · 1 VOLUME · 3 '
-              'PASSAGES'),
+      expect(find.text('SHELF · AUTO-CREATED · 1 VOLUME · 700 '
+              'WORDS'),
           findsOneWidget);
       expect(find.text('SHELF · AUTO-CREATED'), findsOneWidget,
           reason: 'the mark\'s kicker');
@@ -406,7 +407,7 @@ void main() {
     testWidgets('the subtree is the page: Recipes counts Baking\'s volume, '
         'and Order re-sorts it', (tester) async {
       await _pump(tester, const ShelfPage(shelfId: 'cook'));
-      expect(find.text('SHELF · 2 VOLUMES · 6 PASSAGES'),
+      expect(find.text('SHELF · 2 VOLUMES · 1,400 WORDS'),
           findsOneWidget);
       double y(String t) => tester.getTopLeft(find.text(t)).dy;
       // Recent first: Pasta (Jul 5) above Bread (Jul 2).
@@ -510,8 +511,8 @@ void main() {
           reason: 'a blur would have renamed Baking to the name left');
     });
 
-    testWidgets('a phone: the bar\'s line is the swatch, the name, the order '
-        'and the count', (tester) async {
+    testWidgets('a phone: the bar\'s line is the mark, the name and the count, '
+        'and never the order (Xavier 2026-12-25: "It cuts off the title")', (tester) async {
       await _pump(tester, const ShelfPage(shelfId: 'cook'),
           width: 402, height: 874);
       await showBarLine(tester);
@@ -520,11 +521,11 @@ void main() {
       final peek = tester.widget<KitLibPeek>(
           find.descendant(of: head, matching: find.byType(KitLibPeek)));
       expect(peek.title, 'Recipes');
-      expect(peek.meta, 'Recent');
+      expect(peek.meta, isNull);
       expect(peek.count, '2');
       expect(peek.mark, isA<KitShelfMark>());
       expect(find.descendant(of: head, matching: find.text('RECENT')),
-          findsOneWidget);
+          findsNothing);
       expect(tester.takeException(), isNull);
     });
   });

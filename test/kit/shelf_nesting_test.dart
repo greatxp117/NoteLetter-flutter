@@ -41,6 +41,7 @@ Document _doc(String id, List<String> tags) => Document(
     status: DocumentStatus.complete,
     createdAt: 1757000000000,
     chunkCount: 2,
+    wordCount: 300,
     tagIds: tags);
 
 class _Reads extends FirestoreService {
@@ -113,8 +114,8 @@ void main() {
     expect(find.byKey(const ValueKey('shelves-sheet-app')), findsNothing);
     // §42: Catholic holds its own volume, Mary's and Apparitions': 3, once
     // each.
-    expect(find.textContaining('3 volumes · 6 passages'), findsOneWidget);
-    expect(find.textContaining('1 volume · 2 passages'), findsOneWidget);
+    expect(find.textContaining('3 volumes · 900 words'), findsOneWidget);
+    expect(find.textContaining('1 volume · 300 words'), findsOneWidget);
   });
 
   testWidgets('a sub-shelf page: crumb, Sub-shelves, subtree volumes',

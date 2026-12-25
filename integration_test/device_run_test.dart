@@ -2772,7 +2772,9 @@ void main() {
         findsOneWidget);
     debugPrint('DEVICE-RUN F-143 shelf head "${_peekText(tester)}"');
     expect(_peekText(tester), contains('Recipes'));
-    expect(_peekText(tester), contains('RECENT'));
+    expect(_peekText(tester), isNot(contains('RECENT')),
+        reason: 'the order is the sheet\'s; in the bar it cut the name '
+            '(F-266)');
     await _dropHead(tester);
     // In the running head the mark is not drawn (the masthead says it);
     // Order, Sub-shelves, The shelf and Also are, in that order.
@@ -2792,11 +2794,12 @@ void main() {
         .toList();
     debugPrint('DEVICE-RUN F-143 shelf Also: $also');
     expect(also, ['Edit shelf', 'See on map']);
-    // Order: A–Z moves the volumes and the head's meta; the switch stays
+    // Order: A–Z moves the volumes; the switch stays
     // where the reader is (it is not a row the page folds on).
     await tester.tap(find.text('A–Z').hitTestable());
     await pumpFor(tester, total: const Duration(seconds: 1));
-    expect(_peekText(tester), contains('A–Z'));
+    expect(tester.widget<KitLibOrder>(find.byType(KitLibOrder)).value,
+        'title');
     // New sub-shelf opens the create form ABOVE the running head (W3's
     // FOUND 1: a sheet under the head took no taps), with Inside set.
     await tester.tap(find.text('New sub-shelf').hitTestable());
@@ -2834,7 +2837,9 @@ void main() {
     expect(find.text('RECIPES'), findsOneWidget,
         reason: 'the crumb: All shelves, then Recipes');
     debugPrint('DEVICE-RUN F-143 sub-shelf head "${_peekText(tester)}"');
-    expect(_peekText(tester), contains('RECENT'),
+    await _dropHead(tester);
+    expect(tester.widget<KitLibOrder>(find.byType(KitLibOrder)).value,
+        'recent',
         reason: 'a shelf opened in place starts on its own order — the A–Z '
             'chosen on Recipes must not carry over (the first run, 18:4xZ)');
     // Move into, write before you move: Finance into Recipes, and back.

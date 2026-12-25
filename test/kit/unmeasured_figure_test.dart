@@ -77,13 +77,13 @@ void main() {
       (tester) async {
     await _pump(tester, _Docs(fail: 'Missing or insufficient permissions.'));
     final f = _figures(tester);
-    expect(f.take(3), ['—', '—', '—'],
-        reason: 'Volumes, Passages and Span are counted out of the read '
-            'that failed');
-    expect(f[3], 'Mixed',
+    expect(f.take(4), ['—', '—', '—', '—'],
+        reason: 'Volumes, Words, Passages and Span are counted out of the '
+            'read that failed');
+    expect(f[4], 'Mixed',
         reason: '"In your letter" is the shelf\'s own stored mode');
     // The folio's counts are the same measurements.
-    expect(find.text('SHELF\u00a0· — VOLUMES\u00a0· — PASSAGES'), findsOneWidget);
+    expect(find.text('SHELF\u00a0· — VOLUMES\u00a0· — WORDS'), findsOneWidget);
   });
 
   testWidgets('a read that has not arrived is not zero either',
@@ -98,7 +98,7 @@ void main() {
 
   testWidgets('an empty shelf that WAS read keeps its zeros', (tester) async {
     await _pump(tester, _Docs());
-    expect(_figures(tester).take(2), ['0', '0'],
+    expect(_figures(tester).take(3), ['0', '0', '0'],
         reason: 'an empty shelf is a measurement; `?? null` everywhere would '
             'pass the two tests above');
   });

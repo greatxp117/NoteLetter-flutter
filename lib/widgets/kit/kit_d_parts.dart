@@ -16,6 +16,7 @@ import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_d_format.dart' show kitThousands;
 import 'kit_d_covers.dart' show kitTagCloth;
 import 'kit_shell.dart' show KitGlyph, KitMapGlyph;
 import 'kit_source_link.dart';
@@ -267,6 +268,9 @@ class _KitDTapState extends State<KitDTap> {
       expanded: widget.expanded,
       label: widget.label,
       excludeSemantics: widget.label != null,
+      // The label hides the subtree, the detector's own tap action with it, so
+      // a labelled part says it here (F-266): a button nothing could press.
+      onTap: widget.label != null && on ? widget.onTap : null,
       child: child,
     );
     // The room OUTSIDE the detector, so the hitbox reaches it too.
@@ -1580,12 +1584,13 @@ class KitUnreadDot extends StatelessWidget {
 /// date it was added (mono), the title (serif, one line) led by the unread dot
 /// while it has never been opened, the author (italic), its shelves — a §35
 /// tag for every shelf holding it directly, its home shelf first, wrapping
-/// (UI-only at 5.118.0; *Unshelved* on none) — and its passage count (mono,
-/// trailing; an EMPTY cell when never taken, ADR-109). In a column 760 or
+/// (UI-only at 5.118.0; *Unshelved* on none) — and its word count (mono,
+/// trailing; an EMPTY cell when never taken, ADR-109; passages until
+/// 2026-12-25). In a column 760 or
 /// narrower author and shelves drop. A source still being read ([kitStageOf]) draws its stage —
 /// a bar and the stage word — in the shelf cell, no dot and an empty count.
 /// [lead] replaces the date cell: the Library's rank (`01`) when its
-/// catalogue is ordered by Most passages (web `RegisterRow`'s `lead`). A
+/// catalogue is ordered by Longest (web `RegisterRow`'s `lead`). A
 /// source from a connected service carries §53's sync mark after its title
 /// (5.118.0, ADR-311).
 class KitRegisterRow extends StatelessWidget {
@@ -1609,7 +1614,7 @@ class KitRegisterRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     final stage = kitStageOf(doc);
-    final n = doc.chunkCount;
+    final n = doc.wordCount;
     final title = doc.title.isEmpty ? 'Untitled' : doc.title;
     final unread = stage == null && doc.viewCount == 0;
     return KitSourceLink(
@@ -1704,7 +1709,7 @@ class KitRegisterRow extends StatelessWidget {
                     ],
                   );
             final count = Text(
-              stage != null || n == null ? '' : '$n',
+              stage != null || n == null ? '' : kitThousands(n),
               textAlign: TextAlign.right,
               maxLines: 1,
               style: AppTheme.mono(fontSize: 12, color: t.fgMuted),
@@ -1758,7 +1763,7 @@ class KitRegisterRow extends StatelessWidget {
             if (!(narrow && stageCell != null)) {
               cells
                 ..add(const SizedBox(width: 18))
-                ..add(SizedBox(width: narrow ? 40 : 44, child: count));
+                ..add(SizedBox(width: 52, child: count));
             }
             return Container(
               padding: const EdgeInsets.fromLTRB(0, 12, 8, 12),

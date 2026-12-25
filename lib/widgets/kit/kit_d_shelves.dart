@@ -12,16 +12,15 @@ import '../../theme/app_radius.dart';
 import '../../theme/app_shadows.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
-import 'kit_bleed.dart';
 import 'kit_lift.dart';
 import 'kit_controls.dart' show KitLetterChip;
-import 'kit_d_covers.dart' show KitCoverItem;
+import 'kit_d_covers.dart' show KitCoverObject, KitPassageTab;
 import 'kit_d_format.dart';
 import 'kit_d_home.dart' show KitDNone, KitHxLink;
+import 'kit_d_library.dart' show KitCoverColumns;
 import 'kit_d_parts.dart';
 import 'kit_failure.dart' show KitFailureInline;
-import 'kit_frame.dart' show KitScrollView;
-import 'kit_icon.dart' show KitShelfMark;
+import 'kit_icon.dart' show KitIcon, KitShelfMark;
 import 'kit_source_link.dart';
 import '../../shared/shelf_pick.dart' show libraryReadLine;
 
@@ -51,6 +50,10 @@ class KitShelfNode {
   /// Σ `chunk_count` over [vols] (a count never taken adds nothing).
   final int passages;
 
+  /// Σ `word_count` over [vols] (a count never taken adds nothing), or null
+  /// when none of them has one: a shelf nobody counted has no *0 words*.
+  final int? words;
+
   /// [vols] never opened (`view_count == 0`).
   final int unread;
 
@@ -67,6 +70,7 @@ class KitShelfNode {
     required this.own,
     required this.kids,
     required this.passages,
+    this.words,
     required this.unread,
     required this.mode,
     required this.description,
@@ -140,6 +144,11 @@ class KitShelfModel {
 int _sum(Iterable<Document> vols) =>
     vols.fold<int>(0, (n, v) => n + (v.chunkCount ?? 0));
 
+/// Σ `word_count`; null when there are volumes and none has one
+/// ([KitShelfNode.words]). A shelf with no volumes was measured: 0.
+int? kitShelfWords(Iterable<Document> vols) => vols.fold<int?>(
+    vols.isEmpty ? 0 : null, (n, v) => v.wordCount == null ? n : (n ?? 0) + v.wordCount!);
+
 /// Web `shelfModel(shelves, documents)`.
 KitShelfModel kitShelfModel(List<Tag> shelves, List<Document> documents) {
   final complete = documents
@@ -167,6 +176,7 @@ KitShelfModel kitShelfModel(List<Tag> shelves, List<Document> documents) {
       own: own,
       kids: kids,
       passages: _sum(vols),
+      words: kitShelfWords(vols),
       unread: vols.where((v) => v.viewCount == 0).length,
       mode: tree.letterMode(s.id).mode,
       description: s.description ?? '',
@@ -203,6 +213,7 @@ KitShelfModel kitShelfModel(List<Tag> shelves, List<Document> documents) {
           own: unshelved,
           kids: const [],
           passages: _sum(unshelved),
+          words: kitShelfWords(unshelved),
           unread: unshelved.where((v) => v.viewCount == 0).length,
           mode: null,
           description: 'Volumes no shelf has claimed yet.',
@@ -236,12 +247,15 @@ class KitShelfActions {
 KitLetterChip? kitShelfChipOf(KitShelfNode n, {required bool letterOn}) =>
     n.unshelved ? null : KitLetterChip.forShelf(n.mode, letterOn: letterOn);
 
-/// `{N volumes} · {N passages}` and ` · {n} unread` when any (web `metaOf` +
-/// `unreadOf`). Totals over a subtree: a count never taken adds nothing.
-String kitShelfMeta(KitShelfNode n) =>
-    '${kitCounted(n.vols.length, 'volume')} · '
-    '${kitCounted(n.passages, 'passage')}'
-    '${n.unread != 0 ? ' · ${n.unread} unread' : ''}';
+/// `{N volumes} · {N words}` and ` · {n} unread` when any. Totals over a
+/// subtree: a count never taken adds nothing, and a shelf with no count at all
+/// says no words. Words, not passages, since 2026-12-25 (Xavier: *"number of
+/// words is more helpful than number of passages"*).
+String kitShelfMeta(KitShelfNode n) => [
+  kitCounted(n.vols.length, 'volume'),
+  if (n.vols.isNotEmpty) ?wordsLabel(n.words),
+  if (n.unread != 0) '${kitThousands(n.unread)} unread',
+].join(' · ');
 
 /// A shelf's colour for this theme: its stored name or legacy hex, an
 /// unrecognised one the muted text colour (web `shelfColorVar`); null for
@@ -599,8 +613,8 @@ class _ShelfTitle extends StatelessWidget {
 }
 
 /// One catalogue row (web `CatRow`): a link to the source — the unread dot,
-/// the title, the author, a dotted leader and the passage count (an EMPTY
-/// cell when never taken, ADR-109).
+/// the title, the author, a dotted leader and the word count (an EMPTY cell
+/// when never taken, ADR-109).
 class _CatRow extends StatelessWidget {
   final Document v;
   const _CatRow(this.v);
@@ -660,8 +674,8 @@ class _CatRowLine extends StatelessWidget {
       ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
     );
     final author = (doc.author ?? '').trim();
-    final n = doc.chunkCount;
-    final count = n == null ? '' : '$n';
+    final n = doc.wordCount;
+    final count = n == null ? '' : kitThousands(n);
     double widthOf(String s, TextStyle st) {
       if (s.isEmpty) return 0;
       final tp = TextPainter(
@@ -841,10 +855,12 @@ class _CatSub extends StatelessWidget {
   }
 }
 
-// ── Covers (Grid) ───────────────────────────────────────────────────────────
+// ── Cards (Grid) ────────────────────────────────────────────────────────────
 
-/// §42's Grid form (web `ShelfCovers`): one shelf per row, 46 apart, each a
-/// head and a horizontally scrolling row of its covers.
+/// §42's Grid form: a card per shelf, one press target that opens it (Xavier
+/// 2026-12-25: *"Tapping on the whole card should open the shelf, and it
+/// doesn't need the description"*). One column on a phone, as many of [_min]
+/// as fit wider.
 class KitShelfCovers extends StatelessWidget {
   final List<KitShelfNode> nodes;
   final bool letterOn;
@@ -859,258 +875,274 @@ class KitShelfCovers extends StatelessWidget {
     this.keyOf,
   });
 
+  static const double _min = 340;
+  static const double _gap = 24;
+  static const double _phoneGap = 16;
+
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      for (var i = 0; i < nodes.length; i++) ...[
-        if (i > 0) const SizedBox(height: 46),
-        _CoverShelf(
-          key: keyOf?.call(nodes[i].id),
-          node: nodes[i],
-          letterOn: letterOn,
-          actions: actions,
-        ),
-      ],
-    ],
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      final phone = KitD.phone(context);
+      final gap = phone ? _phoneGap : _gap;
+      final w = c.maxWidth.isFinite ? c.maxWidth : _min;
+      final cols = phone
+          ? 1
+          : math.max(1, ((w + gap) / (_min + gap)).floor());
+      return Wrap(
+        spacing: gap,
+        runSpacing: gap,
+        children: [
+          for (final n in nodes)
+            SizedBox(
+              key: keyOf?.call(n.id),
+              width: (w - gap * (cols - 1)) / cols,
+              child: _ShelfCard(node: n, letterOn: letterOn, actions: actions),
+            ),
+        ],
+      );
+    },
   );
 }
 
-class _CoverShelf extends StatelessWidget {
+/// One shelf as a card: its mark, its title and its figures, then its newest
+/// covers standing on a board in its colour with their words on the board's
+/// edge, then its sub-shelves. The whole card opens the shelf, covers
+/// included; only a sub-shelf's label opens something else, itself.
+class _ShelfCard extends StatelessWidget {
   final KitShelfNode node;
   final bool letterOn;
   final KitShelfActions actions;
 
-  const _CoverShelf({
-    super.key,
+  const _ShelfCard({
     required this.node,
     required this.letterOn,
     required this.actions,
   });
+
+  static const double _pad = 16;
+  static const double _mark = 22;
+  static const double _markGap = 12;
 
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     final color = kitShelfPaint(context, node);
     final chip = kitShelfChipOf(node, letterOn: letterOn);
-    final groups = <({KitShelfNode? kid, List<Document> vols})>[
-      if (node.own.isNotEmpty || node.vols.isEmpty) (kid: null, vols: node.own),
+    final meta = kitShelfMeta(node);
+    final kids = [
       for (final k in node.kids)
-        if (k.vols.isNotEmpty) (kid: k, vols: k.vols),
+        if (k.vols.isNotEmpty) k,
     ];
-    final anySub = groups.any((g) => g.kid != null);
-    final head = Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 14,
-      runSpacing: 8,
-      children: [
-        // The shelf's mark at the head (kit §35a), where a 14×20 cloth swatch stood.
-        KitShelfMark(color, size: 22),
-        _ShelfTitle(
-          node.title,
-          size: 26,
-          height: 1.1,
-          tracking: -0.016,
-          opsz: 32,
-          underline: color ?? t.fgSubtle,
-          onTap: () => actions.onOpenShelf(node),
-        ),
-        Text(
-          kitShelfMeta(node),
-          style: AppTheme.mono(
-            fontSize: 11,
-            letterSpacing: 0.04 * 11,
-            color: t.fgSubtle,
-          ),
-        ),
-        if (chip != null) chip.pill(),
-      ],
-    );
-    final acts = Wrap(
-      spacing: 20,
-      runSpacing: 8,
-      children: [
-        if (!node.unshelved && actions.onAsk != null)
-          KitHxLink(
-            'Ask this shelf',
-            icon: Icons.chat_bubble_outline,
-            onTap: () => actions.onAsk!(node),
-          ),
-        KitHxLink('Open shelf →', onTap: () => actions.onOpenShelf(node)),
-      ],
-    );
-    return Column(
-      key: ValueKey('cvs-${node.id}'),
+    void open() => actions.onOpenShelf(node);
+
+    final head = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // `.cvs-acts{margin-left:auto}`: the actions at the head's trailing
-        // edge, on their own line when the head does not leave room.
-        LayoutBuilder(
-          builder: (context, c) => c.maxWidth < 560
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    head,
-                    const SizedBox(height: 8),
-                    Align(alignment: Alignment.centerRight, child: acts),
-                  ],
-                )
-              : Row(
-                  children: [
-                    Expanded(child: head),
-                    const SizedBox(width: 14),
-                    acts,
-                  ],
-                ),
-        ),
-        if (node.description.isNotEmpty)
-          Padding(
-            // Under the title: the mark's 22 and the head's gap of 14.
-            padding: const EdgeInsets.only(top: 6, left: 36),
-            child: Text(
-              node.description,
-              style: AppTheme.serif(
-                fontSize: 15,
-                height: 23 / 15,
-                fontStyle: FontStyle.italic,
-                color: t.fgLede,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: KitShelfMark(color, size: _mark),
+            ),
+            const SizedBox(width: _markGap),
+            Expanded(
+              child: Text(
+                node.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTheme.serif(
+                  fontSize: 22,
+                  height: 27 / 22,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.014 * 22,
+                  color: t.fg,
+                  opsz: 28,
+                ).copyWith(shadows: AppShadows.letterpress),
               ),
             ),
-          ),
-        Padding(
-          padding: const EdgeInsets.only(top: 4),
-          // The row runs through the page's gutter to the screen's edge, its
-          // first cover on the column's edge (§1.4, [KitBleed]; web
-          // `.cvs-row.x-bleed`).
-          child: KitBleed(
-            builder: (context, inset) => KitScrollView.secondary(
-              reason:
-                  "a shelf's covers: one row per shelf, as many as it holds "
-                  '(kit §42, §1.4)',
-              axis: Axis.horizontal,
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  inset?.left ?? 4,
-                  16,
-                  inset?.right ?? 4,
-                  10,
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    for (var i = 0; i < groups.length; i++) ...[
-                      if (i > 0) const SizedBox(width: 28),
-                      _CoverGroup(
-                        kid: groups[i].kid,
-                        vols: groups[i].vols,
-                        cloth: groups[i].kid == null
-                            ? color
-                            : kitShelfPaint(context, groups[i].kid!),
-                        padTop: anySub,
-                        onOpenKid: groups[i].kid == null
-                            ? null
-                            : () => actions.onOpenShelf(groups[i].kid!),
-                      ),
-                    ],
-                  ],
-                ),
+            if (chip != null) ...[
+              const SizedBox(width: 10),
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: chip.pill(),
               ),
+            ],
+            const SizedBox(width: 8),
+            Padding(
+              padding: const EdgeInsets.only(top: 5),
+              child: KitIcon(Icons.chevron_right, size: 18, color: t.fgSubtle),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        // Under the title, and on to the card's edge: six figures of words
+        // keep one line on a phone.
+        Padding(
+          padding: const EdgeInsets.only(left: _mark + _markGap),
+          child: Text(
+            meta,
+            style: AppTheme.mono(
+              fontSize: 11,
+              height: 16 / 11,
+              color: t.fgSubtle,
             ),
           ),
         ),
       ],
+    );
+
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      child: KitLift(
+        radius: AppRadius.lgR,
+        child: GestureDetector(
+          key: ValueKey('cvs-${node.id}'),
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onTap: open,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(_pad, 14, _pad, 14),
+            decoration: BoxDecoration(
+              color: t.surface,
+              borderRadius: AppRadius.lgR,
+              border: Border.all(color: t.border),
+              boxShadow: AppShadows.s1,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                KitDTap(
+                  label: '${node.title}, $meta',
+                  onTap: open,
+                  builder: (context, hover, focus) => DecoratedBox(
+                    position: DecorationPosition.foreground,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(4),
+                      border: focus
+                          ? Border.all(color: t.accent, width: 2)
+                          : null,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        head,
+                        if (node.vols.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              left: _mark + _markGap,
+                              top: 8,
+                            ),
+                            child: Text(
+                              'Nothing on this shelf yet.',
+                              style: AppTheme.serif(
+                                fontSize: 15,
+                                fontStyle: FontStyle.italic,
+                                color: t.fgSubtle,
+                              ),
+                            ),
+                          )
+                        else
+                          _Board(node: node, color: color),
+                      ],
+                    ),
+                  ),
+                ),
+                if (kids.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final k in kids)
+                          KitDTap(
+                            lift: KitLiftFace.type,
+                            label:
+                                '${k.title}, ${kitCounted(k.vols.length, 'volume')}',
+                            onTap: () => actions.onOpenShelf(k),
+                            builder: (context, hover, focus) => KitShelfTag(
+                              title: k.title,
+                              color: kitShelfPaint(context, k),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
 
-/// One group of a shelf's covers (`.cvs-group`): the shelf's own, or a
-/// sub-shelf's — 28 in, a 1px `--border` before it, its label above.
-class _CoverGroup extends StatelessWidget {
-  final KitShelfNode? kid;
-  final List<Document> vols;
-  final Color? cloth;
-  final bool padTop;
-  final VoidCallback? onOpenKid;
-
-  const _CoverGroup({
-    required this.kid,
-    required this.vols,
-    required this.cloth,
-    required this.padTop,
-    this.onOpenKid,
-  });
+/// The shelf itself: its newest covers, three to a phone's row (§33), standing
+/// on a board in the shelf's colour, each one's words on the board's edge
+/// under it, as a library labels a shelf. A picture of what is there — the
+/// card around it is the press target and says it.
+class _Board extends StatelessWidget {
+  final KitShelfNode node;
+  final Color? color;
+  const _Board({required this.node, required this.color});
 
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    final row = Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 0; i < vols.length; i++) ...[
-          if (i > 0) const SizedBox(width: 20),
-          KitCoverItem(
-            doc: vols[i],
-            shelf: cloth,
-            meta: Text(passagesLabel(vols[i].chunkCount) ?? ''),
-          ),
-        ],
-        if (vols.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 20),
-            child: Text(
-              'Nothing on this shelf yet.',
-              style: AppTheme.serif(
-                fontSize: 15,
-                fontStyle: FontStyle.italic,
-                color: t.fgSubtle,
+    return LayoutBuilder(
+      builder: (context, c) {
+        final row = KitCoverColumns.of(context, c.maxWidth, min: 96, colGap: 14);
+        final shown = node.vols.take(row.n).toList();
+        // Each cover in the cloth of the shelf it stands on: its own, or the
+        // sub-shelf's that holds it.
+        Color? cloth(Document v) {
+          for (final k in node.kids) {
+            if (k.vols.any((x) => x.id == v.id)) return kitShelfPaint(context, k);
+          }
+          return color;
+        }
+
+        Widget cells(Widget Function(Document v) cell) => Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            for (var i = 0; i < shown.length; i++) ...[
+              if (i > 0) SizedBox(width: row.colGap),
+              SizedBox(width: row.itemWidth, child: cell(shown[i])),
+            ],
+          ],
+        );
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Room for the passage tabs, which stand out of the covers' heads.
+            const SizedBox(height: 14 + KitPassageTab.rise),
+            cells((v) => KitCoverObject(doc: v, shelf: cloth(v))),
+            Container(
+              height: 4,
+              decoration: BoxDecoration(
+                color: color ?? t.borderStrong,
+                borderRadius: BorderRadius.circular(1),
               ),
             ),
-          ),
-      ],
-    );
-    final k = kid;
-    if (k == null) {
-      return Padding(
-        padding: EdgeInsets.only(top: padTop ? 26 : 0),
-        child: row,
-      );
-    }
-    return Container(
-      padding: const EdgeInsets.only(left: 28, top: 26),
-      decoration: BoxDecoration(
-        border: Border(left: BorderSide(color: t.border)),
-      ),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          row,
-          Positioned(
-            top: -26,
-            left: 0,
-            child: KitDTap(
-              lift: KitLiftFace.type,
-              label: k.title,
-              onTap: onOpenKid,
-              builder: (context, hover, focus) => Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  KitShelfMark(cloth, size: 12),
-                  const SizedBox(width: 7),
-                  Text(
-                    '${k.title.toUpperCase()} ›',
-                    style: AppTheme.mono(
-                      fontSize: 10.5,
-                      letterSpacing: 0.14 * 10.5,
-                      color: hover ? t.fg : t.fgMuted,
-                    ),
-                  ),
-                ],
+            const SizedBox(height: 7),
+            cells(
+              (v) => Text(
+                wordsLabel(v.wordCount) ?? '',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTheme.mono(
+                  fontSize: 10.5,
+                  letterSpacing: 0.21,
+                  color: t.fgMuted,
+                ),
               ),
             ),
-          ),
-        ],
-      ),
+          ],
+        );
+      },
     );
   }
 }

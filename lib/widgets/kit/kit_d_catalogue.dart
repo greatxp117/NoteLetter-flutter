@@ -24,11 +24,13 @@ import 'kit_d_shelves.dart' show KitShelfNode;
 import 'kit_icon.dart' show KitShelfMark;
 import 'kit_shelf_chips.dart' show KitShelvesRead;
 
-/// The catalogue's orders (web `SORTS`): Recent · A–Z · Most passages.
+/// The catalogue's orders (web `SORTS`): Recent · A–Z · Longest. The last was
+/// *Most passages* until 2026-12-25, when words became the figure a listing
+/// draws (§32, §33): an order follows the figure beside it.
 const List<(String, String)> kSorts = [
   ('recent', 'Recent'),
   ('title', 'A–Z'),
-  ('passages', 'Most passages'),
+  ('words', 'Longest'),
 ];
 
 final RegExp _article = RegExp(r'^(the|a|an)\s+', caseSensitive: false);
@@ -39,7 +41,7 @@ String kitSortKey(String? title) =>
     (title ?? '').replaceFirst(_article, '').trim();
 
 /// The sources in [sort]'s order (web `sortSources`): A–Z by [kitSortKey],
-/// Most passages by `chunk_count` (a count never taken sorts as none), Recent
+/// Longest by `word_count` (a count never taken sorts as none), Recent
 /// by `created_at`, newest first. Stable, as web's `Array.sort` is: equal
 /// sources keep the order they came in.
 List<Document> kitSortSources(List<Document> list, String sort) {
@@ -50,7 +52,7 @@ List<Document> kitSortSources(List<Document> list, String sort) {
       'title' => kitSortKey(
           a.title,
         ).toLowerCase().compareTo(kitSortKey(b.title).toLowerCase()),
-      'passages' => (b.chunkCount ?? 0).compareTo(a.chunkCount ?? 0),
+      'words' => (b.wordCount ?? 0).compareTo(a.wordCount ?? 0),
       _ => (b.createdAt ?? 0).compareTo(a.createdAt ?? 0),
     };
     return c != 0 ? c : x.$1.compareTo(y.$1);
@@ -71,9 +73,9 @@ class KitSourceGroup {
 
 /// The listing's groups in its order (web `groupSources`): the month added
 /// (*October 2026*, *Undated* without a date), the initial under A–Z (`#`
-/// for a title that does not start with a letter), one run for Most passages.
+/// for a title that does not start with a letter), one run for Longest.
 List<KitSourceGroup> kitGroupSources(List<Document> items, String sort) {
-  if (sort == 'passages') return [KitSourceGroup('all', null, items)];
+  if (sort == 'words') return [KitSourceGroup('all', null, items)];
   String keyOf(Document v) {
     if (sort == 'title') {
       final k = kitSortKey(v.title);
@@ -105,7 +107,7 @@ Color? _shelfColor(BuildContext context, KitShelfNode? home) => home == null
 /// the month added (serif 600 22 over a 1px `--fg` rule, the count in mono),
 /// or by initial under A–Z, a large italic accent letter (52; 36 in a column
 /// 600 or narrower) held beside its rows as they scroll, with a row of
-/// letters above that jumps to one; under Most passages one run, each row's
+/// letters above that jumps to one; under Longest one run, each row's
 /// date cell its rank (`01`, `02`, …).
 class KitLibRegister extends StatefulWidget {
   final List<Document> items;
@@ -171,7 +173,7 @@ class _KitLibRegisterState extends State<KitLibRegister> {
     final t = Tokens.of(context);
     final groups = kitGroupSources(widget.items, widget.sort);
     final alpha = widget.sort == 'title';
-    final ranked = widget.sort == 'passages';
+    final ranked = widget.sort == 'words';
     final have = {for (final g in groups) g.key};
     return LayoutBuilder(
       builder: (context, c) {
@@ -353,17 +355,22 @@ class _StickyLetterState extends State<_StickyLetter> {
 /// §33 — Grid: one wall of covers (`repeat(auto-fill, minmax(136px, 1fr))`,
 /// `30px 26px`), each in its home shelf's cloth, with the shelf under it (a
 /// dot and its name, *Unshelved* without one — *—* for a shelved source while
-/// the shelves read is refused, F-201) and the passage figure — none for a
-/// count never taken (ADR-109).
+/// the shelves read is refused, F-201) and its words — none for a count never
+/// taken (ADR-109). On a shelf's own page ([on]) that shelf is not said again
+/// under every cover: only a volume of one of its sub-shelves names its shelf.
 class KitLibWall extends StatelessWidget {
   final List<Document> items;
   final Map<String, KitShelfNode> homeOf;
   final void Function(Document doc)? onOpen;
 
+  /// The shelf whose page this is, or null in the Library.
+  final String? on;
+
   const KitLibWall({
     super.key,
     required this.items,
     this.homeOf = const {},
+    this.on,
     this.onOpen,
   });
 
@@ -377,7 +384,8 @@ class KitLibWall extends StatelessWidget {
               builder: (context) {
                 final home = homeOf[v.id];
                 final color = _shelfColor(context, home);
-                final n = passagesLabel(v.chunkCount);
+                final n = wordsLabel(v.wordCount);
+                final named = on == null || (home != null && home.id != on);
                 return KitCoverItem(
                   key: ValueKey('wall-${v.id}'),
                   doc: v,
@@ -388,25 +396,24 @@ class KitLibWall extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Row(
-                        children: [
-                          KitShelfMark(color, size: 12),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              home?.title ??
-                                  noShelfWord(
-                                    v,
-                                    KitShelvesRead.refused(context),
-                                  ),
+                      if (named)
+                        Row(
+                          children: [
+                            KitShelfMark(color, size: 12),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                home?.title ??
+                                    noShelfWord(
+                                      v,
+                                      KitShelvesRead.refused(context),
+                                    ),
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                      if (n != null) ...[
-                        const SizedBox(height: 4),
-                        Text(n),
-                      ],
+                          ],
+                        ),
+                      if (named && n != null) const SizedBox(height: 4),
+                      if (n != null) Text(n),
                     ],
                   ),
                 );

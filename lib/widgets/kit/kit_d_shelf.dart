@@ -107,7 +107,16 @@ class KitShelfRow extends StatelessWidget {
             lead,
             SizedBox(width: create ? 8 : 10),
             if (lines)
-              Text(title, style: style)
+              // As wide as its words, and cut at the sheet's edge: a long
+              // name ran off a phone's dropped sheet.
+              Flexible(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: style,
+                ),
+              )
             else
               Expanded(
                 child: Text(

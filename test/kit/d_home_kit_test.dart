@@ -57,6 +57,7 @@ Document _doc(
   status: status,
   createdAt: DateTime(2026, 10, 20).millisecondsSinceEpoch,
   chunkCount: chunks,
+  wordCount: chunks == null ? null : chunks * 220,
   viewCount: views,
   tagIds: tags,
 );
@@ -783,7 +784,7 @@ void main() {
                   of: find.byType(KitShelfTag), matching: find.text('Inner')),
               findsOneWidget);
           expect(find.text('Unshelved'), findsOneWidget);
-          expect(find.text('1 volume · 4 passages · 1 unread'), findsOneWidget);
+          expect(find.text('1 volume · 880 words · 1 unread'), findsOneWidget);
           // No description in List (kit §42, UI-only at 5.118.1).
           expect(find.text('What leads.'), findsNothing);
           // Ask this shelf on the two named shelves, never on Unshelved.
@@ -806,16 +807,21 @@ void main() {
       );
     });
 
-    testWidgets('Grid: a head per shelf, the chip in it, the covers', (
+    testWidgets('Grid: a card per shelf, the chip in it, the covers', (
       tester,
     ) async {
       await pumpBoth(
         tester,
         () => listing(view: 'grid'),
         check: (b) async {
-          expect(find.byType(KitCoverItem), findsNWidgets(3));
+          expect(find.byType(KitCoverObject), findsNWidgets(3));
+          expect(find.byType(KitCoverItem), findsNothing,
+              reason: 'a cover on a card is a picture: the card is pressed');
           expect(find.text('LEAD'), findsOneWidget);
-          expect(find.text('INNER ›'), findsOneWidget);
+          expect(
+              find.descendant(
+                  of: find.byType(KitShelfTag), matching: find.text('Inner')),
+              findsOneWidget);
         },
       );
     });

@@ -6,6 +6,7 @@ import '../../models/chunk.dart';
 import '../../models/document.dart';
 import '../../services/error_text.dart';
 import '../../services/firestore_service.dart';
+import '../../shared/passage_figure.dart';
 import '../../shared/shelf_passages.dart';
 import '../../shared/trim_text.dart';
 import '../../models/tag.dart';
@@ -67,7 +68,7 @@ class _ShelfPageState extends State<ShelfPage> {
   bool _moving = false;
   String? _moveError;
 
-  /// The volumes' order (kit §32 `SORTS`): Recent · A–Z · Most passages.
+  /// The volumes' order (kit §32 `SORTS`): Recent · A–Z · Longest.
   String _sort = 'recent';
 
   /// *Passages from other sources* (5.115.0, ADR-310; library.md §A shelf):
@@ -457,6 +458,9 @@ class _ShelfPageState extends State<ShelfPage> {
         .firstOrNull;
     final direct = shelfVolumes(shelf, docs.complete);
     final passages = shelfPassages(vols);
+    // Words are how much there is to read (Xavier 2026-12-25); null when no
+    // volume here was ever counted, which draws no figure.
+    final words = kitShelfWords(vols);
     final subtree = tree.subtreeIds(shelf.id);
     _readElsewhere(subtree);
     final elsewhere = _elsewhere == null
@@ -473,10 +477,6 @@ class _ShelfPageState extends State<ShelfPage> {
     final color = kitShelfColorOf(context, shelf.color);
     final provenance = _provenance(shelf);
     final canBackfill = docs.complete.isNotEmpty;
-    final sortLabel = (kSorts.firstWhere(
-      (o) => o.$1 == _sort,
-      orElse: () => kSorts.first,
-    )).$2;
     final items = kitSortSources(vols, _sort);
     final phoneForm = KitD.chrome(context);
 
@@ -505,6 +505,7 @@ class _ShelfPageState extends State<ShelfPage> {
           label: 'The shelf',
           rows: [
             ('Volumes', unread ? '—' : kitThousands(vols.length)),
+            ('Words', unread || words == null ? '—' : kitThousands(words)),
             ('Passages', unread ? '—' : kitThousands(passages)),
             ('Span', unread ? '—' : _span(vols)),
             // The shelf's own (or inherited) mode, read with the shelf: it
@@ -558,7 +559,7 @@ class _ShelfPageState extends State<ShelfPage> {
       folio:
           'Shelf$provenance · '
           '${unread ? '— volumes' : kitCounted(vols.length, 'volume')} · '
-          '${unread ? '— passages' : kitCounted(passages, 'passage')}',
+          '${unread ? '— words' : wordsLabel(words) ?? '— words'}',
       title: name,
       stand: (shelf.description ?? '').isEmpty ? null : shelf.description,
       standLink: (shelf.description ?? '').isEmpty
@@ -594,8 +595,10 @@ class _ShelfPageState extends State<ShelfPage> {
         foldOnPick: true,
         peek: KitLibPeek(
           mark: KitShelfMark(color),
+          // The name and the count, and nothing that could cut the name: the
+          // order in use is the sheet's Order control, a tap away (Xavier
+          // 2026-12-25, of *Recent*: *"It cuts off the title"*).
           title: name,
-          meta: sortLabel,
           count: unread ? '—' : kitThousands(vols.length),
         ),
         body: sheet,
@@ -647,7 +650,8 @@ class _ShelfPageState extends State<ShelfPage> {
                 'file it here.',
               )
             else if (view == 'grid')
-              KitLibWall(items: items, homeOf: model.homeOf)
+              KitLibWall(
+                  items: items, homeOf: model.homeOf, on: shelf.id)
             else
               KitLibRegister(
                   items: items, sort: _sort, shelvesOf: model.shelvesOf),

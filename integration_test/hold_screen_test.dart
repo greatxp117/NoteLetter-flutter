@@ -2620,7 +2620,7 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
     // `sources-sync` / `sources-sync-grid`: the catalog in List and in Grid
     // with all three states — the seed's Drive PDF kept in sync (the sage
     // turn), a OneDrive source paused (the ochre turn), a Dropbox source
-    // brought in once (the quiet cloud). `tool/seed_sync_states.py` writes
+    // brought in once (the logo alone). `tool/seed_sync_states.py` writes
     // the two services and their sources first; `--remove` after.
     case 'sources-sync':
     case 'sources-sync-grid':

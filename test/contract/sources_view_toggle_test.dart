@@ -22,7 +22,7 @@ import '../support/kit_bar.dart';
 ///   stored choice is what the Library opens on;
 /// * List is §32's register under the order's group heads — the month added,
 ///   the initial under A–Z (with a row of letters that jumps), one ranked run
-///   under Most passages — and Grid is one wall of §33 covers;
+///   under Longest — and Grid is one wall of §33 covers;
 /// * the Kind facet narrows by the covers' facets, and narrowed to nothing
 ///   the catalogue says so and offers every volume back.
 ///
@@ -37,6 +37,7 @@ Document _doc(String id, String title,
       'type': type,
       'status': 'complete',
       'chunk_count': ?n,
+      'word_count': ?(n == null ? null : n * 100),
       'created_at': created,
     });
 
@@ -94,7 +95,7 @@ void main() {
     expect(find.byType(KitRegisterRow), findsNothing);
     // Each cover names its home shelf, and a counted source its figure.
     expect(find.text('Unshelved'), findsNWidgets(3));
-    expect(find.text('5 passages'), findsOneWidget);
+    expect(find.text('500 words'), findsOneWidget);
   });
 
   testWidgets('a stored Grid is what the Library opens on', (tester) async {
@@ -110,7 +111,7 @@ void main() {
     expect(
         find.descendant(
             of: find.byType(KitCoverItem),
-            matching: find.textContaining('passage')),
+            matching: find.textContaining('word')),
         findsNothing);
   });
 
@@ -128,10 +129,10 @@ void main() {
     expect(find.text('October 2026'), findsNothing);
   });
 
-  testWidgets('Most passages is one ranked run: 01, 02, 03', (tester) async {
+  testWidgets('Longest is one ranked run: 01, 02, 03', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await _pump(tester);
-    await tester.tap(find.text('Most passages'));
+    await tester.tap(find.text('Longest'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     final rows = tester.widgetList<KitRegisterRow>(find.byType(KitRegisterRow));

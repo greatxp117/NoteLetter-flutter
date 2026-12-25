@@ -35,6 +35,7 @@ Document _doc(
   'type': type,
   'status': status,
   'chunk_count': ?chunks,
+  'word_count': ?(chunks == null ? null : chunks * 100),
   'view_count': views,
   'author': ?author,
   'processing_stage': ?stage,
@@ -911,7 +912,8 @@ void main() {
         reason: 'the row names its source, and unread',
       );
       expect(find.byType(KitUnreadDot), findsOneWidget);
-      expect(find.text('12'), findsOneWidget);
+      expect(find.text('1,200'), findsOneWidget,
+          reason: 'its words, not its 12 passages');
       expect(find.text('0'), findsOneWidget, reason: 'a measured 0 draws 0');
     });
 

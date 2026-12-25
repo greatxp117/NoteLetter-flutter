@@ -60,6 +60,7 @@ class _Reads extends FirestoreService {
               status: DocumentStatus.complete,
               createdAt: 1757000000000,
               chunkCount: 3,
+              wordCount: 640,
               tagIds: [s.id]),
       ]);
 
@@ -250,18 +251,19 @@ void main() {
     });
   });
 
-  group('Home · a passage figure needs a count (ruled 2026-10-14)', () {
+  // Words since 2026-12-25 (kit §42), under the same rule.
+  group('Home · a figure needs a count (ruled 2026-10-14)', () {
     testWidgets('a source never counted keeps its count cell, empty; a '
         'measured count draws', (tester) async {
       await _pump(tester, const LibraryPage(), settings: _on);
       // Recently added's register rows and the catalogue's rows both count.
       expect(
           find.descendant(
-              of: find.byType(KitRegisterRow), matching: find.text('3')),
+              of: find.byType(KitRegisterRow), matching: find.text('640')),
           findsNWidgets(3));
       expect(
           find.descendant(
-              of: find.byType(KitShelfCatalogue), matching: find.text('3')),
+              of: find.byType(KitShelfCatalogue), matching: find.text('640')),
           findsNWidgets(3));
       FirestoreService.instance = _Uncounted();
       await tester.pumpWidget(const SizedBox());
@@ -280,7 +282,7 @@ void main() {
       expect(
           find.descendant(
               of: find.byType(KitRegisterRow),
-              matching: find.textContaining('passage')),
+              matching: find.textContaining('word')),
           findsNothing);
     });
   });

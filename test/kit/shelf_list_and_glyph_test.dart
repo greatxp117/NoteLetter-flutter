@@ -4,7 +4,8 @@
 // tests/contract/shelf-list-and-glyph.test.js holds the reference.
 //
 // 1. Kit §42's catalogue (List) names a shelf by its title and figures, with no
-//    description; the covers (Grid) keep it.
+//    description; neither do the cards (Grid) since 2026-12-25 (Xavier: "it
+//    doesn't need the description"), so only the shelf's own page says it.
 // 2. The Library's Shelf facet carries *All shelves →*, which opens the Shelves
 //    page; without the callback the label stands alone.
 // 3. Books standing are ONE shelf (Xavier 2026-12-21: "the icon that's
@@ -43,6 +44,7 @@ Document _doc(String id, List<String> tags) => Document(
   status: DocumentStatus.complete,
   createdAt: DateTime(2026, 7, 1).millisecondsSinceEpoch,
   chunkCount: 2,
+  wordCount: 350,
   tagIds: tags,
 );
 
@@ -71,18 +73,19 @@ void main() {
     for (final b in Brightness.values) {
       await _pump(tester, KitShelfCatalogue(nodes: nodes, letterOn: false, actions: actions), b);
       expect(find.text('Recipes'), findsOneWidget);
-      // Recipes and Unshelved each hold one unread volume of two passages.
-      expect(find.text('1 volume · 2 passages · 1 unread'), findsNWidgets(2));
+      // Recipes and Unshelved each hold one unread volume of 350 words.
+      expect(find.text('1 volume · 350 words · 1 unread'), findsNWidgets(2));
       expect(find.text(_desc), findsNothing);
       expect(find.text('Volumes no shelf has claimed yet.'), findsNothing);
     }
   });
 
-  testWidgets('Grid keeps the description', (tester) async {
+  testWidgets('Grid draws no description either, and each card leads with the shelf’s mark', (tester) async {
     await _pump(tester, KitShelfCovers(nodes: nodes, letterOn: false, actions: actions), Brightness.light);
-    expect(find.text(_desc), findsOneWidget);
+    expect(find.text(_desc), findsNothing);
+    expect(find.text('Volumes no shelf has claimed yet.'), findsNothing);
     // Each head leads with the shelf's mark at 22 (a 14×20 swatch until then):
-    // Recipes and Unshelved. A cover's line here is its passage figure.
+    // Recipes and Unshelved.
     final marks = tester.widgetList<KitShelfMark>(find.byType(KitShelfMark));
     expect(marks.where((m) => m.size == 22), hasLength(2));
   });

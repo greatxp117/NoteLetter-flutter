@@ -13,6 +13,15 @@
 /// the Sources total) adds the counts that exist and is not changed by it.
 library;
 
+import '../widgets/kit/kit_d_format.dart' show kitCounted;
+
 /// "4 passages", "1 passage", "0 passages" — or null when never counted.
 String? passagesLabel(int? count) =>
     count == null ? null : '$count passage${count == 1 ? '' : 's'}';
+
+/// "1,240 words", "1 word" — or null when `word_count` was never taken: how
+/// much there is to read, the figure under a source and on a shelf (kit §33,
+/// §42; Xavier 2026-12-25). The indexer's count, never one of our own
+/// (data-model.md §documents, ADR-144).
+String? wordsLabel(int? count) =>
+    count == null ? null : kitCounted(count, 'word');

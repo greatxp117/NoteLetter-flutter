@@ -203,12 +203,40 @@ void main() {
       final r = IntegrationsRead(uid: () => 'u1', fetch: () => done.future);
       await pump(tester, KitSyncMark(doc: _doc(), read: r));
       expect(find.byKey(const ValueKey('sync-mark-from')), findsOneWidget,
-          reason: 'unread: the quiet cloud, never a claimed sync');
+          reason: 'unread: the service alone, never a claimed sync');
       done.complete([_integ()]);
       await tester.pump();
       await tester.pump();
       expect(find.byKey(const ValueKey('sync-mark-synced')), findsOneWidget);
       expect(find.bySemanticsLabel('Kept in sync with Google Drive'), findsOneWidget);
+    });
+
+    testWidgets('says which service by its own logo, and the turn beside it '
+        'only while it stays in sync (Xavier 2026-12-25)', (tester) async {
+      Finder icon(IconData i) => find.byWidgetPredicate((w) => w is KitIcon && w.icon == i);
+      Future<IntegrationsRead> read(List<CloudIntegration> l) async {
+        final r = IntegrationsRead(uid: () => 'u1', fetch: () async => l)..publish(l);
+        return r;
+      }
+
+      for (final size in KitSyncMarkSize.values) {
+        for (final p in ['google_drive', 'onedrive', 'dropbox', 'notion']) {
+          await pump(tester, KitSyncMark(
+              doc: _doc(provider: p), size: size, read: await read([_integ(provider: p, auto: false)])));
+          expect(tester.widget<KitProviderLogo>(find.byType(KitProviderLogo)).provider, p);
+          expect(icon(Icons.cloud_outlined), findsNothing, reason: '$p, $size');
+          expect(icon(Icons.sync_rounded), findsNothing, reason: 'nothing is kept in sync');
+        }
+        for (final status in ['connected', 'reconnect_required']) {
+          await pump(tester, KitSyncMark(doc: _doc(), size: size, read: await read([_integ(status: status)])));
+          expect(find.byType(KitProviderLogo), findsOneWidget);
+          expect(icon(Icons.sync_rounded), findsOneWidget, reason: status);
+        }
+        // A service this release has no logo for keeps the cloud.
+        await pump(tester, KitSyncMark(doc: _doc(provider: 'box'), size: size, read: await read(const [])));
+        expect(find.byType(KitProviderLogo), findsNothing);
+        expect(icon(Icons.cloud_outlined), findsOneWidget);
+      }
     });
 
     testWidgets('a source from nowhere draws nothing', (tester) async {
@@ -256,9 +284,9 @@ void main() {
         ]),
       ));
       // Signed out in a test: the read is not asked, so each mark is the
-      // quiet cloud — one on the row, one on the cover, none on the others.
+      // service's logo alone — one on the row, one on the cover, none on the others.
       expect(find.byKey(const ValueKey('sync-mark-from')), findsNWidgets(2));
-      expect(find.bySemanticsLabel(RegExp(r'^Taxes — From Google Drive$')), findsOneWidget,
+      expect(find.bySemanticsLabel(RegExp(r'^Taxes, 3 passages — From Google Drive$')), findsOneWidget,
           reason: 'the cover is hidden, so its item says the words after the title');
     });
   });
