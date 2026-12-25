@@ -1,28 +1,30 @@
-// The landing (ADR-313, F-250) — the page under the film is a day. Its words
-// are web's; its parts stand in web's order at a phone's width and a tablet's;
-// its ground is flat; one clock runs from the afternoon to the letter; and a
-// reader who asked for less motion is shown stills. The score's numbers are
-// day_score_test's.
+// The landing (ADR-317, F-261): one quill. Its words are web's; its parts stand
+// in web's order, each on its own color, at every size; the menu is pinned over
+// all of them and says where you are; the line is drawn by the scroll and turns
+// things on as it goes by; and a reader who asked for less motion finds it done.
+//
+// The line's own numbers are ink_line_test's, the colors bands_test's, and the
+// film's landing_film_test's, landing_depth_test's and landing_reel_test's.
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_app/site/day_score.dart';
-import 'package:flutter_app/site/landing_bits.dart';
-import 'package:flutter_app/site/landing_close.dart';
+import 'package:flutter_app/site/bands.dart';
+import 'package:flutter_app/site/ink_line.dart' show InkPass;
+import 'package:flutter_app/site/landing_bands.dart';
+import 'package:flutter_app/site/landing_bits.dart' show svgPath;
 import 'package:flutter_app/site/landing_copy.dart';
-import 'package:flutter_app/site/landing_day.dart';
-import 'package:flutter_app/site/landing_depth.dart';
-import 'package:flutter_app/site/landing_morning.dart';
+import 'package:flutter_app/site/landing_film.dart';
+import 'package:flutter_app/site/landing_library.dart';
+import 'package:flutter_app/site/landing_menu.dart';
 import 'package:flutter_app/site/landing_page.dart';
-import 'package:flutter_app/site/landing_reel.dart';
-import 'package:flutter_app/site/landing_year.dart';
+import 'package:flutter_app/site/landing_parts.dart';
 import 'package:flutter_app/state/theme_notifier.dart';
 import 'package:flutter_app/theme/app_theme.dart';
-import 'package:flutter_app/theme/tokens.dart';
 import 'package:flutter_app/widgets/kit/kit_ground.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -32,10 +34,7 @@ Future<void> _loadFonts() async {
   const faces = {
     'Geist': ['Geist-Regular.ttf', 'Geist-Medium.ttf', 'Geist-SemiBold.ttf'],
     'Geist Mono': ['GeistMono-Regular.ttf', 'GeistMono-Medium.ttf'],
-    'Source Serif 4': [
-      'SourceSerif4-Variable.ttf',
-      'SourceSerif4-Italic-Variable.ttf',
-    ],
+    'Source Serif 4': ['SourceSerif4-Variable.ttf', 'SourceSerif4-Italic-Variable.ttf'],
   };
   for (final e in faces.entries) {
     final loader = FontLoader(e.key);
@@ -48,57 +47,58 @@ Future<void> _loadFonts() async {
 
 final _shot = GlobalKey();
 
-/// The web commit this port is of. Web's landing is another page since
-/// (ADR-317, F-261), so its words are read from this commit, not from the tree.
-const _webRef = '971280a';
-
-/// A web file as [_webRef] has it.
-String _source(String path) {
-  final r = Process.runSync('git', [
-    '-C',
-    '../NoteLetter-web',
-    'show',
-    '$_webRef:$path',
-  ]);
-  if (r.exitCode != 0) fail('git show $_webRef:$path — ${r.stderr}');
-  return r.stdout as String;
-}
+const _phone = Size(402, 874), _tablet = Size(1366, 1024);
+const _phoneInset = EdgeInsets.only(top: 62, bottom: 34);
 
 void main() {
   setUpAll(_loadFonts);
 
-  test('every sentence is web\'s, word for word', () {
+  group('the words', () {
     // The copy is to be reworked (Xavier 2026-12-22): a line changed on one
-    // client and not the other fails here.
-    String flat(String s) => s
-        .replaceAll('&amp;', '&')
-        .replaceAll(r"\'", "'")
-        .replaceAll(RegExp(r'\s+'), ' ');
-    final web = flat([
-      'src/pages/LandingActual.jsx',
-      for (final f in ['Day', 'Morning', 'Year']) 'src/pages/landing/$f.jsx',
-      'src/pages/landing/spacing.js',
-    ].map(_source).join('\n'));
-    final mine = File('lib/site/landing_copy.dart').readAsStringSync();
-    // the sentence built from the count is held below
-    final body = mine.replaceFirst(RegExp(r'static String asked\([\s\S]*?\n  }\n'), '');
-    final said = [
-      for (final line in body.split('\n'))
-        if (!line.trimLeft().startsWith('//'))
-          for (final m in RegExp(r"'((?:[^'\\]|\\.)*)'").allMatches(line)) m.group(1)!,
-    ].where((s) => s.isNotEmpty && !s.endsWith('.dart')).toList();
-    expect(said.length, greaterThan(110));
-    expect([for (final s in said) if (!web.contains(s)) s], isEmpty);
-  });
+    // client and not the other fails here, whichever it was.
+    String flat(String s) => s.replaceAll('&amp;', '&').replaceAll('&copy;', '©').replaceAll(r"\'", "'").replaceAll(RegExp(r'\s+'), ' ');
+    String bare(String s) => s.replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '').replaceAll(RegExp(r'^\s*(//|import |export ).*$', multiLine: true), '');
+    final quotes = RegExp(r"'((?:[^'\\\n]|\\.)*)'");
+    final web = [
+      for (final f in ['LandingActual.jsx', 'landing/Parts.jsx', 'landing/Film.jsx', 'landing/library.js'])
+        // library.js exports what it says
+        bare(File('../NoteLetter-web/src/pages/$f').readAsStringSync().replaceAll(RegExp(r'^export (?=const)', multiLine: true), '')),
+    ].join('\n');
+    final mine = [
+      for (final f in ['landing_copy', 'landing_library', 'landing_bands', 'landing_menu', 'landing_parts']) bare(File('lib/site/$f.dart').readAsStringSync()),
+    ].join('\n');
 
-  test('what the ruler says of a card, as web says it', () {
-    var c = const YearCard();
-    c = c.grade(StudyGrade.good);
-    expect(LandingCopy.asked(c.seen, c.grade(StudyGrade.good).interval), 'Asked 1 time, on day 1. Know it now and it comes back in 6 days.');
-    for (var i = 0; i < 5; i++) {
-      c = c.grade(StudyGrade.good);
-    }
-    expect(LandingCopy.asked(c.seen, 1), 'Asked 6 times, on days 7, 22, 60, 155, 393. Know it now and it comes back tomorrow.');
+    test('of this page are web\'s', () {
+      final said = [
+        for (final f in ['landing_copy', 'landing_library'])
+          for (final m in quotes.allMatches(bare(File('lib/site/$f.dart').readAsStringSync()))) flat(m[1]!),
+      ].where((s) => s.isNotEmpty).toList();
+      expect(said.length, greaterThan(180));
+      expect([for (final s in said) if (!flat(web).contains(s)) s], isEmpty);
+    });
+
+    test('and web\'s are all on this page', () {
+      final said = {
+        for (final m in quotes.allMatches(web)) flat(m[1]!),
+        for (final m in RegExp(r'aria-label="([^"]+)"').allMatches(web)) flat(m[1]!),
+        // the words between tags, and between a tag and a value
+        for (final m in RegExp(r'[>}]([^<>{}]+)[<{]').allMatches(web)) flat(m[1]!),
+      }.map((s) => s.trim()).where((s) => RegExp(r'^[“A-Z0-9]').hasMatch(s) && RegExp('[A-Za-z]{2}|:').hasMatch(s) && !RegExp(r'''['"`=;()\[\]|]''').hasMatch(s)).toSet();
+      expect(said.length, greaterThan(120));
+      // names of web's own landmarks, and its key
+      said.removeAll({'Menu', 'The film', 'Escape', 'IntersectionObserver'});
+      expect([for (final s in said) if (!flat(mine).contains(s)) s], isEmpty);
+    });
+
+    test('nothing an answer is found by is in the question', () {
+      // "You said “awake.” None of these do."
+      for (final a in LandingLibrary.asks) {
+        expect(a.q.toLowerCase(), contains(a.word));
+        for (final f in a.found) {
+          expect('${f.key} ${f.more}'.toLowerCase(), isNot(contains(a.word)), reason: a.q);
+        }
+      }
+    });
   });
 
   group('the reference\'s strokes', () {
@@ -115,7 +115,7 @@ void main() {
     });
   });
 
-  Future<void> pump(WidgetTester tester, Size size, {bool still = false, bool dark = false, EdgeInsets inset = EdgeInsets.zero}) async {
+  Future<LandingPageState> pump(WidgetTester tester, Size size, {bool still = false, bool dark = false, EdgeInsets inset = EdgeInsets.zero, double text = 1}) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = size * 2;
     tester.view.devicePixelRatio = 2;
@@ -126,17 +126,17 @@ void main() {
         debugShowCheckedModeBanner: false,
         theme: (dark ? AppTheme.dark : AppTheme.light).copyWith(platform: defaultTargetPlatform),
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(disableAnimations: still, padding: inset),
+          data: MediaQuery.of(context).copyWith(disableAnimations: still, padding: inset, viewPadding: inset, textScaler: TextScaler.linear(text)),
           child: RepaintBoundary(key: _shot, child: child),
         ),
         home: const LandingPage(),
       ),
     ));
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump(const Duration(milliseconds: 100));
+    return tester.state<LandingPageState>(find.byType(LandingPage));
   }
 
-  // The film and the scene run by themselves, so nothing here settles.
+  // The film runs by itself and the quill sways, so nothing here settles.
   Future<void> run(WidgetTester tester, double seconds) async {
     for (var i = 0; i < seconds * 20; i++) {
       await tester.pump(const Duration(milliseconds: 50));
@@ -145,239 +145,517 @@ void main() {
 
   Future<void> done(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(seconds: 1));
   }
 
-  final day = find.byType(LandingDay);
-  LandingDayState dayOf(WidgetTester tester) => tester.state<LandingDayState>(day);
-  ScrollPosition pageOf(WidgetTester tester) => Scrollable.of(tester.element(day)).position;
-  Future<void> at(WidgetTester tester, double x, {double run_ = 2}) async {
-    pageOf(tester).jumpTo(dayOf(tester).offsetOf(x)!);
-    await run(tester, run_);
+  /// The color at a place in the window, as it is drawn.
+  Future<Color Function(double x, double y)> pixels(WidgetTester tester) async {
+    late ByteData px;
+    late int w;
+    final rb = _shot.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    await tester.runAsync(() async {
+      final img = await rb.toImage();
+      w = img.width;
+      px = (await img.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+    });
+    return (x, y) {
+      final v = px.getUint32((y.floor() * w + x.floor()) * 4);
+      return Color((v >> 8) | ((v & 0xFF) << 24));
+    };
   }
 
-  const phone = Size(402, 874), tablet = Size(1366, 1024);
+  final menu = find.byKey(const ValueKey('menu')), next = find.byKey(const ValueKey('menu-next'));
+  Finder inMenu(String s) => find.descendant(of: menu, matching: find.text(s));
+  LandingMenuState menuOf(WidgetTester tester) => tester.state<LandingMenuState>(find.byType(LandingMenu));
+  Color ground(int i, {bool dark = false}) => BandTokens.of(landingBands[i], dark: dark).bg;
+  Finder heading(String s) => find.byWidgetPredicate((w) => w is LandingHeading && w.text == s);
 
-  for (final size in [const Size(320, 568), phone, const Size(744, 1133), const Size(1024, 1366), tablet]) {
-    testWidgets('the parts, in order, at ${size.width.round()}', (tester) async {
-      await pump(tester, size);
+  for (final size in [const Size(320, 568), _phone, const Size(744, 1133), const Size(820, 1180), const Size(874, 402), const Size(1024, 1366), _tablet]) {
+    testWidgets('the parts, in order, each on its band, at ${size.width.round()}', (tester) async {
+      final page = await pump(tester, size);
       final parts = <Finder>[
-        find.byType(size.width <= 640 ? LandingDepth : LandingReel),
-        find.textContaining(LandingCopy.thesisEnd, findRichText: true),
-        day,
-        find.byType(LandingMorning),
-        find.text(LandingCopy.letterEnd),
-        find.byType(LandingYear),
-        find.text(LandingCopy.facts.first.$1),
-        find.text(LandingCopy.facts.last.$1),
-        find.text(LandingCopy.closeText),
-        find.byType(LandingShelf),
+        find.byType(LandingFilm),
+        find.byType(LandingSay),
+        heading(LandingCopy.reads),
+        heading(LandingCopy.ask),
+        find.byKey(const ValueKey('ask-0')),
+        find.byKey(page.marks.sheet),
+        heading(LandingCopy.study),
+        heading(LandingCopy.questions),
+        find.text(LandingCopy.answers.last.$1),
+        find.byType(LandingClose),
         find.byType(LandingFooter),
       ];
-      for (final p in parts) {
-        expect(p, findsOneWidget, reason: '$p');
-      }
       double y(Finder f) => tester.getTopLeft(f).dy;
-      for (var i = 1; i < parts.length; i++) {
-        expect(y(parts[i]), greaterThan(y(parts[i - 1])), reason: '${parts[i]} after ${parts[i - 1]}');
+      for (final (i, p) in parts.indexed) {
+        expect(p, findsOneWidget, reason: '$p');
+        if (i > 0) expect(y(p), greaterThan(y(parts[i - 1])), reason: '$p after ${parts[i - 1]}');
       }
-      // The bar's links exist only above 940; the menu only at or below it.
-      expect(find.byIcon(Icons.menu), size.width <= 940 ? findsOneWidget : findsNothing);
-      // The addressable sign-in page has its link in the footer.
-      expect(find.descendant(of: find.byType(LandingFooter), matching: find.text('Sign in')), findsOneWidget);
+      // the bands meet: nothing of the page is under none of them
+      final bands = page.ink.bands;
+      expect(bands, hasLength(landingBands.length));
+      expect(bands.first.top, 0);
+      for (var i = 1; i < bands.length; i++) {
+        expect(bands[i].top, closeTo(bands[i - 1].foot, .01));
+      }
+      expect(bands.last.foot, closeTo(page.scroll.position.maxScrollExtent + size.height, .01));
+      // five names where there is room for them; the one you are in where there is not
+      expect(inMenu(LandingCopy.parts.first.name), size.width >= 1080 ? findsOneWidget : findsNothing);
+      // the addressable sign-in page has its link in the foot
+      expect(find.descendant(of: find.byType(LandingFooter), matching: find.text(LandingCopy.signIn)), findsOneWidget);
+      expect(tester.takeException(), isNull);
       await done(tester);
     });
   }
 
-  testWidgets('larger text still fits a phone', (tester) async {
-    tester.platformDispatcher.textScaleFactorTestValue = 1.8;
-    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await pump(tester, phone);
-    final p = pageOf(tester);
-    for (var y = 0.0; y < p.maxScrollExtent; y += 700) {
-      p.jumpTo(y);
+  for (final dark in [false, true]) {
+    testWidgets('every band is its own color, and so is the menu over it, ${dark ? 'dark' : 'light'}', (tester) async {
+      final page = await pump(tester, _phone, dark: dark, inset: _phoneInset);
+      final head = Lp.of(tester.element(menu)).head, p = page.scroll.position;
+      for (final (i, b) in page.ink.bands.indexed) {
+        p.jumpTo(math.min(b.top, p.maxScrollExtent));
+        await run(tester, .3);
+        final at = await pixels(tester), why = landingBands[i].name;
+        expect(at(1, 20), ground(i, dark: dark), reason: '$why, behind the phone\'s clock');
+        expect(at(1, head - 4), ground(i, dark: dark), reason: '$why, the menu');
+        // the line is at one side of the page or the other
+        expect([at(1, head + 40), at(400, head + 40)], contains(ground(i, dark: dark)), reason: '$why, under it');
+        // and it has the band's name
+        final name = i > 0 && i <= 5 ? LandingCopy.parts[i - 1].name : null;
+        if (name == null) {
+          expect(find.descendant(of: menu, matching: find.textContaining(RegExp('NoteLetter|NOTELETTER'), findRichText: true)), findsOneWidget, reason: why);
+        } else {
+          expect(inMenu(name), findsOneWidget, reason: why);
+        }
+      }
+      await done(tester);
+    });
+  }
+
+  testWidgets('the menu changes where the page does, at the very edge', (tester) async {
+    final page = await pump(tester, _phone, inset: _phoneInset);
+    final head = Lp.of(tester.element(menu)).head;
+    for (var i = 1; i < landingBands.length - 1; i++) {
+      page.scroll.jumpTo(page.ink.bands[i].top - head + 30);
+      await run(tester, .2);
+      expect(next, findsOneWidget);
+      final at = await pixels(tester);
+      expect(at(1, head - 34), ground(i - 1), reason: 'over the edge, the band going');
+      expect(at(1, head - 26), ground(i), reason: 'under it, the band coming');
+      expect(find.descendant(of: next, matching: find.text(LandingCopy.parts[i - 1].name)), findsOneWidget);
+    }
+    // off the edge there is one again
+    page.scroll.jumpTo(page.ink.bands[2].top + 200);
+    await run(tester, .2);
+    expect(next, findsNothing);
+    await done(tester);
+  });
+
+  testWidgets('the phone\'s own clock reads on the band behind it', (tester) async {
+    final page = await pump(tester, _phone, inset: _phoneInset);
+    for (final (i, b) in page.ink.bands.indexed.take(6)) {
+      page.scroll.jumpTo(b.top);
       await run(tester, .1);
+      final deep = {Band.cobalt, Band.plum}.contains(landingBands[i]);
+      expect(SystemChrome.latestStyle!.statusBarBrightness, deep ? Brightness.dark : Brightness.light, reason: landingBands[i].name);
+    }
+    await done(tester);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  group('the names, let down', () {
+    /// The name of the part you are in, beside the mark.
+    Future<void> press(WidgetTester tester) async {
+      final b = tester.getRect(menu);
+      await tester.tapAt(Offset(b.left + 90, Lp.of(tester.element(menu)).safe.top + 28));
+      await run(tester, .6);
+    }
+
+    Finder strip(String s) => find.descendant(of: find.byType(LandingMenu), matching: find.text(s));
+
+    testWidgets('are strips of their parts\' colors, over the page, and one takes you to it', (tester) async {
+      final page = await pump(tester, _phone, inset: _phoneInset);
+      expect(strip('Questions'), findsNothing);
+      await press(tester);
+      expect(menuOf(tester).down, isTrue);
+      final at = await pixels(tester);
+      for (final (i, part) in LandingCopy.parts.indexed) {
+        final b = tester.getRect(strip(part.name));
+        expect(at(1, b.center.dy), ground(i + 1), reason: part.name);
+        if (i > 0) expect(b.top, greaterThan(tester.getRect(strip(LandingCopy.parts[i - 1].name)).bottom));
+      }
+      await tester.tap(strip('Study'));
+      await run(tester, 3);
+      expect(page.scroll.offset, closeTo(page.ink.bands[4].top, 1));
+      expect(menuOf(tester).down, isFalse);
+      expect(strip('Questions'), findsNothing, reason: 'and they are gone');
+      await done(tester);
+    });
+
+    testWidgets('go at a second press, a press anywhere else, a scroll, and Back', (tester) async {
+      final page = await pump(tester, _phone, inset: _phoneInset);
+      page.go(3);
+      await run(tester, 3);
+      Future<void> gone(String how) async {
+        await run(tester, .6);
+        expect(menuOf(tester).down, isFalse, reason: how);
+        expect(strip('Questions'), findsNothing, reason: how);
+      }
+
+      await press(tester);
+      expect(menuOf(tester).down, isTrue);
+      await press(tester);
+      await gone('a second press');
+
+      await press(tester);
+      await tester.tapAt(const Offset(200, 800));
+      await gone('a press on the page');
+
+      await press(tester);
+      final y = page.scroll.offset;
+      await tester.dragFrom(const Offset(200, 800), const Offset(0, -120));
+      await gone('a scroll');
+      expect(page.scroll.offset, greaterThan(y), reason: 'and the page moved');
+
+      await press(tester);
+      expect(await tester.binding.handlePopRoute(), isTrue);
+      await gone('Back');
+      expect(find.byType(LandingPage), findsOneWidget, reason: 'and the page is still there');
+      await done(tester);
+    });
+
+    testWidgets('stand under the menu of an iPad held upright, no wider than they need', (tester) async {
+      await pump(tester, const Size(820, 1180), inset: const EdgeInsets.only(top: 24));
+      await press(tester);
+      expect(menuOf(tester).down, isTrue);
+      final at = await pixels(tester), y = tester.getRect(strip('Asking')).center.dy;
+      expect(at(200, y), ground(2));
+      expect(at(500, y), isNot(ground(2)), reason: 'the page beside them');
+      await done(tester);
+    });
+  });
+
+  testWidgets('one button at a time on a phone: Sign in, then the way in once the headline\'s has gone by', (tester) async {
+    final page = await pump(tester, _phone, inset: _phoneInset);
+    expect(inMenu(LandingCopy.signIn).hitTestable(), findsOneWidget);
+    expect(inMenu(LandingCopy.start).hitTestable(), findsNothing);
+    page.scroll.jumpTo(page.ink.bands[1].top);
+    await run(tester, .3);
+    expect(inMenu(LandingCopy.signIn).hitTestable(), findsNothing);
+    expect(inMenu(LandingCopy.start).hitTestable(), findsOneWidget);
+    await done(tester);
+  });
+
+  testWidgets('a name lands on its part', (tester) async {
+    final page = await pump(tester, _tablet);
+    for (final (i, part) in LandingCopy.parts.indexed) {
+      await tester.tap(inMenu(part.name));
+      await run(tester, 3);
+      expect(page.scroll.offset, closeTo(page.ink.bands[i + 1].top, 1), reason: part.name);
+    }
+    await tester.tapAt(const Offset(110, 32)); // the mark
+    await run(tester, 3);
+    expect(page.scroll.offset, 0);
+    await done(tester);
+  });
+
+  testWidgets('a tap on the phone\'s clock goes back to the top', (tester) async {
+    final page = await pump(tester, _phone, inset: _phoneInset);
+    page.scroll.jumpTo(page.ink.bands[3].top);
+    await run(tester, .3);
+    // iOS says so by a message of its own, not by a touch
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      SystemChannels.statusBar.name,
+      SystemChannels.statusBar.codec.encodeMethodCall(const MethodCall('handleScrollToTop')),
+      (_) {},
+    );
+    await run(tester, 2);
+    expect(page.scroll.offset, 0);
+    await done(tester);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  // Xavier 2026-12-22: "change the background so when I scroll up to refresh it
+  // doesn't look different".
+  for (final dark in [false, true]) {
+    testWidgets('past its ends the page is still its own color, ${dark ? 'dark' : 'light'}', (tester) async {
+      final page = await pump(tester, _phone, dark: dark, inset: _phoneInset);
+      Future<double> pull(double by) async {
+        final film = find.byType(LandingFilm), rest = tester.getTopLeft(film).dy;
+        final hand = await tester.startGesture(const Offset(200, 500));
+        for (var i = 0; i < 12; i++) {
+          await hand.moveBy(Offset(0, by));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        final gone = tester.getTopLeft(film).dy - rest;
+        addTearDown(() async => hand.up());
+        return gone;
+      }
+
+      final down = await pull(30);
+      expect(down, greaterThan(60), reason: 'the pull uncovers something');
+      final at = await pixels(tester);
+      for (var y = 0; y < down; y += 4) {
+        for (var x = 0; x < 402; x += 9) {
+          expect(at(x + .5, y + .5), ground(0, dark: dark), reason: 'over the menu, at $x, $y');
+        }
+      }
+      expect(tester.getTopLeft(inMenu(LandingCopy.signIn)).dy, greaterThan(62 + down), reason: 'the menu goes with the page');
+      await done(tester);
+
+      await pump(tester, _phone, dark: dark, inset: _phoneInset).then((p) => p.scroll.jumpTo(p.scroll.position.maxScrollExtent));
+      await run(tester, .3);
+      final up = -await pull(-30);
+      expect(up, greaterThan(60));
+      final under = await pixels(tester);
+      for (var y = 874 - up.floor() + 2; y < 874; y += 4) {
+        for (var x = 0; x < 402; x += 9) {
+          expect(under(x + .5, y + .5), ground(6, dark: dark), reason: 'under the foot, at $x, $y');
+        }
+      }
+      expect(page.mounted, isFalse);
+      await done(tester);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }
+
+  testWidgets('a window turned on its side keeps the reader\'s place', (tester) async {
+    final page = await pump(tester, const Size(1024, 768));
+    for (final i in [2, 5]) {
+      tester.view.physicalSize = const Size(1024, 768) * 2;
+      await run(tester, .2);
+      final was = page.ink.bands[i];
+      page.scroll.jumpTo(was.top + (was.foot - was.top) * .4);
+      await run(tester, .2);
+      tester.view.physicalSize = const Size(768, 1024) * 2;
+      await run(tester, .2);
+      final now = page.ink.bands[i];
+      expect(now.top, isNot(closeTo(was.top, 50)), reason: 'it is laid out again');
+      expect((page.scroll.offset - now.top) / (now.foot - now.top), closeTo(.4, .02), reason: LandingCopy.parts[i - 1].name);
     }
     expect(tester.takeException(), isNull);
     await done(tester);
   });
 
-  testWidgets('the headline is still the page\'s, for a screen reader', (tester) async {
+  group('the pen turns on', () {
+    testWidgets('nothing until it has gone by, and the letter word by word, its title first', (tester) async {
+      final page = await pump(tester, _phone, inset: _phoneInset);
+      final words = page.ink.lights[InkPass.word]!;
+      await run(tester, 2);
+      for (final what in InkPass.values) {
+        expect(page.ink.lights[what]!.where((l) => l.on), isEmpty, reason: '$what, at the top of the page');
+      }
+      final sheet = page.scroll.offset + tester.getRect(find.byKey(page.marks.sheet)).top;
+      var seen = 0, partly = 0;
+      for (var y = sheet - 760; y < sheet + 300; y += 60) {
+        page.scroll.jumpTo(y);
+        await run(tester, 1.2);
+        final on = [for (final l in words) l.on], n = on.where((o) => o).length;
+        expect(on.take(n), everyElement(isTrue), reason: 'in the order they are read, at $y');
+        expect(n, greaterThanOrEqualTo(seen));
+        if (n > 0 && n < on.length) partly++;
+        seen = n;
+      }
+      expect(partly, greaterThan(3), reason: 'it is written as the page goes by');
+      expect(seen, words.length);
+      await done(tester);
+    });
+
+    testWidgets('each kind it reads, its answers and its days as it comes to them', (tester) async {
+      final page = await pump(tester, _phone, inset: _phoneInset);
+      for (final (what, band) in [(InkPass.stand, 0), (InkPass.read, 1), (InkPass.key0, 2), (InkPass.key2, 2), (InkPass.hop, 4)]) {
+        // a phone's shelf holds four
+        final lights = page.ink.lights[what]!.take(what == InkPass.stand ? 4 : 99), b = page.ink.bands[band];
+        for (var y = math.max(page.scroll.offset, b.top - 500); y < b.foot; y += 200) {
+          page.scroll.jumpTo(y);
+          await run(tester, .8);
+        }
+        expect(lights.where((l) => !l.on), isEmpty, reason: '$what, after');
+      }
+      await done(tester);
+    });
+
+    testWidgets('a new question\'s answers, from the first', (tester) async {
+      final page = await pump(tester, _phone, inset: _phoneInset);
+      page.scroll.jumpTo(page.ink.bands[2].top + 300);
+      await run(tester, 4);
+      expect(page.ink.lights[InkPass.key0]!.every((l) => l.on), isTrue);
+      final (was, now) = (LandingLibrary.asks[0], LandingLibrary.asks[1]);
+      expect(find.text(was.found[0].key, findRichText: true), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('ask-1')));
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(find.text(was.found[0].key, findRichText: true), findsNothing);
+      expect(find.text(now.found[0].key, findRichText: true), findsOneWidget);
+      expect(find.textContaining('You said “${now.word}.”'), findsOneWidget);
+      expect(page.ink.lights[InkPass.key0]!.where((l) => l.on), isEmpty, reason: 'gone over again');
+      await run(tester, 4);
+      expect(page.ink.lights[InkPass.key0]!.every((l) => l.on), isTrue);
+      await done(tester);
+    });
+  });
+
+  group('with a keyboard', () {
+    Future<void> press(WidgetTester tester, LogicalKeyboardKey key, {bool shift = false}) async {
+      if (shift) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(key);
+      if (shift) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await run(tester, .2);
+    }
+
+    Rect at() => FocusManager.instance.primaryFocus!.rect;
+    bool on(WidgetTester tester, Finder f) => tester.getRect(f).overlaps(at());
+
+    testWidgets('all there is to press is come to, the menu first, and none of it under the menu', (tester) async {
+      final page = await pump(tester, _tablet);
+      final head = Lp.of(tester.element(menu)).head;
+      void clear(String why) => expect(at().bottom < head || (at().top >= head + landingFade && at().bottom <= 1024), isTrue, reason: '$why: ${at()}');
+      // the mark, five names and two ways in · the film's button and its track · the headline's button ·
+      // three questions · the close's · the foot's mark, two links and two themes
+      const stops = 20;
+      final seen = <double>[];
+      for (var i = 0; i < stops; i++) {
+        await press(tester, LogicalKeyboardKey.tab);
+        clear('$i');
+        if (i == 7) expect(page.scroll.offset, 0, reason: 'the menu does not move the page');
+        seen.add(i < 8 ? at().left : page.scroll.offset + at().top);
+      }
+      for (var i = 1; i < stops; i++) {
+        if (i != 8) expect(seen[i], greaterThan(seen[i - 1] - 50), reason: '$i, in the order it is read');
+      }
+      expect(at().top + page.scroll.offset, greaterThan(page.ink.bands.last.top), reason: 'the foot is the last of it');
+      await press(tester, LogicalKeyboardKey.tab);
+      expect(at().bottom, lessThan(head), reason: 'and round again');
+      for (var i = 0; i < stops; i++) {
+        await press(tester, LogicalKeyboardKey.tab, shift: true);
+        clear('$i back');
+      }
+      await done(tester);
+    });
+
+    testWidgets('the names are let down on the part you are in, and go when it leaves them or at Escape', (tester) async {
+      final page = await pump(tester, const Size(820, 1180));
+      Finder strip(String s) => find.descendant(of: find.byType(LandingMenu), matching: find.text(s));
+      page.go(3);
+      await run(tester, 3);
+      await press(tester, LogicalKeyboardKey.tab);
+      await press(tester, LogicalKeyboardKey.tab);
+      final button = at();
+      Future<void> down() async {
+        await press(tester, LogicalKeyboardKey.enter);
+        await run(tester, .6);
+        expect(menuOf(tester).down, isTrue);
+      }
+
+      await down();
+      expect(on(tester, strip('The letter').last), isTrue);
+      await press(tester, LogicalKeyboardKey.escape);
+      expect(menuOf(tester).down, isFalse);
+      expect(at(), button, reason: 'it is back on the button');
+
+      await run(tester, .6);
+      await down();
+      for (final name in ['Study', 'Questions']) {
+        await press(tester, LogicalKeyboardKey.tab);
+        expect(on(tester, strip(name)), isTrue, reason: name);
+      }
+      await press(tester, LogicalKeyboardKey.tab);
+      expect(menuOf(tester).down, isFalse, reason: 'it went on to the page');
+      await done(tester);
+    });
+
+    testWidgets('and one is chosen', (tester) async {
+      final page = await pump(tester, const Size(820, 1180));
+      await press(tester, LogicalKeyboardKey.tab);
+      await press(tester, LogicalKeyboardKey.tab);
+      await press(tester, LogicalKeyboardKey.space);
+      await run(tester, .6);
+      await press(tester, LogicalKeyboardKey.tab); // from the first name to the second
+      await press(tester, LogicalKeyboardKey.enter);
+      await run(tester, 3);
+      expect(menuOf(tester).down, isFalse);
+      expect(page.scroll.offset, closeTo(page.ink.bands[2].top, 1));
+      await done(tester);
+    });
+  });
+
+  testWidgets('less motion: all of it is there at once, and nothing moves by itself', (tester) async {
+    for (final size in [_phone, _tablet]) {
+      final page = await pump(tester, size, still: true);
+      for (final what in InkPass.values) {
+        expect(page.ink.lights[what]!.every((l) => l.on && l.value == 1), isTrue, reason: '$what at $size');
+      }
+      expect(tester.binding.transientCallbackCount, 0);
+      page.go(3);
+      await tester.pump();
+      expect(page.scroll.offset, page.ink.bands[3].top, reason: 'a link is a jump');
+      expect(tester.binding.transientCallbackCount, 0);
+      if (size == _phone) {
+        await tester.tapAt(const Offset(90, 28));
+        await tester.pump();
+        await tester.pump();
+        expect(find.descendant(of: find.byType(LandingMenu), matching: find.text('Questions')), findsOneWidget, reason: 'the names, with no slide');
+      }
+      await done(tester);
+    }
+  });
+
+  testWidgets('larger text still fits, on a phone and on the smallest', (tester) async {
+    for (final size in [_phone, const Size(320, 568)]) {
+      final page = await pump(tester, size, text: 1.8, inset: const EdgeInsets.only(top: 20));
+      final p = page.scroll.position;
+      for (var y = 0.0; y < p.maxScrollExtent; y += size.height * .8) {
+        p.jumpTo(y);
+        await run(tester, .1);
+      }
+      expect(tester.takeException(), isNull, reason: '$size');
+      await done(tester);
+    }
+  });
+
+  testWidgets('to a screen reader: the menu, then the film, then a page of headings', (tester) async {
     final handle = tester.ensureSemantics();
-    await pump(tester, phone);
-    expect(find.bySemanticsLabel(LandingCopy.headline), findsOneWidget);
+    await pump(tester, _phone, still: true, inset: _phoneInset);
+    // all of it, the part below the window too, in the order it is read
+    List<String> say(SemanticsNode n) => [if (n.label.isNotEmpty) n.label, for (final c in n.debugListChildrenInOrder(DebugSemanticsDumpOrder.traversalOrder)) ...say(c)];
+    final read = say(tester.getSemantics(find.byType(LandingPage)));
+    int at(String s) => read.indexWhere((l) => l.contains(s));
+    expect(read.first, LandingCopy.toTop);
+    final order = [
+      'NoteLetter${LandingCopy.partsMore}', LandingCopy.signIn, LandingCopy.play, LandingCopy.position, 'What you save writes back.', LandingCopy.reads, 'Books',
+      LandingCopy.ask, LandingLibrary.asks[0].q, LandingLibrary.asks[0].found[0].key, LandingLibrary.letterTitle, LandingCopy.letter, LandingCopy.study,
+      LandingCopy.questions, 'Give it something to read.', LandingCopy.backToTop, LandingCopy.privacy, 'Dark', //
+    ];
+    for (final (i, s) in order.indexed) {
+      expect(at(s), greaterThanOrEqualTo(0), reason: s);
+      if (i > 0) expect(at(s), greaterThan(at(order[i - 1])), reason: '$s after ${order[i - 1]}');
+    }
+    for (final s in ['What you save writes back.', LandingCopy.reads, 'Books', LandingCopy.ask, LandingCopy.letter, LandingCopy.study, LandingCopy.questions, 'What does it cost?', 'Give it something to read.']) {
+      expect(tester.getSemantics(find.bySemanticsLabel(s).first).flagsCollection.isHeader, isTrue, reason: s);
+    }
     handle.dispose();
     await done(tester);
   });
 
-  // Xavier 2026-12-22: "change the background so when I scroll up to refresh it
-  // doesn't look different". What a pull uncovers is the Scaffold's color.
-  for (final dark in [false, true]) {
-    testWidgets('the ground is one flat color, ${dark ? 'dark' : 'light'}', (tester) async {
-      await pump(tester, phone, dark: dark);
-      expect(find.byType(KitGround), findsNothing);
-      final bg = (dark ? Tokens.dark : Tokens.light).bg;
-      expect(tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor, bg);
-      Future<Set<int>> strip(int from, int to) async {
-        final rb = _shot.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-        final seen = <int>{};
-        await tester.runAsync(() async {
-          final img = await rb.toImage();
-          final px = (await img.toByteData(format: ui.ImageByteFormat.rawRgba))!;
-          for (var y = from; y < to; y++) {
-            for (var x = 0; x < img.width; x++) {
-              seen.add(px.getUint32((y * img.width + x) * 4));
-            }
-          }
-        });
-        return seen;
-      }
-
-      final one = bg.toARGB32(), rgba = ((one << 8) | (one >> 24)) & 0xFFFFFFFF;
-      expect(await strip(0, 6), {rgba}, reason: 'at rest');
-      // pulled down past the top and held there, as a phone's own page is
-      final hero = find.byType(LandingDepth), rest = tester.getTopLeft(hero).dy;
-      final pull = await tester.startGesture(const Offset(200, 300));
-      for (var i = 0; i < 12; i++) {
-        await pull.moveBy(const Offset(0, 30));
-        await tester.pump(const Duration(milliseconds: 16));
-      }
-      final gap = tester.getTopLeft(hero).dy - rest;
-      expect(gap, greaterThan(60), reason: 'the pull uncovers the ground');
-      expect(await strip(0, 6), {rgba}, reason: 'over the bar');
-      expect(await strip(66, 64 + gap.floor()), {rgba}, reason: 'under it, where the page was');
-      await pull.up();
-      await run(tester, 1);
-      await done(tester);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
-  }
-
-  testWidgets('one clock, from the afternoon to the letter', (tester) async {
-    await pump(tester, phone);
-    String? hour(Finder within) {
-      final t = find.descendant(of: within, matching: find.textContaining(RegExp(r'^\d+:\d\d [AP]M$')));
-      return tester.widgetList<Text>(t).first.data;
-    }
-
-    await at(tester, dayStills.first);
-    expect(dayOf(tester).now, closeTo(dayStills.first, 1e-3));
-    expect(hour(day), '2:15 PM');
-    await at(tester, dayStills[5]);
-    expect(hour(day), '6:30 PM');
-    await at(tester, dayStills.last);
-    expect(hour(day), '11:40 PM');
-    await at(tester, DayAt.dawn);
-    expect(hour(day), '1:30 AM');
-    // the letter's hour goes on from the night's
-    final morning = find.byType(LandingMorning), p = pageOf(tester);
-    var last = 0;
-    for (var k = 0; k <= 6; k++) {
-      p.jumpTo(dayOf(tester).offsetOf(DayAt.end)! + k * 130);
-      await run(tester, 1.5);
-      final h = hour(morning)!, m = RegExp(r'(\d+):(\d+)').firstMatch(h)!;
-      final min = int.parse(m[1]!) * 60 + int.parse(m[2]!);
-      expect(h, endsWith('AM'));
-      expect(min, greaterThanOrEqualTo(last), reason: 'it never goes back');
-      last = min;
-    }
-    expect(last, 6 * 60 + 30);
-    await done(tester);
-  });
-
-  testWidgets('the night can be asked, and only the night', (tester) async {
-    await pump(tester, phone);
-    await at(tester, dayStills.first);
-    expect(find.text(dayAsks[1].q).hitTestable(), findsNothing);
-    await at(tester, dayStills.last, run_: 4);
-    expect(dayOf(tester).asked, 0);
-    expect(find.text(dayAsks[0].hits.first.q), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('day-ask-1')));
-    await run(tester, 4);
-    expect(dayOf(tester).asked, 1);
-    expect(find.text(dayAsks[1].hits.first.q), findsOneWidget);
-    expect(find.text(dayAsks[0].hits.first.q), findsNothing);
-    // a source on the shelf takes you back to its reading
-    await at(tester, dayStills.first);
-    await tester.tap(find.byKey(const ValueKey('day-dot-3')));
-    await run(tester, 3);
-    expect(dayOf(tester).now, closeTo(dayStills[3], 2e-3));
-    await done(tester);
-  });
-
-  testWidgets('the scene is held in the window while its track goes by', (tester) async {
-    await pump(tester, phone);
-    final stage = find.descendant(of: day, matching: find.byType(ClipRect)).first;
-    for (final x in [0.0, 1.0, 3.3, DayAt.end]) {
-      await at(tester, x, run_: .2);
-      expect(tester.getTopLeft(stage).dy, closeTo(0, .01), reason: 'at $x');
-    }
-    await done(tester);
-  });
-
-  testWidgets('a link lands on its part', (tester) async {
-    await pump(tester, tablet);
-    Future<void> link(String s) async {
-      await tester.tap(find.text(s).last); // the bar's, over the page
-      await run(tester, 4);
-    }
-
-    await link('How it finds');
-    expect(dayOf(tester).now, closeTo(dayStills.last, 2e-3));
-    await link('The letter');
-    expect(tester.getTopLeft(find.byType(LandingMorning)).dy, closeTo(0, 1));
-    await link('Study');
-    expect(tester.getTopLeft(find.byType(LandingYear)).dy, closeTo(0, 1));
-    await done(tester);
-  });
-
-  testWidgets('the year plays itself once, and a press takes it over', (tester) async {
-    await pump(tester, phone);
-    final year = find.byType(LandingYear);
-    LandingYearState st() => tester.state<LandingYearState>(year);
-    final p = pageOf(tester);
-    p.jumpTo(p.pixels + tester.getTopLeft(year).dy + 120);
-    await run(tester, 1);
-    expect(find.text(LandingCopy.cardAnswer), findsOneWidget);
-    await run(tester, 18);
-    expect(st().card.seen, [0, 1, 7, 22, 60, 155]);
-    p.jumpTo(p.pixels + 160); // the ruler's own controls, up from the foot
-    await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('year-again')));
-    await run(tester, 5);
-    expect(st().card.day, 0, reason: 'it stops for good at a press');
-    await tester.tap(find.text(LandingCopy.showAnswer));
-    await run(tester, .2);
-    await tester.tap(find.text('Again'));
-    await run(tester, .5);
-    // pressed while it is away: brought home first, so none is lost
-    await tester.tap(find.text('Good'), warnIfMissed: false);
-    await run(tester, 3);
-    expect(st().card.interval, 1);
-    await done(tester);
-  });
-
-  testWidgets('less motion: stills, and the year already played', (tester) async {
-    await pump(tester, phone, still: true);
-    await at(tester, DayAt.stop(1) + .1);
-    expect(find.text('2:32 PM'), findsWidgets, reason: 'the second thing, at its still');
-    await at(tester, DayAt.dusk + .3);
-    expect(find.text('11:40 PM'), findsWidgets, reason: 'the night whole, with no evening between');
-    expect(tester.binding.transientCallbackCount, 0, reason: 'nothing moves by itself');
-    expect(tester.state<LandingYearState>(find.byType(LandingYear)).card.day, 155);
-    expect(find.descendant(of: find.byType(LandingMorning), matching: find.text('6:30 AM')), findsOneWidget);
-    await done(tester);
-  });
-
   // LANDING_FRAMES=<dir> flutter test test/contract/landing_test.dart --plain-name 'review frames'
+  // LANDING_SIZES=phone,small,side,upright,tablet   LANDING_DARK=1 for the dark too
   final out = Platform.environment['LANDING_FRAMES'];
   testWidgets('writes the review frames', (tester) async {
     Directory(out!).createSync(recursive: true);
-    final sizes = {'phone': (phone, const EdgeInsets.only(top: 62, bottom: 34)), 'tablet': (tablet, const EdgeInsets.only(top: 24, bottom: 20)), 'upright': (const Size(820, 1180), const EdgeInsets.only(top: 24, bottom: 20))};
-    final want = (Platform.environment['LANDING_SIZES'] ?? 'phone').split(',');
-    for (final name in want) {
+    // as it is drawn: a test's shadows are solid, and it has no icons
+    debugDisableShadows = false;
+    addTearDown(() => debugDisableShadows = true);
+    final icons = File('${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf').readAsBytesSync();
+    await tester.runAsync((FontLoader('MaterialIcons')..addFont(Future.value(ByteData.sublistView(icons)))).load);
+    const sizes = {
+      'phone': (_phone, _phoneInset),
+      'small': (Size(320, 568), EdgeInsets.only(top: 20)),
+      'side': (Size(874, 402), EdgeInsets.only(left: 62, right: 62, bottom: 20)),
+      'upright': (Size(820, 1180), EdgeInsets.only(top: 24, bottom: 20)),
+      'tablet': (_tablet, EdgeInsets.only(top: 24, bottom: 20)),
+    };
+    for (final name in (Platform.environment['LANDING_SIZES'] ?? 'phone').split(',')) {
       for (final dark in Platform.environment['LANDING_DARK'] == '1' ? [false, true] : [false]) {
-        await pump(tester, sizes[name]!.$1, inset: sizes[name]!.$2, dark: dark);
+        final (size, inset) = sizes[name]!;
+        final page = await pump(tester, size, inset: inset, dark: dark);
         await tester.runAsync(() => KitGround.prepare());
+        await tester.runAsync(() async => precacheImage(const AssetImage(KitGround.grainAsset), _shot.currentContext!));
         Future<void> save(String what) async {
           final rb = _shot.currentContext!.findRenderObject()! as RenderRepaintBoundary;
           await tester.runAsync(() async {
@@ -387,22 +665,27 @@ void main() {
           });
         }
 
-        await save('00-top');
-        await tester.runAsync(() async => precacheImage(const AssetImage(KitGround.grainAsset), _shot.currentContext!));
-        final p = pageOf(tester);
-        for (final (k, x) in [(1, -.35), ...dayStills.take(5).indexed.map((e) => (e.$1 + 2, e.$2)), (7, DayAt.stop(1) + .02), (8, DayAt.file + .4), (9, dayStills[5]), (10, DayAt.dusk + .22), (11, DayAt.dusk + .36), (12, dayStills[6]), (13, DayAt.dawn + .2)]) {
-          await at(tester, x, run_: k == 12 ? 4.5 : 1.5);
-          await save('${'$k'.padLeft(2, '0')}-day');
-        }
-        final from = dayOf(tester).offsetOf(DayAt.end)!, h = sizes[name]!.$1.height * .85;
-        var i = 14;
-        for (var y = from; y < p.maxScrollExtent + h; y += h) {
+        await run(tester, 2.5);
+        await save('00');
+        final p = page.scroll.position, step = (size.height - inset.top - 60) * .86;
+        var i = 1;
+        for (var y = step; y < p.maxScrollExtent + step; y += step) {
           p.jumpTo(y.clamp(0, p.maxScrollExtent));
-          await run(tester, 3);
-          await save('${i++}-rest');
+          await run(tester, 2);
+          await save('$i'.padLeft(2, '0'));
+          i++;
+        }
+        if (size.width < 1080) {
+          // the names, let down over asking
+          p.jumpTo(page.ink.bands[2].top + 120);
+          await run(tester, 2);
+          await tester.tapAt(Offset(math.max(inset.left, 0) + 110, inset.top + 28));
+          await run(tester, .6);
+          await save('names');
         }
         await done(tester);
       }
     }
+    debugDisableShadows = true;
   }, skip: out == null, timeout: const Timeout(Duration(minutes: 5)));
 }

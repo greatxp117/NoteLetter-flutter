@@ -41,15 +41,12 @@ import 'reel_motion.dart';
 typedef Pt = (double, double);
 
 class ReelChapter {
-  final String n;
   final String name;
   final double at;
 
-  /// The frame the chapter is best seen at when the film is paused or motion
-  /// is reduced.
+  /// The frame the chapter is best seen at when the film is at rest.
   final double key;
-  final String caption;
-  const ReelChapter(this.n, this.name, this.at, this.key, this.caption);
+  const ReelChapter(this.name, this.at, this.key);
 }
 
 /// A chapter's title: two lines, the second in the accent italic, as every
@@ -58,7 +55,7 @@ class ReelChapter {
 /// before the next one begins: no masks, so no glyph is ever cut, and no two
 /// titles ever share the frame.
 class ReelTitle {
-  /// The chapter it heads (its eyebrow is the chapter's).
+  /// The chapter it heads.
   final int ch;
   final double at, out;
   final List<String> lines;
@@ -98,41 +95,11 @@ final reelPlate = ReelCut(
   duration: 36,
   at: (read: 6.5, index: 12.5, ask: 19, ret: 27),
   chapters: const [
-    ReelChapter(
-      '01',
-      'Gather',
-      0,
-      5.4,
-      'Lectures, PDFs, podcasts, voice memos, your own handwriting — whatever you kept, wherever you kept it.',
-    ),
-    ReelChapter(
-      '02',
-      'Read',
-      6.5,
-      10.25,
-      'Every source is read through. Audio and video are transcribed, ink is typed, and each passage keeps its source and the second it was said.',
-    ),
-    ReelChapter(
-      '03',
-      'Index',
-      12.5,
-      17.6,
-      'Passages are filed by what they mean, not by what they were called, and the shelves form around them on their own.',
-    ),
-    ReelChapter(
-      '04',
-      'Ask',
-      19,
-      26.2,
-      'Ask in a half-remembered sentence. The answer comes back quoted, with its source — even a passage that never used your words.',
-    ),
-    ReelChapter(
-      '05',
-      'Return',
-      27,
-      33.8,
-      'Then a few passages come back to you each morning, spaced to arrive just before you would have lost them.',
-    ),
+    ReelChapter('Gather', 0, 5.4),
+    ReelChapter('Read', 6.5, 10.25),
+    ReelChapter('Index', 12.5, 17.6),
+    ReelChapter('Ask', 19, 26.2),
+    ReelChapter('Return', 27, 33.8),
   ],
   titles: const [
     ReelTitle(0, 0.15, 5.85, ['Everything', 'you kept.']),
@@ -142,15 +109,6 @@ final reelPlate = ReelCut(
     ReelTitle(4, 27.0, 34.5, ['Handed back,', 'in time.']),
   ],
 );
-
-/// Which chapter of [cut] `t` falls in.
-int chapterAt(ReelCut cut, double t) {
-  var i = 0;
-  for (var j = 0; j < cut.chapters.length; j++) {
-    if (t >= cut.chapters[j].at) i = j;
-  }
-  return i;
-}
 
 // ─── the specimen library ────────────────────────────────────────────────────
 
@@ -406,10 +364,10 @@ const reelCurveMarks = <(double, String)>[
 ];
 
 // ─── layouts ─────────────────────────────────────────────────────────────────
-// Two stages in design pixels. The world is laid out at this size and scaled
-// to the plate's width, so a beat lands in the same place on every screen.
-// `wide` for a plate 760px and over; `tall` (portrait) below it. A part a
-// layout sets to null is not drawn there.
+// The stage in design pixels. The world is laid out at this size and scaled to
+// the plate's width, so a beat lands in the same place on every screen. (Its
+// tall stage is retired: a narrow window has the portrait cut in depth.) A part
+// a layout sets to null is not drawn there.
 
 class ReelCard {
   final double x, y, w, h, r;
@@ -441,7 +399,7 @@ class ReelLayout {
   final String name;
   final double w, h;
 
-  /// Where the eyebrow sits; the title's first line starts [eb] below it.
+  /// The title's first line starts [eb] below here.
   final ({double x, double y, double eb}) title;
   final Map<String, ReelCard?> cards;
   final ({double w, double h}) slip;
@@ -478,8 +436,6 @@ class ReelLayout {
     required this.listen,
     required this.anns,
   });
-
-  bool get tall => name == 'tall';
 }
 
 const reelWide = ReelLayout(
@@ -531,72 +487,6 @@ const reelWide = ReelLayout(
     ReelAnn('note', 'Your handwriting, typed', -6, -104),
   ],
 );
-
-const reelTall = ReelLayout(
-  name: 'tall',
-  w: 420,
-  h: 640,
-  title: (x: 24, y: 22, eb: 20),
-  cards: {
-    'vid': ReelCard(304, 174, 180, 126, -2),
-    'pod': ReelCard(114, 198, 178, 106, 2.4),
-    'note': ReelCard(302, 300, 178, 134, -3),
-    'pdf': ReelCard(118, 354, 172, 192, 1.8),
-    'art': ReelCard(302, 446, 178, 136, -2.2),
-    'deck': ReelCard(118, 522, 178, 124, 2.6),
-    'memo': ReelCard(300, 572, 178, 96, -2),
-    'book': null,
-  },
-  slip: (w: 190, h: 66),
-  slips: {
-    'p1': (304, 160),
-    'p4': (112, 200),
-    'p3': (305, 272),
-    'p2': (115, 318),
-    'p5': (118, 390),
-    'p6': (305, 412),
-    'p10': (300, 484),
-    'p8': (115, 522),
-    'p7': (300, 562),
-  },
-  clusters: {
-    'wri': ReelCluster(98, 228, 50),
-    'att': ReelCluster(214, 338, 84),
-    'mnt': ReelCluster(330, 206, 56),
-    'dec': ReelCluster(320, 486, 56),
-    'ckg': ReelCluster(104, 494, 44),
-  },
-  ambient: {'att': 15, 'mnt': 9, 'dec': 9, 'wri': 8, 'ckg': 6},
-  askField: (s: 0.46, dx: 113, dy: 122),
-  search: ReelBox(210, 140, 372, 48),
-  results: (x: 210, w: 372, ys: [414, 504, 594]),
-  callout: null,
-  letter: ReelLetterBox(210, 336, 372, 424, 112, 74),
-  curve: null,
-  inbox: ReelBox(210, 598, 372),
-  listen: null,
-  anns: [],
-);
-
-const reelLayouts = [reelWide, reelTall];
-
-ReelLayout layoutFor(double stageWidth) =>
-    stageWidth >= 760 ? reelWide : reelTall;
-
-/// How the world sits in a plate `width` wide: its scale, its left inset and
-/// the plate's height. The tall stage stops growing at 1.15 and centres on
-/// the desk, so a tablet is not handed a film a screen and a half high.
-({double scale, double left, double height}) fitFor(
-  ReelLayout l,
-  double width,
-) {
-  final scale = l.tall ? math.min(width / l.w, 1.15) : width / l.w;
-  return (
-    scale: scale,
-    left: math.max(0, (width - l.w * scale) / 2),
-    height: l.h * scale,
-  );
-}
 
 // ─── the field ───────────────────────────────────────────────────────────────
 // Every point the index holds, placed once per layout: one per torn passage,
@@ -1346,18 +1236,6 @@ void _paintTitles(double t, ReelCut cut, ReelEase e, ReelFrame w) {
       final s0 = ink(t, ti.at + li * 0.16, ti.out + li * 0.05, e);
       w.tl('T$i:$li', 0, s0.dy, s0.o);
       if (s0.o > 0) _inkStyle(w, 'T$i:$li', s0);
-    }
-  }
-  // One eyebrow per chapter, held across every title the chapter has.
-  for (var c = 0; c < cut.chapters.length; c++) {
-    final mine = cut.titles.where((ti) => ti.ch == c).toList();
-    if (mine.isEmpty) continue;
-    final tin = mine.first.at, tout = mine.last.out;
-    final eb =
-        e.out(seg(t, tin, tin + 0.6)) * (1 - e.inOut(seg(t, tout, tout + 0.4)));
-    w.op('EB:$c', eb);
-    if (eb > 0) {
-      w.v('EB:$c', '--pl-rule', e.inOut(seg(t, tin + 0.1, tin + 0.8)), 3);
     }
   }
 }

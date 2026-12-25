@@ -1,19 +1,15 @@
-// Plate I — the landing's film (ADR-178), web `pages/landing/Reel.jsx` and
-// the `.pl-*` section of `landing-actual.css`. The score (`reel_score.dart`)
-// says where every element is at any instant; this file builds the cast once
-// per layout and theme, runs the clock, and hands each frame to the cast
-// through notifiers that fire only when a value changed at the precision the
-// reference's writer writes it — the writer that "skips any value that has
-// not changed". Nothing here renders a frame from scratch: a part rebuilds
-// when its own state moved, and the field repaints when a point did.
+// Plate I (ADR-178) as a wide window has it until the film in depth is ported
+// for one: the older cut, web `pages/landing/Reel.jsx` at 41ffd9a. The score
+// (`reel_score.dart`) says where every element is at any instant; this file
+// builds the cast once per theme and hands each frame of the film's clock
+// ([FilmClock]) to it through notifiers that fire only when a value changed at
+// the precision the reference's writer writes it. Nothing here renders a frame
+// from scratch: a part rebuilds when its own state moved, and the field repaints
+// when a point did.
 //
-// The controls are the show reel's and the page's obligation both: anything
-// that moves for longer than five seconds can be paused (WCAG 2.2.2), the
-// chapters are buttons, and the track is a slider that scrubs. With reduced
-// motion the film opens paused on the letter — chapter 05's still — and a
-// chapter button paused shows that chapter's still rather than playing it.
-// The clock stops when the plate leaves the scroll view's viewport, and the
-// ticker is muted with the app (a hidden tab or a backgrounded app).
+// It is drawn on the band's own ground, in the band's words and line (ADR-317),
+// its type is the app's seven roles and its small print the page's sans. It
+// stops before its last second, in which it would fade to begin again.
 //
 // Departures, each because the reference's mechanism does not exist here:
 //  * The world is drawn with widgets for the paper and painters for the ink —
@@ -25,8 +21,6 @@
 //    Flutter rounds no border whose sides differ in colour.
 //  * The answer's highlight sweeps each line fragment of the mark, as
 //    `box-decoration-break: clone` does, from the paragraph's own line boxes.
-//  * "Off screen" is under 4% of the plate inside the scroll viewport —
-//    IntersectionObserver's threshold — measured on scroll, not observed.
 //  * `text-wrap: pretty` has no counterpart: a card's text can break a word
 //    earlier or later than the reference's on its last two lines.
 import 'dart:math' as math;
@@ -34,8 +28,6 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/foundation.dart' show ValueListenable, listEquals;
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart' show Ticker;
-import 'package:flutter/services.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
@@ -44,73 +36,26 @@ import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import '../widgets/kit/kit_ground.dart';
 import '../widgets/kit/kit_shell.dart' show KitQuill;
-import 'landing_bits.dart' show landingTop, svgPath;
-import 'landing_parts.dart' show landingSerif;
+import 'landing_bits.dart' show svgPath;
+import 'landing_film.dart';
 import 'reel_motion.dart';
 import 'reel_score.dart';
-
-/// `00:05` — the timecode's clock face.
-String reelTimecode(double s) {
-  final v = math.max(0, s.floor());
-  String two(int n) => n.toString().padLeft(2, '0');
-  return '${two(v ~/ 60)}:${two(v % 60)}';
-}
 
 // ─── type ────────────────────────────────────────────────────────────────────
 // Design sizes: the world is laid out in design pixels and scaled to the
 // plate, so these are the reference's numbers. Leading is EVEN, as CSS
 // splits a line box's half-leading.
 
-TextStyle _mono(double size, double tracking, Color c, {double? height}) =>
-    TextStyle(
-      fontFamily: AppTheme.fontMono,
-      fontSize: size,
-      letterSpacing: tracking * size,
-      color: c,
-      height: height,
-      leadingDistribution: TextLeadingDistribution.even,
-    );
+TextStyle _sans(double size, Color c, {double? height, FontWeight weight = FontWeight.w400}) => filmSans(size, c, height: height ?? 24 / size, weight: weight);
 
-TextStyle _sans(double size, Color c, {double? height, FontWeight? weight}) =>
-    TextStyle(
-      fontFamily: AppTheme.fontSans,
-      fontSize: size,
-      color: c,
-      height: height,
-      fontWeight: weight,
-      leadingDistribution: TextLeadingDistribution.even,
-    );
+/// The small print: the line it stands in is the page's, 24px, unless it says.
+TextStyle _small(double size, Color c, {double? height}) => _sans(size, c, height: height, weight: FontWeight.w600);
 
-TextStyle _serif(
-  double size,
-  Color c, {
-  double? height,
-  FontWeight weight = FontWeight.w400,
-  double tracking = 0,
-  double? opsz,
-  bool italic = false,
-  bool press = false,
-}) =>
-    landingSerif(
-      fontSize: size,
-      fontWeight: weight,
-      color: c,
-      height: height,
-      fontStyle: italic ? FontStyle.italic : null,
-      letterSpacing: tracking * size,
-      opsz: opsz,
-    ).copyWith(
-      leadingDistribution: TextLeadingDistribution.even,
-      shadows: press ? AppShadows.letterpress : null,
-    );
+TextStyle _serif(SerifRole role, Tokens t, double size, double height, {Color? color, bool italic = false, bool tracked = false}) =>
+    AppTheme.serif(role, t, fontSize: size, height: height, color: color ?? t.fg, fontStyle: italic ? FontStyle.italic : null, tracked: tracked)
+        .copyWith(leadingDistribution: TextLeadingDistribution.even);
 
 Color _alpha(Color c, double o) => c.withValues(alpha: c.a * o);
-
-/// The line box a rule with no `line-height` of its own inherits — the page's
-/// `body { line-height: var(--lh-base) }`, 24px — as a height for [size].
-/// It sizes the card's foot, the slip's kind line, every chip without
-/// `line-height: 1`, the letter's strap and kicker, the inbox's rows.
-double _lb(double size) => 24 / size;
 
 // ─── the parts a frame moves ─────────────────────────────────────────────────
 
@@ -358,10 +303,7 @@ class _Cast {
   final ReelLayout l;
   final ReelField field;
   final _Parts parts;
-  final String day;
-  _Cast(this.t, this.cut, this.l, this.field, this.parts, this.day);
-
-  bool get tall => l.tall;
+  _Cast(this.t, this.cut, this.l, this.field, this.parts);
 
   Color tone(String shelf) =>
       AppColors.shelfColor(reelShelf(shelf).tone, dark: t.isDark) ?? t.fgMuted;
@@ -378,8 +320,6 @@ class _Cast {
             child: CustomPaint(painter: _FieldPainter(parts, field, t)),
           ),
         ),
-        for (var c = 0; c < cut.chapters.length; c++)
-          if (cut.titles.any((ti) => ti.ch == c)) eyebrow(c),
         for (var i = 0; i < cut.titles.length; i++) title(i),
         for (final s in reelSources)
           if (l.cards[s.id] != null) _At(parts.part('C:${s.id}'), card(s)),
@@ -401,63 +341,16 @@ class _Cast {
   );
 
   // ── the chapter lines ──
-  // One eyebrow per chapter at (title.x, title.y), held across every title
-  // the chapter has; each title `title.eb` below it, its two lines set whole.
-
-  Widget eyebrow(int c) {
-    final ch = cut.chapters[c];
-    final ebStyle = _mono(tall ? 11.0 : 10.5, .16, t.fgMuted, height: 1);
-    return Positioned(
-      left: l.title.x,
-      top: l.title.y,
-      child: _Op(
-        parts.shown('EB:$c'),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(ch.n, style: ebStyle.copyWith(color: t.accentText)),
-            const SizedBox(width: 9),
-            _Rule(parts.v('EB:$c', '--pl-rule', 0), 20, t.borderStrong),
-            const SizedBox(width: 9),
-            Text(ch.name.toUpperCase(), style: ebStyle),
-          ],
-        ),
-      ),
-    );
-  }
 
   Widget title(int i) {
-    final size = tall ? 31.0 : 46.0;
-    // `letter-spacing: calc(-.028em + var(--pl-track))`.
-    TextStyle line(double track) => _serif(
-      size,
-      t.fg,
-      height: 1.12,
-      weight: FontWeight.w600,
-      tracking: -.028 + track,
-      opsz: 60,
-      press: true,
-    );
-    TextStyle accent(double track) => _serif(
-      size,
-      t.accent,
-      height: 1.12,
-      weight: FontWeight.w500,
-      tracking: -.028 + track,
-      opsz: 60,
-      italic: true,
-      press: true,
-    );
-    final ti = cut.titles[i];
-    Widget lineOf(int li) => _InkLine(
-      parts.part('T$i:$li'),
-      (track) => Text(
-        ti.lines[li],
-        style: li == 0 ? line(track) : accent(track),
-        softWrap: false,
-      ),
-    );
+    const size = 46.0;
+    // `letter-spacing: calc(var(--track-display) + var(--pl-track))`.
+    TextStyle line(double track, {bool accent = false}) {
+      final s = _serif(SerifRole.display, t, size, 1.12, color: accent ? t.accent : null, italic: accent);
+      return s.copyWith(letterSpacing: s.letterSpacing! + track * size);
+    }
 
+    final ti = cut.titles[i];
     return Positioned(
       left: l.title.x,
       top: l.title.y + l.title.eb,
@@ -467,38 +360,23 @@ class _Cast {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [for (var li = 0; li < ti.lines.length; li++) lineOf(li)],
+            children: [
+              for (var li = 0; li < ti.lines.length; li++)
+                _InkLine(parts.part('T$i:$li'), (track) => Text(ti.lines[li], style: line(track, accent: li > 0), softWrap: false)),
+            ],
           ),
         ),
       ),
     );
   }
 
-  /// `.pl-kind` — the accent chip a kind is set in.
-  Widget chip(
-    String text,
-    double size, {
-    double tracking = .12,
-    double? height = 1,
-    EdgeInsets pad = const EdgeInsets.fromLTRB(6, 3, 6, 2),
-  }) => Container(
-    padding: pad,
-    decoration: ShapeDecoration(
-      color: t.accentChipBg,
-      shape: StadiumBorder(side: BorderSide(color: t.accentChipBorder)),
-    ),
-    child: Text(
-      text.toUpperCase(),
-      style: _mono(size, tracking, t.accentChipFg, height: height),
-      softWrap: false,
-    ),
-  );
+  /// `.pl-kind`: what a thing is.
+  Widget kind(String text) => Text(text, style: _small(9.5, t.fgMuted, height: 1), softWrap: false);
 
   // ── 01 the sources ──
   Widget card(ReelSource s) {
     final c = l.cards[s.id]!;
     final key = 'C:${s.id}';
-    final txtSize = tall ? 13.5 : 12.5;
     final body = LayoutBuilder(
       builder: (context, box) {
         final h = box.maxHeight;
@@ -519,12 +397,7 @@ class _Cast {
                   clipper: _Inset(bottom: 1 - p),
                   child: Text(
                     s.text,
-                    style: _serif(
-                      txtSize,
-                      t.fg,
-                      height: (tall ? 18 : 17) / txtSize,
-                      opsz: 14,
-                    ),
+                    style: _serif(SerifRole.reading, t, 12.5, 17 / 12.5),
                     overflow: TextOverflow.clip,
                   ),
                 ),
@@ -573,18 +446,16 @@ class _Cast {
             height: 18,
             child: Row(
               children: [
-                chip(s.kind, tall ? 9.5 : 8.5),
+                kind(s.kind),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: tall
-                      ? const SizedBox()
-                      : Text(
-                          s.meta.toUpperCase(),
-                          textAlign: TextAlign.right,
-                          style: _mono(8.5, .08, t.fgMuted),
-                          softWrap: false,
-                          overflow: TextOverflow.visible,
-                        ),
+                  child: Text(
+                    s.meta,
+                    textAlign: TextAlign.right,
+                    style: _small(9.5, t.fgMuted),
+                    softWrap: false,
+                    overflow: TextOverflow.visible,
+                  ),
                 ),
               ],
             ),
@@ -607,13 +478,7 @@ class _Cast {
                 Expanded(
                   child: Text(
                     s.title,
-                    style: _serif(
-                      12.5,
-                      t.fg,
-                      height: _lb(12.5),
-                      weight: FontWeight.w600,
-                      opsz: 14,
-                    ),
+                    style: _serif(SerifRole.title, t, 12.5, 24 / 12.5, tracked: true),
                     maxLines: 1,
                     softWrap: false,
                     overflow: TextOverflow.ellipsis,
@@ -622,12 +487,7 @@ class _Cast {
                 const SizedBox(width: 8),
                 Text(
                   s.stamp,
-                  style: _mono(
-                    tall ? 9.5 : 9,
-                    .06,
-                    t.accentText,
-                    height: _lb(tall ? 9.5 : 9),
-                  ),
+                  style: _small(9.5, t.accentText),
                   softWrap: false,
                 ),
               ],
@@ -690,8 +550,7 @@ class _Cast {
                         child: Center(child: _Glyph.play(13, t.accentFg)),
                       ),
                     ),
-                    if (!tall)
-                      Positioned(
+                    Positioned(
                         left: 8,
                         right: 8,
                         bottom: 6,
@@ -764,7 +623,7 @@ class _Cast {
         return Row(
           children: [
             // `flex: none` — the disc keeps its 30px in a body shorter than
-            // it (the tall stage's is 10) and the raw face's clip cuts it.
+            // it, and the raw face's clip cuts it.
             SizedBox(
               width: 30,
               height: body.height,
@@ -818,8 +677,8 @@ class _Cast {
       _Rule(parts.v('A:$i', '--pl-rule', 0), 22, t.accent),
       const SizedBox(width: 9),
       Text(
-        l.anns[i].text.toUpperCase(),
-        style: _mono(10, .12, t.accentText),
+        l.anns[i].text,
+        style: _small(11.5, t.accentText),
         softWrap: false,
       ),
     ],
@@ -872,26 +731,15 @@ class _Cast {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      '${src.kind} · ${src.stamp}'
-                                          .toUpperCase(),
-                                      style: _mono(
-                                        8.5,
-                                        .12,
-                                        t.accentText,
-                                        height: _lb(8.5),
-                                      ),
+                                      '${src.kind} · ${src.stamp}',
+                                      style: _small(9.5, t.accentText),
                                       maxLines: 1,
                                       softWrap: false,
                                     ),
                                     const SizedBox(height: 3),
                                     Text(
                                       p.q,
-                                      style: _serif(
-                                        12,
-                                        t.fg,
-                                        height: 16 / 12,
-                                        opsz: 14,
-                                      ),
+                                      style: _serif(SerifRole.reading, t, 12, 16 / 12),
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                     ),
@@ -931,13 +779,7 @@ class _Cast {
       const SizedBox(width: 7),
       Text(
         s.name,
-        style: _serif(
-          tall ? 16 : 19,
-          t.fg,
-          weight: FontWeight.w500,
-          italic: true,
-          opsz: 20,
-        ),
+        style: _serif(SerifRole.title, t, 19, 1.25, italic: true, tracked: true),
         softWrap: false,
       ),
     ],
@@ -949,19 +791,17 @@ class _Cast {
     return Container(
       width: s.w,
       height: s.h,
-      padding: tall
-          ? const EdgeInsets.symmetric(horizontal: 14)
-          : const EdgeInsets.only(left: 18, right: 12),
+      padding: const EdgeInsets.only(left: 18, right: 12),
       decoration: BoxDecoration(
         color: t.surface,
         border: Border.all(color: t.borderStrong),
-        borderRadius: AppRadius.controlR(tall ? 48 : 58),
+        borderRadius: AppRadius.controlR(58),
         boxShadow: AppShadows.s3,
       ),
       child: Row(
         children: [
           _Glyph.search(18, t.fgMuted),
-          SizedBox(width: tall ? 10 : 12),
+          const SizedBox(width: 12),
           Expanded(
             child: ClipRect(
               child: Row(
@@ -975,7 +815,7 @@ class _Cast {
                       ),
                       builder: (context, txt, _) => Text(
                         txt,
-                        style: _serif(tall ? 12.5 : 19, t.fg, opsz: 20),
+                        style: _serif(SerifRole.reading, t, 19, 1.25),
                         softWrap: false,
                         maxLines: 1,
                         overflow: TextOverflow.clip,
@@ -988,7 +828,7 @@ class _Cast {
                       parts.shown('Q:caret'),
                       Container(
                         width: 2,
-                        height: tall ? 16 : 22,
+                        height: 22,
                         color: t.accent,
                       ),
                     ),
@@ -997,19 +837,15 @@ class _Cast {
               ),
             ),
           ),
-          if (!tall) ...[
-            const SizedBox(width: 12),
-            _Op(
-              parts.shown('Q:n'),
-              chip(
-                '3 passages',
-                10,
-                tracking: .1,
-                height: _lb(10),
-                pad: const EdgeInsets.fromLTRB(10, 5, 10, 4),
-              ),
+          const SizedBox(width: 12),
+          _Op(
+            parts.shown('Q:n'),
+            Container(
+              padding: const EdgeInsets.fromLTRB(10, 1, 10, 1),
+              decoration: ShapeDecoration(color: t.accentSoft, shape: const StadiumBorder()),
+              child: Text('3 passages', style: _small(11, t.accentText), softWrap: false),
             ),
-          ],
+          ),
         ],
       ),
     );
@@ -1017,12 +853,9 @@ class _Cast {
 
   Widget answer(int i) {
     final h = reelHits[i];
-    final size = tall ? 13.5 : 14.5;
     return Container(
       width: l.results.w,
-      padding: tall
-          ? const EdgeInsets.fromLTRB(13, 9, 13, 10)
-          : const EdgeInsets.fromLTRB(16, 12, 16, 14),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
       decoration: BoxDecoration(
         color: t.surface,
         border: Border.all(color: t.border),
@@ -1035,16 +868,12 @@ class _Cast {
         children: [
           Row(
             children: [
-              chip(h.kind, tall ? 9.5 : 8.5),
+              kind(h.kind),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   h.src,
-                  style: _sans(
-                    tall ? 12 : 11.5,
-                    t.fgMuted,
-                    height: _lb(tall ? 12 : 11.5),
-                  ),
+                  style: _sans(11.5, t.fgMuted),
                   softWrap: false,
                   overflow: TextOverflow.clip,
                 ),
@@ -1052,7 +881,7 @@ class _Cast {
               const SizedBox(width: 8),
               Text(
                 h.at,
-                style: _mono(9.5, .06, t.fgMuted, height: _lb(9.5)),
+                style: _small(10, t.fgMuted),
                 softWrap: false,
               ),
             ],
@@ -1064,14 +893,8 @@ class _Cast {
               before: h.before,
               mark: h.mark,
               sweep: hl,
-              style: _serif(
-                size,
-                t.fg,
-                height: (tall ? 18 : 21) / size,
-                opsz: 16,
-              ),
+              style: _serif(SerifRole.reading, t, 14.5, 21 / 14.5),
               mark0: t.highlight,
-              maxLines: tall ? 2 : null,
             ),
           ),
         ],
@@ -1092,7 +915,7 @@ class _Cast {
         Expanded(
           child: Text(
             'The essay shares no word with the question. It was found by meaning.',
-            style: _serif(14, t.fgMuted, height: 20 / 14, italic: true),
+            style: _serif(SerifRole.aside, t, 14, 20 / 14, color: t.fgMuted, italic: true),
           ),
         ),
       ],
@@ -1100,22 +923,12 @@ class _Cast {
   );
 
   // ── 05 the letter ──
+  static const _days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
   Widget letter() {
     final lt = l.letter;
-    final mono = _mono(10, .14, t.fgMuted, height: _lb(10));
-    final shSize = tall ? 9.5 : 9.0;
-    final sh = _mono(shSize, .12, t.fgMuted, height: _lb(shSize));
-    final titleSize = tall ? 26.0 : 30.0;
-    final titleStyle = _serif(
-      titleSize,
-      t.fg,
-      height: 1.12,
-      weight: FontWeight.w600,
-      tracking: -.022,
-      opsz: 32,
-      press: true,
-    );
-    final pSize = tall ? 13.0 : 14.5;
+    final strap = _small(11, t.fgMuted), sh = _small(10, t.fgMuted);
+    final title = _serif(SerifRole.heading, t, 30, 1.12), day = _days[DateTime.now().weekday - 1];
     return Container(
       width: lt.w,
       height: lt.h,
@@ -1138,12 +951,12 @@ class _Cast {
               parts.shown('LT:strap'),
               Row(
                 children: [
-                  Text('№ 124', style: mono.copyWith(color: t.accentText)),
+                  Text('№ 124', style: strap.copyWith(color: t.accentText)),
                   const SizedBox(width: 14),
                   Flexible(
                     child: Text(
-                      '$day, 6:30'.toUpperCase(),
-                      style: mono,
+                      '$day, 6:30',
+                      style: strap,
                       softWrap: false,
                       overflow: TextOverflow.visible,
                     ),
@@ -1195,12 +1008,12 @@ class _Cast {
           ),
           Positioned(
             left: 24,
-            top: tall ? 62 : 68,
+            top: 68,
             child: _Op(
               parts.shown('LT:kick'),
               Text(
-                'Four passages · two returning'.toUpperCase(),
-                style: _mono(9.5, .16, t.accentText, height: _lb(9.5)),
+                'Four passages · two returning',
+                style: _small(10.5, t.accentText),
                 softWrap: false,
               ),
             ),
@@ -1208,7 +1021,7 @@ class _Cast {
           Positioned(
             left: 24,
             right: 24,
-            top: tall ? 78 : 84,
+            top: 84,
             child: ValueListenableBuilder<double>(
               valueListenable: parts.v('LT:title', '--pl-wipe', 0),
               builder: (context, wipe, _) => ClipRect(
@@ -1219,20 +1032,11 @@ class _Cast {
                       const TextSpan(text: 'Margin & '),
                       TextSpan(
                         text: 'Memory',
-                        style: _serif(
-                          titleSize,
-                          t.accent,
-                          height: 1.12,
-                          weight: FontWeight.w500,
-                          tracking: -.022,
-                          opsz: 32,
-                          italic: true,
-                          press: true,
-                        ),
+                        style: TextStyle(color: t.accent, fontStyle: FontStyle.italic),
                       ),
                     ],
                   ),
-                  style: titleStyle,
+                  style: title,
                   softWrap: false,
                 ),
               ),
@@ -1249,7 +1053,7 @@ class _Cast {
                   minHeight: 0,
                   maxHeight: double.infinity,
                   child: Container(
-                    padding: EdgeInsets.only(top: tall ? 8 : 10),
+                    padding: const EdgeInsets.only(top: 10),
                     decoration: BoxDecoration(
                       border: Border(top: BorderSide(color: t.rule)),
                     ),
@@ -1261,22 +1065,7 @@ class _Cast {
                           children: [
                             Flexible(
                               child: Text.rich(
-                                TextSpan(
-                                  children: [
-                                    TextSpan(
-                                      text: '§ 0${i + 1}',
-                                      style: TextStyle(color: t.accentText),
-                                    ),
-                                    const WidgetSpan(
-                                      child: SizedBox(width: 10),
-                                    ),
-                                    TextSpan(
-                                      text:
-                                          '${reelSections[i].kind} · ${reelSections[i].at}'
-                                              .toUpperCase(),
-                                    ),
-                                  ],
-                                ),
+                                TextSpan(text: '${reelSections[i].kind} · ${reelSections[i].at}'),
                                 style: sh,
                                 softWrap: false,
                                 overflow: TextOverflow.visible,
@@ -1302,10 +1091,7 @@ class _Cast {
                                     ),
                                   ),
                                   child: Text(
-                                    (tall
-                                            ? 'Returning'
-                                            : 'Returning · ${reelSections[i].back}')
-                                        .toUpperCase(),
+                                    'Returning · ${reelSections[i].back}',
                                     style: sh.copyWith(color: t.positiveChipFg),
                                     softWrap: false,
                                   ),
@@ -1316,12 +1102,7 @@ class _Cast {
                         const SizedBox(height: 5),
                         Text(
                           reelSections[i].q,
-                          style: _serif(
-                            pSize,
-                            t.fg,
-                            height: (tall ? 17 : 20) / pSize,
-                            opsz: 16,
-                          ),
+                          style: _serif(SerifRole.reading, t, 14.5, 20 / 14.5),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -1355,14 +1136,14 @@ class _Cast {
             TextSpan(
               children: [
                 TextSpan(
-                  text: 'SPACING',
+                  text: 'Spacing',
                   style: TextStyle(color: t.accentText),
                 ),
                 const WidgetSpan(child: SizedBox(width: 8)),
-                const TextSpan(text: 'ONE PASSAGE, OVER A YEAR'),
+                const TextSpan(text: 'One passage, over a year'),
               ],
             ),
-            style: _mono(9.5, .14, t.fgMuted, height: _lb(9.5)),
+            style: _small(10.5, t.fgMuted),
             softWrap: false,
           ),
           const SizedBox(height: 8),
@@ -1422,36 +1203,24 @@ class _Cast {
                 children: [
                   Text(
                     'NoteLetter',
-                    style: _sans(
-                      12,
-                      t.fg,
-                      height: _lb(12),
-                      weight: FontWeight.w600,
-                    ),
+                    style: _small(12, t.fg),
                   ),
-                  Text('6:30', style: _mono(10, 0, t.fgMuted, height: _lb(10))),
+                  Text('6:30', style: _small(10.5, t.fgMuted)),
                 ],
               ),
               const SizedBox(height: 2),
               Text(
                 '№ 124 Margin & Memory',
-                style: _sans(
-                  tall ? 13.5 : 12.5,
-                  t.fg,
-                  height: _lb(tall ? 13.5 : 12.5),
-                  weight: FontWeight.w500,
-                ),
+                style: _sans(12.5, t.fg, weight: FontWeight.w500),
                 maxLines: 1,
                 softWrap: false,
                 overflow: TextOverflow.ellipsis,
               ),
-              if (!tall) ...[
-                const SizedBox(height: 1),
-                Text(
-                  'Four passages · two returning',
-                  style: _sans(11.5, t.fgMuted, height: _lb(11.5)),
-                ),
-              ],
+              const SizedBox(height: 1),
+              Text(
+                'Four passages · two returning',
+                style: _sans(11.5, t.fgMuted),
+              ),
             ],
           ),
         ),
@@ -1478,18 +1247,13 @@ class _Cast {
             children: [
               Text(
                 'Read aloud',
-                style: _sans(
-                  12,
-                  t.fg,
-                  height: _lb(12),
-                  weight: FontWeight.w600,
-                ),
+                style: _small(12, t.fg),
                 softWrap: false,
               ),
               const SizedBox(height: 1),
               Text(
                 'Your private podcast feed',
-                style: _sans(11, t.fgMuted, height: _lb(11)),
+                style: _sans(11, t.fgMuted),
                 softWrap: false,
                 overflow: TextOverflow.visible,
               ),
@@ -1540,14 +1304,12 @@ class _MarkText extends StatelessWidget {
   final double sweep;
   final TextStyle style;
   final Color mark0;
-  final int? maxLines;
   const _MarkText({
     required this.before,
     required this.mark,
     required this.sweep,
     required this.style,
     required this.mark0,
-    this.maxLines,
   });
 
   @override
@@ -1556,8 +1318,6 @@ class _MarkText extends StatelessWidget {
       final tp = TextPainter(
         text: TextSpan(style: style, text: before + mark),
         textDirection: TextDirection.ltr,
-        maxLines: maxLines,
-        ellipsis: maxLines == null ? null : '…',
       )..layout(maxWidth: box.maxWidth);
       return SizedBox(
         width: box.maxWidth,
@@ -1608,7 +1368,6 @@ class _Glyph extends StatelessWidget {
   final String kind;
   const _Glyph(this.kind, this.size, this.color);
   const _Glyph.play(double size, Color color) : this('play', size, color);
-  const _Glyph.pause(double size, Color color) : this('pause', size, color);
   const _Glyph.search(double size, Color color) : this('search', size, color);
   const _Glyph.mic(double size, Color color) : this('mic', size, color);
 
@@ -1645,9 +1404,6 @@ class _GlyphPainter extends CustomPainter {
             ..close(),
           fill,
         );
-      case 'pause': // M7.5 5.5h3v13h-3zM13.5 5.5h3v13h-3z
-        canvas.drawRect(const Rect.fromLTWH(7.5, 5.5, 3, 13), fill);
-        canvas.drawRect(const Rect.fromLTWH(13.5, 5.5, 3, 13), fill);
       case 'search': // circle 11,11 r7 · m20 20-3.5-3.5
         canvas.drawCircle(const Offset(11, 11), 7, stroke);
         canvas.drawLine(const Offset(20, 20), const Offset(16.5, 16.5), stroke);
@@ -1711,7 +1467,7 @@ class _PageFace extends CustomPainter {
     final tp = TextPainter(
       text: TextSpan(
         text: '61',
-        style: _mono(8.5, 0, t.fgMuted, height: _lb(8.5)),
+        style: _small(9, t.fgMuted),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
@@ -1782,11 +1538,8 @@ class _DeckFace extends CustomPainter {
     sheet(const Offset(5, -3), .8);
     sheet(Offset.zero, 1);
     final x0 = r.left + 11, y0 = r.top + 10, cw = r.width - 22;
-    // The front is a flex column: when the card is short (the tall stage)
-    // its title shrinks to nothing and the three lines keep their 24px —
-    // the title's minimum is 0, the lines' block is its content.
-    final title = (r.height - 20 - 8 - 24).clamp(0.0, 7.0);
-    if (title > 0) _bar(canvas, x0, y0, cw * .58, title, _alpha(t.accent, .7));
+    const title = 7.0;
+    _bar(canvas, x0, y0, cw * .58, title, _alpha(t.accent, .7));
     for (var i = 0; i < 3; i++) {
       _bar(
         canvas,
@@ -2015,8 +1768,8 @@ class _CurveFace extends CustomPainter {
       }
       final tp = TextPainter(
         text: TextSpan(
-          text: label.toUpperCase(),
-          style: _mono(8.5, .1, _alpha(t.fgMuted, o)),
+          text: label,
+          style: _small(9.5, _alpha(t.fgMuted, o), height: 1),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
@@ -2165,575 +1918,85 @@ class _FieldPainter extends CustomPainter {
       old.parts != parts || old.t != t || old.field != field;
 }
 
-// ─── the player ──────────────────────────────────────────────────────────────
+// ─── the plate ───────────────────────────────────────────────────────────────
 
-/// Plate I: its header, the stage, the controls and the chapter's caption.
-/// [phone] (≤640) runs the stage to the sheet's edges; the caller gives the
-/// plate the sheet's full width there, and the header, controls and caption
-/// take the 18px gutter back.
+/// Plate I, the older cut: its stage. [clock] says where it is.
 class LandingReel extends StatefulWidget {
-  final String day;
-  final bool phone;
-  const LandingReel({super.key, required this.day, required this.phone});
+  final FilmClock clock;
+  LandingReel({required this.clock}) : super(key: ObjectKey(clock));
+
+  /// The stage's own proportion, and its own margin as a share of its width.
+  static final double ratio = reelWide.w / reelWide.h, margin = reelWide.title.x / reelWide.w;
+
+  /// How long it runs, its parts, and the frame less motion opens on: the
+  /// letter, the one that holds the whole argument.
+  static final (double, List<FilmChapter>, double) film = (
+    reelPlate.titles.last.out,
+    [for (final c in reelPlate.chapters) (at: c.at, key: c.key)],
+    reelPlate.chapters.last.key,
+  );
 
   @override
   State<LandingReel> createState() => _LandingReelState();
 }
 
-class _LandingReelState extends State<LandingReel>
-    with SingleTickerProviderStateMixin {
-  late final Ticker _ticker = createTicker(_tick);
-  final _clock = ValueNotifier<double>(0);
-  final _sec = ValueNotifier<int>(0);
+class _LandingReelState extends State<LandingReel> {
+  final _field = buildField(reelWide);
+  late final _parts = _Parts(_now, _fieldKeysOf(_field));
+  Tokens? _t;
+  late Widget _world;
 
-  /// The cut this player runs — the plate, the one cut ported.
-  final ReelCut _cut = reelPlate;
-  ReelLayout _layout = reelWide;
-  ReelField _field = buildField(reelWide);
-  late _Parts _parts;
-  Widget? _world;
-  Tokens? _worldTokens;
+  ReelFrame get _now => paintReel(widget.clock.t, reelWide, _field, ReelEase.tokens, cut: reelPlate);
 
-  double _t = 0;
-  bool _playing = true;
-  bool _visible = true;
-  bool _scrubbing = false;
-  bool _ready = false;
-  int _chapter = 0;
-  Duration? _last;
-  ScrollPosition? _pos;
-  bool _hoverPlay = false;
+  @override
+  void initState() {
+    super.initState();
+    widget.clock.addListener(_paint);
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!_ready) {
-      _ready = true;
-      // Reduced motion opens paused on chapter 05's still — the letter, the
-      // one frame that holds the whole argument. Play is the viewer's choice.
-      if (MediaQuery.disableAnimationsOf(context)) {
-        _playing = false;
-        _chapter = _cut.chapters.length - 1;
-        _t = _cut.chapters.last.key;
-      }
-      _parts = _Parts(_frameAt(_t), _fieldKeysOf(_field));
-      _clock.value = _t;
-      _sec.value = _t.floor();
-    }
-    final pos = Scrollable.maybeOf(context)?.position;
-    if (pos != _pos) {
-      _pos?.removeListener(_measure);
-      _pos = pos;
-      _pos?.addListener(_measure);
-    }
-    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
-    _run();
-  }
-
-  @override
-  void didUpdateWidget(LandingReel old) {
-    super.didUpdateWidget(old);
-    if (old.day != widget.day) _world = null;
+    final t = Tokens.of(context);
+    if (identical(t, _t)) return;
+    _t = t;
+    _world = MediaQuery.withNoTextScaling(child: _Cast(t, reelPlate, reelWide, _field, _parts).world());
   }
 
   @override
   void dispose() {
-    _pos?.removeListener(_measure);
-    _ticker.dispose();
+    widget.clock.removeListener(_paint);
     _parts.dispose();
-    _clock.dispose();
-    _sec.dispose();
     super.dispose();
   }
 
-  ReelFrame _frameAt(double t) =>
-      paintReel(t, _layout, _field, ReelEase.tokens, cut: _cut);
-
-  /// The clock: runs only while playing, seen and not being scrubbed.
-  void _run() {
-    final go = _playing && _visible && !_scrubbing;
-    if (go && !_ticker.isActive) {
-      _last = null;
-      _ticker.start();
-    } else if (!go && _ticker.isActive) {
-      _ticker.stop();
-    }
-  }
-
-  void _tick(Duration elapsed) {
-    final last = _last;
-    _last = elapsed;
-    if (last == null) return;
-    final dt = math.min(0.1, (elapsed - last).inMicroseconds / 1e6);
-    _t = (_t + dt) % _cut.duration;
-    _paint();
-  }
-
-  void _paint() {
-    _parts.apply(_frameAt(_t));
-    _clock.value = _t;
-    final s = _t.floor();
-    if (s != _sec.value) _sec.value = s;
-    final ch = chapterAt(_cut, _t);
-    if (ch != _chapter && mounted) setState(() => _chapter = ch);
-  }
-
-  void _seek(double t) {
-    final d = _cut.duration;
-    _t = ((t % d) + d) % d;
-    _paint();
-  }
-
-  void _goChapter(int i) =>
-      _seek(_playing ? _cut.chapters[i].at : _cut.chapters[i].key);
-
-  void _toggle() {
-    setState(() => _playing = !_playing);
-    _run();
-  }
-
-  /// Off screen, the film holds its place and costs nothing: under 4% of the
-  /// plate inside the scroll viewport stops the clock.
-  void _measure() {
-    if (!mounted) return;
-    final box = context.findRenderObject();
-    if (box is! RenderBox || !box.attached || !box.hasSize) return;
-    final top = landingTop(context), h = box.size.height, pos = _pos;
-    var seen = true;
-    if (top != null && h > 0 && pos != null && pos.hasViewportDimension) {
-      final shown = math.min(top + h, pos.viewportDimension) - math.max(top, 0);
-      seen = shown / h >= .04;
-    }
-    if (seen != _visible) {
-      _visible = seen;
-      _run();
-    }
-  }
-
-  /// A new layout is a new cast: a new field, new notifiers and a world built
-  /// at the current instant — so the cast is never seen piled at the origin.
-  /// Called from layout, so it notifies nothing.
-  void _switchLayout(ReelLayout l) {
-    final old = _parts;
-    _layout = l;
-    _field = buildField(l);
-    _parts = _Parts(_frameAt(_t), _fieldKeysOf(_field));
-    _world = null;
-    WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
-  }
+  void _paint() => _parts.apply(_now);
 
   @override
-  Widget build(BuildContext context) {
-    final t = Tokens.of(context);
-    if (!identical(t, _worldTokens)) _world = null;
-    final phone = widget.phone;
-    final gutter = EdgeInsets.symmetric(horizontal: phone ? 18 : 0);
-    final hd = _mono(10, .16, t.fgMuted, height: _lb(10));
-    return Semantics(
-      container: true,
-      label: "Plate I. One morning's work, a film in five chapters",
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: gutter.copyWith(bottom: phone ? 0 : 10),
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.end,
-              spacing: 16,
-              runSpacing: 6,
-              children: [
-                Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: 'PLATE I',
-                        style: TextStyle(color: t.accentText),
-                      ),
-                      const WidgetSpan(child: SizedBox(width: 10)),
-                      TextSpan(text: "One morning's work".toUpperCase()),
-                    ],
-                  ),
-                  style: hd,
-                ),
-                Text(
-                  'A schematic · illustrative library'.toUpperCase(),
-                  style: hd,
-                ),
-              ],
-            ),
-          ),
-          _stage(t, phone),
-          const SizedBox(height: 14),
-          Padding(padding: gutter, child: _controls(t, phone)),
-          Padding(
-            padding: EdgeInsets.fromLTRB(phone ? 18 : 48, 6, phone ? 18 : 0, 0),
-            child: Align(
-              alignment: Alignment.topLeft,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: phone ? 92 : 50,
-                  maxWidth: _ch(t, phone) * 64,
-                ),
-                child: Text(
-                  _cut.chapters[_chapter].caption,
-                  style: _capStyle(t, phone),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  TextStyle _capStyle(Tokens t, bool phone) => _serif(
-    phone ? 15 : 16,
-    t.fgLede,
-    height: phone ? 23 / 15 : 25 / 16,
-    italic: true,
-    opsz: 18,
-  );
-
-  /// One `ch` of the caption's face — the width of its "0".
-  double _ch(Tokens t, bool phone) {
-    final tp = TextPainter(
-      text: TextSpan(text: '0', style: _capStyle(t, phone)),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    return tp.width;
-  }
-
-  Widget _stage(Tokens t, bool phone) => LayoutBuilder(
-    builder: (context, box) {
-      final inner = box.maxWidth;
-      final l = layoutFor(inner);
-      if (l.name != _layout.name) _switchLayout(l);
-      final fit = fitFor(l, inner);
-      final world = _world ??= MediaQuery.withNoTextScaling(
-        child: _Cast(t, _cut, _layout, _field, _parts, widget.day).world(),
-      );
-      _worldTokens = t;
-      // the page's own flat ground: no plate is drawn around the film (ADR-313)
-      return SizedBox(
-        height: fit.height,
-        child: ClipRect(
-          child: Stack(
-            children: [
-              Positioned(
-                left: fit.left,
-                top: 0,
-                child: IgnorePointer(
-                  child: ExcludeSemantics(
-                    child: Transform.scale(
-                      scale: fit.scale,
-                      alignment: Alignment.topLeft,
-                      child: world,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    },
-  );
-
-  // ── the controls ──
-
-  int _flex(int i) => ((_cut.endOf(i) - _cut.chapters[i].at) * 10).round();
-
-  Widget _controls(Tokens t, bool phone) {
-    final gap = phone ? 10.0 : 14.0;
-    final tcStyle = _mono(
-      10.5,
-      .08,
-      t.fgMuted,
-      height: _lb(10.5),
-    ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
-    final tcText = '00:00 / ${reelTimecode(_cut.duration)}';
-    final tcW = (TextPainter(
-      text: TextSpan(text: tcText, style: tcStyle),
-      textDirection: TextDirection.ltr,
-    )..layout()).width;
-    final chStyle = _mono(10.5, phone ? .1 : .14, t.fgMuted, height: _lb(10.5));
-    final play = Semantics(
-      container: true,
-      button: true,
-      label: _playing ? 'Pause the film' : 'Play the film',
-      excludeSemantics: true,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hoverPlay = true),
-        onExit: (_) => setState(() => _hoverPlay = false),
-        child: GestureDetector(
-          key: const ValueKey('reel-play'),
-          behavior: HitTestBehavior.opaque,
-          onTap: _toggle,
-          child: Container(
-            width: 34,
-            height: 34,
-            decoration: ShapeDecoration(
-              color: _hoverPlay ? t.hoverStrong : t.surface,
-              shape: CircleBorder(side: BorderSide(color: t.borderStrong)),
-            ),
-            child: Center(
-              child: _playing ? _Glyph.pause(14, t.fg) : _Glyph.play(14, t.fg),
-            ),
-          ),
-        ),
-      ),
-    );
-    final track = LayoutBuilder(
-      builder: (context, box) {
-        void from(double dx) => _seek(reelTrackSeek(_cut, dx, box.maxWidth));
-        return ValueListenableBuilder<int>(
-          valueListenable: _sec,
-          builder: (context, _, child) {
-            final ch = _cut.chapters[chapterAt(_cut, _t)];
-            return Semantics(
-              container: true,
-              slider: true,
-              label: 'Film position',
-              value: '${reelTimecode(_t)}, chapter ${ch.n}, ${ch.name}',
-              increasedValue: reelTimecode(
-                math.min(_cut.duration - .01, _t + 1),
-              ),
-              decreasedValue: reelTimecode(math.max(0, _t - 1)),
-              onIncrease: () => _seek(math.min(_cut.duration - .01, _t + 1)),
-              onDecrease: () => _seek(math.max(0, _t - 1)),
-              child: child,
-            );
-          },
-          child: Focus(
-            onKeyEvent: _onTrackKey,
-            child: GestureDetector(
-              key: const ValueKey('reel-track'),
-              behavior: HitTestBehavior.opaque,
-              onTapDown: (d) => from(d.localPosition.dx),
-              onHorizontalDragStart: (d) {
-                _scrubbing = true;
-                _run();
-                from(d.localPosition.dx);
-              },
-              onHorizontalDragUpdate: (d) => from(d.localPosition.dx),
-              onHorizontalDragEnd: (_) {
-                _scrubbing = false;
-                _run();
-              },
-              onHorizontalDragCancel: () {
-                _scrubbing = false;
-                _run();
-              },
-              child: SizedBox(
-                height: 26,
-                child: CustomPaint(
-                  painter: _TrackPainter(
-                    _cut,
-                    _clock,
-                    t.borderStrong,
-                    t.accent,
-                  ),
-                  size: Size.infinite,
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-    );
-    final chapters = Row(
-      children: [
-        for (var i = 0; i < _cut.chapters.length; i++) ...[
-          if (i > 0) const SizedBox(width: 4),
-          Expanded(
-            flex: _flex(i),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Semantics(
-                container: true,
-                button: true,
-                selected: i == _chapter,
-                label:
-                    'Chapter ${_cut.chapters[i].n}, ${_cut.chapters[i].name}',
-                excludeSemantics: true,
-                child: GestureDetector(
-                  key: ValueKey('reel-ch-$i'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => _goChapter(i),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: _cut.chapters[i].n,
-                            style: TextStyle(
-                              color: i == _chapter ? t.accentText : t.fgMuted,
-                            ),
-                          ),
-                          if (!phone) ...[
-                            const WidgetSpan(child: SizedBox(width: 7)),
-                            TextSpan(
-                              text: _cut.chapters[i].name.toUpperCase(),
-                              style: TextStyle(
-                                color: i == _chapter ? t.fg : t.fgMuted,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      style: chStyle,
-                      maxLines: 1,
-                      softWrap: false,
-                      overflow: TextOverflow.visible,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
+  Widget build(BuildContext context) => AspectRatio(
+    aspectRatio: LandingReel.ratio,
+    child: LayoutBuilder(
+      builder: (context, box) => ClipRect(
+        clipper: const FilmClip(),
+        child: Stack(
+          clipBehavior: Clip.none,
           children: [
-            play,
-            SizedBox(width: gap),
-            Expanded(child: track),
-            SizedBox(width: gap),
-            SizedBox(
-              width: tcW,
-              child: ValueListenableBuilder<int>(
-                valueListenable: _sec,
-                builder: (context, _, _) => Text(
-                  '${reelTimecode(_t)} / ${reelTimecode(_cut.duration)}',
-                  style: tcStyle,
-                  softWrap: false,
+            Positioned(
+              left: 0,
+              top: 0,
+              child: IgnorePointer(
+                child: ExcludeSemantics(
+                  child: Transform.scale(
+                    scale: box.maxWidth / reelWide.w,
+                    alignment: Alignment.topLeft,
+                    child: _world,
+                  ),
                 ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 2),
-        Row(
-          children: [
-            SizedBox(width: 34 + gap),
-            Expanded(child: chapters),
-            SizedBox(width: gap + tcW),
-          ],
-        ),
-      ],
-    );
-  }
-
-  KeyEventResult _onTrackKey(FocusNode node, KeyEvent e) {
-    if (e is! KeyDownEvent && e is! KeyRepeatEvent) {
-      return KeyEventResult.ignored;
-    }
-    final ch = chapterAt(_cut, _t);
-    final k = e.logicalKey;
-    if (k == LogicalKeyboardKey.arrowRight) {
-      _seek(math.min(_cut.duration - .01, _t + 1));
-    } else if (k == LogicalKeyboardKey.arrowLeft) {
-      _seek(math.max(0, _t - 1));
-    } else if (k == LogicalKeyboardKey.pageDown) {
-      _goChapter(math.min(_cut.chapters.length - 1, ch + 1));
-    } else if (k == LogicalKeyboardKey.pageUp) {
-      _goChapter(math.max(0, ch - 1));
-    } else if (k == LogicalKeyboardKey.home) {
-      _seek(0);
-    } else if (k == LogicalKeyboardKey.end) {
-      _seek(_cut.duration - .01);
-    } else {
-      return KeyEventResult.ignored;
-    }
-    return KeyEventResult.handled;
-  }
-}
-
-/// The track's segments, as `.pl-track` lays them out: one per chapter of
-/// [cut], as long as the chapter, [reelTrackGap] apart — each its left edge
-/// and its width on a track [width] wide.
-const double reelTrackGap = 4;
-
-List<({double left, double width})> reelTrackSegments(
-  ReelCut cut,
-  double width,
-) {
-  final n = cut.chapters.length;
-  final w = width - reelTrackGap * (n - 1);
-  var x = 0.0;
-  return [
-    for (var i = 0; i < n; i++)
-      () {
-        final sw = w * (cut.endOf(i) - cut.chapters[i].at) / cut.duration;
-        final seg = (left: x, width: sw);
-        x += sw + reelTrackGap;
-        return seg;
-      }(),
-  ];
-}
-
-/// Where a tap or a drag at [dx] on a track [width] wide lands: within the
-/// segment under the pointer (the first whose right edge is past it — a gap
-/// reads as the next chapter's start), so the gaps between chapters do not
-/// skew it, as a single linear map over the whole track did.
-double reelTrackSeek(ReelCut cut, double dx, double width) {
-  final segs = reelTrackSegments(cut, width);
-  var i = segs.indexWhere((s) => dx < s.left + s.width);
-  if (i < 0) i = segs.length - 1;
-  final r = segs[i];
-  final at = cut.chapters[i].at, end = cut.endOf(i);
-  return math.min(
-    cut.duration - 0.01,
-    at + clamp01((dx - r.left) / r.width) * (end - at),
+      ),
+    ),
   );
-}
-
-/// The track: a segment per chapter, as long as the chapter, each filled with
-/// the accent as far as the clock has run through it.
-class _TrackPainter extends CustomPainter {
-  final ReelCut cut;
-  final ValueListenable<double> clock;
-  final Color rest, fill;
-  _TrackPainter(this.cut, this.clock, this.rest, this.fill)
-    : super(repaint: clock);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final y = (size.height - 3) / 2;
-    final segs = reelTrackSegments(cut, size.width);
-    for (var i = 0; i < segs.length; i++) {
-      final s = segs[i];
-      final c = cut.chapters[i];
-      final r = RRect.fromRectAndRadius(
-        Rect.fromLTWH(s.left, y, s.width, 3),
-        const Radius.circular(2),
-      );
-      canvas.drawRRect(r, Paint()..color = rest);
-      final p = clamp01((clock.value - c.at) / (cut.endOf(i) - c.at));
-      if (p > 0) {
-        canvas.save();
-        canvas.clipRRect(r);
-        canvas.drawRect(
-          Rect.fromLTWH(s.left, y, s.width * p, 3),
-          Paint()..color = fill,
-        );
-        canvas.restore();
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_TrackPainter old) =>
-      old.cut != cut ||
-      old.rest != rest ||
-      old.fill != fill ||
-      old.clock != clock;
 }

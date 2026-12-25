@@ -1,150 +1,410 @@
-// What the landing's parts share (ADR-313): the type of `landing-acts.css`,
-// the eyebrow and the two-line heading every part opens with, the page's
-// press target, and CSS's `position: sticky` inside one scroll view.
+// What the landing's parts share (ADR-317): the page's measures and type, words
+// the pen writes, a source it colors in, the page's button and its press target.
+// The numbers are web's landing-page.css.
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
-import '../models/document.dart';
-import '../theme/app_colors.dart';
-import '../theme/app_shadows.dart';
+import '../theme/app_radius.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
+import '../widgets/kit/kit_d_covers.dart' show KitCover;
 import '../widgets/kit/kit_lift.dart';
-import 'day_score.dart';
-import 'depth_score.dart' show DepthThing;
-import 'landing_copy.dart' show Two;
+import '../widgets/kit/kit_shell.dart' show KitQuill, KitWordmark;
+import 'bands.dart';
+import 'ink_page.dart';
+import 'landing_library.dart';
 
-/// The day's landing sets its serif in numbers of its own, as web's did until
-/// ADR-317 drew the page again on the roles. It goes with F-261.
-TextStyle landingSerif({
-  required double fontSize,
-  FontWeight fontWeight = FontWeight.w400,
-  double? opsz,
-  Color? color,
-  double? height,
-  FontStyle? fontStyle,
-  double? letterSpacing,
-}) =>
-    TextStyle(
-      fontFamily: AppTheme.fontSerif,
-      fontSize: fontSize,
-      fontWeight: fontWeight,
-      fontVariations: [FontVariation('opsz', (opsz ?? fontSize).clamp(8.0, 60.0))],
-      color: color,
-      height: height,
-      fontStyle: fontStyle,
-      letterSpacing: letterSpacing,
-    );
-
-/// The page's type and measures at a window [w] by [h].
-class Lt {
-  final Tokens t;
+/// The page's measures in a window, and its type.
+class Lp {
   final double w, h;
-  const Lt(this.t, this.w, this.h);
+  final EdgeInsets safe;
+  final TextScaler scaler;
+  const Lp({required this.w, required this.h, this.safe = EdgeInsets.zero, this.scaler = TextScaler.noScaling});
 
-  /// `--lac-gut`: the film's own margin, 64 of its 1200.
-  double get gut => w <= 720 ? 20 : w * 0.05334;
+  Lp.of(BuildContext context)
+      : w = MediaQuery.sizeOf(context).width,
+        h = MediaQuery.sizeOf(context).height,
+        safe = MediaQuery.viewPaddingOf(context), // a keyboard over the sign-in sheet is no reason to lay the page out again
+        scaler = MediaQuery.textScalerOf(context);
+
+  bool get small => w <= 620;
+  bool get narrow => w <= 1000;
+
+  /// The menu has room for the five names.
+  bool get named => w >= 1080;
+
+  /// The margins: the film's own, 64 of its 1200. On its side a phone's camera
+  /// stands in one of them, so there they are wider.
+  double get gut => math.max(math.max(22, w * .05334), math.max(safe.left, safe.right) + 8);
+
+  /// What running text leaves at its right for the quill, which stands in the
+  /// margin.
+  double get clear => small ? 18 : (w * .01).clamp(10, 18);
+
+  /// The menu's own height, and all of the window's top that it covers: the
+  /// phone's clock stands on its ground too.
+  double get bar => h <= 480 ? 52 : (small ? 56 : 64);
+  double get head => safe.top + bar;
+
+  /// A band's padding at its top, never less than keeps its heading out from
+  /// under the menu when the menu brought you to it.
+  double top(double by) => math.max(by, head + 20);
+
   double vw(double lo, double pct, double hi) => (w * pct / 100).clamp(lo, hi);
-  double vh(double lo, double pct, double hi) => (h * pct / 100).clamp(lo, hi);
-  Lt on(Tokens t) => Lt(t, w, h);
+  double get text => small ? 17.5 : 18;
 
-  TextStyle mono(double size, double tracking, Color c, {double height = 1, FontWeight w = FontWeight.w500}) =>
-      AppTheme.mono(fontSize: size, fontWeight: w, color: c, height: height, letterSpacing: tracking * size)
-          .copyWith(leadingDistribution: TextLeadingDistribution.even);
+  // ── type ──
 
-  TextStyle sans(double size, Color c, {double? height, FontWeight? w}) => TextStyle(
-        fontFamily: AppTheme.fontSans, fontSize: size, color: c, height: height, fontWeight: w,
+  /// The page's own text: Geist at 500, in the band's words.
+  TextStyle sans(Tokens t, double size, {double height = 1.55, FontWeight weight = FontWeight.w500, Color? color}) => TextStyle(
+        fontFamily: AppTheme.fontSans, fontSize: size, fontWeight: weight, height: height, color: color ?? t.fg,
         leadingDistribution: TextLeadingDistribution.even,
       );
 
-  /// Source Serif; [line] is the CSS line height in pixels.
-  TextStyle serif(double size, Color c, {double? line, FontWeight w = FontWeight.w400, double tracking = 0, double? opsz, bool italic = false}) =>
-      landingSerif(
-        fontSize: size, fontWeight: w, color: c, height: line == null ? null : line / size,
-        fontStyle: italic ? FontStyle.italic : null, letterSpacing: tracking * size, opsz: opsz,
-      ).copyWith(leadingDistribution: TextLeadingDistribution.even);
+  TextStyle serif(SerifRole role, Tokens t, double size, {required double height, Color? color}) =>
+      AppTheme.serif(role, t, fontSize: size, height: height, color: color ?? t.fg).copyWith(leadingDistribution: TextLeadingDistribution.even);
 
-  /// Two lines, the second in the accent's italic.
-  TextSpan two((String, String) v, TextStyle s) => TextSpan(style: s, children: [
-        TextSpan(text: '${v.$1}\n'),
-        TextSpan(text: v.$2, style: TextStyle(fontStyle: FontStyle.italic, color: t.accent)),
-      ]);
+  TextStyle display(Tokens t, double size, {double height = .97, Color? color}) => serif(SerifRole.display, t, size, height: height, color: color);
+  TextStyle heading(Tokens t, double size, {double height = 1.1}) => serif(SerifRole.heading, t, size, height: height);
 
-  /// `.act-h h2`.
-  TextStyle get h2 {
-    final s = vw(38, 4.9, 74);
-    return serif(s, t.fg, line: s * 1.1, tracking: -.018, opsz: 60);
-  }
+  /// `.lac h2`, and `.lp-lede`.
+  TextStyle h2(Tokens t) => display(t, vw(44, 6.4, 101));
+  TextStyle lede(Tokens t) => sans(t, vw(18, 1.45, 21), height: 1.5);
 
-  /// `.act-p`.
-  TextStyle get lede {
-    final s = vw(17, 1.35, 20);
-    return serif(s, t.fgMuted, line: s * 1.55);
-  }
+  /// [n] of the face's figures: CSS's `ch`.
+  double ch(double n, TextStyle style) => n * textWidth('0', style, scaler);
 }
 
-double textWidth(String s, TextStyle style) {
-  final p = TextPainter(text: TextSpan(text: s, style: style), textDirection: TextDirection.ltr)..layout();
+TextPainter _painter(String s, TextStyle style, TextScaler scaler) =>
+    TextPainter(text: TextSpan(text: s, style: style), textDirection: TextDirection.ltr, textScaler: scaler);
+
+double textWidth(String s, TextStyle style, [TextScaler scaler = TextScaler.noScaling]) {
+  final p = _painter(s, style, scaler)..layout();
   final w = p.width;
   p.dispose();
   return w;
 }
 
-/// `.act-eb` / `.dy-eb`: the hour, a rule, and which part of the day it is.
-/// [hold] keeps the hour's place as wide as its longest, so what follows it
-/// does not step as the clock runs.
-class LandingEyebrow extends StatelessWidget {
-  final Lt lt;
-  final Widget Function(TextStyle style) hour;
-  final String name;
-  final double size;
-  final String? hold;
-  const LandingEyebrow({super.key, required this.lt, required this.hour, required this.name, this.size = 12.5, this.hold});
-
-  @override
-  Widget build(BuildContext context) {
-    final st = lt.mono(size, .16, lt.t.accentText).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
-    final h = hour(st), scaler = MediaQuery.textScalerOf(context);
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      hold == null ? h : ConstrainedBox(constraints: BoxConstraints(minWidth: scaler.scale(1) * textWidth(hold!, st)), child: h),
-      const SizedBox(width: 14),
-      Container(width: 32, height: 1, color: lt.t.borderStrong),
-      const SizedBox(width: 14),
-      Flexible(child: Text(name.toUpperCase(), semanticsLabel: name, style: lt.mono(size, .16, lt.t.fg), maxLines: 1, softWrap: false, overflow: TextOverflow.visible)),
-    ]);
-  }
+/// How tall the face itself is, whatever the line it is set in: the box a browser
+/// gives a word.
+double faceHeight(TextStyle style, [TextScaler scaler = TextScaler.noScaling]) {
+  final p = _painter('x', style.copyWith(height: kTextHeightNone), scaler)..layout();
+  final h = p.height;
+  p.dispose();
+  return h;
 }
 
-/// `.act-h`: a part's eyebrow, heading and paragraph.
-class LandingHead extends StatelessWidget {
-  final Lt lt;
-  final Widget eyebrow;
-  final Two head;
+/// CSS's `text-wrap: balance`: the narrowest measure [s] keeps its lines in, so
+/// they come out near one length.
+double balanced(String s, TextStyle style, double max, [TextScaler scaler = TextScaler.noScaling]) {
+  final p = _painter(s, style, scaler)..layout(maxWidth: max);
+  final n = p.computeLineMetrics().length;
+  var lo = p.minIntrinsicWidth.clamp(0.0, max), hi = math.min(max, p.width.ceilToDouble());
+  if (n > 1) {
+    lo = math.max(lo, hi / 2);
+    for (var i = 0; i < 9; i++) {
+      final mid = (lo + hi) / 2;
+      p.layout(maxWidth: mid);
+      if (p.computeLineMetrics().length > n) {
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+  }
+  p.dispose();
+  return n > 1 ? math.min(max, hi.ceilToDouble()) : max;
+}
+
+/// A heading of the page's, balanced. Its size is the window's, so a reader's
+/// larger text does not break it over more lines.
+class LandingHeading extends StatelessWidget {
   final String text;
-  final bool center;
-  const LandingHead({super.key, required this.lt, required this.eyebrow, required this.head, required this.text, this.center = false});
+  final TextStyle style;
+  final Key? words;
+  const LandingHeading(this.text, {super.key, required this.style, this.words});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        header: true,
+        child: LayoutBuilder(
+          builder: (context, box) => Align(
+            alignment: Alignment.topLeft,
+            heightFactor: 1,
+            child: SizedBox(
+              width: balanced(text, style, box.maxWidth),
+              child: RichText(key: words, text: TextSpan(text: text, style: style)),
+            ),
+          ),
+        ),
+      );
+}
+
+/// A small heading, in a column that can be narrower than its longest word when a
+/// reader has larger text. Words are never broken: it is set smaller instead.
+class LandingWhole extends StatelessWidget {
+  final String text;
+  final TextStyle style;
+  const LandingWhole(this.text, {super.key, required this.style});
 
   @override
   Widget build(BuildContext context) {
-    final align = center ? TextAlign.center : TextAlign.start;
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: center ? 640 : 620),
-      child: Column(
-        crossAxisAlignment: center ? CrossAxisAlignment.center : CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          eyebrow,
-          const SizedBox(height: 20),
-          Semantics(header: true, child: Text.rich(lt.two(head, lt.h2), textAlign: align)),
-          const SizedBox(height: 22),
-          // 46ch of the serif's figure, which is .507em at these sizes
-          ConstrainedBox(constraints: BoxConstraints(maxWidth: lt.lede.fontSize! * .507 * 46), child: Text(text, style: lt.lede, textAlign: align)),
-        ],
+    final scaler = MediaQuery.textScalerOf(context), widest = text.split(' ').map((w) => textWidth(w, style, scaler)).reduce(math.max);
+    return Semantics(
+      header: true,
+      child: LayoutBuilder(
+        builder: (context, box) => Text(text, style: style.copyWith(fontSize: style.fontSize! * math.min(1, (box.maxWidth - 1) / widest))),
       ),
     );
   }
+}
+
+/// `.lp-lede`: the paragraph under a heading, clear of the quill.
+class LandingLede extends StatelessWidget {
+  final Lp lp;
+  final String text;
+  const LandingLede(this.text, {super.key, required this.lp});
+
+  @override
+  Widget build(BuildContext context) {
+    final style = lp.lede(Tokens.of(context));
+    return Padding(
+      padding: EdgeInsets.only(right: lp.clear),
+      child: ConstrainedBox(constraints: BoxConstraints(maxWidth: lp.ch(42, style)), child: Text(text, style: style)),
+    );
+  }
+}
+
+// ─── what the pen turns on ───────────────────────────────────────────────────
+
+/// Words the pen writes, or marks, one at a time: [off] until it has gone by,
+/// [on] after. They stand where they will stand from the start.
+class InkWords extends StatefulWidget {
+  final String text;
+  final List<InkLight> lights;
+  final TextStyle style;
+  final Color off, on;
+
+  /// On the paragraph, for [inkWordsAt].
+  final GlobalKey para;
+  final TextScaler scaler;
+  final bool wrap;
+  const InkWords(this.text, {super.key, required this.lights, required this.style, required this.off, required this.on, required this.para, required this.scaler, this.wrap = true});
+
+  static int count(String text) => ' '.allMatches(text).length + 1;
+
+  @override
+  State<InkWords> createState() => _InkWordsState();
+}
+
+class _InkWordsState extends State<InkWords> {
+  late Listenable _all = Listenable.merge(widget.lights);
+
+  @override
+  void didUpdateWidget(InkWords old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.lights, widget.lights)) _all = Listenable.merge(widget.lights);
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: _all,
+        builder: (context, _) {
+          final words = widget.text.split(' ');
+          return RichText(
+            key: widget.para,
+            textScaler: widget.scaler,
+            softWrap: widget.wrap,
+            overflow: TextOverflow.visible,
+            text: TextSpan(style: widget.style, children: [
+              for (final (i, w) in words.indexed)
+                TextSpan(
+                  text: i == 0 ? w : ' $w',
+                  style: TextStyle(color: Color.lerp(widget.off, widget.on, Curves.ease.transform(widget.lights[i].value))),
+                ),
+            ]),
+          );
+        },
+      );
+}
+
+/// Where each word of [text] stands on [page]: a box as tall as the face, as a
+/// browser measures one, whose last fifth is under the baseline.
+List<({double x, double y, double r, double h})> inkWordsAt(GlobalKey para, String text, RenderBox page) {
+  final p = para.currentContext!.findRenderObject()! as RenderParagraph, at = p.localToGlobal(Offset.zero, ancestor: page);
+  final face = faceHeight(p.text.style!, p.textScaler);
+  final out = <({double x, double y, double r, double h})>[];
+  var from = 0;
+  for (final w in text.split(' ')) {
+    final b = p.getBoxesForSelection(TextSelection(baseOffset: from, extentOffset: from + w.length)).first;
+    out.add((x: at.dx + b.left, y: at.dy + (b.top + b.bottom - face) / 2, r: at.dx + b.right, h: face));
+    from += w.length + 1;
+  }
+  return out;
+}
+
+/// A source of the sample library, as the object the app draws it as
+/// (component-kit §33).
+class LandingCover extends StatelessWidget {
+  final LandingSource of;
+  final bool read;
+  const LandingCover(this.of, {super.key, this.read = false});
+
+  @override
+  Widget build(BuildContext context) =>
+      RepaintBoundary(child: KitCover(doc: of.doc(read: read), shelf: of.shelf(dark: Tokens.of(context).isDark)));
+}
+
+/// `.lp-shelf .lp-cv`: a cover lies flat until the shelf has been drawn under it,
+/// and then stands up on it.
+class InkStands extends StatelessWidget {
+  final InkLight light;
+  final Widget child;
+  const InkStands({super.key, required this.light, required this.child});
+
+  static const _springs = Cubic(.2, 1.5, .4, 1);
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: light,
+        child: child,
+        builder: (context, child) {
+          final v = light.value, down = v >= 1 ? 0.0 : -86 * (1 - _springs.transform(v)) * math.pi / 180;
+          return Opacity(
+            opacity: light.on ? 1 : 0,
+            child: Transform(
+              alignment: Alignment.bottomCenter,
+              transform: Matrix4.identity()
+                ..setEntry(3, 2, -1 / 900)
+                ..rotateX(down),
+              child: child,
+            ),
+          );
+        },
+      );
+}
+
+/// `.lp-row .lp-thing`: gray and faint until the pen has gone under it.
+class InkColors extends SingleChildRenderObjectWidget {
+  final InkLight light;
+  const InkColors({super.key, required this.light, required Widget super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderColors(light);
+  @override
+  void updateRenderObject(BuildContext context, covariant RenderObject renderObject) => (renderObject as _RenderColors).light = light;
+}
+
+class _RenderColors extends RenderProxyBox {
+  InkLight _light;
+  _RenderColors(this._light);
+  set light(InkLight v) {
+    if (identical(v, _light)) return;
+    if (attached) _light.removeListener(_turned);
+    _light = v;
+    if (attached) v.addListener(_turned);
+    _turned();
+  }
+
+  void _turned() {
+    markNeedsPaint();
+    if (alwaysNeedsCompositing != _was) {
+      _was = alwaysNeedsCompositing;
+      markNeedsCompositingBitsUpdate();
+    }
+  }
+
+  late bool _was = alwaysNeedsCompositing;
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _light.addListener(_turned);
+  }
+
+  @override
+  void detach() {
+    _light.removeListener(_turned);
+    super.detach();
+  }
+
+  @override
+  bool get alwaysNeedsCompositing => child != null && _light.value < 1;
+
+  /// CSS's `grayscale(1 - v) opacity(.34 + .66v)`.
+  static ColorFilter filter(double v) {
+    double c(double own, double part, bool mine) => mine ? own + (1 - own) * v : part - part * v;
+    const r = .2126, g = .7152, b = .0722;
+    return ColorFilter.matrix([
+      c(r, r, true), c(g, g, false), c(b, b, false), 0, 0, //
+      c(r, r, false), c(g, g, true), c(b, b, false), 0, 0, //
+      c(r, r, false), c(g, g, false), c(b, b, true), 0, 0, //
+      0, 0, 0, .34 + .66 * v, 0,
+    ]);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final v = Curves.ease.transform(_light.value);
+    if (v >= 1) {
+      layer = null;
+      super.paint(context, offset);
+    } else {
+      layer = context.pushColorFilter(offset, filter(v), super.paint, oldLayer: layer as ColorFilterLayer?);
+    }
+  }
+}
+
+// ─── the page's controls ─────────────────────────────────────────────────────
+
+/// What a keyboard can come to and press (an iPad's), with a ring round it while
+/// it is there (`.lac :focus-visible`).
+class LandingKeys extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final BorderRadius radius;
+  final FocusNode? node;
+  const LandingKeys({super.key, required this.child, required this.onTap, this.radius = BorderRadius.zero, this.node});
+
+  @override
+  State<LandingKeys> createState() => _LandingKeysState();
+}
+
+class _LandingKeysState extends State<LandingKeys> {
+  bool _here = false;
+
+  @override
+  Widget build(BuildContext context) => FocusableActionDetector(
+        enabled: widget.onTap != null,
+        focusNode: widget.node,
+        onShowFocusHighlight: (here) => setState(() => _here = here),
+        actions: {ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) => widget.onTap?.call())},
+        child: CustomPaint(
+          foregroundPainter: _here ? LandingRing(Tokens.of(context).fg, widget.radius) : null,
+          child: GestureDetector(onTap: widget.onTap, behavior: HitTestBehavior.opaque, child: widget.child),
+        ),
+      );
+}
+
+/// 3 of the band's own words, 4 clear of what it is round.
+class LandingRing extends CustomPainter {
+  final Color color;
+  final BorderRadius radius;
+  const LandingRing(this.color, [this.radius = BorderRadius.zero]);
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawRRect(
+        radius.toRRect(Offset.zero & size).inflate(5.5),
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3,
+      );
+
+  @override
+  bool shouldRepaint(LandingRing oldDelegate) => oldDelegate.color != color || oldDelegate.radius != radius;
 }
 
 /// A press target of the page's own: §49's answer to a hand, and a button's
@@ -156,7 +416,8 @@ class LandingTap extends StatelessWidget {
   final KitLiftFace face;
   final BorderRadius radius;
   final bool link;
-  const LandingTap({super.key, required this.child, required this.onTap, this.label, this.face = KitLiftFace.type, this.radius = BorderRadius.zero, this.link = false});
+  final FocusNode? node;
+  const LandingTap({super.key, required this.child, required this.onTap, this.label, this.face = KitLiftFace.type, this.radius = BorderRadius.zero, this.link = false, this.node});
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -169,84 +430,97 @@ class LandingTap extends StatelessWidget {
           face: face,
           radius: radius,
           enabled: onTap != null,
-          child: GestureDetector(onTap: onTap, behavior: HitTestBehavior.opaque, child: child),
+          child: LandingKeys(onTap: onTap, radius: radius, node: node, child: child),
         ),
       );
 }
 
-/// Web's `asDoc`: a thing of the film's as the kit draws a source.
-Document landingDoc(String id, String type, String t, String by, (int, int)? on) => Document(
-      id: 'df-$id', userId: '', title: t, type: type, status: DocumentStatus.complete, author: by,
-      createdAt: on == null ? null : DateTime.utc(2026, on.$1 + 1, on.$2, 12).millisecondsSinceEpoch,
+/// The page's one button: its words, in its ground's color. [small] is the
+/// menu's own.
+class LandingButton extends StatelessWidget {
+  final String text;
+  final VoidCallback onTap;
+  final Lp lp;
+  final bool small;
+  const LandingButton(this.text, {super.key, required this.lp, required this.onTap, this.small = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context), tight = lp.w <= 380;
+    final (high, pad, size, round) = small ? (lp.small ? 40.0 : 42.0, lp.small ? (tight ? 12.0 : 14.0) : 18.0, lp.small ? (tight ? 14.5 : 15.0) : 16.0, 44.0) : (54.0, 25.0, 17.5, 52.0);
+    final r = BorderRadius.circular(AppRadius.control(round));
+    return LandingTap(
+      onTap: onTap,
+      face: KitLiftFace.ground,
+      radius: r,
+      child: Container(
+        constraints: BoxConstraints(minHeight: high),
+        padding: EdgeInsets.symmetric(horizontal: pad, vertical: 6),
+        decoration: BoxDecoration(color: t.fg, borderRadius: r),
+        child: Center(widthFactor: 1, heightFactor: 1, child: Text(text, softWrap: false, style: lp.sans(t, size, height: 1.1, weight: FontWeight.w600, color: t.bg))),
+      ),
     );
-Document landingDocOf(DepthThing o) => landingDoc(o.id, o.type, o.t, o.by, o.on);
-
-Color landingShelf(String s, {required bool dark}) => AppColors.shelfColor(dayShelves[s]!.tone, dark: dark)!;
-
-/// `--shadow-3, 0 0 0 1px var(--rule)`: a sheet lying on the page.
-List<BoxShadow> landingSheetShadow(Tokens t) => [BoxShadow(color: t.rule, spreadRadius: 1), ...AppShadows.s3];
-
-// ─── sticky ──────────────────────────────────────────────────────────────────
-
-/// CSS's `position: sticky` in a scroll view: [child], [height]
-/// tall, rests [rest] down this box and is held in the window as the box goes
-/// by, never past either end of it. [top] true holds its top edge at the
-/// window's; false holds its foot [inset] above the window's.
-///
-/// The hold is worked out as the box is painted, which the scroll view does on
-/// every scrolled frame, so nothing is a frame behind the finger.
-class LandingStick extends SingleChildRenderObjectWidget {
-  final double height, rest, inset;
-  final bool top;
-  const LandingStick({super.key, required this.height, this.rest = 0, this.inset = 0, this.top = true, required Widget super.child});
-
-  @override
-  RenderObject createRenderObject(BuildContext context) => _RenderStick(height, rest, inset, top);
-  @override
-  void updateRenderObject(BuildContext context, covariant RenderObject renderObject) =>
-      (renderObject as _RenderStick).set(height, rest, inset, top);
+  }
 }
 
-class _RenderStick extends RenderProxyBox {
-  double h, rest, inset;
-  bool top;
-  _RenderStick(this.h, this.rest, this.inset, this.top);
-  void set(double h, double rest, double inset, bool top) {
-    if (h == this.h && rest == this.rest && inset == this.inset && top == this.top) return;
-    this
-      ..h = h
-      ..rest = rest
-      ..inset = inset
-      ..top = top;
-    markNeedsLayout();
-  }
+/// The mark: the quill and the name.
+class LandingMark extends StatelessWidget {
+  final double quill, name, gap;
+  final Color color;
+  const LandingMark({super.key, required this.color, this.quill = 23, this.name = 17, this.gap = 10});
 
   @override
-  void performLayout() {
-    size = constraints.biggest;
-    child?.layout(BoxConstraints.tightFor(width: size.width, height: h));
-  }
+  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
+        KitQuill(size: quill, color: color),
+        SizedBox(width: gap),
+        KitWordmark(fontSize: name, color: color),
+      ]);
+}
 
-  double get _dy {
-    final view = RenderAbstractViewport.maybeOf(this);
-    if (view is! RenderBox) return rest;
-    final box = view as RenderBox, at = localToGlobal(Offset.zero, ancestor: box).dy;
-    final held = top ? -at : box.size.height - inset - h - at;
-    return top ? held.clamp(rest, math.max(rest, size.height - h)) : held.clamp(0.0, rest);
-  }
-
-  @override
-  void paint(PaintingContext context, Offset offset) {
-    if (child != null) context.paintChild(child!, offset + Offset(0, _dy));
-  }
-
-  @override
-  void applyPaintTransform(RenderObject child, Matrix4 transform) => transform.translateByDouble(0, _dy, 0, 1);
+/// A band of the page: its ground, the part of the line that crosses it, its
+/// words, and the quill over them. The ground goes a pixel under the next one, so
+/// no seam shows where two meet between pixels.
+class LandingBand extends StatelessWidget {
+  final InkPage ink;
+  final int at;
+  final Band band;
+  final bool dark;
+  final Widget child;
+  const LandingBand({super.key, required this.ink, required this.at, required this.band, required this.dark, required this.child});
 
   @override
-  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) => result.addWithPaintOffset(
-        offset: Offset(0, _dy),
-        position: position,
-        hitTest: (r, p) => child!.hitTest(r, position: p),
-      );
+  Widget build(BuildContext context) {
+    final t = BandTokens.of(band, dark: dark);
+    return TokenScope.over(
+      t,
+      child: CustomPaint(
+        painter: LandingGround(t.bg),
+        child: Stack(children: [
+          Positioned.fill(child: ExcludeSemantics(child: RepaintBoundary(child: CustomPaint(painter: InkUnder(ink, at, line: t.accent, ground: t.bg))))),
+          child,
+          Positioned.fill(child: IgnorePointer(child: ExcludeSemantics(child: RepaintBoundary(child: CustomPaint(painter: InkOver(ink, at, line: t.accent)))))),
+        ]),
+      ),
+    );
+  }
+}
+
+class LandingGround extends CustomPainter {
+  final Color color;
+  const LandingGround(this.color);
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height + 1), Paint()..color = color);
+  @override
+  bool shouldRepaint(LandingGround old) => old.color != color;
+}
+
+/// The scroll a link of the page makes: long ones take longer, none lingers.
+void landingScrollTo(ScrollPosition p, double offset, {required bool still}) {
+  final to = offset.clamp(p.minScrollExtent, p.maxScrollExtent);
+  if (still) {
+    p.jumpTo(to);
+    return;
+  }
+  final screens = (to - p.pixels).abs() / math.max(1, p.viewportDimension);
+  p.animateTo(to, duration: Duration(milliseconds: (420 + 160 * screens).clamp(420, 1500).round()), curve: Curves.easeInOutCubic);
 }

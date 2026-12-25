@@ -125,12 +125,10 @@ void main() {
   });
 
   group('a line names a role, never a number', () {
-    // What keeps numbers of its own: the wordmark, a drawing and not a role;
-    // and the day's landing, which F-261 replaces.
+    // What keeps numbers of its own: the wordmark, a drawing and not a role.
     const own = [
       'lib/theme/app_theme.dart',
       'lib/widgets/kit/kit_shell.dart',
-      'lib/site/landing_parts.dart',
     ];
     final files = Directory('lib')
         .listSync(recursive: true)

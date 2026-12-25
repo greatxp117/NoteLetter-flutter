@@ -26,6 +26,10 @@ class Tokens {
 
   const Tokens._(this.brightness);
 
+  /// For a surface with colors of its own: a subclass names those again and
+  /// takes the app's for everything else (`site/bands.dart`).
+  const Tokens.over(this.brightness);
+
   static const Tokens light = Tokens._(Brightness.light);
   static const Tokens dark = Tokens._(Brightness.dark);
 
@@ -35,8 +39,8 @@ class Tokens {
   static Tokens of(BuildContext context) {
     final scope =
         context.dependOnInheritedWidgetOfExactType<_TokenScope>();
-    final b = scope?.brightness ?? Theme.of(context).brightness;
-    return b == Brightness.dark ? dark : light;
+    return scope?.tokens ??
+        (Theme.of(context).brightness == Brightness.dark ? dark : light);
   }
 
   bool get isDark => brightness == Brightness.dark;
@@ -199,6 +203,56 @@ class Tokens {
   Color get criticalHover =>
       _p(AppColors.criticalHoverLight, AppColors.criticalHoverDark);
 
+  // ── The landing's seven colors (ADR-317) ─────────────────────────────────
+  // Read by `site/bands.dart` alone, which makes each band's tokens from them.
+  Color get siteMarigold =>
+      _p(AppColors.siteMarigoldLight, AppColors.siteMarigoldDark);
+  Color get siteMarigoldInk =>
+      _p(AppColors.siteMarigoldInkLight, AppColors.siteMarigoldInkDark);
+  Color get siteMarigoldLine =>
+      _p(AppColors.siteMarigoldLineLight, AppColors.siteMarigoldLineDark);
+  Color get siteMint => _p(AppColors.siteMintLight, AppColors.siteMintDark);
+  Color get siteMintInk =>
+      _p(AppColors.siteMintInkLight, AppColors.siteMintInkDark);
+  Color get siteMintLine =>
+      _p(AppColors.siteMintLineLight, AppColors.siteMintLineDark);
+  Color get siteCobalt =>
+      _p(AppColors.siteCobaltLight, AppColors.siteCobaltDark);
+  Color get siteCobaltInk =>
+      _p(AppColors.siteCobaltInkLight, AppColors.siteCobaltInkDark);
+  Color get siteCobaltLine =>
+      _p(AppColors.siteCobaltLineLight, AppColors.siteCobaltLineDark);
+  Color get siteCoral => _p(AppColors.siteCoralLight, AppColors.siteCoralDark);
+  Color get siteCoralInk =>
+      _p(AppColors.siteCoralInkLight, AppColors.siteCoralInkDark);
+  Color get siteCoralLine =>
+      _p(AppColors.siteCoralLineLight, AppColors.siteCoralLineDark);
+  Color get sitePlum => _p(AppColors.sitePlumLight, AppColors.sitePlumDark);
+  Color get sitePlumInk =>
+      _p(AppColors.sitePlumInkLight, AppColors.sitePlumInkDark);
+  Color get sitePlumLine =>
+      _p(AppColors.sitePlumLineLight, AppColors.sitePlumLineDark);
+  Color get siteIce => _p(AppColors.siteIceLight, AppColors.siteIceDark);
+  Color get siteIceInk =>
+      _p(AppColors.siteIceInkLight, AppColors.siteIceInkDark);
+  Color get siteIceLine =>
+      _p(AppColors.siteIceLineLight, AppColors.siteIceLineDark);
+  Color get sitePink => _p(AppColors.sitePinkLight, AppColors.sitePinkDark);
+  Color get sitePinkInk =>
+      _p(AppColors.sitePinkInkLight, AppColors.sitePinkInkDark);
+  Color get sitePinkLine =>
+      _p(AppColors.sitePinkLineLight, AppColors.sitePinkLineDark);
+  Color get siteMarked =>
+      _p(AppColors.siteMarkedLight, AppColors.siteMarkedDark);
+  Color get siteSheet => _p(AppColors.siteSheetLight, AppColors.siteSheetDark);
+  Color get siteSheetInk =>
+      _p(AppColors.siteSheetInkLight, AppColors.siteSheetInkDark);
+
+  /// How much of its ground is in a paper laid on a band, the rest white
+  /// (`--site-leaf`, `--site-leaf-raised`).
+  double get siteLeaf => _p(0.34, 0.94);
+  double get siteLeafRaised => _p(0.60, 0.89);
+
   // ── Chrome — identical in both themes ────────────────────────────────────
   Color get chrome => AppColors.chrome;
   Color get chromeFg => AppColors.chromeForeground;
@@ -228,23 +282,27 @@ class Tokens {
 }
 
 /// Publishes the app's chosen brightness to [Tokens.of], so token resolution
-/// follows the in-app theme toggle rather than the OS.
+/// follows the in-app theme toggle rather than the OS. [TokenScope.over] gives
+/// what is under it a surface's own tokens ([Tokens.over]).
 class TokenScope extends StatelessWidget {
-  final Brightness brightness;
+  final Tokens tokens;
   final Widget child;
 
-  const TokenScope({super.key, required this.brightness, required this.child});
+  const TokenScope({super.key, required Brightness brightness, required this.child})
+      : tokens = brightness == Brightness.dark ? Tokens.dark : Tokens.light;
+
+  const TokenScope.over(this.tokens, {super.key, required this.child});
 
   @override
   Widget build(BuildContext context) =>
-      _TokenScope(brightness: brightness, child: child);
+      _TokenScope(tokens: tokens, child: child);
 }
 
 class _TokenScope extends InheritedWidget {
-  final Brightness brightness;
+  final Tokens tokens;
 
-  const _TokenScope({required this.brightness, required super.child});
+  const _TokenScope({required this.tokens, required super.child});
 
   @override
-  bool updateShouldNotify(_TokenScope old) => old.brightness != brightness;
+  bool updateShouldNotify(_TokenScope old) => !identical(old.tokens, tokens);
 }

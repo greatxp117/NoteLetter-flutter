@@ -16,19 +16,29 @@
 //     individually "correct" (web 41ffd9a);
 //   - each chapter's key frame (the still a paused or reduced-motion viewer
 //     is shown) actually shows that chapter's subject;
-//   - nothing a layout places sits off its own stage;
-//   - the player: reduced motion opens paused on chapter 05; a chapter
-//     button, paused, shows that chapter's still; a tap on the track lands
-//     within the segment under it; the clock stops off screen.
+//   - nothing the layout places sits off its own stage.
+//
+// It is the cut a window with no room for the portrait one shows until the wide
+// stage in depth is ported, so only its wide stage is here. Its clock and its bar
+// are landing_film_test.dart's.
+//
+// REEL_FRAMES=<dir> writes its frames there as PNGs, at the moments in REEL_AT
+// (the film's seconds, comma-separated; default: each chapter's still), and with
+// REEL_DARK=1 in the dark too.
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_app/site/bands.dart';
+import 'package:flutter_app/site/landing_film.dart';
 import 'package:flutter_app/site/landing_reel.dart';
 import 'package:flutter_app/site/reel_motion.dart';
 import 'package:flutter_app/site/reel_score.dart';
 import 'package:flutter_app/theme/app_motion.dart';
 import 'package:flutter_app/theme/app_theme.dart';
+import 'package:flutter_app/theme/tokens.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final _theme = File(
@@ -62,17 +72,15 @@ Future<void> _loadFonts() async {
   }
 }
 
-final _fields = {for (final l in reelLayouts) l.name: buildField(l)};
+final _field = buildField(reelWide);
 
-ReelFrame _frame(ReelLayout l, double t) =>
-    paintReel(t, l, _fields[l.name]!, _e, cut: reelPlate);
+ReelFrame _frame(double t) => paintReel(t, reelWide, _field, _e, cut: reelPlate);
 
 /// A part's opacity as the writer sets it (unwritten is hidden).
 double _lit(ReelFrame f, String k) => f[k]?.o ?? 0;
 
-/// The web commit this port is of. Web's working tree moves on without it
-/// (the plate is being cut there for the hero, 2026-10-19), so the copy and
-/// the layout numbers are read from this commit, not from the tree.
+/// The web commit this port is of. Web's own film is another cut since, so the
+/// copy and the layout numbers are read from this commit, not from the tree.
 const _webRef = '41ffd9a';
 
 /// A web file as [_webRef] has it, with its `\uXXXX` escapes read as the
@@ -183,7 +191,6 @@ void main() {
           expect(c.at, lessThan(cut.endOf(i)));
           expect(c.key, greaterThanOrEqualTo(c.at));
           expect(c.key, lessThan(cut.endOf(i)));
-          expect(chapterAt(cut, c.key), i);
         }
         expect(cut.endOf(cut.chapters.length - 1), cut.duration);
         expect(cut.duration, 36);
@@ -288,7 +295,7 @@ void main() {
       // runs into the next (the first title's `out` at 6.3, say).
       for (var n = 0; n * 0.05 < cut.duration; n++) {
         final t = n * 0.05;
-        final f = _frame(reelWide, t);
+        final f = _frame(t);
         final on = [
           for (var i = 0; i < cut.titles.length; i++)
             if (_lit(f, 'T$i:0') > .01 || _lit(f, 'T$i:1') > .01) i,
@@ -319,37 +326,27 @@ void main() {
         expect(f[k]!.v('--pl-track'), track, reason: '$k track');
       }
 
-      final f04 = _frame(reelWide, .4);
+      final f04 = _frame(.4);
       line(f04, 'T0:0', 2.0925234298874136, .7461183870868747, .87, .0105);
       line(f04, 'T0:1', 6.515506671152579, .34196976406402146, 2.71, .0326);
-      expect(f04['EB:0']!.o, closeTo(.8075308948427076, 1e-9));
-      expect(f04['EB:0']!.v('--pl-rule'), .049);
-      final f60 = _frame(reelWide, 6.0);
+      final f60 = _frame(6.0);
       line(f60, 'T0:0', -1.4907459380414076, .8509254061958592, .6, 0);
       line(f60, 'T0:1', -.5323686789141785, .9467631321085821, .21, 0);
-      expect(f60['EB:0']!.o, closeTo(.7919067337334592, 1e-9));
-      final f62 = _frame(reelWide, 6.2);
+      final f62 = _frame(6.2);
       line(f62, 'T0:0', -9.467631321085834, .05323686789141657, 3.79, 0);
       line(f62, 'T0:1', -8.509254061958616, .14907459380413834, 3.4, 0);
-      expect(f62['EB:0']!.o, closeTo(.014466791996507689, 1e-9));
       expect(_lit(f62, 'T1'), 0, reason: 'the next title has not begun');
-      final f69 = _frame(reelWide, 6.9);
+      final f69 = _frame(6.9);
       expect(_lit(f69, 'T0'), 0);
       line(f69, 'T1:0', .7229327626809545, .9140903086896357, .3, .0036);
       line(f69, 'T1:1', 2.2445636102699993, .729185196965736, .94, .0112);
-      expect(f69['EB:1']!.o, closeTo(.9530317628760736, 1e-9));
-      expect(f69['EB:1']!.v('--pl-rule'), .312);
-      expect(_lit(f69, 'EB:0'), 0);
-      final f54 = _frame(reelWide, 5.4);
+      final f54 = _frame(5.4);
       line(f54, 'T0:0', 0, 1, 0, 0);
       line(f54, 'T0:1', 0, 1, 0, 0);
     });
 
     test('the copy is Reel.jsx / reelScore.js\'s, verbatim', () {
       final score = _source('src/pages/landing/reelScore.js');
-      for (final c in cut.chapters) {
-        expect(score, contains("caption: '${c.caption}'"), reason: c.name);
-      }
       for (final ti in cut.titles) {
         expect(
           score,
@@ -369,7 +366,6 @@ void main() {
       expect(score, contains("export const QUERY = '$reelQuery';"));
       final reel = _source('src/pages/landing/Reel.jsx');
       for (final line in [
-        'A schematic &middot; illustrative library',
         'Your private podcast feed',
         'Four passages &middot; two returning',
         'The essay shares no word with the question. It was found by meaning.',
@@ -379,9 +375,10 @@ void main() {
       }
     });
 
-    test('the stages are laid out with the reference\'s numbers', () {
+    test('the stage is laid out with the reference\'s numbers', () {
       final score = _source('src/pages/landing/reelScore.js');
-      for (final l in reelLayouts) {
+      {
+        const l = reelWide;
         final ti = l.title;
         expect(
           score,
@@ -401,22 +398,13 @@ void main() {
           reason: l.name,
         );
       }
-      final vid = reelTall.cards['vid']!;
-      expect(
-        score,
-        contains(
-          'vid: { x: ${_js(vid.x)}, y: ${_js(vid.y)}, '
-          'w: ${_js(vid.w)}, h: ${_js(vid.h)}, r: ${_js(vid.r)} }',
-        ),
-      );
-      final p1 = reelTall.slips['p1']!;
-      expect(score, contains('p1: [${_js(p1.$1)}, ${_js(p1.$2)}]'));
     });
   });
 
-  for (final l in reelLayouts) {
-    group('the ${l.name} stage', () {
-      final field = _fields[l.name]!;
+  {
+    const l = reelWide;
+    group('the stage', () {
+      final field = _field;
       final shown = reelSources.where((s) => l.cards[s.id] != null).toList();
 
       test('places every card, slip, answer and the letter on the stage', () {
@@ -456,55 +444,30 @@ void main() {
       );
 
       test('scatters the library exactly as the reference does', () {
-        final ref = l.tall
-            ? (
-                dots: 57,
-                wires: 57,
-                d0: (
-                  245.114916191717,
-                  349.73882754222353,
-                  1.6277012869901957,
-                  0.0,
-                ),
-                d40: (
-                  118.66387558851964,
-                  237.49323140704112,
-                  4.3892864735983315,
-                  0.0,
-                ),
-                dl: (
-                  89.62619998339599,
-                  519.3907979389005,
-                  3.6566250471770765,
-                  0.6458644803306979,
-                ),
-                w0: (0, 18, false, 0.04163557563442737),
-                wl: (16, 37, true, 0.7683752316981555),
-              )
-            : (
-                dots: 79,
-                wires: 88,
-                d0: (
-                  522.9682175980854,
-                  346.210761844023,
-                  1.6277012869901957,
-                  0.0,
-                ),
-                d40: (
-                  749.8557529960785,
-                  252.00955106976517,
-                  2.3964653996750713,
-                  0.76985475573794,
-                ),
-                dl: (
-                  1018.7538171931085,
-                  309.0341826962955,
-                  2.8608364601805807,
-                  1.3035644399988515,
-                ),
-                w0: (0, 21, false, 0.8226429102942348),
-                wl: (13, 51, true, 0.15972019019536673),
-              );
+        const ref = (
+          dots: 79,
+          wires: 88,
+          d0: (
+            522.9682175980854,
+            346.210761844023,
+            1.6277012869901957,
+            0.0,
+          ),
+          d40: (
+            749.8557529960785,
+            252.00955106976517,
+            2.3964653996750713,
+            0.76985475573794,
+          ),
+          dl: (
+            1018.7538171931085,
+            309.0341826962955,
+            2.8608364601805807,
+            1.3035644399988515,
+          ),
+          w0: (0, 21, false, 0.8226429102942348),
+          wl: (13, 51, true, 0.15972019019536673),
+        );
         expect(field.dots, hasLength(ref.dots));
         expect(field.wires, hasLength(ref.wires));
         expect(field.wires.where((w) => w.bridge), hasLength(5));
@@ -530,10 +493,9 @@ void main() {
       test(
         'puts each element where the reference does, at the same instant',
         () {
-          // Numbers from web's paint() under node at t = 23.7 and 29.3 (and
-          // 5.4, 12.0 for the parts the tall stage moved in 41ffd9a).
-          final ask = _frame(l, 23.7), ret = _frame(l, 29.3);
-          final gather = _frame(l, 5.4), laid = _frame(l, 12.0);
+          // Numbers from web's paint() under node at t = 23.7, 29.3, 5.4 and 12.0.
+          final ask = _frame(23.7), ret = _frame(29.3);
+          final gather = _frame(5.4), laid = _frame(12.0);
           void at(ReelPart? p, double x, double y, [double? s, double? o]) {
             expect(p!.x, closeTo(x, 1e-6));
             expect(p.y, closeTo(y, 1e-6));
@@ -541,57 +503,30 @@ void main() {
             if (o != null) expect(p.o, closeTo(o, 1e-9));
           }
 
-          if (l.tall) {
-            at(ask['D:5'], 245.5989516102222, 265.3539443376602, null, .8);
-            expect(ask['D:5']!.rad, closeTo(1.38, 1e-9));
-            at(
-              ask['X:1'],
-              212.60075045951598,
-              343.16419877834494,
-              0.32765594811221627,
-              0.8075737438441835,
-            );
-            at(ask['H:0'], 224.75648673129666, 281.9332443755728);
-            expect(ask['QW:2']!.draw, closeTo(0.6045757229199109, 1e-9));
-            at(ask['L:mnt'], 264.79999999999995, 176.9392, .86, .28);
-            at(
-              ret['X:1'],
-              204.39347067817636,
-              375.55357468272905,
-              0.894434826121002,
-              0.8266813747171138,
-            );
-            at(ret['LT'], 210, 336, 1, 1);
-            at(ret['LT:s3'], 158, 371, 1, 0);
-            at(ask['Q'], 210, 140, 1, 1);
-            at(gather['C:vid'], 304.3756540236925, 175.4757703168383, 1, 1);
-            at(laid['S:p1'], 303.58161572506486, 161.70919781617656, 1, 1);
-          } else {
-            at(ask['D:5'], 382.9386828795252, 358.138786840251, null, .8);
-            expect(ask['D:5']!.rad, closeTo(1.8, 1e-9));
-            at(
-              ask['X:1'],
-              468.4296210733338,
-              337.2649643245995,
-              0.32765594811221627,
-              0.8075737438441835,
-            );
-            at(ask['H:0'], 346.48131136290357, 388.4917402013921);
-            expect(ask['QW:2']!.draw, closeTo(0.6045757229199109, 1e-9));
-            at(ask['L:mnt'], 514, 239.168, .86, .28);
-            at(
-              ret['X:1'],
-              697.8479010280402,
-              335.1361397151706,
-              0.9909096655826418,
-              0.8266813747171138,
-            );
-            at(ret['LT'], 640, 316, 1, 1);
-            at(ret['LT:s3'], 174, 454, 1, 0);
-            at(ask['Q'], 790, 92, 1, 1);
-            at(gather['C:vid'], 842.3756540236925, 157.4757703168383, 1, 1);
-            at(laid['S:p1'], 833.5816157250648, 147.70919781617656, 1, 1);
-          }
+          at(ask['D:5'], 382.9386828795252, 358.138786840251, null, .8);
+          expect(ask['D:5']!.rad, closeTo(1.8, 1e-9));
+          at(
+            ask['X:1'],
+            468.4296210733338,
+            337.2649643245995,
+            0.32765594811221627,
+            0.8075737438441835,
+          );
+          at(ask['H:0'], 346.48131136290357, 388.4917402013921);
+          expect(ask['QW:2']!.draw, closeTo(0.6045757229199109, 1e-9));
+          at(ask['L:mnt'], 514, 239.168, .86, .28);
+          at(
+            ret['X:1'],
+            697.8479010280402,
+            335.1361397151706,
+            0.9909096655826418,
+            0.8266813747171138,
+          );
+          at(ret['LT'], 640, 316, 1, 1);
+          at(ret['LT:s3'], 174, 454, 1, 0);
+          at(ask['Q'], 790, 92, 1, 1);
+          at(gather['C:vid'], 842.3756540236925, 157.4757703168383, 1, 1);
+          at(laid['S:p1'], 833.5816157250648, 147.70919781617656, 1, 1);
           expect(ask['P:1']!.o, closeTo(0.001885279856274691, 1e-12));
           expect(ask['P:1']!.shown, 0, reason: 'the writer hides ≤ 0.002');
           expect(ret['X:1']!.v('--pl-hl'), 1);
@@ -600,7 +535,7 @@ void main() {
 
       test('draws nothing at either side of the loop seam', () {
         for (final t in [0.0, reelPlate.duration - 0.05]) {
-          final f = _frame(l, t);
+          final f = _frame(t);
           final lit = [
             for (final e in f.parts.entries)
               if ((e.value.o ?? 0) > 0.01) e.key,
@@ -610,7 +545,7 @@ void main() {
       });
 
       test('is the same frame every time it is asked for', () {
-        final a = _frame(l, 23.7), b = _frame(l, 23.7);
+        final a = _frame(23.7), b = _frame(23.7);
         expect(a.parts.keys, b.parts.keys);
         for (final k in a.parts.keys) {
           expect(a[k]!.same(b[k]), isTrue, reason: k);
@@ -620,7 +555,7 @@ void main() {
 
       test("shows each chapter's subject at its key frame", () {
         final cut = reelPlate;
-        final keys = [for (final c in cut.chapters) _frame(l, c.key)];
+        final keys = [for (final c in cut.chapters) _frame(c.key)];
         final [gather, read, index, ask, ret] = keys;
         for (var i = 0; i < cut.chapters.length; i++) {
           final f = keys[i];
@@ -630,7 +565,6 @@ void main() {
               if (cut.titles[j].ch == i) j,
           ].any((j) => _lit(f, 'T$j:0') > .99 && _lit(f, 'T$j:1') > .99);
           expect(full, isTrue, reason: '$name: a title fully inked');
-          expect(f['EB:$i']!.o, closeTo(1, .01), reason: '$name: eyebrow');
         }
         for (final s in shown) {
           expect(gather['C:${s.id}']!.o, closeTo(1, .01), reason: s.id);
@@ -663,46 +597,6 @@ void main() {
     });
   }
 
-  group('fitting the stage', () {
-    test(
-      'switches to the tall stage below 760px and stops it growing past 1.15',
-      () {
-        expect(layoutFor(760).name, 'wide');
-        expect(layoutFor(759).name, 'tall');
-        final narrow = fitFor(reelTall, 354);
-        expect(narrow.left, 0);
-        expect(narrow.scale, closeTo(354 / 420, 1e-9));
-        final tablet = fitFor(reelTall, 700);
-        expect(tablet.scale, 1.15);
-        expect(tablet.left, closeTo((700 - 420 * 1.15) / 2, 1e-9));
-      },
-    );
-  });
-
-  group('the track', () {
-    test('maps a pointer within the segment under it', () {
-      final cut = reelPlate;
-      final segs = reelTrackSegments(cut, 1000);
-      expect(segs, hasLength(5));
-      expect(segs.first.left, 0);
-      expect(segs.last.left + segs.last.width, closeTo(1000, 1e-9));
-      for (var i = 1; i < segs.length; i++) {
-        final prev = segs[i - 1];
-        expect(segs[i].left - (prev.left + prev.width), closeTo(4, 1e-9));
-        // A segment's left edge is its chapter's start, and so is the gap
-        // before it — a linear map put 6.5s ~4px late per gap crossed.
-        expect(reelTrackSeek(cut, segs[i].left, 1000), cut.chapters[i].at);
-        expect(reelTrackSeek(cut, segs[i].left - 2, 1000), cut.chapters[i].at);
-      }
-      final idx = segs[2];
-      expect(reelTrackSeek(cut, idx.left + idx.width / 2, 1000), 15.75);
-      expect(reelTrackSeek(cut, 0, 1000), 0);
-      expect(reelTrackSeek(cut, -20, 1000), 0);
-      expect(reelTrackSeek(cut, 1000, 1000), cut.duration - .01);
-      expect(reelTrackSeek(cut, 1200, 1000), cut.duration - .01);
-    });
-  });
-
   group('the audio bars', () {
     test('splits into heard and unheard without losing or doubling a bar', () {
       final all = waveBars(3, 34, 200, 38);
@@ -723,155 +617,73 @@ void main() {
     });
   });
 
-  group('the player', () {
+  group('the plate', () {
     setUpAll(_loadFonts);
-    Future<void> pump(
-      WidgetTester tester, {
-      double width = 1200,
-      bool reduced = false,
-    }) async {
-      tester.view.physicalSize = Size(width * 2, 1800);
+    final shot = GlobalKey();
+
+    /// Its clock, paused at the film's first frame, on the page's first ground.
+    Future<FilmClock> pump(WidgetTester tester, {bool dark = false}) async {
+      tester.view.physicalSize = const Size(2400, 1240);
       tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light,
-          home: MediaQuery(
-            data: MediaQueryData(
-              size: Size(width, 900),
-              disableAnimations: reduced,
-            ),
-            child: Scaffold(
-              body: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    SizedBox(
-                      width: width,
-                      child: LandingReel(day: 'Tuesday', phone: width <= 640),
-                    ),
-                    const SizedBox(height: 3000),
-                  ],
-                ),
-              ),
-            ),
+      final (total, chapters, still) = LandingReel.film;
+      final clock = FilmClock(vsync: tester, total: total, chapters: chapters, still: still);
+      addTearDown(clock.dispose);
+      final ground = BandTokens.of(Band.pink, dark: dark);
+      await tester.pumpWidget(MaterialApp(
+        theme: dark ? AppTheme.dark : AppTheme.light,
+        home: Scaffold(
+          body: RepaintBoundary(
+            key: shot,
+            child: ColoredBox(color: ground.bg, child: TokenScope.over(ground, child: Center(child: SizedBox(width: 1200, child: LandingReel(clock: clock))))),
           ),
         ),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
+      ));
+      return clock;
     }
 
-    String timecode(WidgetTester tester) => tester
-        .widget<Text>(find.textContaining(' / 00:36', skipOffstage: false))
-        .data!;
-
-    testWidgets('reduced motion opens paused on chapter 05\'s still', (
-      tester,
-    ) async {
-      await pump(tester, reduced: true);
-      expect(timecode(tester), '00:33 / 00:36');
-      expect(find.text(reelPlate.chapters.last.caption), findsOneWidget);
-      await tester.pump(const Duration(seconds: 2));
-      expect(timecode(tester), '00:33 / 00:36', reason: 'paused');
-      final handle = tester.ensureSemantics();
-      expect(find.bySemanticsLabel('Play the film'), findsOneWidget);
-      handle.dispose();
-      await tester.pumpWidget(const SizedBox());
-    });
-
-    testWidgets('plays, pauses, and a paused chapter button shows its still', (
-      tester,
-    ) async {
-      await pump(tester);
-      expect(timecode(tester), '00:00 / 00:36');
-      for (var i = 0; i < 25; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
+    testWidgets('draws the whole film, light and dark, with nothing thrown', (tester) async {
+      for (final dark in [false, true]) {
+        final clock = await pump(tester, dark: dark);
+        for (var t = 0.0; t < clock.total; t += .25) {
+          clock.seek(t);
+          await tester.pump();
+          expect(tester.takeException(), isNull, reason: 'at $t');
+        }
+        await tester.pumpWidget(const SizedBox());
       }
-      expect(timecode(tester), '00:02 / 00:36');
-      final handle = tester.ensureSemantics();
-      await tester.tap(find.byKey(const ValueKey('reel-play')));
-      await tester.pump();
-      expect(find.bySemanticsLabel('Play the film'), findsOneWidget);
-      handle.dispose();
-      await tester.tap(find.byKey(const ValueKey('reel-ch-2')));
-      await tester.pump();
-      expect(timecode(tester), '00:17 / 00:36', reason: 'Index\'s key, 17.6');
-      expect(find.text(reelPlate.chapters[2].caption), findsOneWidget);
-      await tester.pump(const Duration(seconds: 1));
-      expect(timecode(tester), '00:17 / 00:36');
-      // Playing, a chapter button goes to the chapter's START.
-      await tester.tap(find.byKey(const ValueKey('reel-play')));
-      await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('reel-ch-3')));
-      await tester.pump();
-      expect(timecode(tester), '00:19 / 00:36');
-      await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('the track is a slider: a second a step, and it scrubs', (
-      tester,
-    ) async {
-      await pump(tester, reduced: true);
-      final handle = tester.ensureSemantics();
-      final slider = find.bySemanticsLabel('Film position');
-      expect(slider, findsOneWidget);
-      final node = tester.getSemantics(slider);
-      expect(node.value, '00:33, chapter 05, Return');
-      tester.semantics.decrease(find.semantics.byLabel('Film position'));
-      await tester.pump();
-      expect(timecode(tester), '00:32 / 00:36');
-      // A tap lands within the segment under it: 6.05s along Gather's
-      // segment is 00:06, where one linear map over the whole track (gaps
-      // and all) read 00:05.
-      final track = find.byKey(const ValueKey('reel-track'));
-      final box = tester.getRect(track);
-      final dx = (box.width - reelTrackGap * 4) * 6.05 / 36;
-      expect(dx / box.width * 36, lessThan(6), reason: 'a linear map');
-      await tester.tapAt(Offset(box.left + dx, box.center.dy));
-      await tester.pump();
-      expect(timecode(tester), '00:06 / 00:36');
-      // In the gap before Ask, it is Ask's start.
-      final ask = reelTrackSegments(reelPlate, box.width)[3];
-      await tester.tapAt(Offset(box.left + ask.left - 2, box.center.dy));
-      await tester.pump();
-      expect(timecode(tester), '00:19 / 00:36');
-      handle.dispose();
-      await tester.pumpWidget(const SizedBox());
-    });
-
-    testWidgets('picks the tall stage on a phone and the wide one on a desk', (
-      tester,
-    ) async {
-      await pump(tester, width: 390);
-      expect(find.byKey(const ValueKey('reel-world-tall')), findsOneWidget);
-      await pump(tester, width: 1200);
-      expect(find.byKey(const ValueKey('reel-world-wide')), findsOneWidget);
-      await tester.pumpWidget(const SizedBox());
-    });
-
-    testWidgets('the clock stops when the plate leaves the screen', (
-      tester,
-    ) async {
-      await pump(tester);
-      await tester.drag(
-        find.byType(SingleChildScrollView),
-        const Offset(0, -2400),
-      );
-      await tester.pump();
-      final off = timecode(tester);
-      for (var i = 0; i < 30; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
+    testWidgets('names no chapter, over the picture or under it', (tester) async {
+      final clock = await pump(tester);
+      for (final c in clock.chapters) {
+        clock.seek(c.key);
+        await tester.pump();
+        for (final name in reelPlate.chapters.map((c) => c.name)) {
+          expect(find.text(name), findsNothing, reason: '$name at ${c.key}');
+        }
       }
-      expect(timecode(tester), off, reason: 'off screen, the film holds');
-      await tester.drag(
-        find.byType(SingleChildScrollView),
-        const Offset(0, 2400),
-      );
-      await tester.pump();
-      for (var i = 0; i < 30; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      expect(timecode(tester), isNot(off), reason: 'back on screen, it runs');
       await tester.pumpWidget(const SizedBox());
     });
+
+    final out = Platform.environment['REEL_FRAMES'];
+    testWidgets('writes the review frames', (tester) async {
+      Directory(out!).createSync(recursive: true);
+      final at = (Platform.environment['REEL_AT'] ?? '').split(',').where((s) => s.trim().isNotEmpty).map(double.parse).toList();
+      for (final dark in Platform.environment['REEL_DARK'] == '1' ? [false, true] : [false]) {
+        final clock = await pump(tester, dark: dark);
+        for (final t in at.isNotEmpty ? at : [for (final c in clock.chapters) c.key]) {
+          clock.seek(t);
+          await tester.pump();
+          final rb = shot.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+          await tester.runAsync(() async {
+            final img = await rb.toImage(pixelRatio: 2);
+            final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
+            File('$out/reel-${t.toStringAsFixed(2).padLeft(5, '0')}${dark ? '-dark' : ''}.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+          });
+        }
+        await tester.pumpWidget(const SizedBox());
+      }
+    }, skip: out == null);
   });
 }

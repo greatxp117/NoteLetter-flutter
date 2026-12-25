@@ -245,24 +245,24 @@ const depthBars = 56;
 // ─── the clock (the score's seconds) ─────────────────────────────────────────
 
 class DepthChapter {
-  final String n, name, caption;
+  final String name;
   final double at;
-  const DepthChapter(this.n, this.name, this.at, this.caption);
+  const DepthChapter(this.name, this.at);
 }
 
 /// Score time is local time: 01 runs below zero ([dO] long), 02 starts at 0.
 const double dO = 13.25;
 const depthCh = [
-  DepthChapter('01', 'Forgotten', -dO, 'You save your notes, the lecture, the slides and the reading to read later, and then everything else, until it runs back further than you can see. Every day it slips a little further away, and loses its words and its color as it goes.'),
-  DepthChapter('02', 'Read', 0, 'NoteLetter brings it back, first by reading it, all of it: lectures and podcasts transcribed, handwriting typed, and each passage kept with its source and the second it was said.'),
-  DepthChapter('03', 'Index', 12.0, 'Then by sorting it: every passage is filed by what it means, not by what it was called, and the shelves form around them on their own.'),
-  DepthChapter('04', 'Ask', 17.45, 'By finding it from a question in your own words. The answers come back quoted, with their sources, even when they never used your words.'),
-  DepthChapter('05', 'Return', 25.0, 'And by sending it: each morning a letter of the few passages that matter most, drawn from across your shelves and timed to return just before you would forget, in your inbox at the hour you set, or read aloud as a podcast.'),
-  DepthChapter('06', 'Begin', 38.6, 'Free to start, and free is genuinely usable: connect one source, set an hour, and tomorrow morning it comes back.'),
+  DepthChapter('Forgotten', -dO),
+  DepthChapter('Read', 0),
+  DepthChapter('Index', 12.0),
+  DepthChapter('Ask', 17.45),
+  DepthChapter('Return', 25.0),
+  DepthChapter('Begin', 38.6),
 ];
 final double dB6 = depthCh[5].at;
 
-/// Each chapter's still: what a chapter button shows when paused.
+/// Each chapter's still: what paging to it shows at rest.
 const _keys = [-1.85, 7.6, 17.36, 24.6, 37.95];
 final List<double> dLC = () {
   var s = dB6 + 3.7;
@@ -380,9 +380,8 @@ class DepthGeo {
   /// 06: the lockup at the foot (its top, its left).
   final double lkt, lkl;
 
-  /// The board: its left, the top of its first line, its type and leading;
-  /// the eyebrow's middle.
-  final double bx, by, fs, lh, ebMid;
+  /// The board: its left, the top of its first line, its type and leading.
+  final double bx, by, fs, lh;
 
   /// A shelf's name: its size, and its baseline under the box's top.
   final double labSize, labBase;
@@ -426,7 +425,6 @@ class DepthGeo {
     required this.by,
     required this.fs,
     required this.lh,
-    required this.ebMid,
     required this.labSize,
     required this.labBase,
   });
@@ -481,7 +479,6 @@ class DepthGeo {
     by: 58,
     fs: 50,
     lh: 57,
-    ebMid: 40,
     labSize: 16,
     labBase: 12.5,
   );
@@ -510,7 +507,7 @@ class DepthGeo {
     laneX: 42,
     flyAway: (60, -190, -265),
     field: (210, 392, -77),
-    fieldBack: (210, 545, -560),
+    fieldBack: (210, 549, -640),
     fieldAskZ: -364,
     askDim: 0.14,
     shelfC: {
@@ -539,9 +536,8 @@ class DepthGeo {
     lkl: 24,
     bx: 24,
     by: 46,
-    fs: 31,
+    fs: 29,
     lh: 36,
-    ebMid: 26,
     labSize: 14,
     labBase: 11,
   );
@@ -797,7 +793,7 @@ class DepthScore {
   final List<double> _in1 = [];
   late final List<double> _go1;
 
-  late final List<({String n, String name, String caption, double at, double key})> chapters;
+  late final List<({double at, double key})> chapters;
 
   DepthScore(this.g, [DepthEase? ease]) : e = ease ?? DepthEase.tokens {
     final ns = depthSources.length;
@@ -864,9 +860,6 @@ class DepthScore {
     chapters = [
       for (var i = 0; i < depthCh.length; i++)
         (
-          n: depthCh[i].n,
-          name: depthCh[i].name,
-          caption: depthCh[i].caption,
           at: u2(depthCh[i].at) + dO,
           key: i == depthCh.length - 1
               ? total - 0.01
@@ -880,17 +873,6 @@ class DepthScore {
 
   /// Score time for a player's time.
   double scoreT(double ft) => w2(ft - dO);
-
-  int chapterAt(double ft) {
-    var i = 0;
-    for (var j = 0; j < chapters.length; j++) {
-      if (ft >= chapters[j].at) i = j;
-    }
-    return i;
-  }
-
-  /// Where each chapter starts on the score's clock (its eyebrow rises then).
-  List<double> get chapterTimes => [for (final c in depthCh) c.at];
 
   void setM(DepthM mm) {
     _m = mm;

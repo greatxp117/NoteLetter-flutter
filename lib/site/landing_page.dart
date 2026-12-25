@@ -1,488 +1,318 @@
-// `/landing` — the page under the film is a day (ADR-313): the reference's
-// LandingActual.jsx + landing-actual.css + landing-acts.css. Site furniture
-// with its own sheet, as `site_sheet.dart` records (Xavier, 2026-09-26: the web
-// reference binds for the signed-out pages; tokens still bind).
+// `/landing`, the signed-out home (ADR-317): seven bands of color, and one line of
+// ink down all of them. Web's `LandingActual.jsx` is the reference; site furniture
+// with its own sheet, as `site_sheet.dart` records.
 //
-// The film's rule is that distance is time and fog is forgetting. The page
-// under it keeps the rule and hands over the clock: what the film plays in a
-// minute the reader walks through by scrolling.
+//   the film, and what it comes to    landing_film.dart, landing_bands.dart
+//   what NoteLetter reads · asking · the letter · Study · questions · the close
 //
-//   an afternoon  what you save, and how each kind is read   landing_day.dart
-//   a night       finding it again by meaning                landing_day.dart
-//   a morning     the letter, out of its envelope            landing_morning.dart
-//   a year        Study's spacing, to try                    landing_year.dart
+// Each band is a color of its own (`bands.dart`) and the line is another. The
+// words are in landing_copy.dart, the sample library in landing_library.dart. The
+// line is laid by where things stand (`ink_line.dart`, `ink_page.dart`), so
+// nothing about the layout is written twice, and the menu is landing_menu.dart.
 //
-// The ground is flat, with no lattice on it (Xavier 2026-12-22): what a pull
-// past the top uncovers is the page's own color, so nothing parts from it.
-//
-// Recorded departures, each because the reference's mechanism does not exist
-// here rather than by taste:
-//  * On a phone the hero is the film's portrait cut (`landing_depth.dart`,
-//    F-192); a tablet keeps the reel until the film's wide stage is ported.
-//  * The footer's `rgba(255,255,255,.72)` is the chrome token nearest it
-//    (`--chrome-control`).
-//  * No cursor trail: a finger leaves none.
-//
-// Every sentence is in landing_copy.dart.
+// Not here, each because a phone has no such thing: the cursor's trail; the line
+// waiting for type that arrives late; a part's own address (`#ask`).
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 
-import '../theme/app_motion.dart';
-import '../theme/app_radius.dart';
-import '../theme/app_shadows.dart';
 import '../theme/tokens.dart';
 import '../widgets/kit/kit_d_parts.dart' show KitD;
-import '../widgets/kit/kit_lift.dart';
-import '../widgets/kit/kit_shell.dart' show KitQuill, KitWordmark;
 import 'auth_modal.dart';
-import 'day_score.dart';
-import 'landing_close.dart';
-import 'landing_bits.dart' show landingTop;
+import 'bands.dart';
+import 'ink_line.dart' show InkPlaces;
+import 'ink_page.dart';
+import 'landing_bands.dart';
 import 'landing_copy.dart';
-import 'landing_day.dart';
-import 'landing_depth.dart';
-import 'landing_morning.dart';
+import 'landing_film.dart';
+import 'landing_menu.dart';
 import 'landing_parts.dart';
-import 'landing_reel.dart';
-import 'landing_year.dart';
-
-const double _barH = 64;
 
 class LandingPage extends StatefulWidget {
   const LandingPage({super.key});
 
   @override
-  State<LandingPage> createState() => _LandingPageState();
+  State<LandingPage> createState() => LandingPageState();
 }
 
-class _LandingPageState extends State<LandingPage> {
-  final _scroll = ScrollController();
-  final _scaffold = GlobalKey<ScaffoldState>();
-  final _hero = GlobalKey(), _letter = GlobalKey(), _year = GlobalKey();
-  final _day = GlobalKey<LandingDayState>();
+class LandingPageState extends State<LandingPage> with TickerProviderStateMixin {
+  final scroll = ScrollController(), marks = LandingMarks();
+  InkPage? _ink;
+  late Lp _lp;
 
-  /// `past`: the film is behind you. While it is up it carries the name
-  /// itself, so on a wide window the bar's own waits until then. `down`: the
-  /// page has moved, so things pass under the bar.
-  final _bar = ValueNotifier<({bool past, bool down, LandingSky sky})>((past: false, down: false, sky: LandingSky.page));
+  /// The page has moved, or has been laid out again. It may be while it is being
+  /// laid out: only what paints listens.
+  final _moved = _Moved();
+  final _place = ValueNotifier<LandingPlace>((band: 0, next: false, top: true, past: false));
+
+  /// The band behind the phone's own clock, and whether the page is nearer its
+  /// foot than its top.
+  final _clock = ValueNotifier(0);
+  final _low = ValueNotifier(false);
+
+  /// Where the headline's own button is out of sight, under the menu.
+  double _past = double.infinity;
+  bool _due = false;
+
+  InkPage get ink => _ink!;
 
   @override
   void initState() {
     super.initState();
-    _scroll.addListener(_mark);
+    scroll.addListener(_move);
+    FocusManager.instance.addListener(_reached);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _lp = Lp.of(context);
+    final calm = MediaQuery.disableAnimationsOf(context), was = _ink;
+    if (was?.calm == calm) return;
+    _ink = InkPage(vsync: this, calm: calm, bands: landingBands.length, counts: LandingMarks.counts);
+    if (was != null) WidgetsBinding.instance.addPostFrameCallback((_) => was.dispose());
   }
 
   @override
   void dispose() {
-    _scroll.dispose();
-    _bar.dispose();
+    FocusManager.instance.removeListener(_reached);
+    scroll.dispose();
+    _ink?.dispose();
+    for (final n in [_moved, _place, _clock, _low]) {
+      n.dispose();
+    }
     super.dispose();
   }
 
+  // ── where things stand ──
+
+  /// Lays the line by what is on the page, in the frame it is laid out in.
+  void _laid(RenderBox page) {
+    RenderBox of(GlobalKey k) => k.currentContext!.findRenderObject()! as RenderBox;
+    Rect at(GlobalKey k) => inkBox(of(k), page);
+    final lp = _lp, was = ink.bands, y = scroll.hasClients ? scroll.offset : 0.0;
+    final say = at(marks.say), shelf = at(marks.shelf), sheet = at(marks.sheet), hops = at(marks.hops), faq = at(marks.faq), close = at(marks.close);
+    final heading = of(marks.faq) as RenderParagraph;
+    final bands = [for (final k in marks.bands) () { final b = at(k); return (top: b.top, foot: b.bottom); }()];
+    ink.lay(
+      InkPlaces(
+        w: lp.w,
+        h: lp.h,
+        gut: lp.gut,
+        end: page.size.height - lp.h,
+        menu: lp.head,
+        say: (y: say.top, h: say.height),
+        h1: at(marks.title).top,
+        shelf: (y: shelf.top, b: shelf.bottom),
+        stands: [for (final k in marks.stands) if (k.currentContext != null) at(k).center.dx],
+        row: [for (final k in marks.things) () { final b = at(k); return (x: b.center.dx, b: b.bottom); }()],
+        keys: [
+          for (final (i, k) in marks.keys.indexed)
+            () {
+              final b = at(k), text = (of(k) as RenderParagraph).text.toPlainText();
+              return (y: b.top, h: b.height, words: [for (final w in inkWordsAt(marks.keys[i], text, page)) (w.x + w.r) / 2]);
+            }(),
+        ],
+        band: at(marks.letters).top,
+        page: sheet.bottom,
+        words: [for (final (i, text) in LandingMarks.letter.indexed) ...inkWordsAt(marks.written[i], text, page)],
+        hops: (x: hops.left, y: hops.top, h: hops.height, b: hops.bottom, lab: at(marks.day).height),
+        faq: at(marks.faqs).top,
+        faqHead: (
+          x: faq.left,
+          b: faq.bottom,
+          r: faq.left + heading.getBoxesForSelection(const TextSelection(baseOffset: 0, extentOffset: LandingCopy.questions.length)).map((b) => b.right).reduce(math.max),
+        ),
+        close: (y: close.top, h: close.height, b: close.bottom),
+      ),
+      bands,
+      y,
+    );
+    _past = at(marks.start).bottom - lp.head;
+    _moved.go();
+    if (_due) return;
+    _due = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _due = false;
+      if (!mounted) return;
+      _keep(was);
+      _mark();
+    });
+  }
+
+  /// A window turned on its side is another page: the reader is kept at the same
+  /// place in the part they are in.
+  double _w = 0;
+  void _keep(List<InkBand> was) {
+    final turned = _w != 0 && _w != _lp.w;
+    _w = _lp.w;
+    if (!turned || was.isEmpty || !scroll.hasClients || scroll.offset <= 0) return;
+    final i = _at(was, scroll.offset), k = (scroll.offset - was[i].top) / (was[i].foot - was[i].top), now = ink.bands[i];
+    scroll.jumpTo((now.top + (now.foot - now.top) * k).clamp(0, scroll.position.maxScrollExtent));
+  }
+
+  static int _at(List<InkBand> bands, double y) {
+    final i = bands.indexWhere((b) => b.foot > y + 1);
+    return i < 0 ? bands.length - 1 : i;
+  }
+
+  void _move() {
+    ink.scrolled(scroll.offset);
+    _moved.go();
+    _mark();
+  }
+
+  /// Which parts of the page are at the top of the window.
   void _mark() {
-    final hero = _hero.currentContext, box = hero?.findRenderObject(), top = hero == null ? null : landingTop(hero);
-    final past = top != null && top + (box! as RenderBox).size.height < _barH + 8 + MediaQuery.paddingOf(context).top;
-    _bar.value = (past: past, down: _scroll.offset > 4, sky: _bar.value.sky);
+    final bands = ink.bands;
+    if (bands.isEmpty || !scroll.hasClients) return;
+    final y = scroll.offset, i = _at(bands, y);
+    _place.value = (band: i, next: bands[i].foot < y + _lp.head + landingFade, top: y < 2, past: y > _past);
+    _clock.value = _at(bands, y + _lp.safe.top / 2);
+    _low.value = y > scroll.position.maxScrollExtent / 2;
   }
 
-  void _onSky(LandingSky sky) {
-    final v = _bar.value;
-    _bar.value = (past: v.past, down: v.down, sky: sky);
+  /// What a keyboard comes to on the page is never under the menu, and coming to
+  /// the menu does not move the page. The framework scrolls to what is next, but
+  /// not from the first thing round to the last, and it knows of no menu.
+  void _reached() {
+    if (FocusManager.instance.highlightMode == FocusHighlightMode.traditional) WidgetsBinding.instance.addPostFrameCallback((_) => _clear());
   }
 
-  void _to(double? at) {
-    if (at != null) landingScrollTo(_scroll, at, still: MediaQuery.disableAnimationsOf(context));
+  void _clear() {
+    final node = FocusManager.instance.primaryFocus, on = node?.context;
+    if (!mounted || on == null || !scroll.hasClients || Scrollable.maybeOf(on)?.position != scroll.position) return;
+    const clear = 12.0;
+    final at = node!.rect, over = at.top - (_lp.head + landingFade + clear), under = at.bottom - (_lp.h - _lp.safe.bottom - clear);
+    final by = over < 0 ? over : math.max(0.0, under);
+    if (by != 0) scroll.jumpTo((scroll.offset + by).clamp(0, scroll.position.maxScrollExtent));
   }
 
-  double? _topOf(GlobalKey k) {
-    final box = k.currentContext?.findRenderObject();
-    return box is RenderBox ? RenderAbstractViewport.of(box).getOffsetToReveal(box, 0).offset : null;
+  void go(int band) {
+    if (ink.bands.isNotEmpty) landingScrollTo(scroll.position, ink.bands[band].top, still: ink.calm);
   }
-
-  void _go(LandingPart p) => _to(switch (p) {
-        LandingPart.reads => _day.currentState?.offsetOf(dayStills.first),
-        LandingPart.finds => _day.currentState?.offsetOf(dayStills.last),
-        LandingPart.letter => _topOf(_letter),
-        LandingPart.year => _topOf(_year),
-      });
 
   void _signUp() => showAuthModal(context, AuthMode.signup);
   void _signIn() => showAuthModal(context, AuthMode.signin);
 
+  // ── the page ──
+
   @override
   Widget build(BuildContext context) {
-    final t = Tokens.of(context), size = MediaQuery.sizeOf(context), lt = Lt(t, size.width, size.height);
-    final top = MediaQuery.paddingOf(context).top;
-    void close(VoidCallback then) {
-      Navigator.of(context).pop();
-      then();
-    }
-
+    final lp = _lp, ink = this.ink, dark = Tokens.of(context).isDark;
+    final parts = <List<Widget>>[
+      [
+        Padding(padding: EdgeInsets.only(top: lp.head), child: LandingFilm(lp: lp, onSignUp: _signUp)),
+        LandingSay(lp: lp, ink: ink, marks: marks, onSignUp: _signUp),
+      ],
+      [LandingReads(lp: lp, ink: ink, marks: marks)],
+      [LandingAsk(lp: lp, ink: ink, marks: marks)],
+      [LandingLetter(lp: lp, ink: ink, marks: marks)],
+      [LandingStudy(lp: lp, ink: ink, marks: marks)],
+      [LandingQuestions(lp: lp, marks: marks)],
+      [LandingClose(lp: lp, marks: marks, onSignUp: _signUp), LandingFooter(lp: lp, onTop: () => go(0))],
+    ];
+    final page = InkLaid(
+      onLaid: (page) => _laid(page),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final (i, band) in landingBands.indexed)
+          RepaintBoundary(
+            key: marks.bands[i],
+            child: LandingBand(
+              ink: ink,
+              at: i,
+              band: band,
+              dark: dark,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: parts[i]),
+            ),
+          ),
+      ]),
+    );
+    Color ground(int i) => BandTokens.of(landingBands[i], dark: dark).bg;
     return ValueListenableBuilder(
-      valueListenable: _bar,
-      builder: (context, bar, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-        value: bar.sky == LandingSky.night ? KitD.statusBarOnChrome : KitD.statusBarOnGround(t.brightness),
+      valueListenable: _clock,
+      builder: (context, i, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: KitD.statusBarOnGround(BandTokens.of(landingBands[i], dark: dark).deep ? Brightness.dark : Brightness.light),
         child: child!,
       ),
-      child: Scaffold(
-        key: _scaffold,
-        backgroundColor: t.bg,
-        // the scene is a window tall: a keyboard over the sign-in sheet must not shorten it
-        resizeToAvoidBottomInset: false,
-        endDrawer: _Drawer(
-          onLink: (p) => close(() => _go(p)),
-          onSignUp: () => close(_signUp),
-          onSignIn: () => close(_signIn),
-        ),
-        body: Stack(children: [
-          // A sliver, not a SingleChildScrollView: that one puts a pull past the
-          // top back to 0 whenever its content is laid out, and the film above
-          // lays its own out as it plays, so an iPhone's pull was held shut.
-          CustomScrollView(controller: _scroll, slivers: [
-            SliverToBoxAdapter(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Padding(key: _hero, padding: EdgeInsets.only(top: _barH + top), child: _Hero(lt: lt, onSignUp: _signUp)),
-                _Thesis(lt: lt, onLink: _go),
-                LandingDay(key: _day, scroll: _scroll, onSky: _onSky),
-                KeyedSubtree(key: _letter, child: LandingMorning(lt: lt, scroll: _scroll)),
-                KeyedSubtree(key: _year, child: LandingYear(lt: lt, scroll: _scroll)),
-                _Facts(lt: lt),
-                _Close(lt: lt, onSignUp: _signUp),
-                LandingShelf(lt: lt),
-                LandingFooter(lt: lt, onLink: _go, onSignUp: _signUp),
+      // a tap on the phone's clock goes to the top of what is primary
+      child: PrimaryScrollController(
+        controller: scroll,
+        child: Scaffold(
+          backgroundColor: ground(0),
+          resizeToAvoidBottomInset: false,
+          // what the page says of its type is all of it: Material's own adds a quarter of a pixel between letters
+          body: DefaultTextStyle(
+            style: const TextStyle(),
+            child: FocusTraversalGroup(
+              policy: OrderedTraversalPolicy(),
+              child: Stack(children: [
+                // what shows past the end of the page is the last band's own color
+                Positioned.fill(
+                  child: ValueListenableBuilder(
+                    valueListenable: _low,
+                    builder: (context, low, _) => ColoredBox(color: ground(low ? landingBands.length - 1 : 0)),
+                  ),
+                ),
+                // A sliver, not a SingleChildScrollView: that one puts a pull past
+                // the top back to 0 whenever its content is laid out. All of the
+                // page is laid out as it is, and a screen reader is given all of
+                // it: its list of headings is every part's.
+                _After(
+                  1,
+                  child: CustomScrollView(
+                    controller: scroll,
+                    scrollCacheExtent: const ScrollCacheExtent.pixels(1e5),
+                    slivers: [SliverToBoxAdapter(child: page)],
+                  ),
+                ),
+                Positioned.fill(
+                  child: _After(
+                    0,
+                    child: ValueListenableBuilder(
+                      valueListenable: _place,
+                      builder: (context, at, _) => LandingMenu(
+                        lp: lp,
+                        at: at,
+                        dark: dark,
+                        calm: ink.calm,
+                        scroll: scroll,
+                        moved: _moved,
+                        bands: () => ink.bands,
+                        onBand: go,
+                        onSignIn: _signIn,
+                        onSignUp: _signUp,
+                      ),
+                    ),
+                  ),
+                ),
               ]),
             ),
-          ]),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            child: ValueListenableBuilder(
-              valueListenable: _bar,
-              builder: (context, bar, _) => TokenScope(
-                brightness: bar.sky == LandingSky.night ? Brightness.dark : t.brightness,
-                child: _Bar(
-                  w: size.width,
-                  top: top,
-                  past: bar.past,
-                  ground: bar.down && bar.sky == LandingSky.page,
-                  onTop: () => _to(0),
-                  onLink: _go,
-                  onSignIn: _signIn,
-                  onSignUp: _signUp,
-                  onMenu: () => _scaffold.currentState?.openEndDrawer(),
-                ),
-              ),
-            ),
           ),
-        ]),
-      ),
-    );
-  }
-}
-
-// ─── the bar ─────────────────────────────────────────────────────────────────
-
-/// Held at the top, on the page's own ground. It has no ground of its own
-/// while the film is up or a scene is pinned under it, because nothing passes
-/// beneath it then.
-class _Bar extends StatelessWidget {
-  final double w, top;
-  final bool past, ground;
-  final VoidCallback onTop, onSignIn, onSignUp, onMenu;
-  final ValueChanged<LandingPart> onLink;
-  const _Bar({
-    required this.w, required this.top, required this.past, required this.ground, required this.onTop,
-    required this.onLink, required this.onSignIn, required this.onSignUp, required this.onMenu,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Tokens.of(context), lt = Lt(t, w, 0), wide = w > 940, named = past || !wide;
-    final slow = MediaQuery.disableAnimationsOf(context) ? Duration.zero : AppMotion.durSlow;
-    final brand = LandingTap(
-      label: 'NoteLetter',
-      onTap: named ? onTop : null,
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        KitQuill(size: 26, color: t.fg),
-        const SizedBox(width: 10),
-        KitWordmark(fontSize: w <= 560 ? 15 : 17, color: t.fg),
-      ]),
-    );
-    Widget word(String s, VoidCallback onTap, {double v = 6, bool link = false}) => LandingTap(
-          link: link,
-          onTap: onTap,
-          face: KitLiftFace.ghost,
-          radius: AppRadius.smR,
-          child: Padding(padding: EdgeInsets.symmetric(horizontal: 12, vertical: v), child: Text(s, softWrap: false, style: lt.sans(14, t.fgMuted, height: 1.4))),
-        );
-    return MediaQuery.withClampedTextScaling(
-      maxScaleFactor: 1.2,
-      child: Stack(clipBehavior: Clip.none, children: [
-        Positioned(
-          left: 0,
-          right: 0,
-          top: 0,
-          bottom: -20,
-          child: IgnorePointer(
-            child: AnimatedOpacity(
-              opacity: ground ? 1 : 0,
-              duration: slow,
-              curve: AppMotion.easeOut,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [t.bg, t.bg, t.bg.withValues(alpha: 0)],
-                    stops: [0, (top + .58 * (_barH + 20)) / (top + _barH + 20), 1],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(lt.gut, top, lt.gut, 0),
-          child: SizedBox(
-            height: _barH,
-            child: Row(children: [
-              if (wide) ...[
-                AnimatedOpacity(opacity: named ? 1 : 0, duration: slow, curve: AppMotion.easeOut, child: ExcludeSemantics(excluding: !named, child: brand)),
-                const SizedBox(width: 32),
-                AnimatedSlide(
-                  // the links stand in the name's place until it comes
-                  offset: Offset(named ? 0 : -211 / 420, 0),
-                  duration: slow,
-                  curve: AppMotion.easeQuill,
-                  child: SizedBox(
-                    width: 420,
-                    child: Row(children: [
-                      for (final (i, (s, p)) in LandingCopy.nav.indexed) ...[if (i > 0) const SizedBox(width: 4), word(s, () => onLink(p), link: true)],
-                    ]),
-                  ),
-                ),
-                const Spacer(),
-              ] else
-                // the name takes what the act and the menu leave, and scales down rather than clip
-                Expanded(child: Align(alignment: Alignment.centerLeft, child: FittedBox(fit: BoxFit.scaleDown, child: brand))),
-              if (w > 720) word(LandingCopy.signIn, onSignIn, v: 8),
-              if (w >= 360) ...[SizedBox(width: w <= 560 ? 2 : 8), LandingCta(lt: lt, onTap: onSignUp, compact: true)],
-              if (!wide) ...[
-                SizedBox(width: w <= 560 ? 2 : 8),
-                LandingTap(
-                  onTap: onMenu,
-                  label: 'Menu',
-                  face: KitLiftFace.ghost,
-                  radius: AppRadius.smR,
-                  child: SizedBox(width: 38, height: 38, child: Icon(Icons.menu, size: 22, color: t.fg)),
-                ),
-              ],
-            ]),
-          ),
-        ),
-      ]),
-    );
-  }
-}
-
-/// `.cta-primary` — and, [compact], the bar's `.nav-cta`.
-class LandingCta extends StatelessWidget {
-  final Lt lt;
-  final VoidCallback onTap;
-  final bool compact;
-  const LandingCta({super.key, required this.lt, required this.onTap, this.compact = false});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = lt.t, h = compact ? 34.0 : 46.0, r = AppRadius.controlR(h);
-    final size = !compact ? 15.0 : (lt.w <= 400 ? 12.5 : (lt.w <= 560 ? 13.0 : 14.0));
-    return LandingTap(
-      onTap: onTap,
-      face: KitLiftFace.ground,
-      radius: r,
-      child: Container(
-        height: h,
-        padding: EdgeInsets.symmetric(horizontal: compact ? (lt.w <= 400 ? 10 : (lt.w <= 560 ? 12 : 14)) : 22),
-        decoration: BoxDecoration(color: t.accent, borderRadius: r, boxShadow: compact ? null : AppShadows.s2),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Text(LandingCopy.start, softWrap: false, style: lt.sans(size, t.accentFg, w: FontWeight.w500)),
-          if (!compact) ...[const SizedBox(width: 8), Icon(Icons.arrow_forward, size: 16, color: t.accentFg)],
-        ]),
-      ),
-    );
-  }
-}
-
-class _Drawer extends StatelessWidget {
-  final ValueChanged<LandingPart> onLink;
-  final VoidCallback onSignUp, onSignIn;
-  const _Drawer({required this.onLink, required this.onSignUp, required this.onSignIn});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Tokens.of(context), w = MediaQuery.sizeOf(context).width, lt = Lt(t, w, 0);
-    Widget row(String s, VoidCallback onTap) => LandingTap(
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: t.rule))),
-            child: Text(s, style: lt.serif(19, t.fg, opsz: 20)),
-          ),
-        );
-    return Drawer(
-      width: math.min(280, w * .84),
-      backgroundColor: t.surface,
-      shape: const RoundedRectangleBorder(),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Align(
-              alignment: Alignment.centerRight,
-              child: LandingTap(
-                onTap: () => Navigator.of(context).pop(),
-                label: 'Close',
-                face: KitLiftFace.ghost,
-                radius: AppRadius.smR,
-                child: Padding(padding: const EdgeInsets.all(6), child: Icon(Icons.close, size: 22, color: t.fgMuted)),
-              ),
-            ),
-            for (final (s, p) in LandingCopy.nav) row(s, () => onLink(p)),
-            const SizedBox(height: 14),
-            Center(child: LandingCta(lt: lt, onTap: onSignUp)),
-            row(LandingCopy.signIn, onSignIn),
-          ]),
         ),
       ),
     );
   }
 }
 
-// ─── the page ────────────────────────────────────────────────────────────────
-
-/// The film is the hero. Its headline is still the page's first heading for a
-/// screen reader; the film's captions and chapters carry it.
-class _Hero extends StatelessWidget {
-  final Lt lt;
-  final VoidCallback onSignUp;
-  const _Hero({required this.lt, required this.onSignUp});
-
-  static const _days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+/// Its place among what is drawn over the rest, to a screen reader and to a
+/// keyboard: the menu is drawn last and comes first.
+class _After extends StatelessWidget {
+  final double place;
+  final Widget child;
+  const _After(this.place, {required this.child});
 
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Semantics(header: true, label: LandingCopy.headline, child: const SizedBox(height: 1)),
-        lt.w <= 640
-            ? LandingDepth(cta: LandingCta(lt: lt, onTap: onSignUp))
-            : Padding(padding: EdgeInsets.symmetric(horizontal: lt.gut), child: LandingReel(day: _days[DateTime.now().weekday - 1], phone: false)),
-      ]);
+  Widget build(BuildContext context) => Semantics(
+        container: true,
+        explicitChildNodes: true,
+        sortKey: OrdinalSortKey(place),
+        child: FocusTraversalOrder(order: NumericFocusOrder(place), child: child),
+      );
 }
 
-/// What it is, in one sentence, and the four parts of the page.
-class _Thesis extends StatelessWidget {
-  final Lt lt;
-  final ValueChanged<LandingPart> onLink;
-  const _Thesis({required this.lt, required this.onLink});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = lt.t, s = lt.vw(36, 6.1, 96), cols = lt.w <= 640 ? 1 : (lt.w <= 900 ? 2 : 4), a = lt.vw(23, 2.1, 32);
-    final gap = cols == 4 ? lt.vw(20, 3, 48) : 28.0;
-    Widget part((String, String, String, LandingPart) p) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(p.$1.toUpperCase(), semanticsLabel: p.$1, style: lt.mono(12, .14, t.accentText)),
-          const SizedBox(height: 8),
-          Transform.translate(
-            offset: const Offset(-10, 0),
-            child: LandingTap(
-              link: true,
-              onTap: () => onLink(p.$4),
-              face: KitLiftFace.ghost,
-              radius: AppRadius.smR,
-              child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), child: Text(p.$2, style: lt.serif(a, t.fg, line: a * 1.2, tracking: -.01))),
-            ),
-          ),
-          const SizedBox(height: 4),
-          ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: cols == 1 ? double.infinity : 16.5 * .507 * 26),
-            child: Text(p.$3, style: lt.serif(16.5, t.fgMuted, line: 16.5 * 1.5)),
-          ),
-        ]);
-    return Padding(
-      padding: EdgeInsets.fromLTRB(lt.gut, lt.vh(96, 15, 180), lt.gut, lt.vh(80, 12, 150)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: s * .507 * 21),
-          child: Semantics(
-            header: true,
-            child: Text.rich(TextSpan(style: lt.serif(s, t.fg, line: s * 1.07, tracking: -.024, opsz: 60), children: [
-              const TextSpan(text: '${LandingCopy.thesis} '),
-              TextSpan(text: LandingCopy.thesisEnd, style: TextStyle(fontStyle: FontStyle.italic, color: t.accent)),
-            ])),
-          ),
-        ),
-        SizedBox(height: lt.vh(56, 9, 104)),
-        for (var i = 0; i < LandingCopy.parts.length; i += cols) ...[
-          if (i > 0) SizedBox(height: cols == 1 ? 30 : 40),
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            for (var k = i; k < i + cols; k++) ...[if (k > i) SizedBox(width: gap), Expanded(child: part(LandingCopy.parts[k]))],
-          ]),
-        ],
-      ]),
-    );
-  }
-}
-
-/// The plain answers.
-class _Facts extends StatelessWidget {
-  final Lt lt;
-  const _Facts({required this.lt});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = lt.t, q = lt.vw(24, 2.4, 36), phone = lt.w <= 640;
-    final dt = lt.serif(q, t.fg, line: q * 1.18, tracking: -.014), dd = phone ? lt.serif(17, t.fgMuted, line: 27) : lt.serif(18, t.fgMuted, line: 29);
-    return Padding(
-      padding: EdgeInsets.fromLTRB(lt.gut, lt.vh(40, 7, 90), lt.gut, lt.vh(60, 10, 130)),
-      child: Column(children: [
-        for (final (i, (ask, say)) in LandingCopy.facts.indexed)
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.symmetric(vertical: phone ? 22 : 26),
-            decoration: BoxDecoration(border: Border(top: i == 0 ? BorderSide(color: t.fg, width: 2) : BorderSide(color: t.border))),
-            child: phone
-                ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(ask, style: dt), const SizedBox(height: 8), Text(say, style: dd)])
-                : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Expanded(flex: 5, child: Text(ask, style: dt)),
-                    SizedBox(width: lt.w * .04),
-                    Expanded(flex: 7, child: Align(alignment: Alignment.topLeft, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 18 * .507 * 60), child: Text(say, style: dd)))),
-                  ]),
-          ),
-      ]),
-    );
-  }
-}
-
-class _Close extends StatelessWidget {
-  final Lt lt;
-  final VoidCallback onSignUp;
-  const _Close({required this.lt, required this.onSignUp});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = lt.t, s = lt.vw(40, 6.6, 104);
-    return Padding(
-      padding: EdgeInsets.fromLTRB(lt.gut, lt.vh(80, 15, 190), lt.gut, lt.vh(64, 11, 130)),
-      child: Column(children: [
-        Semantics(header: true, child: Text.rich(lt.two(LandingCopy.close, lt.serif(s, t.fg, line: s * 1.05, tracking: -.024, opsz: 60)), textAlign: TextAlign.center)),
-        const SizedBox(height: 34),
-        LandingCta(lt: lt, onTap: onSignUp),
-        const SizedBox(height: 18),
-        Text(LandingCopy.closeText, textAlign: TextAlign.center, style: lt.serif(17, t.fgMuted, line: 26)),
-      ]),
-    );
-  }
+class _Moved extends ChangeNotifier {
+  void go() => notifyListeners();
 }

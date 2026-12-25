@@ -270,6 +270,59 @@ class AppColors {
   static const linkDecorLight = _brick500; // --link-decor
   static const linkDecorDark = _brick400; // --link-decor (dark)
 
+  // ── The landing's seven colors (ADR-317) ─────────────────────────────────
+  // A ground, the words on it and the line of ink down it, light and dark
+  // (design-tokens.md §The landing's colors). Nothing behind sign-in uses them.
+  // `site/bands.dart` makes a band's tokens from its three.
+  static const siteMarigoldLight = Color(0xFFFFCB52);
+  static const siteMarigoldDark = Color(0xFF33183F);
+  static const siteMarigoldInkLight = Color(0xFF231B33);
+  static const siteMarigoldInkDark = Color(0xFFFFF1DC);
+  static const siteMarigoldLineLight = Color(0xFF2539A6);
+  static const siteMarigoldLineDark = Color(0xFFFFC84D);
+  static const siteMintLight = Color(0xFFC6E6D0);
+  static const siteMintDark = Color(0xFF0D3529);
+  static const siteMintInkLight = Color(0xFF142C25);
+  static const siteMintInkDark = Color(0xFFE3F8EC);
+  static const siteMintLineLight = Color(0xFF13604F);
+  static const siteMintLineDark = Color(0xFF8FDCB6);
+  static const siteCobaltLight = Color(0xFF2539A6);
+  static const siteCobaltDark = Color(0xFF161F66);
+  static const siteCobaltInkLight = Color(0xFFFFF5E4);
+  static const siteCobaltInkDark = Color(0xFFF5F1FF);
+  static const siteCobaltLineLight = Color(0xFFFFCB52);
+  static const siteCobaltLineDark = Color(0xFFFFC84D);
+  static const siteCoralLight = Color(0xFFF37A5F);
+  static const siteCoralDark = Color(0xFF6A2013);
+  static const siteCoralInkLight = Color(0xFF2A0F12);
+  static const siteCoralInkDark = Color(0xFFFFECE4);
+  static const siteCoralLineLight = Color(0xFF701132);
+  static const siteCoralLineDark = Color(0xFFFFAB8F);
+  static const sitePlumLight = Color(0xFF2D1F2E);
+  static const sitePlumDark = Color(0xFF24152B);
+  static const sitePlumInkLight = Color(0xFFFFF1E4);
+  static const sitePlumInkDark = Color(0xFFFDEEF4);
+  static const sitePlumLineLight = Color(0xFFFFA9B8);
+  static const sitePlumLineDark = Color(0xFFFFA3B4);
+  static const siteIceLight = Color(0xFFE1E9F9);
+  static const siteIceDark = Color(0xFF12193C);
+  static const siteIceInkLight = Color(0xFF1B2247);
+  static const siteIceInkDark = Color(0xFFE9EDFD);
+  static const siteIceLineLight = Color(0xFF2539A6);
+  static const siteIceLineDark = Color(0xFF93A6FF);
+  static const sitePinkLight = Color(0xFFFFBFCA);
+  static const sitePinkDark = Color(0xFF561A2C);
+  static const sitePinkInkLight = Color(0xFF3A1319);
+  static const sitePinkInkDark = Color(0xFFFFE8EC);
+  static const sitePinkLineLight = Color(0xFFA3161F);
+  static const sitePinkLineDark = Color(0xFFFF9FB0);
+  static const siteMarkedLight = Color(0xFF1B2247); // --site-marked: words the marker has gone over
+  static const siteMarkedDark = Color(0xFF161F66);
+  static const siteSheetLight = Color(0xFFFFFFFF); // --site-sheet: the sample letter
+  static const siteSheetDark = Color(0xFF832E1E);
+  static const siteSheetInkLight = Color(0xFF2A0F12);
+  static const siteSheetInkDark = Color(0xFFFFF2EC);
+
   // ── Shelf colours (2.15.0, ADR-022) ──────────────────────────────────────
   // `/tags.color` stores a design-token NAME, not a colour value — the one
   // place a token name crosses the wire as data. A hex literal cannot be

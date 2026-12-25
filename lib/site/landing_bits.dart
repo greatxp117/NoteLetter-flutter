@@ -1,5 +1,5 @@
-// The small SVG path reader the landing draws the reference's own strokes with:
-// the note's handwriting (day_hand.g.dart) and a remark's stroke of the quill.
+// Two things the landing's parts share: a small reader for the reference's own
+// SVG paths, and where a box stands in the window.
 import 'dart:ui' show Offset, Path;
 
 import 'package:flutter/rendering.dart' show RenderAbstractViewport, RenderBox;

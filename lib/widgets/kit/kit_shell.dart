@@ -304,6 +304,10 @@ class KitQuill extends StatelessWidget {
   /// settings feature card): pass this and [KitGlyph] draws the quill.
   static const IconData icon = IconData(0xF8FF, fontFamily: 'NoteLetterQuill');
 
+  /// The quill's outline in its own 512 units (web's `QUILL_PATH`), for the one
+  /// place that draws it as a pen and not as a mark: the landing's line.
+  static Path get path => _QuillPainter._path;
+
   @override
   Widget build(BuildContext context) {
     return SizedBox(
