@@ -227,7 +227,7 @@ void main() {
           tester,
           DoneStep(
             documents: const [],
-            preset: 'teacher',
+            purpose: '',
             frequency: 'weekdays',
             time: '07:00',
             count: 3,

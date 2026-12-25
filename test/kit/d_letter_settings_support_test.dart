@@ -1071,7 +1071,6 @@ void main() {
         home: Scaffold(
           body: SingleChildScrollView(
             child: LibrarianStep(
-              preset: '',
               prompt: prompt,
               onPreset: (_) {},
               onUseAI: (_) {},

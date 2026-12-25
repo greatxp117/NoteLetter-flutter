@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import '../../models/document.dart';
 import '../../services/api.dart' show missionMax;
 import '../../shared/local_flags.dart';
+import '../../shared/trim_text.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/file_uploader.dart';
 import '../../widgets/kit/kit.dart';
@@ -195,7 +196,6 @@ const List<OnboardingPreset> presets = [
 ];
 
 class LibrarianStep extends StatelessWidget {
-  final String preset;
   final TextEditingController prompt;
   final ValueChanged<OnboardingPreset> onPreset;
 
@@ -208,7 +208,6 @@ class LibrarianStep extends StatelessWidget {
 
   const LibrarianStep({
     super.key,
-    required this.preset,
     required this.prompt,
     required this.onPreset,
     this.useAI = true,
@@ -234,17 +233,22 @@ class LibrarianStep extends StatelessWidget {
       ),
       const Eyebrow('Start from a mission'),
       const SizedBox(height: AppSpacing.s3),
-      Wrap(
-        spacing: AppSpacing.s2,
-        runSpacing: AppSpacing.s2,
-        children: [
-          for (final p in presets)
-            KitFilterChip(
-              p.label,
-              selected: preset == p.id,
-              onPressed: () => onPreset(p),
-            ),
-        ],
+      // Lit while the box holds exactly its words, so a suggestion the reader
+      // rewrote is theirs.
+      ListenableBuilder(
+        listenable: prompt,
+        builder: (_, _) => Wrap(
+          spacing: AppSpacing.s2,
+          runSpacing: AppSpacing.s2,
+          children: [
+            for (final p in presets)
+              KitFilterChip(
+                p.label,
+                selected: prompt.text == p.prompt,
+                onPressed: () => onPreset(p),
+              ),
+          ],
+        ),
       ),
       const SizedBox(height: AppSpacing.s4),
       KitTextField(
@@ -487,7 +491,9 @@ class LetterStep extends StatelessWidget {
 
 class DoneStep extends StatelessWidget {
   final List<Document> documents;
-  final String preset;
+
+  /// The Librarian step's box, as it stands.
+  final String purpose;
   final String frequency;
   final String time;
   final int count;
@@ -515,7 +521,7 @@ class DoneStep extends StatelessWidget {
   const DoneStep({
     super.key,
     required this.documents,
-    required this.preset,
+    required this.purpose,
     required this.frequency,
     required this.time,
     required this.count,
@@ -532,10 +538,8 @@ class DoneStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mission = presets.firstWhere(
-      (p) => p.id == preset,
-      orElse: () => presets.first,
-    );
+    final written = trimText(purpose);
+    final preset = presets.where((p) => p.prompt == written).firstOrNull;
     final freq = frequencies
         .firstWhere((f) => f.$1 == frequency, orElse: () => frequencies.first)
         .$2;
@@ -596,9 +600,17 @@ class DoneStep extends StatelessWidget {
             KitSettingRow(
               icon: Icons.chat_bubble_outline,
               title: 'Your librarian',
-              description: 'Curating for ${mission.label.toLowerCase()}',
+              description: written.isEmpty
+                  ? 'No purpose written yet'
+                  : preset != null
+                  ? 'Curating for ${preset.label.toLowerCase()}'
+                  : 'Curating for the purpose you wrote',
               trailing: [
-                KitSettingLink('Rewrite', icon: null, onTap: () => goTo(2)),
+                KitSettingLink(
+                  written.isEmpty ? 'Write it' : 'Rewrite',
+                  icon: null,
+                  onTap: () => goTo(2),
+                ),
               ],
             ),
             // 5.29.0 (ADR-186): the Librarian step's choice, and the way back

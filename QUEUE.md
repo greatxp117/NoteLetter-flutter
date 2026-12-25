@@ -3834,3 +3834,16 @@ a new obligation on a finished screen is a new item.
 - shots: none
 - extra_gates: RunnerUITests/WidgetLinkTests testSearchOverAnOpenLetter, on the app just installed (xcodebuild ran an older one)
 - notes: Found while proving F-263's links. Its own test had passed: it asked for a keyboard, and there was one, over the letter. An overlay that is holding (a draft it asks about) still stays.
+
+## F-265 · Setup's purpose box starts empty, its suggestions one tap away; a replay starts from the stored purpose (UI-only at 5.125.0)
+- status: done 2026-12-24
+- screen: none
+- route: none
+- spec: spec/screens/onboarding.md §Rules
+- web: src/pages/onboarding/OnboardingWizard.jsx; src/pages/onboarding/steps.jsx; tests/contract/onboarding-purpose.test.js
+- flutter: lib/pages/onboarding/wizard.dart; lib/pages/onboarding/steps.dart; lib/state/settings_notifier.dart; test/kit/d_settings_test.dart
+- folds: none
+- device_test: none
+- shots: none
+- extra_gates: none
+- notes: Xavier 2026-12-24: "Yes, setup should start with an empty purpose box." The onboarding-librarian and onboarding-shelves pairs show the old filled box until they are next shot.

@@ -166,10 +166,40 @@ class _OnboardingWizardState extends State<OnboardingWizard> {
   int _step = 0;
   final ScrollController _scroll = ScrollController();
 
-  String _preset = presets.first.id;
-  late final TextEditingController _prompt = TextEditingController(
-    text: presets.first.prompt,
-  );
+  /// The letter's purpose starts EMPTY (Xavier, 2026-12-24): the first
+  /// suggestion used to be chosen and written in, so a reader who clicked
+  /// through stored a purpose that was not theirs. A replay starts from what
+  /// is stored, until the reader touches the box.
+  final TextEditingController _prompt = TextEditingController();
+  String _stored = '';
+
+  /// The words a suggestion stands over; pressing it again gives them back.
+  String _ownWords = '';
+
+  void _pickPreset(OnboardingPreset p) => setState(() {
+    if (_prompt.text == p.prompt) {
+      _prompt.text = _ownWords;
+      return;
+    }
+    if (!presets.any((x) => x.prompt == _prompt.text)) _ownWords = _prompt.text;
+    _prompt.text = p.prompt;
+  });
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Unread or refused settings answer null and leave the box as it is: an
+    // empty one is never sent over a stored purpose.
+    final read = context.watch<SettingsNotifier>().newsletter?.purposeText;
+    if (read == null) return;
+    final stored = trimText(read);
+    final untouched = _prompt.text == _stored;
+    _stored = stored;
+    if (untouched && _prompt.text != stored) {
+      _prompt.text = stored;
+      _ownWords = stored;
+    }
+  }
 
   bool _readings = false;
   String _frequency = 'weekdays';
@@ -221,6 +251,13 @@ class _OnboardingWizardState extends State<OnboardingWizard> {
     // A replay starts the AI box from what is stored: the app-wide
     // subscription, idempotent.
     context.read<AiSettingsNotifier?>()?.start();
+    // And the purpose box, when no screen has read the letter's settings yet.
+    // After the frame: the notifier tells its listeners at once.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final letters = context.read<SettingsNotifier>();
+      if (letters.newsletter == null && !letters.isLoading) letters.loadAll();
+    });
   }
 
   void _reportStep(int step) => Analytics.track('onboarding_step', {
@@ -268,7 +305,11 @@ class _OnboardingWizardState extends State<OnboardingWizard> {
       deliveryTime: _time.text.trim(),
       itemsPerNewsletter: _count,
       timezone: deviceTimezone(),
-      purposeText: trimText(_prompt.text),
+      // Only what changed: an untouched box sends nothing, and a stored
+      // purpose the reader emptied here is cleared.
+      purposeText: trimText(_prompt.text) == _stored
+          ? null
+          : trimText(_prompt.text),
     );
 
     // A SECOND call, to a document with its own closed key set (ADR-029) —
@@ -413,12 +454,8 @@ class _OnboardingWizardState extends State<OnboardingWizard> {
         return SourcesStep(documents: widget.documents);
       case 2:
         return LibrarianStep(
-          preset: _preset,
           prompt: _prompt,
-          onPreset: (p) => setState(() {
-            _preset = p.id;
-            _prompt.text = p.prompt;
-          }),
+          onPreset: _pickPreset,
           useAI: _useAI(context),
           onUseAI: (v) => setState(() => _useAIChoice = v),
         );
@@ -439,7 +476,7 @@ class _OnboardingWizardState extends State<OnboardingWizard> {
       default:
         return DoneStep(
           documents: widget.documents,
-          preset: _preset,
+          purpose: _prompt.text,
           frequency: _frequency,
           time: _time.text,
           count: _count,

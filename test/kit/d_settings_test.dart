@@ -29,6 +29,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:flutter_app/models/newsletter_settings.dart';
 import 'package:flutter_app/models/notification_channel.dart';
 import 'package:flutter_app/pages/notification_settings_page.dart';
 import 'package:flutter_app/pages/onboarding/steps.dart';
@@ -686,6 +687,120 @@ void main() {
       expect(done, 1, reason: 'the run finished on the retry');
     });
 
+    // Xavier, 2026-12-24: setup starts with an empty purpose box (web
+    // `onboarding-purpose.test.js`, the same cases).
+    Finder purposeBox() => find.descendant(
+      of: find.byType(LibrarianStep),
+      matching: find.byType(EditableText),
+    );
+    String written(WidgetTester tester) =>
+        tester.widget<EditableText>(purposeBox()).controller.text;
+    List<String> lit(WidgetTester tester) => [
+      for (final c in tester.widgetList<KitFilterChip>(
+        find.byType(KitFilterChip),
+      ))
+        if (c.selected) c.label,
+    ];
+    Future<_Letters> toLibrarian(
+      WidgetTester tester, {
+      String? stored,
+      bool answersRead = true,
+    }) async {
+      final letters = _Letters([null], stored: stored, answersRead: answersRead);
+      final ai = _Ai();
+      await pumpWizard(tester, ai: ai, letters: letters);
+      ai.emit({});
+      await next(tester, 'Begin');
+      await next(tester, 'Continue');
+      return letters;
+    }
+
+    Future<void> toEnd(WidgetTester tester) async {
+      for (var i = 0; i < 3; i++) {
+        await next(tester, 'Continue');
+      }
+    }
+
+    testWidgets('the purpose box starts empty, no suggestion chosen; clicking '
+        'through sends none', (tester) async {
+      final letters = await toLibrarian(tester);
+      expect(written(tester), '');
+      expect(lit(tester), isEmpty);
+      await toEnd(tester);
+      expect(find.text('No purpose written yet'), findsOneWidget);
+      expect(find.text('Write it'), findsOneWidget);
+      await next(tester, 'Open your library');
+      expect(letters.purposes, [null]);
+    });
+
+    testWidgets('a suggestion fills it and is named; pressed again it gives '
+        'back the reader\'s own words; rewritten, it is theirs', (tester) async {
+      final letters = await toLibrarian(tester);
+      await tester.enterText(purposeBox(), 'I am learning to bake.');
+      await _settle(tester);
+      await tester.tap(find.text('Focus & attention'));
+      await _settle(tester);
+      await tester.tap(find.text('Think in systems'));
+      await _settle(tester);
+      expect(lit(tester), ['Think in systems']);
+      await tester.tap(find.text('Think in systems'));
+      await _settle(tester);
+      expect(written(tester), 'I am learning to bake.');
+      expect(lit(tester), isEmpty);
+
+      await tester.tap(find.text('Think in systems'));
+      await _settle(tester);
+      await toEnd(tester);
+      expect(find.text('Curating for think in systems'), findsOneWidget);
+      await tester.tap(find.text('Rewrite'));
+      await _settle(tester);
+      await tester.enterText(purposeBox(), 'Systems, for gardeners.');
+      await _settle(tester);
+      expect(lit(tester), isEmpty);
+      await toEnd(tester);
+      expect(find.text('Curating for the purpose you wrote'), findsOneWidget);
+      await next(tester, 'Open your library');
+      expect(letters.purposes, ['Systems, for gardeners.']);
+    });
+
+    testWidgets('a replay starts from the stored purpose: unchanged it is not '
+        'sent, emptied it is cleared', (tester) async {
+      var letters = await toLibrarian(tester, stored: 'What I wrote in May.');
+      expect(written(tester), 'What I wrote in May.');
+      await toEnd(tester);
+      await next(tester, 'Open your library');
+      expect(letters.purposes, [null]);
+
+      await tester.pumpWidget(const SizedBox());
+      letters = await toLibrarian(tester, stored: 'What I wrote in May.');
+      await tester.enterText(purposeBox(), '');
+      await _settle(tester);
+      await toEnd(tester);
+      await next(tester, 'Open your library');
+      expect(letters.purposes, ['']);
+    });
+
+    testWidgets('typed before the stored one arrived: kept; a read that never '
+        'answers sends no empty purpose', (tester) async {
+      var letters = await toLibrarian(
+        tester,
+        stored: 'What I wrote in May.',
+        answersRead: false,
+      );
+      await tester.enterText(purposeBox(), 'Typed first.');
+      await _settle(tester);
+      letters.answersRead = true;
+      await letters.loadAll();
+      await _settle(tester);
+      expect(written(tester), 'Typed first.');
+
+      await tester.pumpWidget(const SizedBox());
+      letters = await toLibrarian(tester, answersRead: false);
+      await toEnd(tester);
+      await next(tester, 'Open your library');
+      expect(letters.purposes, [null]);
+    });
+
     testWidgets('a refused AI write: its own line and standfirst, the run '
         'kept; a retry sends it again', (tester) async {
       final ai = _Ai();
@@ -837,9 +952,29 @@ void main() {
 /// The letter's save, answered from a script: each entry is one Finish's
 /// answer (null is saved).
 class _Letters extends SettingsNotifier {
-  _Letters(this.answers);
+  _Letters(this.answers, {this.stored, this.answersRead = true});
   final List<String?> answers;
   int calls = 0;
+
+  /// The stored purpose the settings read brings; [answersRead] false is a
+  /// read that never answered or was refused.
+  String? stored;
+  bool answersRead;
+
+  /// What each Finish sent as `purposeText`; null is not sent.
+  final List<String?> purposes = [];
+
+  NewsletterSettings? _read;
+
+  @override
+  NewsletterSettings? get newsletter => _read;
+
+  @override
+  Future<void> loadAll() async {
+    if (!answersRead) return;
+    _read = NewsletterSettings.fromJson({'purposeText': ?stored});
+    notifyListeners();
+  }
 
   @override
   Future<String?> saveOnboardingLetter({
@@ -847,8 +982,9 @@ class _Letters extends SettingsNotifier {
     required String deliveryTime,
     required int itemsPerNewsletter,
     required String timezone,
-    String purposeText = '',
+    String? purposeText,
   }) async {
+    purposes.add(purposeText);
     final a = calls < answers.length ? answers[calls] : null;
     calls++;
     return a;

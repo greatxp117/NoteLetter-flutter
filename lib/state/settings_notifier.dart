@@ -129,15 +129,16 @@ class SettingsNotifier extends ChangeNotifier {
   /// Unlike [saveLetterSettings] this DOES carry `enabled: true`, and that is
   /// the point: finishing the wizard is the transition that turns the letter
   /// on, so 2.30.0's activation send is supposed to fire here. `emailAddress`
-  /// and `purposeText` are sent only when they have a value — a present-but-null
-  /// key is not the same as an absent one, and the account's own address is a
-  /// legitimate seed for the first save, editable in Letter settings after.
+  /// is sent only when it has a value — a present-but-null key is not the same
+  /// as an absent one, and the account's own address is a legitimate seed for
+  /// the first save, editable in Letter settings after. `purposeText` is sent
+  /// only when setup changed it: null is "not changed", an empty one clears.
   Future<String?> saveOnboardingLetter({
     required String frequency,
     required String deliveryTime,
     required int itemsPerNewsletter,
     required String timezone,
-    String purposeText = '',
+    String? purposeText,
   }) {
     final email = AuthService.instance.currentUser?.email;
     return _put({
@@ -148,8 +149,8 @@ class SettingsNotifier extends ChangeNotifier {
       // 2.29.0 — sent in the SAME call as `deliveryTime`, always.
       'timezone': timezone,
       if (email != null && email.isNotEmpty) 'emailAddress': email,
-      if (trimText(purposeText).isNotEmpty)
-        'purposeText': trimText(purposeText),
+      // Null is "not changed here"; an empty one clears what is stored.
+      'purposeText': ?purposeText,
     });
   }
 
