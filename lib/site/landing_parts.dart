@@ -52,6 +52,9 @@ class Lp {
   /// under the menu when the menu brought you to it.
   double top(double by) => math.max(by, head + 20);
 
+  /// The foot's own height: on two rows where one does not hold it.
+  double get foot => (w < 744 ? 134 : 88) + safe.bottom;
+
   double vw(double lo, double pct, double hi) => (w * pct / 100).clamp(lo, hi);
   double get text => small ? 17.5 : 18;
 
@@ -165,14 +168,17 @@ class LandingWhole extends StatelessWidget {
 class LandingLede extends StatelessWidget {
   final Lp lp;
   final String text;
-  const LandingLede(this.text, {super.key, required this.lp});
+
+  /// How wide a line of it may be, in figures.
+  final double ch;
+  const LandingLede(this.text, {super.key, required this.lp, this.ch = 42});
 
   @override
   Widget build(BuildContext context) {
     final style = lp.lede(Tokens.of(context));
     return Padding(
       padding: EdgeInsets.only(right: lp.clear),
-      child: ConstrainedBox(constraints: BoxConstraints(maxWidth: lp.ch(42, style)), child: Text(text, style: style)),
+      child: ConstrainedBox(constraints: BoxConstraints(maxWidth: lp.ch(ch, style)), child: Text(text, style: style)),
     );
   }
 }

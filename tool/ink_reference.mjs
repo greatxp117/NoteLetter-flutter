@@ -15,7 +15,7 @@ const r = (v) => (v == null ? null : Math.round(v * 1e4) / 1e4), all = (vs) => [
 const flick = (px) => (t) => px / 0.39 * (t < 0.13 ? t * t / 0.26 : 0.065 + 0.325 * (1 - Math.exp(-(t - 0.13) / 0.325)));
 
 const pages = SIZES.map(([W, H]) => {
-  const m = pageOf(W, H), L = layLine(m), n = L.x.length, every = Array.from({ length: 90 }, (_, i) => Math.round(i * (n - 1) / 89));
+  const m = pageOf(W, H), L = layLine(m), wait = L.knots.at(-2)[1] - 40, n = L.x.length, every = Array.from({ length: 90 }, (_, i) => Math.round(i * (n - 1) / 89));
   const along = Array.from({ length: 60 }, (_, i) => L.total * i / 59), scrolls = Array.from({ length: 60 }, (_, i) => m.end * i / 59);
   const follows = (scroll, from, secs) => {
     const way = { s: from, v: 0 }, out = [];
@@ -29,11 +29,12 @@ const pages = SIZES.map(([W, H]) => {
       hops: [m.hops.x, m.hops.y, m.hops.h, m.hops.b, m.hops.lab], faq: m.faq.y, faqHead: [m.faqHead.x, m.faqHead.b, m.faqHead.r], close: [m.close.y, m.close.h, m.close.b],
     },
     n, every, x: all(every.map((i) => L.x[i])), y: all(every.map((i) => L.y[i])), w: all(every.map((i) => L.w[i])), q: all(every.map((i) => L.q[i])), at: all(every.map((i) => L.at[i])),
-    marks: all([L.bend, L.start, L.turn, L.over, L.s0, ...L.gap, ...L.read, L.askFrom, L.askTo, L.total, L.left, L.right, L.askLeft, L.biggest]),
+    marks: all([L.bend, L.start, L.turn, L.over, L.s0, ...L.gap, ...L.read, L.home, L.askFrom, L.askTo, L.total, L.left, L.right, L.askLeft, L.biggest]),
     knots: L.knots.map(all), passes: L.passes.map(([s, what, i]) => [r(s), what, i]), hops: hopPlaces(m).map((p) => [r(p.left), r(p.top)]),
     along: all(along), pose: along.map((s) => { const p = pose(L, s); return [...all([p.x, p.y, p.q]), find(L, s), inLane(L, s, p) ? 1 : 0]; }), scrolls: all(scrolls), reach: all(scrolls.map((y) => reach(L, y))),
     unseen: all(scrolls.slice(0, 30).map((y) => unseen(L, L.start, reach(L, y), [y + 64, y + H]))),
     comes: follows(() => 0, L.bend, 3), flick: follows(flick(1500), L.start, 4), thrown: follows(flick(9000), L.start, 4),
+    last: follows((t) => Math.min(m.end, wait + flick(700)(t)), reach(L, wait), 4),
     cut: cut(L).map(([a, b, grows]) => [a, b, grows ? 1 : 0]), calm: cut(L, L.gap).length,
   };
 });

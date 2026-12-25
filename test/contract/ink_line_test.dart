@@ -83,7 +83,7 @@ void main() {
         near([for (final i in every) l.at[i]], p['at'], 'at');
         near([
           l.bend, l.start, l.turn, l.over, l.s0, l.gap.$1, l.gap.$2, l.read.$1, l.read.$2, //
-          l.askFrom, l.askTo, l.total, l.left, l.right, l.askLeft, l.biggest,
+          l.home, l.askFrom, l.askTo, l.total, l.left, l.right, l.askLeft, l.biggest,
         ], p['marks'], 'marks');
       });
 
@@ -135,6 +135,8 @@ void main() {
         near(follows((_) => 0, l.bend, 3), p['comes'], 'comes down', 0.05);
         near(follows(_flick(1500), l.start, 4), p['flick'], 'a flick', 0.6);
         near(follows(_flick(9000), l.start, 4), p['thrown'], 'thrown', 6);
+        final wait = l.knots[l.knots.length - 2].$2 - 40;
+        near(follows((t) => math.min(m.end, wait + _flick(700)(t)), l.reach(wait), 4), p['last'], 'to its last place', 0.6);
       });
     });
   }

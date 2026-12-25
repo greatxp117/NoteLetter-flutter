@@ -14,7 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_app/site/bands.dart';
-import 'package:flutter_app/site/ink_line.dart' show InkPass;
+import 'package:flutter_app/site/ink_line.dart' show InkPass, inkCap;
 import 'package:flutter_app/site/landing_bands.dart';
 import 'package:flutter_app/site/landing_bits.dart' show svgPath;
 import 'package:flutter_app/site/landing_copy.dart';
@@ -26,6 +26,7 @@ import 'package:flutter_app/site/landing_parts.dart';
 import 'package:flutter_app/state/theme_notifier.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit_ground.dart';
+import 'package:flutter_app/widgets/kit/kit_shell.dart' show KitQuill;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -415,6 +416,48 @@ void main() {
       await done(tester);
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
   }
+
+  // The page always comes to rest at its foot. Web's gate asks the same (`onLast`, and the edge behind the menu).
+  testWidgets('the end: one color behind the menu, and the last quill on none of the last words', (tester) async {
+    for (final (size, inset) in [
+      (_phone, _phoneInset), (const Size(320, 568), EdgeInsets.zero), (const Size(430, 932), EdgeInsets.zero), (const Size(440, 956), _phoneInset), //
+      (const Size(600, 960), EdgeInsets.zero), (const Size(639, 1024), const EdgeInsets.only(top: 24, bottom: 20)), (const Size(744, 1133), const EdgeInsets.only(top: 24, bottom: 20)),
+      (const Size(756, 860), EdgeInsets.zero), (const Size(820, 1180), const EdgeInsets.only(top: 24, bottom: 20)), (const Size(874, 402), const EdgeInsets.only(left: 62, right: 62, bottom: 20)),
+      (const Size(1000, 850), EdgeInsets.zero), (const Size(1180, 820), const EdgeInsets.only(top: 24, bottom: 20)), (const Size(1024, 1366), const EdgeInsets.only(top: 24, bottom: 20)), (_tablet, EdgeInsets.zero),
+    ]) {
+      final page = await pump(tester, size, inset: inset), why = '${size.width.round()} x ${size.height.round()}';
+      page.scroll.jumpTo(page.scroll.position.maxScrollExtent);
+      await run(tester, .3);
+      expect(next, findsNothing, reason: why);
+      expect(tester.getSize(find.byType(LandingFooter)).height, closeTo(Lp.of(tester.element(menu)).foot, size.width < 360 ? 60 : .01), reason: why);
+
+      final ink = page.ink, end = page.scroll.offset, quill = KitQuill.path, words = <Rect>[];
+      for (final part in [LandingClose, LandingFooter]) {
+        for (final e in find.descendant(of: find.byType(part), matching: find.byType(RichText)).evaluate()) {
+          final p = e.renderObject! as RenderParagraph;
+          for (final b in p.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: p.text.toPlainText().length))) {
+            words.add(b.toRect().shift(p.localToGlobal(Offset(0, end))));
+          }
+        }
+      }
+      expect(words.length, greaterThan(7), reason: why);
+      final on = <double>[for (var y = math.max(0.0, end - size.height); y <= end; y += 3) if (() {
+        final q = ink.rests(ink.line!.reach(y)), k = q.q / 512, c = math.cos(-q.turn), s = math.sin(-q.turn);
+        return words.where((w) => w.bottom > y && w.top < y + size.height).any((w) {
+          for (var x = w.left + 1; x <= w.right; x += 3) {
+            for (final f in const [.35, .55, .75]) {
+              final dx = x - q.x, dy = w.top + w.height * f - q.y;
+              if (quill.contains(Offset((dx * c - dy * s) / k + inkCap.dx, (dx * s + dy * c) / k + inkCap.dy))) return true;
+            }
+          }
+          return false;
+        });
+      }()) y];
+      expect(on.length * 3, lessThanOrEqualTo(size.height * .05 + 6), reason: '$why, stopped at $on of $end');
+      expect(on.where((y) => y > end - 24), isEmpty, reason: '$why, at rest');
+      await done(tester);
+    }
+  });
 
   testWidgets('a window turned on its side keeps the reader\'s place', (tester) async {
     final page = await pump(tester, const Size(1024, 768));

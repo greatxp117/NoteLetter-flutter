@@ -236,6 +236,9 @@ class InkLine {
   /// The run between the first quill and the first shelf; and the letter
   /// written, with the pen on its way off it.
   final (double, double) gap, read;
+
+  /// Where it waits beside the last words, before it goes to its last place.
+  final double home;
   final double askFrom, askTo, total, left, right, askLeft;
   final bool small;
   final double pageW, pageH, biggest;
@@ -255,6 +258,7 @@ class InkLine {
     required this.s0,
     required this.gap,
     required this.read,
+    required this.home,
     required this.askFrom,
     required this.askTo,
     required this.total,
@@ -542,23 +546,30 @@ class InkLine {
     }
 
     // and home: the line thickens and is the quill again
-    final w9 = _even((small ? w * 0.72 : math.min(w * 0.38, m.close.h * 0.62)) * inkStem), q9 = w9 / inkStem;
+    final w9 = _even((small ? math.min(w * 0.7, 280) : math.min(w * 0.38, m.close.h * 0.62)) * inkStem), q9 = w9 / inkStem;
     final b9 = _round(m.close.b) - (small ? 44 : 60) - w9 / 2;
     p.thick(w1, 200, q1);
     if (side > 0) cross(m.close.y + (small ? 50 : 70), 0.86);
     p.line(xl, b9 - (small ? r * 4 : math.min(r * 4, w * 0.1)));
     p.thick(w9, w * 0.42); // it grows once it is past the words beside it
-    if (small) {
-      final nx = w - g * 0.6 - 0.955 * q9, d = q9 * 0.06, k = (nx - xl - 0.7071 * d) / 1.7071;
+    final nx = w - g * 0.6 - 0.955 * q9, d = q9 * 0.06, k = (nx - xl - 0.7071 * d) / 1.7071;
+    final double home;
+    if (small && k < 84) {
+      // a phone's stands under its words, and is the corner itself
       p.line(xl, b9 - k);
       p.arc(xl + k, b9 - k, k, math.pi, math.pi / 4);
       p.line(p.x + 0.7071 * d, p.y - 0.7071 * d);
+      home = p.len;
+      knots.add((home, m.end - 24));
     } else {
+      // it waits beside the last words and the button, and goes at once: all the way along under them it is over them
+      home = p.len;
+      here(p.y, 0.86);
+      final waits = knots.last.$2;
       p.route([(xl, b9), (xl + r * 3, b9)], math.max(r, 70));
-      knots.add((p.len, m.end - h * 0.3));
-      up(q9, b9, w - g * 0.8);
+      up(q9, b9, w - g * (small ? 0.6 : 0.8));
+      knots.add((p.len, waits + h / 30));
     }
-    knots.add((p.len, m.end - 24));
 
     // scroll positions rise with the line, and the last is reached before the page ends
     var t = -1e9;
@@ -594,6 +605,7 @@ class InkLine {
       s0: s0,
       gap: gap,
       read: read,
+      home: home,
       askFrom: askFrom,
       askTo: askTo,
       total: p.len,

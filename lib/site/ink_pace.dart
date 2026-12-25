@@ -26,7 +26,8 @@ class InkWay {
 }
 
 /// The spring, a second: slow as it first comes down, gentle until the first big
-/// quill is drawn, and quick on the page after it.
+/// quill is drawn and again on the way to the last, and quick on the page
+/// between them.
 const double _comes = 3, _calm = 7, _keen = 14;
 
 /// What catching up takes, in seconds, where nobody sees it.
@@ -46,10 +47,11 @@ double inkUnseen(InkLine l, double s, double to, double top, double foot) {
 }
 
 /// The pen's spring and its speed limit at [s]. In sight it takes its time
-/// beside the film, and less of it round the headline; out of sight it hurries,
-/// and is back at its own pace as it comes in.
+/// beside the film, and less of it round the headline, and on its way to its
+/// last place it goes no faster than there; out of sight it hurries, and is back
+/// at its own pace as it comes in.
 (double, double) inkPace(InkLine l, double s, double to, double top, double foot) {
-  final on = inkSoft(inkClamp((s - l.s0 * 0.95) / (l.s0 * 0.5))), gap = inkUnseen(l, s, to, top, foot);
+  final on = inkSoft(inkClamp((s - l.s0 * 0.95) / (l.s0 * 0.5))) * inkSoft(inkClamp((l.home - s) / 500)), gap = inkUnseen(l, s, to, top, foot);
   final own = (1100 + 1.45 * l.pageW) * inkMix(0.5, 1, inkSoft(inkClamp(1 + (s - l.turn) / 400))) * (1 + 2 * on);
   return (gap > 0 ? _keen : (s < l.start ? _comes : inkMix(_calm, _keen, on)), own * (to < s ? 1.15 : 1) + gap / _catch);
 }

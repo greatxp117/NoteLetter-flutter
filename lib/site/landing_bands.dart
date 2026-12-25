@@ -567,9 +567,13 @@ class LandingClose extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context), small = lp.small;
     final size = [lp.w * .1785, lp.w * .0945 + 21, lp.h * .184, 164.0].reduce(math.min), style = lp.display(t, size, height: .95);
+    // The page always comes to rest at its foot, and the band's edge must not come to rest in the menu, half of one part's
+    // and half of the next: where it would, the band is `full`, which ends the page with the edge just out of the window.
+    final own = math.max(720.0, math.min(lp.h, lp.w * .7)), full = math.max(0.0, lp.h - lp.foot + 8);
     return Container(
       key: marks.close,
-      height: small ? null : math.max(720, math.min(lp.h, lp.w * .7)),
+      height: small ? null : (full > own && full < own + lp.head + 16 ? full : own),
+      constraints: small ? BoxConstraints(minHeight: full) : null,
       padding: EdgeInsets.fromLTRB(lp.gut, lp.top(small ? 120 : (lp.h * .16).clamp(118, 160)), lp.gut, small ? 320 : 0),
       alignment: Alignment.topLeft,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -582,7 +586,7 @@ class LandingClose extends StatelessWidget {
           ]),
         ),
         SizedBox(height: lp.vw(20, 2.4, 34)),
-        LandingLede(LandingCopy.closeLede, lp: lp),
+        LandingLede(LandingCopy.closeLede, lp: lp, ch: lp.w > 620 && lp.w <= 860 ? 32 : 42), // on two lines there, clear of the last quill
         const SizedBox(height: 26),
         LandingButton(LandingCopy.start, lp: lp, onTap: onSignUp),
       ]),
@@ -620,14 +624,14 @@ class LandingFooter extends StatelessWidget {
     final year = Text('© ${DateTime.now().year} NoteLetter', softWrap: false, style: lp.sans(t, 15, color: t.fgMuted));
     return Padding(
       padding: EdgeInsets.fromLTRB(lp.gut, 22, lp.gut, 22 + lp.safe.bottom),
-      child: small
-          ? Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: gap,
-              runSpacing: 6,
-              children: [mark, links, year, const _ThemeToggle()],
-            )
+      child: lp.w < 744
+          ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (final row in [[mark, links], [year, const _ThemeToggle()]])
+                Padding(
+                  padding: EdgeInsets.only(top: row.first == year ? 6 : 0),
+                  child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: gap, runSpacing: 6, children: row),
+                ),
+            ])
           : Row(children: [mark, const Spacer(), links, SizedBox(width: gap), year, SizedBox(width: gap), const _ThemeToggle()]),
     );
   }
