@@ -3781,7 +3781,7 @@ a new obligation on a finished screen is a new item.
 - device_test: none (type only; no data read or written)
 - shots: none
 - extra_gates: a type_roles test reading design-tokens.md §Type's table (seven roles: weight light and dark, optical size, tracking) against app_theme.dart, and refusing a serif style that names a weight or an optical size of its own
-- notes: Xavier 2026-12-24: "let's go with Source Bold, but remember, almost everything is going to have to be changed for this new font set". Live on web, the letter and the extension the same day. The seven roles go in AppTheme (AppTheme.serif takes a role, not a weight and an opsz); every one of the 45 files that set a serif weight or an optical size names a role instead. Sizes and line heights do not move, except the sign-in title. KitHeardPassage's w400 italic is `aside`. Weights step down in the dark theme (display 700 to 680), so a role is resolved with the theme. All 729 of web's committed frames predate this: they are re-shot in ONE batch with this item, both clients' together (screenshot_pair_check holds the copies byte for byte), never screen by screen.
+- notes: Xavier 2026-12-24: "let's go with Source Bold, but remember, almost everything is going to have to be changed for this new font set". Live on web, the letter and the extension the same day. The seven roles go in AppTheme (AppTheme.serif takes a role, not a weight and an opsz); every one of the 45 files that set a serif weight or an optical size names a role instead. Sizes and line heights do not move, except the sign-in title. Red until this lands: stepper_test, ob_move_test and empty_state_leading_test read the weight out of web's stylesheet, which now holds `var(--wght-…)`. KitHeardPassage's w400 italic is `aside`. Weights step down in the dark theme (display 700 to 680), so a role is resolved with the theme. All 729 of web's committed frames predate this: they are re-shot in ONE batch with this item, both clients' together (screenshot_pair_check holds the copies byte for byte), never screen by screen.
 
 ## F-261 · The landing is one quill: the film's timeline runs on as a line of ink that draws the page, over seven colors (ADR-317, UI-only at 5.125.0)
 - status: blocked: Xavier's approval of the look on web, asked 2026-12-24 (port after approval)
@@ -3795,3 +3795,16 @@ a new obligation on a finished screen is a new item.
 - shots: landing-actual; landing-headline; landing-reads; landing-ask; landing-letter; landing-study; landing-questions; landing-close
 - extra_gates: ink_line.dart against web's inkLine.js (the samples at a phone's and a tablet's width, by a generated reference); the seven grounds against the spec's table in both themes; reduced motion shows all of it finished
 - notes: Xavier 2026-12-24: "I do love the one quill. We can proceed with that", then "let's go with Source Bold ... And I like the cobalt colors the most, but I don't want it to lead with that blue". Live on web, opening on marigold; paper and mint are the other two openings he has seen. Port after F-260 (the type). layLine() reads nothing but measured numbers, so it ports line for line and the painter draws it; how far it is drawn is a function of the scroll alone. The day's files (landing_day, landing_pages, landing_morning, landing_year, landing_close, day_score, day_hand.g, day_reference) go with this item, and landing_test's pin to web 971280a with them. Web's old frames (landing-{afternoon,filing,dusk,night,morning,year} and the old actual and close) are still committed there, because screenshot_pair_check holds Flutter's copies to them byte for byte: this item's batch shoots the new names on both clients and deletes the old ones on both.
+
+## F-262 · The purpose reminder: a card under the letter on Home and on Letters, until the reader has said what they are reading toward (UI-only at 5.125.0)
+- status: done 2026-12-24
+- screen: library
+- route: /
+- spec: spec/features/purpose-reminder.md; spec/screens/letters.md §Your librarian; spec/screens/library.md §Composition
+- web: src/shared/PurposeReminder.jsx; src/shared/letterSchedule.js; src/pages/LibraryHome.jsx; src/pages/LettersView.jsx; src/pages/LetterSettings.jsx
+- flutter: lib/pages/letters/purpose_reminder.dart; lib/widgets/kit/kit_d_home.dart; lib/shared/local_flags.dart; lib/pages/library_page.dart; lib/pages/letters_page.dart; lib/pages/letter_settings_page.dart; test/kit/purpose_reminder_test.dart
+- folds: none
+- device_test: none
+- shots: none
+- extra_gates: none
+- notes: Xavier 2026-12-24: "build reminders in the app for those who haven't written their purpose". Compared with web in both themes from a widget render; the study band and this card are one part now (KitOfferBand).

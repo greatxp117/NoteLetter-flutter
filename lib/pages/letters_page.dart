@@ -21,6 +21,7 @@ import 'letters/delivery.dart';
 import 'letters/letter_listen.dart';
 import 'letters/letter_reader.dart';
 import 'letters/pinned_sources.dart';
+import 'letters/purpose_reminder.dart';
 import 'letters/readings_letter.dart';
 import 'letters/scripture_day_page.dart';
 
@@ -576,6 +577,10 @@ class _LettersPageState extends State<LettersPage> {
               onSettings: () =>
                   KitNav.open(context, '/letters/settings'),
             ),
+          ),
+          PurposeReminder(
+            onWrite: () =>
+                KitNav.open(context, '/letters/settings?at=librarian'),
           ),
 
           // The readings letter — a second letter beside the one above, never

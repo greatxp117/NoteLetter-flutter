@@ -134,10 +134,10 @@ class KitButton extends StatefulWidget {
       this.onPressed,
       this.autofocus = false,
       this.wait = 0,
+      this.center = false,
       this.busy = false})
       : variant = KitButtonVariant.secondary,
         iconTrailing = false,
-        center = false,
         ink = null;
   const KitButton.danger(this.label,
       {super.key,
@@ -163,11 +163,11 @@ class KitButton extends StatefulWidget {
       this.onPressed,
       this.autofocus = false,
       this.wait = 0,
+      this.center = false,
       this.busy = false,
       this.ink})
       : variant = KitButtonVariant.ghost,
-        iconTrailing = false,
-        center = false;
+        iconTrailing = false;
 
   @override
   State<KitButton> createState() => _KitButtonState();

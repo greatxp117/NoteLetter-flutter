@@ -25,7 +25,7 @@ import 'kit_d_library.dart' show KitDropCard;
 import 'kit_d_parts.dart';
 import 'kit_d_shelves.dart';
 import 'kit_failure.dart' show KitFailureInline;
-import 'kit_shell.dart' show KitCardsGlyph, KitGlyph, KitUploadGlyph;
+import 'kit_shell.dart' show KitCardsGlyph, KitGlyph, KitQuill, KitUploadGlyph;
 import 'kit_text.dart' show KitText;
 import 'kit_busy_mark.dart';
 import 'kit_d_letters.dart' show KitLatestState;
@@ -234,55 +234,54 @@ class KitHomeCheckSlot extends StatelessWidget {
       Padding(padding: const EdgeInsets.only(bottom: 36), child: child);
 }
 
-/// Home's study band (5.49.0, `screens/library.md` §Composition item 4; web
-/// `StudyBand`, `.hm-due`): the newest session, offered to be played — a card
-/// 28 under the letter, `16 20` on `--surface` with a 1px `--border` at
-/// `--r-md`: the mark (the cards glyph 17 in `--seal` on a 38 `--accent-soft`
-/// disc), the eyebrow *Deep study · sent {when}*, the program's title (serif
-/// 600 18/24), the counts (sans 13/19 `--fg-muted`, the lead figure 600 `--fg`
-/// tabular) and the brick button with the play glyph — *Start the session*,
-/// or *Resume session* once started — which opens THAT session. At 720 and
-/// under (web's breakpoint) the button runs the full width under the text.
-/// The page draws it only on the ledger's rule ([kitStudyDue]); loading and a
-/// refused read draw nothing.
-class KitStudyBand extends StatelessWidget {
-  final KitStudyDue due;
-  final VoidCallback onOpen;
-  final DateTime? now;
-  const KitStudyBand({
+/// The card under the letter that offers one thing to do (web `.hm-due`): 28
+/// under what is above it, `16 20` on `--surface` with a 1px `--border` at
+/// `--r-md`; the mark (a glyph 17 in `--seal` on a 38 `--accent-soft` disc),
+/// the eyebrow, the title (serif 600 18/24), a line (sans 13/19 `--fg-muted`)
+/// and its [actions]. At 720 and under (web's breakpoint) the actions share the
+/// full width under the text.
+class KitOfferBand extends StatelessWidget {
+  final Widget glyph;
+  final String eyebrow;
+  final String title;
+  final InlineSpan line;
+
+  /// What a screen reader names the card.
+  final String semantics;
+
+  /// Built for the width: `center` is the phone form, a full-width button.
+  final List<Widget> Function(bool center) actions;
+  const KitOfferBand({
     super.key,
-    required this.due,
-    required this.onOpen,
-    this.now,
+    required this.glyph,
+    required this.eyebrow,
+    required this.title,
+    required this.line,
+    required this.semantics,
+    required this.actions,
   });
 
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     final narrow = MediaQuery.sizeOf(context).width <= 720;
-    final sent = kitSentPhrase(due.at, now);
-    final (lead, rest) = kitStudyBandLine(due);
-    final label = due.started ? 'Resume session' : 'Start the session';
     final mark = ExcludeSemantics(
       child: Container(
         width: 38,
         height: 38,
         alignment: Alignment.center,
         decoration: BoxDecoration(color: t.accentSoft, shape: BoxShape.circle),
-        child: KitCardsGlyph(size: 17, color: t.seal),
+        child: glyph,
       ),
     );
     final text = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          (sent == null ? 'Deep study' : 'Deep study · $sent').toUpperCase(),
-          style: KitText.eyebrow(context),
-        ),
+        Text(eyebrow.toUpperCase(), style: KitText.eyebrow(context)),
         const SizedBox(height: 3),
         Text(
-          due.programTitle,
+          title,
           style: TextStyle(
             fontFamily: AppTheme.fontSerif,
             fontSize: 18,
@@ -293,19 +292,7 @@ class KitStudyBand extends StatelessWidget {
         ),
         const SizedBox(height: 3),
         Text.rich(
-          TextSpan(
-            children: [
-              TextSpan(
-                text: lead,
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: t.fg,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-              TextSpan(text: rest),
-            ],
-          ),
+          line,
           style: TextStyle(
             fontFamily: AppTheme.fontSans,
             fontSize: 13,
@@ -315,17 +302,11 @@ class KitStudyBand extends StatelessWidget {
         ),
       ],
     );
-    final button = KitButton(
-      label,
-      icon: Icons.play_arrow_outlined,
-      center: narrow,
-      onPressed: onOpen,
-    );
+    final acts = actions(narrow);
     return Semantics(
       container: true,
-      label: 'Deep study',
+      label: semantics,
       child: Container(
-        key: const ValueKey('hm-due'),
         margin: const EdgeInsets.only(top: 28),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         decoration: BoxDecoration(
@@ -346,7 +327,17 @@ class KitStudyBand extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  button,
+                  if (acts.length == 1)
+                    acts.single
+                  else
+                    Row(
+                      children: [
+                        for (final (i, a) in acts.indexed) ...[
+                          if (i > 0) const SizedBox(width: 8),
+                          Expanded(child: a),
+                        ],
+                      ],
+                    ),
                 ],
               )
             : Row(
@@ -355,12 +346,106 @@ class KitStudyBand extends StatelessWidget {
                   const SizedBox(width: 16),
                   Expanded(child: text),
                   const SizedBox(width: 16),
-                  button,
+                  for (final (i, a) in acts.indexed) ...[
+                    if (i > 0) const SizedBox(width: 8),
+                    a,
+                  ],
                 ],
               ),
       ),
     );
   }
+}
+
+/// Home's study band (5.49.0, `screens/library.md` §Composition item 4; web
+/// `StudyBand`): the newest session, offered to be played — the cards glyph,
+/// the eyebrow *Deep study · sent {when}*, the program's title, the counts
+/// (the lead figure 600 `--fg` tabular) and the brick button with the play
+/// glyph — *Start the session*, or *Resume session* once started — which opens
+/// THAT session. The page draws it only on the ledger's rule ([kitStudyDue]);
+/// loading and a refused read draw nothing.
+class KitStudyBand extends StatelessWidget {
+  final KitStudyDue due;
+  final VoidCallback onOpen;
+  final DateTime? now;
+  const KitStudyBand({
+    super.key,
+    required this.due,
+    required this.onOpen,
+    this.now,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    final sent = kitSentPhrase(due.at, now);
+    final (lead, rest) = kitStudyBandLine(due);
+    return KitOfferBand(
+      key: const ValueKey('hm-due'),
+      glyph: KitCardsGlyph(size: 17, color: t.seal),
+      eyebrow: sent == null ? 'Deep study' : 'Deep study · $sent',
+      title: due.programTitle,
+      line: TextSpan(
+        children: [
+          TextSpan(
+            text: lead,
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: t.fg,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          TextSpan(text: rest),
+        ],
+      ),
+      semantics: 'Deep study',
+      actions: (center) => [
+        KitButton(
+          due.started ? 'Resume session' : 'Start the session',
+          icon: Icons.play_arrow_outlined,
+          center: center,
+          onPressed: onOpen,
+        ),
+      ],
+    );
+  }
+}
+
+/// The purpose reminder (screens/letters.md §Your librarian, *The reminder*;
+/// web `PurposeReminder`): the letter is on and nobody has said what it should
+/// choose by. The host draws it only when it is due; *Write it* opens the field
+/// that is missing, never a second editor of it.
+class KitPurposeBand extends StatelessWidget {
+  final VoidCallback onWrite;
+  final VoidCallback onRest;
+  const KitPurposeBand({super.key, required this.onWrite, required this.onRest});
+
+  @override
+  Widget build(BuildContext context) => KitOfferBand(
+    glyph: KitQuill(size: 17, color: Tokens.of(context).seal),
+    eyebrow: 'Your librarian',
+    title: 'What are you reading toward?',
+    line: const TextSpan(
+      text:
+          'Your letter has no purpose to choose by, so it mostly picks what '
+          'you added last. A sentence is enough.',
+    ),
+    semantics: 'Your letter’s purpose',
+    actions: (center) => [
+      KitButton.ghost(
+        'Not now',
+        key: const ValueKey('purpose-rest'),
+        center: center,
+        onPressed: onRest,
+      ),
+      KitButton.secondary(
+        'Write it',
+        key: const ValueKey('purpose-write'),
+        center: center,
+        onPressed: onWrite,
+      ),
+    ],
+  );
 }
 
 /// `ed-lower` — Recently added beside Earlier letters, 72 below the letter:

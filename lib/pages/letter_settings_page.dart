@@ -52,7 +52,8 @@ class LetterSettingsPage extends StatefulWidget {
   final String? from;
 
   /// The section to open at (`?at=readings`: the readings letter's *Settings*
-  /// on Letters).
+  /// on Letters), or `librarian`, the purpose's own field (the purpose
+  /// reminder's *Write it*).
   final String? at;
 
   const LetterSettingsPage({
@@ -92,6 +93,7 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
   final _deliveryTimeCtrl = TextEditingController(text: _blank.deliveryTime);
   final _emailCtrl = TextEditingController();
   final _purposeCtrl = TextEditingController();
+  final _purposeFocus = FocusNode();
 
   /// The mission as last READ (screens/letters.md §Your librarian, 5.48.0).
   /// Save sends `purposeText` only when the field differs from this; a
@@ -174,6 +176,15 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
       context.read<ScriptureLetterNotifier>().load();
       _loadLetter();
     });
+  }
+
+  /// `?at=librarian`, the purpose reminder's *Write it*: the field itself, on
+  /// screen above the keyboard its focus raises.
+  void _toPurpose() {
+    final field = _purposeFocus.context;
+    if (field == null) return;
+    Scrollable.ensureVisible(field, alignment: 0.3);
+    _purposeFocus.requestFocus();
   }
 
   /// Named so the §14.1 block's retry re-issues exactly this read.
@@ -276,6 +287,7 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
     _deliveryTimeCtrl.dispose();
     _emailCtrl.dispose();
     _purposeCtrl.dispose();
+    _purposeFocus.dispose();
     _rlTimeCtrl.dispose();
     _rlEmailCtrl.dispose();
     _scroll.dispose();
@@ -433,10 +445,16 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
     // Once per opening, and only when the form above that section is drawn: a
     // jump over its skeleton would land where the section no longer is.
     final at = widget.at;
-    if (!_landed && at != null && ids.contains(at) && _populated) {
+    final toPurpose = at == 'librarian' && _cfgError == null;
+    if (!_landed && at != null && (toPurpose || ids.contains(at)) && _populated) {
       _landed = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _sec.jump(at);
+        if (!mounted) return;
+        if (toPurpose) {
+          _toPurpose();
+        } else {
+          _sec.jump(at);
+        }
       });
     }
     final origin = widget.from == 'settings'
@@ -804,6 +822,7 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
           KitTextField(
             key: const ValueKey('lset-purpose'),
             controller: _purposeCtrl,
+            focusNode: _purposeFocus,
             // §6.9: a sentence is the sans face, never the mono data face.
             face: KitFieldFace.sans,
             minLines: 2,

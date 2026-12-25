@@ -58,9 +58,10 @@ class ReaderOrigin {
 }
 
 /// A settings page opened from a page that links to it (kit §28, *A setting has
-/// one home*): [path] carrying where it was opened from, for [namedOrigin].
-String settingsFrom(String path, String from) =>
-    Uri(path: path, queryParameters: {'from': from}).toString();
+/// one home*): [path] carrying where it was opened from, for [namedOrigin], and
+/// the place in it to open [at].
+String settingsFrom(String path, String from, {String? at}) =>
+    Uri(path: path, queryParameters: {'from': from, 'at': ?at}).toString();
 
 /// The page a settings page was opened from, or null when `from` names none of
 /// the app's own (web `namedOrigin`): that page then names its own parent.

@@ -23,6 +23,11 @@ class SettingsNotifier extends ChangeNotifier {
   /// the letter chip is a claim about the letter, and an unread setting
   /// supports no claim (screens/library.md §The letter chip).
   bool get letterOn => newsletter?.enabled == true;
+
+  /// The letter is on and has no purpose to choose by (screens/letters.md §The
+  /// reminder). A read that has not answered, or that failed, is no evidence.
+  bool get purposeMissing =>
+      letterOn && readError == null && trimText(newsletter!.purposeText).isEmpty;
   bool get isLoading => _isLoading;
   bool get isSaving => _isSaving;
 

@@ -23,6 +23,7 @@ import '../widgets/kit/kit.dart';
 import '../widgets/quick_add.dart';
 import '../widgets/sidebar.dart' show shellAiKnown, shellAiOn;
 import 'letters/letter_reader.dart' show openLetterSheet;
+import 'letters/purpose_reminder.dart';
 import 'tags/shelf_sheet.dart' show showShelfSheet;
 import 'tags/suggest_shelves.dart';
 
@@ -398,6 +399,14 @@ class _LibraryPageState extends State<LibraryPage> {
               onSettings: openLetterSettings,
             ),
           ),
+          // The purpose reminder: not over an empty library, which has nothing
+          // to choose from yet, nor over one nobody has read.
+          if (loaded && !empty)
+            PurposeReminder(
+              onWrite: () => open(
+                settingsFrom('/letters/settings', '/', at: 'librarian'),
+              ),
+            ),
           // The study band (5.49.0, F-153): the newest session, under the
           // letter — on the ledger's own rule, nothing while the read is out
           // or refused; its button opens THAT session in the player.

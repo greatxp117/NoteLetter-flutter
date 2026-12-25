@@ -107,6 +107,28 @@ class LocalFlags {
     onboardAsked.value = true;
   }
 
+  /// When *Not now* was last pressed on the purpose reminder
+  /// (screens/letters.md §Your librarian, *The reminder*), epoch ms; 0 is
+  /// never. It rests both places the card is drawn, on this device.
+  static const String purposeRestKey = 'nl-purpose-rest';
+  static const Duration purposeRest = Duration(days: 7);
+  static final ValueNotifier<int> purposeRestedAt = ValueNotifier<int>(0);
+
+  /// The rest is still on. A stamp from the future is a clock that was moved,
+  /// never a longer rest.
+  static bool purposeResting([DateTime? now]) {
+    final at = purposeRestedAt.value;
+    final ms = (now ?? DateTime.now()).millisecondsSinceEpoch;
+    return at > 0 && at <= ms && ms - at < purposeRest.inMilliseconds;
+  }
+
+  static Future<void> restPurpose([DateTime? now]) async {
+    final ms = (now ?? DateTime.now()).millisecondsSinceEpoch;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(purposeRestKey, ms);
+    purposeRestedAt.value = ms;
+  }
+
   /// The rail's collapsed shelves (5.28.0, ADR-185; kit §1.2) — the viewer's
   /// own. One notifier for the one store, read by the wide rail and the
   /// drawer alike (web holds it in App for the same reason).
@@ -146,6 +168,7 @@ class LocalFlags {
     onboardExpanded.value = prefs.getBool(onboardExpandedKey);
     onboardAsked.value = prefs.getBool(onboardAskedKey) ?? false;
     shelfCollapsed.value = {...?prefs.getStringList(shelfCollapsedKey)};
+    purposeRestedAt.value = prefs.getInt(purposeRestKey) ?? 0;
     sourceView.value =
         prefs.getString(sourceViewKey) == 'grid' ? 'grid' : 'list';
     loaded.value = true;
