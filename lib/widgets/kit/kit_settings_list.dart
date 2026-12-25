@@ -289,8 +289,9 @@ class KitSetAccountCard extends StatelessWidget {
                 child: Text(
                   initials,
                   style: AppTheme.serif(
+                    SerifRole.heading,
+                    t,
                     fontSize: 20,
-                    fontWeight: FontWeight.w600,
                     color: t.chromeFg,
                   ),
                 ),
@@ -305,11 +306,11 @@ class KitSetAccountCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTheme.serif(
+                        SerifRole.heading,
+                        t,
                         fontSize: 20,
                         height: 25 / 20,
-                        fontWeight: FontWeight.w600,
                         color: t.fg,
-                        opsz: 24,
                       ),
                     ),
                     if (email != null && email!.isNotEmpty)

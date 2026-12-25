@@ -448,9 +448,10 @@ class KitVersal extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final base = AppTheme.serif(
+      fontSize >= 28 ? SerifRole.display : SerifRole.heading,
+      Tokens.of(context),
       fontSize: fontSize,
       height: height,
-      fontWeight: FontWeight.w700,
       letterSpacing: tracking * fontSize,
       color: Tokens.of(context).fg,
     );
@@ -461,13 +462,9 @@ class KitVersal extends StatelessWidget {
       spans.add(
         TextSpan(
           text: ch,
-          // `.versal .cap` — 1.2em at 600, the line's optical size inherited.
+          // `.versal .cap` — 1.2em, in the line's own weight.
           style: (atWordStart && isLetter)
-              ? base.copyWith(
-                  fontSize: fontSize * capScale,
-                  fontWeight: FontWeight.w600,
-                  fontVariations: AppTheme.serifAxes(FontWeight.w600, fontSize),
-                )
+              ? TextStyle(fontSize: fontSize * capScale)
               : null,
         ),
       );
@@ -495,8 +492,8 @@ class KitLetterBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    return AppTheme.htmlOpticalSize(
-      17,
+    return AppTheme.htmlSerif(
+      t,
       child: Html(
         data: html,
         extensions: AppTheme.htmlExtensions,
@@ -546,6 +543,8 @@ class KitLetterProse extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: AppSpacing.s3),
     child: DefaultTextStyle(
       style: AppTheme.serif(
+        SerifRole.reading,
+        Tokens.of(context),
         fontSize: 17,
         height: 28 / 17,
         color: Tokens.of(context).fg,
@@ -717,8 +716,9 @@ class _KitLetterRowState extends State<KitLetterRow> {
                   Text(
                     widget.title,
                     style: AppTheme.serif(
+                      SerifRole.title,
+                      t,
                       fontSize: 16,
-                      fontWeight: FontWeight.w600,
                       height: 1.15,
                       color: t.fg,
                     ),
@@ -733,8 +733,9 @@ class _KitLetterRowState extends State<KitLetterRow> {
                       Text(
                         widget.title,
                         style: AppTheme.serif(
+                          SerifRole.title,
+                          t,
                           fontSize: 16,
-                          fontWeight: FontWeight.w600,
                           height: 1.15,
                           color: t.fg,
                         ),
@@ -764,6 +765,8 @@ class _KitLetterRowState extends State<KitLetterRow> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTheme.serif(
+                      SerifRole.aside,
+                      t,
                       fontSize: compact ? 12 : 13,
                       fontStyle: FontStyle.italic,
                       color: t.fgLede,

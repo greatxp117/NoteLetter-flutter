@@ -283,7 +283,7 @@ class _ReorganizeSheetState extends State<ReorganizeSheet> {
     );
   }
 
-  /// `.ro-src`: the document's title (serif 17/500 at `--fg`) and Open
+  /// `.ro-src`: the document's title (serif `name` 17 at `--fg`) and Open
   /// source beside it, wrapping under it when the line is short; 14 above
   /// the plan.
   Widget _source(String title) => Padding(
@@ -295,7 +295,7 @@ class _ReorganizeSheetState extends State<ReorganizeSheet> {
           children: [
             Text(title,
                 style: KitText.title(context,
-                    fontSize: 17, weight: FontWeight.w500)),
+                    role: SerifRole.name, fontSize: 17)),
             KitOpenSource(
               key: const ValueKey('reorg-open-source'),
               docId: widget.docId,

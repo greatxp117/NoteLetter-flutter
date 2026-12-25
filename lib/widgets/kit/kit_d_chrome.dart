@@ -147,6 +147,8 @@ class _SearchPill extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.serif(
+                    SerifRole.aside,
+                    t,
                     fontSize: 15,
                     fontStyle: FontStyle.italic,
                     color: fg,
@@ -688,8 +690,9 @@ class _CardMain extends StatelessWidget {
                       child: Text(
                         card.initials,
                         style: AppTheme.serif(
+                          SerifRole.title,
+                          t,
                           fontSize: 13,
-                          fontWeight: FontWeight.w600,
                           letterSpacing: 0.02 * 13,
                           color: t.chromeFg,
                         ),
@@ -706,11 +709,11 @@ class _CardMain extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppTheme.serif(
+                              SerifRole.title,
+                              t,
                               fontSize: 15,
                               height: 1.2,
-                              fontWeight: FontWeight.w600,
                               color: t.chromeFg,
-                              opsz: 18,
                             ),
                           ),
                           if (card.email.isNotEmpty)
@@ -916,6 +919,8 @@ class _CardStub extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTheme.serif(
+                          SerifRole.aside,
+                          t,
                           fontSize: 12,
                           height: 1.3,
                           fontStyle: FontStyle.italic,

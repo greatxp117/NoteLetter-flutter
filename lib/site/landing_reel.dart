@@ -45,6 +45,7 @@ import '../theme/tokens.dart';
 import '../widgets/kit/kit_ground.dart';
 import '../widgets/kit/kit_shell.dart' show KitQuill;
 import 'landing_bits.dart' show landingTop, svgPath;
+import 'landing_parts.dart' show landingSerif;
 import 'reel_motion.dart';
 import 'reel_score.dart';
 
@@ -90,7 +91,7 @@ TextStyle _serif(
   bool italic = false,
   bool press = false,
 }) =>
-    AppTheme.serif(
+    landingSerif(
       fontSize: size,
       fontWeight: weight,
       color: c,

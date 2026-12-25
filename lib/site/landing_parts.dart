@@ -16,6 +16,28 @@ import 'day_score.dart';
 import 'depth_score.dart' show DepthThing;
 import 'landing_copy.dart' show Two;
 
+/// The day's landing sets its serif in numbers of its own, as web's did until
+/// ADR-317 drew the page again on the roles. It goes with F-261.
+TextStyle landingSerif({
+  required double fontSize,
+  FontWeight fontWeight = FontWeight.w400,
+  double? opsz,
+  Color? color,
+  double? height,
+  FontStyle? fontStyle,
+  double? letterSpacing,
+}) =>
+    TextStyle(
+      fontFamily: AppTheme.fontSerif,
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      fontVariations: [FontVariation('opsz', (opsz ?? fontSize).clamp(8.0, 60.0))],
+      color: color,
+      height: height,
+      fontStyle: fontStyle,
+      letterSpacing: letterSpacing,
+    );
+
 /// The page's type and measures at a window [w] by [h].
 class Lt {
   final Tokens t;
@@ -39,7 +61,7 @@ class Lt {
 
   /// Source Serif; [line] is the CSS line height in pixels.
   TextStyle serif(double size, Color c, {double? line, FontWeight w = FontWeight.w400, double tracking = 0, double? opsz, bool italic = false}) =>
-      AppTheme.serif(
+      landingSerif(
         fontSize: size, fontWeight: w, color: c, height: line == null ? null : line / size,
         fontStyle: italic ? FontStyle.italic : null, letterSpacing: tracking * size, opsz: opsz,
       ).copyWith(leadingDistribution: TextLeadingDistribution.even);

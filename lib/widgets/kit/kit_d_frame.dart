@@ -481,32 +481,37 @@ class KitMasthead extends StatelessWidget {
         final titleSize = short
             ? 34.0
             : (phone ? 40.0 : (0.05 * cw).clamp(44.0, 80.0));
-        final tracking = short ? -0.026 : (phone ? -0.028 : -0.03);
+        // A phone's title keeps tracking of its own, tighter than the role's
+        // (`.hx-d .ed-title` at 680 and under, and on a short screen).
+        final titleTracking = short
+            ? -0.026 * titleSize
+            : (phone ? -0.028 * titleSize : null);
         final titleStyle = AppTheme.serif(
+          SerifRole.display,
+          t,
           fontSize: titleSize,
           height: phone ? 1.02 : 0.98,
-          fontWeight: FontWeight.w600,
-          letterSpacing: tracking * titleSize,
+          letterSpacing: titleTracking,
           color: t.fg,
-          opsz: 60,
         ).copyWith(shadows: AppShadows.letterpress);
         final emStyle = AppTheme.serif(
+          SerifRole.display,
+          t,
           fontSize: titleSize,
           height: phone ? 1.02 : 0.98,
-          fontWeight: FontWeight.w500,
+          letterSpacing: titleTracking,
           fontStyle: FontStyle.italic,
-          letterSpacing: tracking * titleSize,
           color: t.accent,
-          opsz: 60,
         ).copyWith(shadows: AppShadows.letterpress);
         final parts = title.split('*');
         final standSize = short ? 16.0 : (phone ? 17.0 : 19.0);
         final standStyle = AppTheme.serif(
+          SerifRole.aside,
+          t,
           fontSize: standSize,
           height: (short ? 24 : (phone ? 27 : 30)) / standSize,
           fontStyle: FontStyle.italic,
           color: t.fgLede,
-          opsz: 20,
         );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -708,7 +713,6 @@ class KitSearchField extends StatelessWidget {
                   fontSize: 16,
                   height: 20,
                   color: t.fgSubtle,
-                  opsz: 18,
                 ),
               ),
             ),
@@ -968,11 +972,11 @@ class KitSettingsPanel extends StatelessWidget {
                     child: Text(
                       title,
                       style: AppTheme.serif(
+                        SerifRole.title,
+                        t,
                         fontSize: 19,
                         height: 1.2,
-                        fontWeight: FontWeight.w600,
                         color: t.fg,
-                        opsz: 24,
                       ),
                     ),
                   ),
@@ -1442,6 +1446,8 @@ class KitContents extends StatelessWidget {
                                   softWrap: false,
                                   overflow: TextOverflow.visible,
                                   style: AppTheme.serif(
+                                    SerifRole.aside,
+                                    t,
                                     fontSize: 15,
                                     fontStyle: FontStyle.italic,
                                     color: t.accentText,
@@ -1456,10 +1462,9 @@ class KitContents extends StatelessWidget {
                                     AppMotion.durBase,
                                   ),
                                   style: AppTheme.serif(
+                                    on ? SerifRole.title : SerifRole.reading,
+                                    t,
                                     fontSize: 16,
-                                    fontWeight: on
-                                        ? FontWeight.w600
-                                        : FontWeight.w400,
                                     color: on || hover ? t.fg : t.fgMuted,
                                   ),
                                   child: Text(it.label),
@@ -1574,11 +1579,11 @@ class KitSecPeek extends StatelessWidget {
             Text(
               '§ ${KitD.numeral(i)}',
               style: AppTheme.serif(
+                SerifRole.title,
+                t,
                 fontSize: 16.5,
-                fontWeight: FontWeight.w600,
                 letterSpacing: 0.06 * 16.5,
                 color: t.accentText,
-                opsz: 24,
               ),
             ),
             const SizedBox(width: 9),
@@ -1595,11 +1600,11 @@ class KitSecPeek extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTheme.serif(
+                        SerifRole.title,
+                        t,
                         fontSize: 16.5,
                         height: 22 / 16.5,
-                        fontWeight: FontWeight.w600,
                         color: t.fg,
-                        opsz: 18,
                       ),
                     ),
                   ),
@@ -1707,8 +1712,9 @@ class KitFacet extends StatelessWidget {
                   child: AnimatedDefaultTextStyle(
                     duration: KitD.dur(context, AppMotion.durBase),
                     style: AppTheme.serif(
+                      on ? SerifRole.title : SerifRole.reading,
+                      t,
                       fontSize: 16,
-                      fontWeight: on ? FontWeight.w600 : FontWeight.w400,
                       color: on || hover ? t.fg : t.fgMuted,
                     ),
                     child: Text(it.label),
@@ -1814,12 +1820,12 @@ class KitFigurePeek extends StatelessWidget {
             TextSpan(
               text: '${shown[i].$1} ',
               style: AppTheme.serif(
+                SerifRole.figure,
+                t,
                 fontSize: 21,
                 height: 1,
-                fontWeight: FontWeight.w500,
                 fontStyle: FontStyle.italic,
                 color: t.accentText,
-                opsz: 60,
               ),
             ),
             TextSpan(text: shown[i].$2, style: noun),
@@ -1878,7 +1884,7 @@ class KitFigures extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     final all = ledger ?? [for (final r in rows) KitFigureRow(r.$1, r.$2)];
-    final valueStyle = AppTheme.serif(fontSize: 15.5, color: t.fg).copyWith(
+    final valueStyle = AppTheme.serif(SerifRole.reading, t, fontSize: 15.5, color: t.fg).copyWith(
       fontFeatures: const [FontFeature.tabularFigures()],
     );
     return Padding(
@@ -1921,6 +1927,8 @@ class KitFigures extends StatelessWidget {
                               TextSpan(
                                 text: r.of,
                                 style: AppTheme.serif(
+                                  SerifRole.reading,
+                                  t,
                                   fontSize: 14,
                                   color: t.fgSubtle,
                                 ),
@@ -2610,10 +2618,10 @@ class _KitPhoneBarState extends State<KitPhoneBar> {
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: AppTheme.serif(
+                SerifRole.title,
+                t,
                 fontSize: 16.5,
-                fontWeight: FontWeight.w600,
                 color: t.fg,
-                opsz: 24,
               ),
             ),
     );

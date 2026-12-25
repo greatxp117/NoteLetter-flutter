@@ -10,7 +10,6 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_controls.dart' show kKindByType, kitDocKind, kitKindLabel;
-import 'kit_d_parts.dart' show KitD;
 import 'kit_d_library.dart' show KitCoverColumns;
 import 'kit_lift.dart';
 import 'kit_shell.dart' show KitQuill;
@@ -331,7 +330,7 @@ class KitCover extends StatelessWidget {
             // The author's place on a note, an image and a set; the label
             // where nothing was stamped.
             date: date.isEmpty ? label : date,
-            opszMin: KitD.phone(context) ? 18 : 0,
+            t: Tokens.of(context),
           );
           return _frame(f, k,
               dark: dark,
@@ -410,7 +409,7 @@ class KitCoverLead extends StatelessWidget {
     // does.
     final f = _F(
         w: w, cloth: cloth, label: label, title: 'Untitled', by: label,
-        date: '', lead: true);
+        date: '', lead: true, t: Tokens.of(context));
     return ExcludeSemantics(
       child: SizedBox(
         width: w,
@@ -456,10 +455,9 @@ class _F {
   final String label, title, by, date;
   final bool lead;
 
-  /// The least optical size the title is set at. The serif's letters widen as
-  /// it falls, so on a phone, three covers to a row, a title followed its size
-  /// down and wrapped a line early (web, the phone's `.cv-t`).
-  final double opszMin;
+  /// The theme, for the serif's weight ([SerifRole]); a cover's colours are
+  /// its own in both.
+  final Tokens t;
 
   const _F({
     required this.w,
@@ -469,7 +467,7 @@ class _F {
     required this.by,
     required this.date,
     this.lead = false,
-    this.opszMin = 0,
+    required this.t,
   });
 
   double get h => w * 10 / 7;
@@ -792,7 +790,7 @@ Widget _set(_F f, Widget title,
   });
 }
 
-/// `.cv-t` — serif 600, line-height 1.16, clamped (5 lines; 3 in a caption),
+/// `.cv-t` — serif `title`, line-height 1.16, clamped (5 lines; 3 in a caption),
 /// with the paper type's `text-shadow`.
 Widget _title(
   _F f, {
@@ -802,20 +800,20 @@ Widget _title(
   Color color = _paper,
   bool shadow = true,
   bool italic = false,
-  FontWeight weight = FontWeight.w600,
+  SerifRole role = SerifRole.title,
   TextAlign align = TextAlign.start,
 }) {
   // `.cv` sets no tracking: web's title is `letter-spacing: normal`. Left
   // null, it took the page's body tracking (0.3) — 5px wider over a caption's
   // line, enough to push "book, three pages" to a third.
   var style = AppTheme.serif(
+    role,
+    f.t,
     fontSize: size * f.em,
-    fontWeight: weight,
     height: height,
     color: color,
     fontStyle: italic ? FontStyle.italic : FontStyle.normal,
     letterSpacing: 0,
-    opsz: math.max(size * f.em, f.opszMin),
   );
   if (shadow) {
     style = style.copyWith(
@@ -835,6 +833,8 @@ Widget _authorSerif(_F f, String s,
       _oneLine(
         s,
         AppTheme.serif(
+            SerifRole.aside,
+            f.t,
             fontSize: size * f.em,
             fontStyle: FontStyle.italic,
             height: 1.25,
@@ -1095,7 +1095,7 @@ List<Widget> _note(_F f) {
             _fill(_title(f,
                 size: 1.12,
                 italic: true,
-                weight: FontWeight.w500,
+                role: SerifRole.name,
                 color: _ink,
                 shadow: false)),
             _authorMono(f, f.date,
@@ -1310,7 +1310,7 @@ List<Widget> _photo(_F f) {
       ),
     ),
     _caption(f, [
-      _title(f, italic: true, weight: FontWeight.w500, lines: 3),
+      _title(f, italic: true, role: SerifRole.name, lines: 3),
       _authorMono(f, f.date),
     ]),
   ];
@@ -1363,7 +1363,7 @@ List<Widget> _prints(_F f) {
       ),
     ),
     _caption(f, [
-      _title(f, italic: true, weight: FontWeight.w500, lines: 3),
+      _title(f, italic: true, role: SerifRole.name, lines: 3),
       _authorMono(f, f.date),
     ]),
   ];
@@ -1477,7 +1477,7 @@ List<Widget> _print(_F f) {
             size: 0.94,
             height: 1.18,
             italic: true,
-            weight: FontWeight.w500,
+            role: SerifRole.name,
             lines: 2,
             color: _ink,
             shadow: false),
@@ -1719,7 +1719,7 @@ List<Widget> _tape(_F f) {
                               size: 0.8,
                               height: 1.2,
                               italic: true,
-                              weight: FontWeight.w500,
+                              role: SerifRole.name,
                               lines: 2,
                               color: _ink,
                               shadow: false),

@@ -10,7 +10,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:flutter_app/theme/app_theme.dart';
+import 'package:flutter_app/theme/tokens.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+
+import '../support/serif_role.dart';
 
 String _rule(String sheet, String sel) {
   final m = RegExp('(?:^|\\n)${RegExp.escape(sel)}\\s*\\{([^}]*)\\}')
@@ -49,7 +52,8 @@ void main() {
     expect(minus.height, _px(_prop(button, 'height')));
     final n = tester.widget<Text>(find.text('5'));
     expect(n.style!.fontSize, _px(_prop(num, 'font-size')));
-    expect(n.style!.fontWeight!.value, int.parse(_prop(num, 'font-weight')));
+    expect(n.style!.fontWeight,
+        webRole(_prop(num, 'font-weight')).weight(Tokens.light));
     expect(n.style!.fontFamily, contains('Serif'));
     final wrap = tester.widget<Wrap>(find.descendant(
         of: find.byType(KitStepper), matching: find.byType(Wrap)));

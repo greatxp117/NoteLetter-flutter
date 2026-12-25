@@ -311,12 +311,11 @@ class KitFlowMast extends StatelessWidget {
           child: Text(
             title,
             style: AppTheme.serif(
+              SerifRole.display,
+              t,
               fontSize: size,
               height: 1.06,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.022 * size,
               color: t.fg,
-              opsz: 48,
             ).copyWith(shadows: AppShadows.letterpress),
           ),
         ),
@@ -325,6 +324,8 @@ class KitFlowMast extends StatelessWidget {
           Text(
             stand!,
             style: AppTheme.serif(
+              SerifRole.aside,
+              t,
               fontSize: 17,
               height: 26 / 17,
               fontStyle: FontStyle.italic,
@@ -390,13 +391,15 @@ class KitFlowText extends StatelessWidget {
     return switch (_role) {
       _FlowTextRole.p => Text(
         text,
-        style: AppTheme.serif(fontSize: 16, height: 25 / 16, color: t.fg),
+        style: AppTheme.serif(SerifRole.reading, t, fontSize: 16, height: 25 / 16, color: t.fg),
       ),
       _FlowTextRole.note => Padding(
         padding: const EdgeInsets.only(top: 10),
         child: Text(
           text,
           style: AppTheme.serif(
+            SerifRole.aside,
+            t,
             fontSize: 14.5,
             height: 22 / 14.5,
             fontStyle: FontStyle.italic,
@@ -409,6 +412,8 @@ class KitFlowText extends StatelessWidget {
         child: Text(
           text,
           style: AppTheme.serif(
+            SerifRole.aside,
+            t,
             fontSize: 14,
             height: 21 / 14,
             fontStyle: FontStyle.italic,
@@ -442,7 +447,7 @@ class KitFlowRows extends StatelessWidget {
 /// `.cr-row` — one row of a [KitFlowRows]: an optional italic numeral in
 /// `--accent-text` ([number]; the prototype's `--seal`, which 5l keeps off
 /// text) or a [lead] (a photo tile), the title (serif 16/21,
-/// [strong] at 600) over a sans 13/18 line, and an optional trailing word
+/// `title` when [strong]) over a sans 13/18 line, and an optional trailing word
 /// ([trail]; [accent] draws it in `--accent-text`). 13 above and below, a
 /// rule under it; [top] aligns to the first line.
 class KitFlowRow extends StatelessWidget {
@@ -488,6 +493,8 @@ class KitFlowRow extends StatelessWidget {
                 child: Text(
                   '$number',
                   style: AppTheme.serif(
+                    SerifRole.figure,
+                    t,
                     fontSize: 22,
                     height: 1,
                     fontStyle: FontStyle.italic,
@@ -509,9 +516,10 @@ class KitFlowRow extends StatelessWidget {
                 Text(
                   title,
                   style: AppTheme.serif(
+                    strong ? SerifRole.title : SerifRole.reading,
+                    t,
                     fontSize: 16,
                     height: 21 / 16,
-                    fontWeight: strong ? FontWeight.w600 : FontWeight.w400,
                     color: t.fg,
                   ),
                 ),
@@ -600,6 +608,8 @@ class KitFlowRadio extends StatelessWidget {
               child: Text(
                 label,
                 style: AppTheme.serif(
+                  SerifRole.reading,
+                  t,
                   fontSize: 16,
                   height: 21 / 16,
                   color: t.fg,
@@ -620,7 +630,7 @@ class KitFlowRadio extends StatelessWidget {
   }
 }
 
-/// `.cr-big` — a large measured count (serif 600 56, tabular) and what it
+/// `.cr-big` — a large measured count (serif `display` 56, tabular) and what it
 /// counts in italic 17 `--fg-lede`, on one baseline, 24 above.
 class KitFlowBig extends StatelessWidget {
   final String figure;
@@ -641,10 +651,10 @@ class KitFlowBig extends StatelessWidget {
           Text(
             figure,
             style: AppTheme.serif(
+              SerifRole.display,
+              t,
               fontSize: 56,
               height: 1,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.03 * 56,
               color: t.fg,
             ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
           ),
@@ -653,6 +663,8 @@ class KitFlowBig extends StatelessWidget {
             child: Text(
               label,
               style: AppTheme.serif(
+                SerifRole.aside,
+                t,
                 fontSize: 17,
                 fontStyle: FontStyle.italic,
                 color: t.fgLede,
@@ -706,7 +718,7 @@ class KitFlowBar extends StatelessWidget {
 }
 
 /// `.cr-figs` — three figures over a 1px `--fg` rule, 20 above: each count in
-/// serif 600 26 (tabular) over its label in sans 12.5/16 `--fg-muted`.
+/// serif `heading` 26 (tabular) over its label in sans 12.5/16 `--fg-muted`.
 class KitFlowFigures extends StatelessWidget {
   final List<(String, String)> figures;
 
@@ -734,9 +746,10 @@ class KitFlowFigures extends StatelessWidget {
                       n,
                       style:
                           AppTheme.serif(
+                            SerifRole.heading,
+                            t,
                             fontSize: 26,
                             height: 1,
-                            fontWeight: FontWeight.w600,
                             color: t.fg,
                           ).copyWith(
                             fontFeatures: const [FontFeature.tabularFigures()],
@@ -895,7 +908,7 @@ class _Stripes extends CustomPainter {
 }
 
 /// `.cr-kick` (mono caps 10.5 `--accent-text`, 18 above) and `.cr-h3` (serif
-/// 600 25/1.15, 6 under it): a waiting photo's kind and its heading.
+/// `heading` 25/1.15, 6 under it): a waiting photo's kind and its heading.
 class KitFlowKicker extends StatelessWidget {
   final String kicker;
 
@@ -926,10 +939,10 @@ class KitFlowKicker extends StatelessWidget {
             child: Text(
               heading!,
               style: AppTheme.serif(
+                SerifRole.heading,
+                t,
                 fontSize: 25,
                 height: 1.15,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.014 * 25,
                 color: t.fg,
               ),
             ),
@@ -1173,6 +1186,8 @@ class KitFlowReach extends StatelessWidget {
       Text(
         text,
         style: AppTheme.serif(
+          SerifRole.reading,
+          Tokens.of(context),
           fontSize: 16,
           height: 22 / 16,
           color: Tokens.of(context).fg,

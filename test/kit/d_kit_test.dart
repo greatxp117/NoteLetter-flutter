@@ -739,12 +739,12 @@ void main() {
         final style = tester.widget<Text>(find.text('Stories')).style!;
         expect(style.fontFamily, AppTheme.fontSerif);
         expect(style.fontSize, 15);
-        expect(style.fontWeight, FontWeight.w500);
+        expect(style.fontWeight, SerifRole.name.weight(t));
         expect(style.fontStyle, FontStyle.normal);
         expect(style.color, t.fg, reason: 'the colour is never the text\'s');
       });
 
-      testWidgets('$b: Unshelved — no label, a hollow spine, italic 400 '
+      testWidgets('$b: Unshelved — no label, a hollow spine, serif `aside` '
           '--fg-muted', (tester) async {
         await pumpTag(tester, const KitShelfTag(), b);
         final t = Tokens.of(tester.element(find.byType(KitShelfTag)));
@@ -755,7 +755,7 @@ void main() {
         expect((s.border! as Border).top.width, 1.25);
         final style = tester.widget<Text>(find.text('Unshelved')).style!;
         expect(style.fontStyle, FontStyle.italic);
-        expect(style.fontWeight, FontWeight.w400);
+        expect(style.fontWeight, SerifRole.aside.weight(t));
         expect(style.color, t.fgMuted);
       });
     }

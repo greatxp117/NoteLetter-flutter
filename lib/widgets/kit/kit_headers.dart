@@ -171,10 +171,10 @@ class ChapterOpening extends StatelessWidget {
           AccentTitle(
             title,
             style: AppTheme.serif(
+              SerifRole.display,
+              t,
               fontSize: _obTitle(context),
               height: 1.06,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.02 * _obTitle(context),
               color: t.fg,
             ).copyWith(shadows: AppShadows.letterpress),
           )
@@ -182,13 +182,13 @@ class ChapterOpening extends StatelessWidget {
           AccentTitle(
             title,
             style: AppTheme.serif(
+              SerifRole.display,
+              t,
               // The reference is 44px; a 44px display line does not fit a
               // phone, so narrow viewports take 32. Recorded in CLAUDE.md
               // §Composition deviations — the proportions and roles hold.
               fontSize: compact ? 32 : 44,
               height: 1.03,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.024 * (compact ? 32 : 44),
               color: t.fg,
             ).copyWith(shadows: AppShadows.letterpress),
           ),
@@ -613,10 +613,10 @@ class ScreenHeader extends StatelessWidget {
     final titleWidget = Text(
       title,
       style: AppTheme.serif(
+        size >= 28 ? SerifRole.display : SerifRole.heading,
+        Tokens.of(context),
         fontSize: size,
         height: 1.1,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.02 * size,
         color: Tokens.of(context).fg,
       ).copyWith(shadows: AppShadows.letterpress),
     );

@@ -624,17 +624,19 @@ class KitLetterNative extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     final body = AppTheme.serif(
+      SerifRole.reading,
+      t,
       fontSize: 18,
       height: 30 / 18,
       color: t.fg,
-      opsz: 18,
     );
     final quiet = AppTheme.serif(
+      SerifRole.aside,
+      t,
       fontSize: 16,
       height: 25 / 16,
       fontStyle: FontStyle.italic,
       color: t.fgLede,
-      opsz: 18,
     );
     final mono = AppTheme.mono(
       fontSize: 10.5,
@@ -825,11 +827,11 @@ class _Card extends StatelessWidget {
           child: Text(
             text,
             style: AppTheme.serif(
+              SerifRole.title,
+              t,
               fontSize: 19,
               height: 25 / 19,
-              fontWeight: FontWeight.w600,
               color: t.fg,
-              opsz: 24,
             ),
           ),
         ),
@@ -935,6 +937,8 @@ class _SourceLine extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: AppTheme.serif(
+              SerifRole.aside,
+              t,
               fontSize: 15,
               height: 20 / 15,
               fontStyle: FontStyle.italic,
@@ -984,11 +988,12 @@ class _Echo extends StatelessWidget {
         Text(
           echo.quote,
           style: AppTheme.serif(
+            SerifRole.aside,
+            t,
             fontSize: 16,
             height: 25 / 16,
             fontStyle: FontStyle.italic,
             color: t.fgMuted,
-            opsz: 18,
           ),
         ),
         if (echo.source != null)
@@ -1043,6 +1048,8 @@ class _AddedRow extends StatelessWidget {
             child: Text(
               a.title,
               style: AppTheme.serif(
+                SerifRole.reading,
+                t,
                 fontSize: 16.5,
                 height: 22 / 16.5,
                 color: t.fg,

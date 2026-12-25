@@ -887,6 +887,8 @@ TextStyle _labelStyleD(Tokens t) => AppTheme.mono(
 /// The add control beside §35's labels (web `.hx-d .ms-shelf-plus`): serif
 /// 15/1, italic, `--fg-muted`.
 TextStyle _tagStyleD(Tokens t) => AppTheme.serif(
+    SerifRole.reading,
+    t,
     fontSize: 15, height: 1, fontStyle: FontStyle.italic, color: t.fgMuted);
 
 /// §20.1's panel. A combobox: focus stays in the search field, one row is
@@ -1183,7 +1185,7 @@ class _ShelfPickerPanelState extends State<_ShelfPickerPanel> {
                     _choose(rows, st, math.min(_active, count - 1));
                   },
                   onChanged: (_) => setState(() => _active = 0),
-                  style: AppTheme.serif(fontSize: 16, height: 22 / 16, color: t.fg),
+                  style: AppTheme.serif(SerifRole.reading, t, fontSize: 16, height: 22 / 16, color: t.fg),
                   cursorColor: t.fg,
                   // Every border named, not `InputDecoration.collapsed`:
                   // collapsed clears the RESTING border only, and the app
@@ -1200,6 +1202,8 @@ class _ShelfPickerPanelState extends State<_ShelfPickerPanel> {
                     contentPadding: EdgeInsets.zero,
                     hintText: 'Find or create a shelf…',
                     hintStyle: AppTheme.serif(
+                        SerifRole.aside,
+                        t,
                         fontSize: 16,
                         height: 22 / 16,
                         fontStyle: FontStyle.italic,
@@ -1352,6 +1356,8 @@ TextStyle _rowStyle(Tokens t) => TextStyle(
     fontFamily: AppTheme.fontSans, fontSize: 13, height: 1.3, color: t.fg);
 
 TextStyle _emptyStyle(Tokens t) => AppTheme.serif(
+    SerifRole.aside,
+    t,
     fontSize: 14, height: 20 / 14, fontStyle: FontStyle.italic, color: t.fgMuted);
 
 /// A shelf's dot — its stored colour with the hairline every swatch carries

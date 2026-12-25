@@ -5,6 +5,9 @@ import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_controls.dart' show KitCloudScope;
 
+// Beside the styles that take it, so a page that names a role needs no theme.
+export '../../theme/app_theme.dart' show SerifRole;
+
 /// The named type roles (`spec/design-tokens.md` §Type, `component-kit.md`).
 ///
 /// These are the app's `.h1` / `.eyebrow` / `.lede` / `.meta` / `.caps-label`
@@ -24,37 +27,38 @@ class KitText {
 
   /// `.h1` — 48/56, the largest heading a screen uses.
   static TextStyle h1(BuildContext context) => AppTheme.serif(
+        SerifRole.display,
+        Tokens.of(context),
         fontSize: 48,
         height: 56 / 48,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.02 * 48,
         color: Tokens.of(context).fg,
       ).copyWith(shadows: AppShadows.letterpress);
 
   /// `.h2` — 36/44.
   static TextStyle h2(BuildContext context) => AppTheme.serif(
+        SerifRole.display,
+        Tokens.of(context),
         fontSize: 36,
         height: 44 / 36,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.015 * 36,
         color: Tokens.of(context).fg,
       );
 
   /// `.h3` — 28/36.
   static TextStyle h3(BuildContext context) => AppTheme.serif(
+        SerifRole.heading,
+        Tokens.of(context),
         fontSize: 28,
         height: 36 / 28,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.01 * 28,
         color: Tokens.of(context).fg,
       );
 
   /// `.h4` — 18/28.
   static TextStyle h4(BuildContext context) => AppTheme.serif(
+        SerifRole.title,
+        Tokens.of(context),
+        tracked: true,
         fontSize: 18,
         height: 28 / 18,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.005 * 18,
         color: Tokens.of(context).fg,
       );
 
@@ -82,19 +86,15 @@ class KitText {
   /// [color] is for the same italic voice set quieter — a remark about a state
   /// at `--fg-subtle` (`.rd-empty`, `.cohesive-note`, `.sc-vtext.none`, the
   /// search field's placeholder), never a second standfirst.
-  ///
-  /// [opsz] is for a role whose reference names its optical size
-  /// (`font-variation-settings: "opsz" 18`); the default is the size's own,
-  /// as the browser's `font-optical-sizing: auto` picks it.
   static TextStyle lede(BuildContext context,
-          {double fontSize = 18, double? height, Color? color, double? opsz}) =>
+          {double fontSize = 18, double? height, Color? color}) =>
       AppTheme.serif(
+        SerifRole.aside,
+        Tokens.of(context),
         fontSize: fontSize,
         height: (height ?? 30) / fontSize,
-        fontWeight: FontWeight.w400,
         fontStyle: FontStyle.italic,
         color: color ?? Tokens.of(context).fgLede,
-        opsz: opsz,
       );
 
   /// CSS's `ch` in [style]: the advance of `0`, at the reader's text scale.
@@ -149,6 +149,8 @@ class KitText {
   /// the answer in it set the whole sentence italic and muted. Only the
   /// figures and the shelf name are emphasised — [reviewEm].
   static TextStyle reviewLede(BuildContext context) => AppTheme.serif(
+        SerifRole.reading,
+        Tokens.of(context),
         fontSize: 17,
         height: 1.4,
         color: Tokens.of(context).fg,
@@ -266,46 +268,50 @@ class KitText {
   /// [sans] is the reader's own choice and nobody else's: the manuscript's
   /// Typeface preference (`--ms-family`, F-74). No screen picks it.
   ///
-  /// [opsz] is web's: every reading role sets `"opsz" 18` whatever its size
-  /// (`.ms-body`, `.rd-body p`, `.sresult-passage`); a site whose reference
-  /// sets another passes it.
+  /// [role] is for a row of a list set in it: the selected one takes `title`'s
+  /// weight.
   static TextStyle bodyReading(BuildContext context,
       {double fontSize = 18,
       double? height,
       Color? color,
-      FontWeight weight = FontWeight.w400,
-      bool sans = false,
-      double opsz = 18}) {
+      SerifRole role = SerifRole.reading,
+      bool sans = false}) {
     final style = AppTheme.serif(
+      role,
+      Tokens.of(context),
       fontSize: fontSize,
       height: (height ?? 30) / fontSize,
-      fontWeight: weight,
-      opsz: opsz,
       color: color ?? Tokens.of(context).fg,
     );
+    // The UI sans is bundled at fixed weights: asked for the serif's 430 it
+    // would answer with its Medium.
     return sans
-        ? style.copyWith(fontFamily: AppTheme.fontSans, fontVariations: const [])
+        ? style.copyWith(
+            fontFamily: AppTheme.fontSans,
+            fontWeight: FontWeight.w400,
+            fontVariations: const [])
         : style;
   }
 
   /// A serif title between the ramp's steps — the title a card, a row, a
-  /// panel or a result carries (`.srctitle` 15/1.2/500, `.rd-title` 19/600,
-  /// `.player-title` 21/1.15/600, `.cohesive-title` 22/1.15/500, `.sc-ref`
-  /// 30/1.05/600 letterpressed). [h1]–[h4] are a page's headings; this is the
-  /// heading of a thing ON the page. [height] is a multiple, as the reference
-  /// writes it; [tracking] is in em.
+  /// panel or a result carries (`.srctitle` 14 `name`, `.rd-title` 19 `title`,
+  /// `.player-title` 21/1.15 `heading`, `.sc-ref` 30/1.05 `display`,
+  /// letterpressed). [h1]–[h4] are a page's headings; this is the heading of a
+  /// thing ON the page. [height] is a multiple, as the reference writes it;
+  /// [tracking], in em, is for the line that states its own.
   static TextStyle title(BuildContext context,
           {required double fontSize,
           double? height,
-          FontWeight weight = FontWeight.w600,
-          double tracking = 0,
+          SerifRole role = SerifRole.title,
+          double? tracking,
           Color? color,
           bool letterpress = false}) =>
       AppTheme.serif(
+        role,
+        Tokens.of(context),
         fontSize: fontSize,
         height: height,
-        fontWeight: weight,
-        letterSpacing: tracking == 0 ? null : tracking * fontSize,
+        letterSpacing: tracking == null ? null : tracking * fontSize,
         color: color ?? Tokens.of(context).fg,
       ).copyWith(shadows: letterpress ? AppShadows.letterpress : null);
 
@@ -362,6 +368,8 @@ class KitText {
 
   /// `.pull-quote` — italic serif 22/32 at `--fg-muted`.
   static TextStyle pullQuote(BuildContext context) => AppTheme.serif(
+        SerifRole.aside,
+        Tokens.of(context),
         fontSize: 22,
         height: 32 / 22,
         fontStyle: FontStyle.italic,
@@ -428,12 +436,8 @@ class KitProcNoteMarked extends StatelessWidget {
   Widget build(BuildContext context) {
     final base = KitText.lede(context, fontSize: 13, height: 24)
         .copyWith(color: Tokens.of(context).fgSubtle);
-    // `<strong>` is `bolder`: 700 over the note's 400, on the serif's own
-    // weight axis (a fontWeight alone leaves the variable face at 400).
-    final strong = base.copyWith(
-      fontWeight: FontWeight.w700,
-      fontVariations: AppTheme.serifAxes(FontWeight.w700, 13),
-    );
+    // `<strong>` is `bolder`: 700 over the note's `aside`.
+    final strong = base.copyWith(fontWeight: FontWeight.w700);
     final parts = text.split('*');
     return Padding(
       padding: padding,

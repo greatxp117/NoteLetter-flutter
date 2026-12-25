@@ -24,7 +24,10 @@ import 'package:flutter_app/models/document.dart';
 import 'package:flutter_app/pages/reader/manuscript_panel.dart';
 import 'package:flutter_app/services/firestore_service.dart';
 import 'package:flutter_app/theme/app_theme.dart';
+import 'package:flutter_app/theme/tokens.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../support/serif_role.dart';
 
 class _NoReads extends FirestoreService {
   _NoReads() : super.stub();
@@ -107,6 +110,125 @@ void main() {
     expect(box(next).top - caption('c1').bottom,
         moreOrLessEquals(10, epsilon: 2),
         reason: 'the control\'s 6 under it and the foot\'s 4');
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 30));
+  });
+
+  // An author's own headings, read off `app-source.css`. The package's h1 is
+  // twice the text around it, and its margins are in ems.
+  testWidgets('a passage\'s headings are web\'s sizes, weight and margins',
+      (tester) async {
+    final css = File('../NoteLetter-web/src/styles/app-source.css')
+        .readAsStringSync()
+        .replaceAll(RegExp(r'/\*.*?\*/', dotAll: true), '');
+    double size(String tag) => double.parse(
+        RegExp('\\.ms-body $tag \\{ font-size: (\\d+)px; \\}')
+            .firstMatch(css)!
+            .group(1)!);
+    final shared = RegExp(r'\.ms-body h1, [^{]*\.ms-body h4 \{([^}]*)\}')
+        .firstMatch(css)!
+        .group(1)!;
+    final margin = RegExp(r'margin: (\d+)px 0 (\d+)px')
+        .firstMatch(shared)!
+        .groups([1, 2]).map((m) => double.parse(m!)).toList();
+    final role = webRole(
+        RegExp(r'font-weight: ([^;]+);').firstMatch(shared)!.group(1)!);
+
+    await tester.binding.setSurfaceSize(const Size(402, 3000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    for (final theme in [AppTheme.light, AppTheme.dark]) {
+      await tester.pumpWidget(MaterialApp(
+        theme: theme,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: ManuscriptPanel(
+              docId: 'doc-1',
+              doc: Document.fromJson('doc-1', {
+                'user_id': 'u1',
+                'title': 'Headings',
+                'type': 'article',
+                'status': 'complete',
+              }),
+              chunks: [
+                _chunk('c0', 0, '<p>The drop cap opens this one.</p>'),
+                _chunk(
+                    'c1',
+                    1,
+                    '<h1>One</h1><p>Under one.</p><h2>Two</h2>'
+                        '<h3>Three</h3><h4>Four</h4><p>Under <b>four</b>.</p>'),
+                _chunk('c2', 2, '<p>Over five.</p><h2>Five</h2>'),
+                _chunk('c3', 3, '<h2>Six</h2>'),
+              ],
+              onSaved: () async {},
+              onChunksRead: (_) {},
+            ),
+          ),
+        ),
+      ));
+      await tester.pump(const Duration(seconds: 1));
+      RenderParagraph para(String text) => tester
+          .renderObjectList<RenderParagraph>(find.byType(RichText))
+          .firstWhere((p) => p.text.toPlainText().trim() == text);
+      Rect box(String text) =>
+          para(text).localToGlobal(Offset.zero) & para(text).size;
+      TextStyle drawn(String text) {
+        TextStyle? found;
+        void walk(InlineSpan span, TextStyle inherited) {
+          final style = inherited.merge(span.style);
+          if (span is TextSpan) {
+            if (span.text?.trim() == text) found = style;
+            for (final c in span.children ?? const <InlineSpan>[]) {
+              walk(c, style);
+            }
+          }
+        }
+
+        for (final p in tester
+            .renderObjectList<RenderParagraph>(find.byType(RichText))) {
+          walk(p.text, const TextStyle());
+        }
+        return found!;
+      }
+
+      final t = theme.brightness == Brightness.dark ? Tokens.dark : Tokens.light;
+      for (final (tag, text) in const [
+        ('h1', 'One'),
+        ('h2', 'Two'),
+        ('h3', 'Three'),
+        ('h4', 'Four'),
+      ]) {
+        final s = drawn(text);
+        expect(s.fontSize, size(tag), reason: tag);
+        expect(s.fontWeight, role.weight(t), reason: tag);
+        expect(s.letterSpacing, closeTo(role.track! * size(tag), 1e-6),
+            reason: tag);
+        expect(box(text).height, moreOrLessEquals(size(tag) * 1.25, epsilon: 1),
+            reason: tag);
+      }
+      expect(box('Under one.').top - box('One').bottom,
+          moreOrLessEquals(margin[1], epsilon: 1));
+      expect(box('Two').top - box('Under one.').bottom,
+          moreOrLessEquals(margin[0], epsilon: 1),
+          reason: 'the larger of the paragraph\'s 14 and the heading\'s 22');
+      // The passage opens on its heading: no margin above it, as at the head
+      // of a passage that opens on a paragraph.
+      final caption = tester.getRect(find.descendant(
+          of: find.byKey(const ValueKey('ms-readmark-c0')),
+          matching: find.text('Mark as read')));
+      expect(box('One').top - caption.bottom, moreOrLessEquals(10, epsilon: 2));
+      expect(box('Five').top - box('Over five.').bottom,
+          moreOrLessEquals(margin[0], epsilon: 1),
+          reason: 'a passage that closes on a heading keeps the space over it');
+      double foot(String id, String last) =>
+          tester
+              .getRect(find.descendant(
+                  of: find.byKey(ValueKey('ms-readmark-$id')),
+                  matching: find.text('Mark as read')))
+              .top -
+          box(last).bottom;
+      expect(foot('c2', 'Five'), moreOrLessEquals(foot('c3', 'Six'), epsilon: 1),
+          reason: 'its last block has no margin under it, alone or not');
+    }
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 30));
   });

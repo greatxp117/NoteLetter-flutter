@@ -78,12 +78,12 @@ void main() {
     expect(body.fontSize?.value, 18);
   });
 
-  testWidgets('the source title is serif 14/500; the note is --fg-subtle',
+  testWidgets('the source title is serif `name` 14; the note is --fg-subtle',
       (tester) async {
     await _pump(tester, _reading());
     final title = tester.widget<Text>(find.text('Quarterly Tax Summary'));
     expect(title.style?.fontSize, 14);
-    expect(title.style?.fontWeight, FontWeight.w500);
+    expect(title.style?.fontWeight, SerifRole.name.weight(Tokens.light));
     final note = tester.widget<Text>(
         find.text('The arrangement needed adjusting; every passage is here.'));
     expect(note.style?.color, Tokens.light.fgSubtle);

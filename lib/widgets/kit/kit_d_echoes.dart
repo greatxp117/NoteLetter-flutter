@@ -60,7 +60,7 @@ class KitEchoNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = KitText.lede(context, fontSize: 15, height: 23, opsz: 18);
+    final style = KitText.lede(context, fontSize: 15, height: 23);
     return Padding(
       padding: EdgeInsets.fromLTRB(2, afterStandfirst ? 0 : 18, 2, 0),
       child: ConstrainedBox(
@@ -222,6 +222,8 @@ class _EchoHead extends StatelessWidget {
       label: 'Show passage $n in the manuscript',
       builder: (context, hover, focus) {
         final text = AppTheme.serif(
+          SerifRole.aside,
+          t,
           fontSize: 15,
           height: 23 / 15,
           fontStyle: FontStyle.italic,
@@ -297,10 +299,11 @@ class _EchoLink extends StatelessWidget {
     final t = Tokens.of(context);
     final phone = KitD.phone(context);
     final quote = AppTheme.serif(
+      SerifRole.reading,
+      t,
       fontSize: phone ? 17 : 18,
       height: (phone ? 26 : 28) / (phone ? 17 : 18),
       color: t.fg,
-      opsz: 18,
     );
     final title = (echo.title ?? '').isEmpty ? 'Untitled' : echo.title!;
     return KitSourceLink(

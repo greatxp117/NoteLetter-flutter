@@ -185,6 +185,8 @@ class KitComposerDock extends StatelessWidget {
                               maxLength: maxLength,
                               textInputAction: TextInputAction.newline,
                               style: AppTheme.serif(
+                                SerifRole.aside,
+                                t,
                                 fontSize: 17,
                                 height: 24 / 17,
                                 fontStyle: FontStyle.italic,
@@ -199,6 +201,8 @@ class KitComposerDock extends StatelessWidget {
                                 contentPadding: EdgeInsets.zero,
                                 hintText: placeholder,
                                 hintStyle: AppTheme.serif(
+                                  SerifRole.aside,
+                                  t,
                                   fontSize: 17,
                                   height: 24 / 17,
                                   fontStyle: FontStyle.italic,

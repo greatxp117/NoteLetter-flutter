@@ -19,7 +19,7 @@ import '../../widgets/kit/kit_icon.dart';
 /// paragraph's end) minus its keyboard map, which no binding here reaches.
 ///
 /// Composed against `app-speedread.css` (F-43). Until then the word was set in
-/// the MONO at 38 where the reference sets the reading serif at 500, the stage
+/// the MONO at 38 where the reference sets the reading serif, the stage
 /// had no reticle or stamp, and **the follow-along text did not exist** —
 /// which reader.md §Continuous scroll names as part of the section ("Every
 /// section renders in full. Speed read's follow-along text…").
@@ -253,7 +253,7 @@ class _SpeedReadPanelState extends State<SpeedReadPanel> {
         ? (3.6 * vw).clamp(26.0, 40.0)
         : (4.4 * vw).clamp(32.0, 50.0);
     final wordStyle = KitText.title(context,
-        fontSize: size, height: 1, weight: FontWeight.w500, tracking: -0.01);
+        role: SerifRole.name, fontSize: size, height: 1, tracking: -0.01);
     final tick = Container(
         width: 2, height: 14, color: running ? t.accent : t.borderStrong);
     final stamp = _done
@@ -657,7 +657,7 @@ class _ParaText extends StatelessWidget {
     final ui = ReaderUi(context);
     final t = ui.tokens;
     final base = KitText.bodyReading(context,
-        fontSize: 15, height: 26, color: t.fgMuted, opsz: 16);
+        fontSize: 15, height: 26, color: t.fgMuted);
     final spans = <InlineSpan>[];
     for (var i = 0; i < ids.length; i++) {
       final g = ids[i];

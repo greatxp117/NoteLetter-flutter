@@ -89,7 +89,7 @@ class KitCloudScope extends InheritedWidget {
 }
 
 /// `.proc-row`: a `--surface` card (1px `--border`, `--r-md`, `--shadow-1`)
-/// whose top line leads with its [mark], the title (serif 15/500, one line)
+/// whose top line leads with its [mark], the title (serif `name` 15, one line)
 /// over a mono 11 `--fg-subtle` subtitle, and the trailing [pill]; beneath it
 /// [foot] — the progress strip while working, the ruled attention strip when
 /// the row needs a person. Below the compact width the pill drops under the
@@ -168,12 +168,15 @@ class KitProcCard extends StatelessWidget {
     // `.lx-cloud .proc-title`: serif 16/21, where the card's is 15.
     final titleStyle = flat
         ? AppTheme.serif(
+            SerifRole.name,
+            t,
             fontSize: 16,
             height: 21 / 16,
-            fontWeight: FontWeight.w500,
             color: t.fg)
         : AppTheme.serif(
-            fontSize: 15, fontWeight: FontWeight.w500, color: t.fg);
+            SerifRole.name,
+            t,
+            fontSize: 15, color: t.fg);
     final info = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -245,7 +248,7 @@ class KitProcCard extends StatelessWidget {
 /// `.proc-row` as the reorganize sheet lists a section (web
 /// `ReorganizeSheet.jsx`; F-235): [KitProcCard]'s card, with a checkbox where
 /// its mark stands (`.proc-main`'s 32 column, 14 to the text), the title
-/// (serif 15/500, one line) over the mono 11 `--fg-subtle` line, the three
+/// (serif `name` 15, one line) over the mono 11 `--fg-subtle` line, the three
 /// centred on one another; no pill. Beneath, while the section is chosen,
 /// [controls] — 30 in from the content edge, 10 apart, wrapping — on the
 /// card's lower edge: the reference's padding is `14px 16px 0`, and nothing
@@ -309,9 +312,9 @@ class KitProcChoiceRow extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppTheme.serif(
+                                SerifRole.name,
+                                t,
                                 fontSize: 15,
-                                fontWeight: FontWeight.w500,
-                                opsz: 16,
                                 color: t.fg)),
                         const SizedBox(height: 2),
                         Text(subtitle,
@@ -419,6 +422,8 @@ class KitProcAttention extends StatelessWidget {
         if (detail != null)
           Text(detail!,
               style: AppTheme.serif(
+                  SerifRole.aside,
+                  t,
                   fontSize: 14,
                   height: 20 / 14,
                   fontStyle: FontStyle.italic,
@@ -554,7 +559,7 @@ class KitReviewRow extends StatelessWidget {
 
 /// An organized folder (`screens/sources.md` §Organized-folders panel; web
 /// `OrganizationPanel.jsx` FolderRow): the `.proc-row` card with no badge —
-/// its grid re-templated to `1fr auto auto` — the path (serif 15/500, one
+/// its grid re-templated to `1fr auto auto` — the path (serif `name` 15, one
 /// line) over its file count (mono 11 `--fg-subtle`), then [trailing] (the
 /// README chip and the rescan control), and under them [below] (the charter,
 /// its editor, a refusal). It drew as a §5.1 card with a folder glyph, a doc
@@ -610,13 +615,15 @@ class KitFolderCard extends StatelessWidget {
                         // `.lx-cloud .proc-title`: serif 16/21.
                         style: flat
                             ? AppTheme.serif(
+                                SerifRole.name,
+                                t,
                                 fontSize: 16,
                                 height: 21 / 16,
-                                fontWeight: FontWeight.w500,
                                 color: t.fg)
                             : AppTheme.serif(
+                                SerifRole.name,
+                                t,
                                 fontSize: 15,
-                                fontWeight: FontWeight.w500,
                                 color: t.fg)),
                     if (subtitle != null) ...[
                       const SizedBox(height: 2),

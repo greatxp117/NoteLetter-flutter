@@ -132,10 +132,9 @@ class _Section extends StatelessWidget {
           section.title,
           // `.cohesive-title`
           style: KitText.title(context,
+              role: SerifRole.heading,
               fontSize: 22,
-              height: 1.15,
-              weight: FontWeight.w500,
-              tracking: -0.015),
+              height: 1.15),
         ),
         if (section.bridge.isNotEmpty) ...[
           const SizedBox(height: 10),
@@ -223,11 +222,11 @@ class _CohesivePassageCardState extends State<_CohesivePassageCard> {
                     p.document.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    // `.cohesive-passage .pmeta .srctitle` — serif 14/500;
+                    // `.cohesive-passage .pmeta .srctitle` — serif `name` 14;
                     // 15/1.2 is the passages mode's `.sresult-head` title
                     // (F-75 (3)).
                     style: KitText.title(context,
-                        fontSize: 14, weight: FontWeight.w500),
+                        role: SerifRole.name, fontSize: 14),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -259,7 +258,7 @@ class _CohesivePassageCardState extends State<_CohesivePassageCard> {
                       fontSize: 18, height: 30))
             else
               // `.passage .quote` 18 — the browser's auto optical size.
-              AppTheme.htmlOpticalSize(18, child: Html(
+              AppTheme.htmlSerif(t, child: Html(
                 data: html,
                 extensions: AppTheme.htmlExtensions,
                 style: AppTheme.htmlStyles(

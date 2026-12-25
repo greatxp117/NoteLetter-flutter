@@ -233,7 +233,8 @@ class _SuggestionCard extends StatelessWidget {
     final compact = MediaQuery.sizeOf(context).width < AppSpacing.compactWidth;
     // The subject in the title's own face, bolder (`<strong>` in `.proc-title`).
     final bold = KitText.title(context,
-        fontSize: 15, weight: FontWeight.w700, color: t.fg);
+            role: SerifRole.name, fontSize: 15, color: t.fg)
+        .copyWith(fontWeight: FontWeight.w700);
     final verb = s.type == 'move'
         ? (s.provider == 'notion' ? 'Copy' : 'Move')
         : s.type == 'placement'

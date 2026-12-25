@@ -212,11 +212,12 @@ class _KitSendLineState extends State<KitSendLine> {
                 : Text(
                     widget.note!,
                     style: AppTheme.serif(
+                      SerifRole.aside,
+                      t,
                       fontSize: 15,
                       height: 23 / 15,
                       fontStyle: FontStyle.italic,
                       color: t.fgLede,
-                      opsz: 16,
                     ),
                   ),
           ),
@@ -228,7 +229,7 @@ class _KitSendLineState extends State<KitSendLine> {
 
 // ── Letters: the archive by month ───────────────────────────────────────────
 
-/// `.lx-reg-h` over a month of letters: `{Month YYYY}` serif 600 22/1.2 over a
+/// `.lx-reg-h` over a month of letters: `{Month YYYY}` serif `heading` 22/1.2 over a
 /// 1px `--fg` rule, its [count] in mono 11 `--fg-subtle`. [first]: no space
 /// above (straight under *Sent*'s head); otherwise 42 (`34 + 8`).
 class KitLetterMonthHead extends StatelessWidget {
@@ -261,11 +262,11 @@ class KitLetterMonthHead extends StatelessWidget {
             Text(
               label,
               style: AppTheme.serif(
+                SerifRole.heading,
+                t,
                 fontSize: 22,
                 height: 1.2,
-                fontWeight: FontWeight.w600,
                 color: t.fg,
-                opsz: 24,
               ),
             ),
             Padding(
@@ -288,7 +289,7 @@ class KitLetterMonthHead extends StatelessWidget {
 
 /// `.dp-lrow` — one sent letter in the archive (§36's row hover): its [no]
 /// (italic serif 24 `--accent-text`, right in a 52 cell; blank for a letter
-/// without one), the [title] (serif 500 17.5/23, one line) over its [lede]
+/// without one), the [title] (serif `name` 17.5/23, one line) over its [lede]
 /// (italic serif 14.5/21 `--fg-lede`, one line), the [figures] and the [date]
 /// (mono 11 `--fg-subtle`), and the pill badge — `gap: 4px 18px`, a `--rule`
 /// under. In a column 700 or narrower: the number (20, a 40 cell), the text
@@ -336,11 +337,12 @@ class KitLetterArchiveRow extends StatelessWidget {
             maxLines: 1,
             softWrap: false,
             style: AppTheme.serif(
+              SerifRole.figure,
+              t,
               fontSize: narrow ? 20 : 24,
               height: 1,
               fontStyle: FontStyle.italic,
               color: t.accentText,
-              opsz: 36,
             ),
           ),
         );
@@ -353,11 +355,11 @@ class KitLetterArchiveRow extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTheme.serif(
+                SerifRole.name,
+                t,
                 fontSize: 17.5,
                 height: 23 / 17.5,
-                fontWeight: FontWeight.w500,
                 color: t.fg,
-                opsz: 18,
               ),
             ),
             if (lede != null && lede!.isNotEmpty) ...[
@@ -367,6 +369,8 @@ class KitLetterArchiveRow extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppTheme.serif(
+                  SerifRole.aside,
+                  t,
                   fontSize: 14.5,
                   height: 21 / 14.5,
                   fontStyle: FontStyle.italic,
@@ -501,11 +505,11 @@ class KitLetterPeek extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     final serif = AppTheme.serif(
+      SerifRole.title,
+      t,
       fontSize: 16.5,
       height: 22 / 16.5,
-      fontWeight: FontWeight.w600,
       color: t.fg,
-      opsz: 18,
     );
     return ListenableBuilder(
       listenable: sections,
@@ -640,6 +644,8 @@ class KitPinnedRow extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: AppTheme.serif(
+        SerifRole.name,
+        t,
         fontSize: 15.5,
         height: 22 / 15.5,
         color: overflow || failed ? t.fgMuted : t.fg,

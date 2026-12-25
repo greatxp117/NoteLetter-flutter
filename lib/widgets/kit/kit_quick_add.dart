@@ -374,7 +374,7 @@ enum KitQaState { uploading, filed, error }
 
 /// `.qa-urow` — one source going to the library: the object it will become
 /// (§33 Cover lead, 30 wide; the 28-wide plate until ADR-306), its name
-/// (serif 14/500, one line), the line under it (mono 10.5 `--fg-subtle`:
+/// (serif `name` 14, one line), the line under it (mono 10.5 `--fg-subtle`:
 /// *uploading… n%*, the refusal's own words, or *added —
 /// indexing will begin shortly*), a 3px bar while it uploads — determinate
 /// only on committed bytes ([pct]), otherwise indeterminate — and the state
@@ -448,8 +448,9 @@ class KitQaRow extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.serif(
+                    SerifRole.name,
+                    t,
                     fontSize: 14,
-                    fontWeight: FontWeight.w500,
                     color: t.fg,
                   ),
                 ),

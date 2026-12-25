@@ -53,8 +53,9 @@ void main() {
   });
 
   // The serif's letters widen as its optical size falls. A title that followed
-  // its own size down wrapped a line early three to a row, into the prints.
-  for (final (window, least) in [(390.0, 18.0), (1280.0, 0.0)]) {
+  // its own size down wrapped a line early three to a row, into the prints; the
+  // `title` role holds it at 18 however small the cover is drawn.
+  for (final window in [390.0, 1280.0]) {
     testWidgets('a cover\'s title at $window keeps its optical size',
         (tester) async {
       tester.view.physicalSize = Size(window, 1000);
@@ -86,7 +87,7 @@ void main() {
           .value;
       final size = title.style!.fontSize!;
       expect(size, lessThan(12));
-      expect(opsz, least > size ? least : closeTo(size, 0.01));
+      expect(opsz, SerifRole.title.opsz);
     });
   }
 

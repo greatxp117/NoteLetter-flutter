@@ -276,9 +276,10 @@ class _PopoverPanel extends StatelessWidget {
                   Text(
                     headValue,
                     style: AppTheme.serif(
+                      SerifRole.title,
+                      t,
                       fontSize: 18,
                       height: 1.1,
-                      fontWeight: FontWeight.w500,
                       color: t.fg,
                     ),
                   ),

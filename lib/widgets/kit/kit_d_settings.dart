@@ -47,13 +47,13 @@ abstract final class KitDSet {
   /// 72 is for long sections) — at every width.
   static const double gap = 56;
 
-  /// `.set-row-title` — serif 600 18/24 at `--fg`, "opsz" 18.
+  /// `.set-row-title` — serif `title` 18/24 at `--fg`.
   static TextStyle title(BuildContext context) => AppTheme.serif(
+    SerifRole.title,
+    Tokens.of(context),
     fontSize: 18,
     height: 24 / 18,
-    fontWeight: FontWeight.w600,
     color: Tokens.of(context).fg,
-    opsz: 18,
   );
 
   /// `.set-row-desc` — sans 13/19 at `--fg-muted`.
@@ -112,6 +112,8 @@ class KitDSetNote extends StatelessWidget {
     child: Text(
       text,
       style: AppTheme.serif(
+        SerifRole.aside,
+        Tokens.of(context),
         fontSize: 16,
         height: 25 / 16,
         fontStyle: FontStyle.italic,
@@ -122,7 +124,7 @@ class KitDSetNote extends StatelessWidget {
 }
 
 /// Setup's replay as D's featured row (web `.dp-set .set-feature`): under a
-/// 1px `--fg` rule, `20px 0`, no card — the 52px chrome mark, a serif 19/600
+/// 1px `--fg` rule, `20px 0`, no card — the 52px chrome mark, a serif `title` 19
 /// title over a sans 13.5/1.5 description (at most 46ch), the action at the
 /// trailing edge; stacked on a phone.
 class KitDSetFeature extends StatelessWidget {
@@ -163,8 +165,9 @@ class KitDSetFeature extends StatelessWidget {
         Text(
           title,
           style: AppTheme.serif(
+            SerifRole.title,
+            t,
             fontSize: 19,
-            fontWeight: FontWeight.w600,
             color: t.fg,
           ),
         ),

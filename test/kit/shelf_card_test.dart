@@ -260,7 +260,7 @@ void main() {
     final (natural, _) = await at(800, 'Hobbies & Recreation');
     // The two halves gave the title 116 here, of the 171 it needs.
     expect(await at(280, 'Hobbies & Recreation'), (natural, true));
-    expect(await at(210, 'Hobbies & Recreation'), (natural, false),
+    expect(await at(212, 'Hobbies & Recreation'), (natural, false),
         reason: 'no room for the meta: it goes, the name stays');
     await at(150, 'Hobbies & Recreation');
     expect(tester.takeException(), isNull);

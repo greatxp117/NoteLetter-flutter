@@ -38,8 +38,8 @@ class BrandingPage extends StatelessWidget {
                       Text(
                         'NoteLetter Design System',
                         style: KitText.title(context,
+                            role: SerifRole.heading,
                             fontSize: 24,
-                            weight: FontWeight.w700,
                             color: theme.colorScheme.onSurface),
                       ),
                       Text(
@@ -64,7 +64,6 @@ class BrandingPage extends StatelessWidget {
                   'Core Principles',
                   style: KitText.title(context,
                       fontSize: 18,
-                      weight: FontWeight.w700,
                       color: theme.colorScheme.onSurface),
                 ),
                 const SizedBox(height: 16),
@@ -120,7 +119,6 @@ class BrandingPage extends StatelessWidget {
                   'Typography',
                   style: KitText.title(context,
                       fontSize: 18,
-                      weight: FontWeight.w700,
                       color: theme.colorScheme.onSurface),
                 ),
                 const SizedBox(height: 16),
@@ -159,7 +157,6 @@ class BrandingPage extends StatelessWidget {
                   'Color Palette',
                   style: KitText.title(context,
                       fontSize: 18,
-                      weight: FontWeight.w700,
                       color: theme.colorScheme.onSurface),
                 ),
                 const SizedBox(height: 16),
@@ -204,7 +201,6 @@ class BrandingPage extends StatelessWidget {
                   'Design Language',
                   style: KitText.title(context,
                       fontSize: 18,
-                      weight: FontWeight.w700,
                       color: theme.colorScheme.onSurface),
                 ),
                 const SizedBox(height: 16),
@@ -297,7 +293,6 @@ class _PrincipleCard extends StatelessWidget {
                   Text(title,
                       style: KitText.title(context,
                           fontSize: 14,
-                          weight: FontWeight.w700,
                           color: theme.colorScheme.onSurface)),
                   Text(
                     description,
@@ -341,8 +336,8 @@ class _TypographyCard extends StatelessWidget {
               name,
               style: (isSerif
                   ? KitText.title(context,
+                      role: SerifRole.heading,
                       fontSize: 22,
-                      weight: FontWeight.w700,
                       color: theme.colorScheme.onSurface)
                   // kit-ok: a type specimen draws the raw face on purpose
                   : TextStyle(fontFamily: 'Geist', 
@@ -367,9 +362,8 @@ class _TypographyCard extends StatelessWidget {
                     style: isSerif
                         ? KitText.title(context,
                                 fontSize: 14,
-                                weight: s.$2,
                                 color: theme.colorScheme.onSurface)
-                            .copyWith(fontStyle: s.$3)
+                            .copyWith(fontWeight: s.$2, fontStyle: s.$3)
                         // kit-ok: a type specimen draws the raw face on purpose
                         : TextStyle(fontFamily: 'Geist', 
                             fontSize: 14,
@@ -458,7 +452,6 @@ class _DesignLanguageCard extends StatelessWidget {
             Text(title,
                 style: KitText.title(context,
                     fontSize: 16,
-                    weight: FontWeight.w700,
                     color: theme.colorScheme.onSurface)),
             const SizedBox(height: 12),
             ...points.map((p) => Padding(

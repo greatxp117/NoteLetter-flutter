@@ -17,6 +17,8 @@ import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/theme/tokens.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 
+import '../support/serif_role.dart';
+
 String _css(String f) =>
     File('../NoteLetter-web/src/styles/$f').readAsStringSync();
 
@@ -86,8 +88,8 @@ void main() {
 
     final title = _style(tester, 'Receive a daily letter');
     expect(title.fontSize, _num(_prop(ob, '.ob-move-t', 'font-size')));
-    expect(title.fontWeight!.value,
-        int.parse(_prop(ob, '.ob-move-t', 'font-weight')));
+    expect(title.fontWeight,
+        webRole(_prop(ob, '.ob-move-t', 'font-weight')).weight(t));
     expect(title.fontSize! * title.height!, closeTo(bodyLine, 1e-9));
 
     final d = _style(tester, 'Each morning.');

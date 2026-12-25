@@ -17,12 +17,12 @@ import 'kit_d_parts.dart';
 import 'kit_lift.dart';
 
 TextStyle _name(Tokens t) => AppTheme.serif(
+  SerifRole.title,
+  t,
+  tracked: true,
   fontSize: 17,
   height: 23 / 17,
-  fontWeight: FontWeight.w600,
-  letterSpacing: -0.005 * 17,
   color: t.fg,
-  opsz: 18,
 );
 
 TextStyle _body(Tokens t, {double size = 14, double line = 21, Color? color}) =>
@@ -57,10 +57,11 @@ class KitGuideProse extends StatelessWidget {
                 child: Text(
                   p,
                   style: AppTheme.serif(
+                    SerifRole.reading,
+                    t,
                     fontSize: 18,
                     height: 30 / 18,
                     color: t.fg,
-                    opsz: 18,
                   ),
                 ),
               ),
@@ -129,9 +130,10 @@ class KitGuideSteps extends StatelessWidget {
                       child: Text(
                         '${i + 1}',
                         style: AppTheme.serif(
+                          SerifRole.figure,
+                          t,
                           fontSize: 22,
                           height: 23 / 22,
-                          fontWeight: FontWeight.w500,
                           fontStyle: FontStyle.italic,
                           color: t.accentText,
                         ),

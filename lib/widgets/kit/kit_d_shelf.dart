@@ -93,8 +93,9 @@ class KitShelfRow extends StatelessWidget {
       },
       builder: (context, hover, focus) {
         final style = AppTheme.serif(
+          on ? SerifRole.title : SerifRole.reading,
+          t,
           fontSize: 16,
-          fontWeight: on ? FontWeight.w600 : FontWeight.w400,
           fontStyle: sub || create ? FontStyle.italic : FontStyle.normal,
           color: on || (hover && !create) ? t.fg : t.fgMuted,
         );
@@ -246,7 +247,7 @@ class KitShelfSpines extends StatelessWidget {
 /// A shelf's sheet opens on its **mark** (`screens/library.md` §A shelf; the
 /// identity block's form, kit §29, `.rx-d-id.dp-shelf-id`): the four spines
 /// beside a mono caps [kicker] (*Shelf*, *Shelf · auto-created*,
-/// `--accent-text` 10.5/`0.14em`) over the shelf's [name] in serif 600 17/22
+/// `--accent-text` 10.5/`0.14em`) over the shelf's [name] in serif `title` 17/22
 /// (two lines at most), a `--rule` 18 under it. The running head does not draw
 /// it — the masthead above says it.
 class KitShelfIdentity extends StatelessWidget {
@@ -298,10 +299,11 @@ class KitShelfIdentity extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.serif(
+                    SerifRole.title,
+                    t,
+                    tracked: true,
                     fontSize: 17,
                     height: 22 / 17,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.01 * 17,
                     color: t.fg,
                   ),
                 ),
@@ -329,6 +331,8 @@ class KitDNote extends StatelessWidget {
     child: Text(
       text,
       style: AppTheme.serif(
+        SerifRole.aside,
+        Tokens.of(context),
         fontSize: 14,
         height: 21 / 14,
         fontStyle: FontStyle.italic,
@@ -418,7 +422,7 @@ class KitDFieldRow extends StatelessWidget {
 
 /// *In your letter*, in Shelf settings and, at 1024 or less, in *Edit shelf*
 /// (§Editing a shelf; `screens/library.md` §A shelf's place in the letter, ADR-122/185; web `.d-pnl .shelf-letter`), unboxed: *Feed
-/// today's letter* (serif 600 16/22) over its sentence (sans 13/19
+/// today's letter* (serif `title` 16/22) over its sentence (sans 13/19
 /// `--fg-muted`; *{Mode} by {shelf}.* after it while the shelf inherits), the
 /// switch at the trailing edge; while on, *How prominently* — a §34 Switch,
 /// *Lead* · *Mixed* — over its italic hint; *Use the parent's setting* while
@@ -487,9 +491,10 @@ class KitShelfLetter extends StatelessWidget {
                   Text(
                     'Feed today’s letter',
                     style: AppTheme.serif(
+                      SerifRole.title,
+                      t,
                       fontSize: 16,
                       height: 22 / 16,
-                      fontWeight: FontWeight.w600,
                       color: t.fg,
                     ),
                   ),
@@ -536,6 +541,8 @@ class KitShelfLetter extends StatelessWidget {
                 ? 'often opens your letter'
                 : 'blended in with the rest',
             style: AppTheme.serif(
+              SerifRole.aside,
+              t,
               fontSize: 13,
               fontStyle: FontStyle.italic,
               color: t.fgSubtle,

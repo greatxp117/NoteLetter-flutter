@@ -140,9 +140,9 @@ class _Head extends StatelessWidget {
                       // `.sc-ref`
                       KitText.title(
                         context,
+                        role: SerifRole.display,
                         fontSize: 30,
                         height: 1.05,
-                        tracking: -0.02,
                         letterpress: true,
                       ),
                 ),

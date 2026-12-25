@@ -37,7 +37,7 @@ bool _isNarrow(BuildContext context) =>
 
 /// One past session in the Sessions register (web `HistoryRow`, `.dp-study
 /// .st-hrow`): the date over its time in mono 11, the program's title in
-/// serif 500 17, the session's figures in sans 12 parted by dots, and its
+/// serif `name` 17, the session's figures in sans 12 parted by dots, and its
 /// chip — or, when nothing happened to it, a chevron. A rule under it, 14
 /// above and below; §36's hover reaching 12 past its text. At 900 and under
 /// the date drops under the title.
@@ -81,11 +81,11 @@ class KitStudyHistoryRow extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: AppTheme.serif(
+            SerifRole.name,
+            t,
             fontSize: 17,
             height: 22 / 17,
-            fontWeight: FontWeight.w500,
             color: t.fg,
-            opsz: 18,
           ),
         ),
         const SizedBox(height: 3),
@@ -245,10 +245,9 @@ class KitStudyQuestions extends StatelessWidget {
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTheme.serif(
+                                  on ? SerifRole.title : SerifRole.reading,
+                                  t,
                                   fontSize: 16,
-                                  fontWeight: on
-                                      ? FontWeight.w600
-                                      : FontWeight.w400,
                                   color: on || (hover && !done)
                                       ? t.fg
                                       : done
@@ -419,7 +418,7 @@ class KitStudyAnswered extends StatelessWidget {
 /// still being made, not made, caught up, and *That’s the session*. A
 /// surface card (`--border`, `--r-lg`, `24px 26px`, 28 above): an optional
 /// mono caps [eyebrow] ([eyebrowCritical] in `--critical-text`: *Not made*),
-/// the serif 600 20/27 [title], its serif 16/26 `--fg-lede` [paragraphs]
+/// the serif `heading` 20/27 [title], its serif 16/26 `--fg-lede` [paragraphs]
 /// (≤56ch, 10 apart), skeleton lines while the questions are drawn
 /// ([building]), and [actions] 18 under it.
 class KitStudyPanel extends StatelessWidget {
@@ -446,10 +445,11 @@ class KitStudyPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     final p = AppTheme.serif(
+      SerifRole.reading,
+      t,
       fontSize: 16,
       height: 26 / 16,
       color: t.fgLede,
-      opsz: 18,
     );
     return Container(
       width: double.infinity,
@@ -478,10 +478,10 @@ class KitStudyPanel extends StatelessWidget {
             child: Text(
               title,
               style: AppTheme.serif(
+                SerifRole.heading,
+                t,
                 fontSize: 20,
                 height: 27 / 20,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.01 * 20,
                 color: t.fg,
               ),
             ),
@@ -540,10 +540,11 @@ class KitStudyExcerpt extends StatelessWidget {
 
   /// The excerpt body's type (`.st-excerpt-body`): serif 15/24 `--fg-lede`.
   static TextStyle bodyStyle(BuildContext context) => AppTheme.serif(
+    SerifRole.reading,
+    Tokens.of(context),
     fontSize: 15,
     height: 24 / 15,
     color: Tokens.of(context).fgLede,
-    opsz: 16,
   );
 
   /// The same, as the html renderer's `body` — for `AppTheme.htmlStyles(…,
@@ -759,17 +760,18 @@ class KitStudyQuestionCard extends StatelessWidget {
           question,
           style: done
               ? AppTheme.serif(
+                  SerifRole.reading,
+                  t,
                   fontSize: 18,
                   height: 27 / 18,
                   color: t.fgMuted,
-                  opsz: 24,
                 )
               : AppTheme.serif(
+                  SerifRole.heading,
+                  t,
                   fontSize: 22,
                   height: 32 / 22,
-                  fontWeight: FontWeight.w500,
                   color: t.fg,
-                  opsz: 24,
                 ),
         ),
         if (revealed || done)
@@ -789,16 +791,18 @@ class KitStudyQuestionCard extends StatelessWidget {
                   answer,
                   style: done
                       ? AppTheme.serif(
+                          SerifRole.reading,
+                          t,
                           fontSize: 16,
                           height: 26 / 16,
                           color: t.fgMuted,
-                          opsz: 18,
                         )
                       : AppTheme.serif(
+                          SerifRole.reading,
+                          t,
                           fontSize: 18,
                           height: 29 / 18,
                           color: t.fg,
-                          opsz: 18,
                         ),
                 ),
               ],
@@ -1069,7 +1073,7 @@ class KitStudyProse extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    final base = AppTheme.serif(fontSize: 18, height: 30 / 18, color: t.fg, opsz: 18);
+    final base = AppTheme.serif(SerifRole.reading, t, fontSize: 18, height: 30 / 18, color: t.fg);
     final em = base.copyWith(fontStyle: FontStyle.italic, color: t.accent);
     return Padding(
       padding: const EdgeInsets.only(top: 4),
@@ -1156,11 +1160,11 @@ class KitStudyMoves extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(m.title,
                             style: AppTheme.serif(
+                              SerifRole.title,
+                              t,
                               fontSize: 17,
                               height: 23 / 17,
-                              fontWeight: FontWeight.w600,
                               color: t.fg,
-                              opsz: 18,
                             )),
                         const SizedBox(height: 4),
                         Text(m.description,
@@ -1247,7 +1251,7 @@ class KitStudyRefs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    final titleStyle = AppTheme.serif(fontSize: 17, height: 24 / 17, fontWeight: FontWeight.w600, color: t.fg, opsz: 18);
+    final titleStyle = AppTheme.serif(SerifRole.title, t, fontSize: 17, height: 24 / 17, color: t.fg);
     final meta = AppTheme.mono(fontSize: 11, height: 16 / 11, letterSpacing: 0.04 * 11, color: t.fgSubtle);
     final note = TextStyle(fontFamily: AppTheme.fontSans, fontSize: 13, height: 20 / 13, color: t.fgMuted);
     final fine = TextStyle(fontFamily: AppTheme.fontSans, fontSize: 12, height: 18 / 12, color: t.fgSubtle);

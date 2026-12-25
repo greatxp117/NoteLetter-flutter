@@ -66,7 +66,7 @@ class KitFormSection extends StatelessWidget {
     final t = Tokens.of(context);
     if (KitDScope.of(context)) {
       // Direction D (web `.dp-study .d-main .st-sec`): each group under a 1px
-      // `--fg` rule, padding 12, its eyebrow set as a serif 600 22 head 6 above
+      // `--fg` rule, padding 12, its eyebrow set as a serif `heading` 22 head 6 above
       // the lede; 48 between groups.
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -203,11 +203,11 @@ class KitFormRow extends StatelessWidget {
                 style: plain
                     ? _sans(13.5, t.fg, line: 21, weight: FontWeight.w600)
                     : AppTheme.serif(
+                        SerifRole.name,
+                        t,
                         fontSize: 16,
                         height: 21 / 16,
-                        fontWeight: FontWeight.w500,
                         color: t.fg,
-                        opsz: 18,
                       ),
               ),
             if (subtitle != null) ...[

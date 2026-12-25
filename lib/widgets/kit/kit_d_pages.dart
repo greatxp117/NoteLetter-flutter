@@ -14,7 +14,7 @@ import '../../theme/tokens.dart';
 import 'kit_d_parts.dart';
 
 /// The running head's leading mark in text (web `.d-peek-x`): a session's
-/// `№ 2` — or `§` once nothing is left to answer — in accent serif 600 16.5,
+/// `№ 2` — or `§` once nothing is left to answer — in accent serif `title` 16.5,
 /// for [KitLibPeek.mark].
 class KitPeekMark extends StatelessWidget {
   final String text;
@@ -24,12 +24,12 @@ class KitPeekMark extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     text,
     style: AppTheme.serif(
+      SerifRole.title,
+      Tokens.of(context),
       fontSize: 16.5,
       height: 22 / 16.5,
-      fontWeight: FontWeight.w600,
       letterSpacing: 0.06 * 16.5,
       color: Tokens.of(context).accentText,
-      opsz: 24,
     ),
   );
 }
@@ -92,7 +92,7 @@ class KitRuledRegister extends StatelessWidget {
 /// Asks the section headers inside it for a ported D page's **group head**
 /// (For your review's groups, `screens/review.md` §Composition; web
 /// `.dp-review .d-main .lib-section-h`): a 1px `--fg` rule, padding 12, the
-/// eyebrow set as a serif 600 22px title (its glyph dropped), the head's
+/// eyebrow set as a serif `heading` 22px title (its glyph dropped), the head's
 /// actions pushed right; [gap] between groups, and none above the [first]
 /// group that draws anything. The groups keep their own components — the
 /// Library's import and suggestion queues among them — so the head changes
@@ -142,12 +142,11 @@ class KitDGroupHead extends StatelessWidget {
       child: Text(
         title,
         style: AppTheme.serif(
+          SerifRole.heading,
+          t,
           fontSize: 22,
           height: 1.2,
-          fontWeight: FontWeight.w600,
-          letterSpacing: -0.01 * 22,
           color: t.fg,
-          opsz: 24,
         ).copyWith(shadows: AppShadows.letterpress),
       ),
     );
@@ -191,6 +190,8 @@ class KitDStanding extends StatelessWidget {
     child: Text(
       text,
       style: AppTheme.serif(
+        SerifRole.aside,
+        Tokens.of(context),
         fontSize: 14,
         height: 21 / 14,
         fontStyle: FontStyle.italic,

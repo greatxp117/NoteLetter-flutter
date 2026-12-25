@@ -371,7 +371,7 @@ class _ReadingSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // `.sc-day-h`: the label (`.lect-lbl` mono 9.5 / 0.12em), the
-          // reference (`.sc-day-ref` serif 21/600, -0.015em — not h3's 28)
+          // reference (`.sc-day-ref` serif `heading` 21, -0.015em — not h3's 28)
           // and the count (`.sc-day-ct` mono 10.5 / 0.1em at --fg-subtle),
           // gap 12 with the count pushed trailing; on a phone the row wraps
           // at gap 8 and the count FOLLOWS the reference (`margin-left: 0`).
@@ -508,8 +508,8 @@ class _DayPassage extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           KitMarkedText(r.chunk.text,
-              style: KitText.lede(context, fontSize: 15, height: 25)
-                  .copyWith(fontStyle: FontStyle.normal)),
+              style: KitText.bodyReading(context,
+                  fontSize: 15, height: 25, color: t.fgLede)),
         ],
       ),
     );
@@ -533,7 +533,7 @@ class _DayHead extends StatelessWidget {
             .copyWith(fontSize: 9.5, letterSpacing: 0.12 * 9.5));
     final ref = Text(reference,
         style: KitText.title(context,
-            fontSize: 21, weight: FontWeight.w600, tracking: -0.015));
+            role: SerifRole.heading, fontSize: 21));
     final ct = Text(count,
         style: KitText.monoCaps(context, color: t.fgSubtle)
             .copyWith(fontSize: 10.5, letterSpacing: 0.1 * 10.5));

@@ -209,8 +209,9 @@ class KitSetupChecklist extends StatelessWidget {
                 const SizedBox(width: AppSpacing.s2),
                 Text('$done of ${steps.length}',
                     style: AppTheme.serif(
+                        SerifRole.heading,
+                        t,
                         fontSize: 22,
-                        fontWeight: FontWeight.w600,
                         color: t.fg)),
               ]),
               const SizedBox(width: AppSpacing.s3),
@@ -271,6 +272,8 @@ class _SetupStepRow extends StatelessWidget {
                 child: Text(
                   step.label,
                   style: AppTheme.serif(
+                    SerifRole.name,
+                    t,
                     fontSize: 16,
                     height: 24 / 16,
                     color: step.done ? t.fgSubtle : t.fg,
@@ -392,6 +395,8 @@ class KitLibraryActions extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.serif(
+                    SerifRole.aside,
+                    t,
                     fontSize: phone ? 16 : 18,
                     fontStyle: FontStyle.italic,
                     color: t.fgSubtle,

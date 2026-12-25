@@ -2228,7 +2228,8 @@ class _KitTextFieldState extends State<KitTextField> {
           AppTheme.mono(fontSize: 15, color: color, letterSpacing: 0),
         // `.ss-input`
         KitFieldFace.serif =>
-          AppTheme.serif(fontSize: 15, color: color, letterSpacing: 0),
+          AppTheme.serif(SerifRole.reading, Tokens.of(context),
+              fontSize: 15, color: color, letterSpacing: 0),
         // `.sf-desc`
         KitFieldFace.sans => TextStyle(
             fontFamily: AppTheme.fontSans,
@@ -2664,7 +2665,7 @@ class KitSelect<T> extends StatelessWidget {
                 dropdownColor: t.surface,
                 iconEnabledColor: t.fgMuted,
                 style: face == KitFieldFace.serif
-                    ? AppTheme.serif(fontSize: 15, color: t.fg)
+                    ? AppTheme.serif(SerifRole.reading, t, fontSize: 15, color: t.fg)
                     : face == KitFieldFace.mono
                         ? AppTheme.mono(fontSize: 15, color: t.fg)
                         : TextStyle(
@@ -2892,7 +2893,7 @@ class KitCheckRow extends StatelessWidget {
 
 /// The reference's `.stepper` (app-responsive.css): `−` · the number · `+` · a
 /// unit line. The buttons are 34×34 at `--r-sm` with a sans 18 glyph, the
-/// number serif 28/500 at "opsz" 28 in a 28 minimum width, the unit sans 13 at
+/// number serif `heading` 28 in a 28 minimum width, the unit sans 13 at
 /// `--fg-muted`, 12 between parts. It drew a 32 pill and the number in mono 15
 /// until 2026-10-14 (found composing the program editor's session caps; no
 /// frame had shown one). The bounds are the caller's — the control never
@@ -2963,10 +2964,10 @@ class KitStepper extends StatelessWidget {
           child: Text('$value',
               textAlign: TextAlign.center,
               style: AppTheme.serif(
+                SerifRole.heading,
+                t,
                 fontSize: 28,
-                fontWeight: FontWeight.w500,
                 color: t.fg,
-                opsz: 28,
               )),
         ),
         _button(context, '+', canUp ? () => onChanged!(value + 1) : null),

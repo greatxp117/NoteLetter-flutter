@@ -62,11 +62,12 @@ class KitLibNotice extends StatelessWidget {
     final sentence = Text(
       text,
       style: AppTheme.serif(
+        SerifRole.aside,
+        t,
         fontSize: 17,
         height: 26 / 17,
         fontStyle: FontStyle.italic,
         color: t.fgLede,
-        opsz: 18,
       ),
     );
     final dismiss = onDismiss == null
@@ -397,6 +398,8 @@ class KitServiceRow extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTheme.serif(
+                        SerifRole.name,
+                        t,
                         fontSize: 16,
                         height: 21 / 16,
                         color: t.fg,
@@ -705,6 +708,8 @@ class KitLibProcMessage extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     text,
     style: AppTheme.serif(
+      SerifRole.aside,
+      Tokens.of(context),
       fontSize: small ? 13 : 14,
       height: small ? 18 / 13 : 20 / 14,
       fontStyle: FontStyle.italic,
@@ -716,7 +721,7 @@ class KitLibProcMessage extends StatelessWidget {
 // ── Being catalogued: the row (`.lx-proc`) ──────────────────────────────────
 
 /// A source in the pipeline as a register row: the cover's [word] for its
-/// type (mono caps `--fg-subtle`), the [title] (serif 500 16.5/22), its
+/// type (mono caps `--fg-subtle`), the [title] (serif `name` 16.5/22), its
 /// [stage], a 32px [bar] — or, when it needs the reader ([attention]), the
 /// detail [message] — then its [wait] sentence, its [refusal] and its
 /// [actions]. A container 720 or wider runs it as
@@ -785,9 +790,10 @@ class KitLibProcRow extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: AppTheme.serif(
+            SerifRole.name,
+            t,
             fontSize: 16.5,
             height: 22 / 16.5,
-            fontWeight: FontWeight.w500,
             color: t.fg,
           ),
         );
@@ -1053,9 +1059,10 @@ class KitArrivalSlip extends StatelessWidget {
                         maxLines: 5,
                         overflow: TextOverflow.ellipsis,
                         style: AppTheme.serif(
+                          SerifRole.title,
+                          t,
                           fontSize: 1.08 * em,
                           height: 1.18,
-                          fontWeight: FontWeight.w600,
                           color: t.fgMuted,
                         ),
                       ),
@@ -1066,6 +1073,8 @@ class KitArrivalSlip extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTheme.serif(
+                            SerifRole.aside,
+                            t,
                             fontSize: 0.8 * em,
                             fontStyle: FontStyle.italic,
                             color: t.fgSubtle,
@@ -1384,6 +1393,8 @@ class KitJumpLetters extends StatelessWidget {
                     child: Text(
                       c,
                       style: AppTheme.serif(
+                        SerifRole.reading,
+                        t,
                         fontSize: 15,
                         color: !have.contains(c)
                             ? t.fgSubtle
@@ -1405,7 +1416,7 @@ class KitJumpLetters extends StatelessWidget {
 // ── The running head's line (`LibPeek`, Add a source's peek) ─────────────────
 
 /// The Library's and Add a source's phone peek: a glyph, the [title] (serif
-/// 600 16.5/22), an optional mono caps [meta], and at the trailing edge a
+/// `title` 16.5/22), an optional mono caps [meta], and at the trailing edge a
 /// [count] in mono with its [tail] subtler (` of 7`, ` of 3 ready`). Every
 /// ported D page whose sheet is not a Contents peek draws this line too
 /// (F-145: Activity's sliders, the program editor's cards, a session's
@@ -1454,11 +1465,11 @@ class KitLibPeek extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTheme.serif(
+                SerifRole.title,
+                t,
                 fontSize: 16.5,
                 height: 22 / 16.5,
-                fontWeight: FontWeight.w600,
                 color: wait ? t.fgMuted : t.fg,
-                opsz: 18,
               ),
             ),
             meta: meta == null || meta!.isEmpty
@@ -1542,7 +1553,7 @@ class _TitleFirst extends StatelessWidget {
 
 /// `.lx-dz-card` — the empty catalogue's drop zone, a keyboard-operable
 /// control named [label]: the upload glyph (22, `--accent`), [title] (serif
-/// 600 20/1.2) and [sub] (sans 12.5/18 `--fg-muted`) on a 1.5px dashed
+/// `heading` 20/1.2) and [sub] (sans 12.5/18 `--fg-muted`) on a 1.5px dashed
 /// `--border-strong` card; hover `--accent` and `--hover`.
 class KitDropCard extends StatelessWidget {
   final String title;
@@ -1582,9 +1593,10 @@ class KitDropCard extends StatelessWidget {
               Text(
                 title,
                 style: AppTheme.serif(
+                  SerifRole.heading,
+                  t,
                   fontSize: 20,
                   height: 1.2,
-                  fontWeight: FontWeight.w600,
                   color: t.fg,
                 ),
               ),
@@ -1661,7 +1673,7 @@ class KitLibLinkField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    final style = AppTheme.serif(fontSize: 16, color: t.fg);
+    final style = AppTheme.serif(SerifRole.reading, t, fontSize: 16, color: t.fg);
     return ListenableBuilder(
       listenable: Listenable.merge([focusNode, controller]),
       builder: (context, _) {

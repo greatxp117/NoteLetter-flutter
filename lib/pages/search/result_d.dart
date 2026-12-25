@@ -55,7 +55,7 @@ class SearchRegister extends StatelessWidget {
 
 /// **A result, in D** (`spec/screens/search.md` §Composition; web `ResultD`).
 ///
-/// Its rank (`01`, mono, `--accent-text`), the source's title (serif 600
+/// Its rank (`01`, mono, `--accent-text`), the source's title (serif `title`
 /// 18/24 — the control that opens the row), under it the source's kind as its
 /// cover's label (kit §33 [kitTypeLabel], mono caps) and its first shelf (its
 /// §35 label), the score meter at the row's end; then the matched
@@ -139,7 +139,7 @@ class SearchResultD extends StatelessWidget {
             child: Text(
               title,
               style: KitText.title(context,
-                      fontSize: 18, height: 24 / 18, weight: FontWeight.w600)
+                      fontSize: 18, height: 24 / 18)
                   .copyWith(
                 decoration: hover ? TextDecoration.underline : null,
                 decorationColor: t.linkDecor,

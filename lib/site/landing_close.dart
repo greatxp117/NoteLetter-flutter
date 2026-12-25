@@ -86,7 +86,7 @@ class LandingFooter extends StatelessWidget {
     final brand = Row(mainAxisSize: MainAxisSize.min, children: [
       KitQuill(size: 24, color: paper),
       const SizedBox(width: 10),
-      KitWordmark(fontSize: narrow ? 15 : 17, color: paper, tracking: .11, opsz: 24),
+      KitWordmark(fontSize: narrow ? 15 : 17, color: paper),
     ]);
     final links = Wrap(spacing: 26, runSpacing: 8, children: [
       for (final (s, p) in LandingCopy.nav) link(s, () => onLink(p)),

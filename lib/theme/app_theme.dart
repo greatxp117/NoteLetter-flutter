@@ -6,6 +6,56 @@ import 'app_colors.dart';
 import 'app_page_transitions.dart';
 import 'app_radius.dart';
 
+/// The serif's seven roles (`spec/design-tokens.md` §Type, ADR-316).
+///
+/// What a line of `Source Serif 4` is FOR decides its weight, its optical size
+/// and its tracking; the screen decides only its size. Before them a screen
+/// picked its own numbers, and headlines were set at an optical size as large
+/// as themselves, where this face draws its thin strokes finest: the type read
+/// as too thin at any weight (Xavier, 2026-12-24). Dark steps every weight
+/// down, because light type on a dark ground looks heavier than it is.
+enum SerifRole {
+  /// A page's title and its section heads, 28 and up.
+  display(700, 680, 36, -0.024),
+
+  /// A head inside a page, 20 to 28.
+  heading(680, 660, 28, -0.016),
+
+  /// What a card, a row or a panel is called, and the **selected** row of a
+  /// list of [reading] or [name] rows.
+  title(650, 630, 18, -0.008),
+
+  /// The name of one row among many.
+  name(550, 530, 18),
+
+  /// A large italic numeral.
+  figure(600, 580, 36),
+
+  /// Text that is read.
+  reading(430, 410, 18),
+
+  /// Italic: a lede, a caption, a note.
+  aside(450, 430, 18);
+
+  const SerifRole(this.light, this.dark, this.opsz, [this.track]);
+
+  /// The weight on a light ground and on a dark one.
+  final int light, dark;
+  final double opsz;
+
+  /// In ems of the line's own size; null is none.
+  final double? track;
+
+  FontWeight weight(Tokens t) => FontWeight(t.isDark ? dark : light);
+
+  /// The optical size alone. The weight is the style's `fontWeight`, which the
+  /// engine turns into the face's own `wght`: named here as well, it would pin
+  /// every bolder run INSIDE the line at this weight, and the engine then
+  /// smears the thin outlines to look bold. Stored text did exactly that until
+  /// F-260 (a `<strong>` measured 28,993 of ink where the real bold is 33,717).
+  List<FontVariation> get axes => [FontVariation('opsz', opsz)];
+}
+
 class AppTheme {
   /// The style map every `Html()` in the app passes.
   ///
@@ -51,6 +101,10 @@ class AppTheme {
         //
         // A fragment that was never annotated carries none of these, so this
         // costs nothing where it does not apply.
+        //
+        // Each names its weight: the UI sans and the mono are bundled at fixed
+        // weights, and asked for the 430 of the serif around them they answer
+        // with their Medium.
         '.x-mark-aside': Style(
           margin: Margins.symmetric(vertical: 10),
           padding: HtmlPaddings.only(left: 12),
@@ -61,6 +115,7 @@ class AppTheme {
           display: Display.block,
           color: t.fgSubtle,
           fontFamily: fontMono,
+          fontWeight: FontWeight.w400,
           fontSize: FontSize(10),
           letterSpacing: 1.6,
           textTransform: TextTransform.uppercase,
@@ -68,6 +123,7 @@ class AppTheme {
         '.x-mark-aside .x-mark-body': Style(
           margin: Margins.only(top: 3),
           fontFamily: fontSans,
+          fontWeight: FontWeight.w400,
           fontSize: FontSize(14),
           lineHeight: LineHeight(21 / 14),
           color: t.fgMuted,
@@ -91,6 +147,7 @@ class AppTheme {
         '.x-mark-inline .x-mark-label': Style(
           color: t.fgSubtle,
           fontFamily: fontMono,
+          fontWeight: FontWeight.w400,
           fontSize: FontSize(10),
           letterSpacing: 1.6,
           textTransform: TextTransform.uppercase,
@@ -103,6 +160,7 @@ class AppTheme {
         // it, not by a gate.
         '.x-mark-inline .x-mark-body': Style(
           fontFamily: fontSans,
+          fontWeight: FontWeight.w400,
           fontSize: FontSize(12.5),
           margin: Margins.only(right: 4),
         ),
@@ -144,61 +202,72 @@ class AppTheme {
   static TextStyle _geist(double size, FontWeight weight, Color color) =>
       TextStyle(fontFamily: fontSans, fontSize: size, fontWeight: weight, color: color);
 
-  /// Serif (`Source Serif 4`) — display, headings and reading text.
+  /// Serif (`Source Serif 4`) — display, headings and reading text, in one of
+  /// its seven roles ([SerifRole]). A call names the role, the theme it is
+  /// drawn in and its size; never a weight or an optical size
+  /// (`test/contract/type_roles_test.dart`).
   ///
   /// Use this, never `GoogleFonts.sourceSerif4`. The font is bundled, so this
   /// resolves from the app package with no network and no silent fallback to
   /// the platform serif — which is exactly what the google_fonts path did when
   /// a fetch failed, invisibly, on every heading in the app.
   ///
-  /// It is a VARIABLE font: one asset covers the weight and optical-size axes,
-  /// so both are driven through `fontVariations` ([serifAxes]). `fontWeight`
-  /// is passed as well — it is what the engine falls back to for synthetic
-  /// bolding, and what any style-merging code reads. [opsz] is the role's
-  /// optical size where the reference sets one other than its size (the
-  /// reading roles' 18); left null it is the size.
-  static TextStyle serif({
+  /// It is a VARIABLE font: one asset covers the weight and optical-size axes
+  /// ([SerifRole.axes]).
+  ///
+  /// A `display` and a `heading` always carry their role's tracking. A `title`
+  /// carries it where the reference writes it ([tracked]: web does in five
+  /// rules, `.h4` and `.rx-d-t` among them) and inherits none elsewhere. A line
+  /// that states its own ([letterSpacing], in pixels) keeps it.
+  static TextStyle serif(
+    SerifRole role,
+    Tokens t, {
     double? fontSize,
-    FontWeight? fontWeight,
     Color? color,
     double? height,
     FontStyle? fontStyle,
     double? letterSpacing,
-    double? opsz,
+    bool tracked = false,
   }) {
-    final w = fontWeight ?? FontWeight.w400;
+    final track = tracked || role != SerifRole.title ? role.track : null;
     return TextStyle(
       fontFamily: fontSerif,
       fontSize: fontSize,
-      fontWeight: w,
-      fontVariations: serifAxes(w, opsz ?? fontSize),
+      fontWeight: role.weight(t),
+      fontVariations: role.axes,
       color: color,
       height: height,
       fontStyle: fontStyle,
-      letterSpacing: letterSpacing,
+      letterSpacing: letterSpacing ??
+          (track == null || fontSize == null ? null : track * fontSize),
     );
   }
 
-  /// The serif's two axes: the weight, and the optical size clamped to the
-  /// face's 8–60 (F-100). Web sets `font-variation-settings: "opsz" N` on most
-  /// serif roles and the browser's `font-optical-sizing: auto` gives every
-  /// other one its own size; Skia does neither, and a style that names no
-  /// `opsz` draws the face's default outlines — measured 7% wider than any
-  /// optical size web draws (`Library` 44/600: 165.8 against 141.9).
-  static List<FontVariation> serifAxes(FontWeight weight, double? opsz) => [
-        FontVariation('wght', weight.value.toDouble()),
-        if (opsz != null) FontVariation('opsz', opsz.clamp(8.0, 60.0)),
-      ];
-
-  /// Wraps a serif `Html()` body at the optical size [opsz] (F-100).
-  /// flutter_html's `Style` carries no font variations, but every span it
-  /// builds is a `Text.rich` that inherits them from [DefaultTextStyle] — so
-  /// the body, its headings and its emphasis take the size here, as `.ms-body`
-  /// gives all of them its `"opsz" 18`. Weight stays the engine's, as before.
-  static Widget htmlOpticalSize(double opsz, {required Widget child}) =>
+  /// Wraps a serif `Html()` body in the `reading` role. flutter_html's `Style`
+  /// carries no font variations, but every span it builds is a `Text.rich`
+  /// that inherits them from [DefaultTextStyle], so the body, its headings and
+  /// its emphasis take the optical size here (`.ms-body`), and each takes its
+  /// weight from its own `fontWeight` ([SerifRole.axes]).
+  static Widget htmlSerif(Tokens t, {required Widget child}) =>
       DefaultTextStyle.merge(
-        style: TextStyle(fontVariations: serifAxes(FontWeight.w400, opsz)),
+        style: TextStyle(
+            fontWeight: SerifRole.reading.weight(t),
+            fontVariations: SerifRole.reading.axes),
         child: child,
+      );
+
+  /// A heading inside a serif `Html()` body (`.ms-body h1`–`h4`,
+  /// `.orig-render h1`–`h4`): the `heading` role at [size], 1.25 leaded.
+  static Style htmlHeading(Tokens t, double size,
+          {required double top, required double bottom}) =>
+      Style(
+        fontFamily: fontSerif,
+        fontSize: FontSize(size),
+        fontWeight: SerifRole.heading.weight(t),
+        letterSpacing: SerifRole.heading.track! * size,
+        lineHeight: LineHeight(1.25),
+        margin: Margins.only(top: top, bottom: bottom),
+        color: t.fg,
       );
 
   /// Mono (`Geist Mono`) — code and caps-labels.
@@ -222,20 +291,17 @@ class AppTheme {
         letterSpacing: letterSpacing,
       );
 
-  static TextTheme _buildTextTheme(Color bodyColor, Color displayColor) {
+  static TextTheme _buildTextTheme(Tokens t, Color bodyColor, Color displayColor) {
+    TextStyle head(double size) => serif(
+        size >= 28 ? SerifRole.display : SerifRole.heading, t,
+        fontSize: size, color: displayColor);
     return TextTheme(
-      displayLarge: serif(
-        fontSize: 56, fontWeight: FontWeight.w400, color: displayColor),
-      displayMedium: serif(
-        fontSize: 48, fontWeight: FontWeight.w400, color: displayColor),
-      displaySmall: serif(
-        fontSize: 40, fontWeight: FontWeight.w400, color: displayColor),
-      headlineLarge: serif(
-        fontSize: 32, fontWeight: FontWeight.w700, color: displayColor),
-      headlineMedium: serif(
-        fontSize: 24, fontWeight: FontWeight.w700, color: displayColor),
-      headlineSmall: serif(
-        fontSize: 20, fontWeight: FontWeight.w400, color: displayColor),
+      displayLarge: head(56),
+      displayMedium: head(48),
+      displaySmall: head(40),
+      headlineLarge: head(32),
+      headlineMedium: head(24),
+      headlineSmall: head(20),
       titleLarge: _geist(18, FontWeight.w500, bodyColor),
       titleMedium: _geist(16, FontWeight.w500, bodyColor),
       titleSmall: _geist(14, FontWeight.w500, bodyColor),
@@ -301,7 +367,8 @@ class AppTheme {
     return ThemeData(
       colorScheme: colorScheme,
       fontFamily: fontSans,
-      textTheme: _buildTextTheme(AppColors.foregroundLight, AppColors.foregroundLight),
+      textTheme: _buildTextTheme(
+          Tokens.light, AppColors.foregroundLight, AppColors.foregroundLight),
       scaffoldBackgroundColor: AppColors.backgroundLight,
       pageTransitionsTheme: plainPageTransitions,
       cardTheme: CardThemeData(
@@ -332,8 +399,8 @@ class AppTheme {
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.sidebarLight,
         elevation: 0,
-        titleTextStyle: serif(
-          fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.foregroundLight),
+        titleTextStyle: serif(SerifRole.title, Tokens.light,
+            fontSize: 18, color: AppColors.foregroundLight),
         iconTheme: const IconThemeData(color: AppColors.foregroundLight),
       ),
       dividerColor: AppColors.borderLight,
@@ -434,7 +501,8 @@ class AppTheme {
     return ThemeData(
       colorScheme: colorScheme,
       fontFamily: fontSans,
-      textTheme: _buildTextTheme(AppColors.foregroundDark, AppColors.foregroundDark),
+      textTheme: _buildTextTheme(
+          Tokens.dark, AppColors.foregroundDark, AppColors.foregroundDark),
       scaffoldBackgroundColor: AppColors.backgroundDark,
       pageTransitionsTheme: plainPageTransitions,
       cardTheme: CardThemeData(
@@ -465,8 +533,8 @@ class AppTheme {
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.sidebarDark,
         elevation: 0,
-        titleTextStyle: serif(
-          fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.foregroundDark),
+        titleTextStyle: serif(SerifRole.title, Tokens.dark,
+            fontSize: 18, color: AppColors.foregroundDark),
         iconTheme: const IconThemeData(color: AppColors.foregroundDark),
       ),
       dividerColor: AppColors.borderDark,

@@ -142,6 +142,8 @@ class KitDLetterNone extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     text,
     style: AppTheme.serif(
+      SerifRole.aside,
+      Tokens.of(context),
       fontSize: 16,
       height: 24 / 16,
       fontStyle: FontStyle.italic,
@@ -228,7 +230,7 @@ class KitDThread extends StatelessWidget {
 
 /// The running head's line on a phone for a page whose sheet is not
 /// Contents (web `.d-peek` with a glyph): the glyph (16, `--fg-muted`), the
-/// line in serif 600 16.5/22, and a count at the trailing edge (mono 11.5) —
+/// line in serif `title` 16.5/22, and a count at the trailing edge (mono 11.5) —
 /// Support's status with its message count. Ask's own is the same anatomy
 /// with its history glyph (`KitAskPeek`).
 class KitDIconPeek extends StatelessWidget {
@@ -256,11 +258,11 @@ class KitDIconPeek extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppTheme.serif(
+              SerifRole.title,
+              t,
               fontSize: 16.5,
               height: 22 / 16.5,
-              fontWeight: FontWeight.w600,
               color: t.fg,
-              opsz: 18,
             ),
           ),
         ),

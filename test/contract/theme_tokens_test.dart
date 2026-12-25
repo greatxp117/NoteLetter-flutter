@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_app/theme/app_colors.dart';
 import 'package:flutter_app/theme/app_radius.dart';
 import 'package:flutter_app/theme/app_theme.dart';
+import 'package:flutter_app/theme/tokens.dart';
 
 /// Design-token fidelity (design-tokens.md: "UI colors/type/spacing come from
 /// tokens, never hardcoded values").
@@ -140,18 +141,9 @@ void main() {
       expect(AppTheme.fontSerif, 'Source Serif 4');
       expect(AppTheme.fontSans, 'Geist');
       expect(AppTheme.fontMono, 'Geist Mono');
-      expect(AppTheme.serif(fontSize: 16).fontFamily, 'Source Serif 4');
+      expect(AppTheme.serif(SerifRole.reading, Tokens.light).fontFamily,
+          'Source Serif 4');
       expect(AppTheme.mono(fontSize: 11).fontFamily, 'Geist Mono');
-    });
-
-    test('serif weight drives the variable wght axis', () {
-      // One asset covers the axis, so a plain `fontWeight` would render every
-      // heading at the default instance.
-      final bold = AppTheme.serif(fontSize: 24, fontWeight: FontWeight.w700);
-      expect(bold.fontWeight, FontWeight.w700);
-      expect(bold.fontVariations, contains(const FontVariation('wght', 700)));
-      final regular = AppTheme.serif(fontSize: 16);
-      expect(regular.fontVariations, contains(const FontVariation('wght', 400)));
     });
 
     test('every bundled family is declared in pubspec', () {

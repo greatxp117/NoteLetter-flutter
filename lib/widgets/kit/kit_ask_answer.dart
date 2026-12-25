@@ -79,10 +79,11 @@ class KitAskAnswer extends StatelessWidget {
       );
     }
     final prose = AppTheme.serif(
+      SerifRole.reading,
+      t,
       fontSize: 17,
       height: 28 / 17,
       color: t.fg,
-      opsz: 18,
     );
     final measure = 64 * KitText.ch(context, prose);
     final out = <Widget>[];
@@ -266,12 +267,12 @@ class KitAskTitle extends StatelessWidget {
         child: Text(
           text,
           style: AppTheme.serif(
+            SerifRole.display,
+            t,
             fontSize: size,
             height: phone ? 1.02 : 0.98,
-            fontWeight: FontWeight.w600,
-            letterSpacing: (phone ? -0.028 : -0.03) * size,
+            letterSpacing: phone ? -0.028 * size : null,
             color: t.fg,
-            opsz: 60,
           ).copyWith(shadows: AppShadows.letterpress),
         ),
       );
@@ -303,8 +304,8 @@ class KitAskWho extends StatelessWidget {
 }
 
 /// **The reader's question** — under a 2px `--fg` rule, 16 below it the mono
-/// caps *You*, 8 below that the question in serif 600 `clamp(24px, 2.6cqi,
-/// 32px)`/1.18, −0.016em, `opsz 36`. 56 above every question after the first
+/// caps *You*, 8 below that the question in serif `heading` `clamp(24px, 2.6cqi,
+/// 32px)`/1.18. 56 above every question after the first
 /// ([first] has none).
 class KitAskQuestion extends StatelessWidget {
   final String text;
@@ -333,12 +334,11 @@ class KitAskQuestion extends StatelessWidget {
                 text,
                 textWidthBasis: TextWidthBasis.longestLine,
                 style: AppTheme.serif(
+                  SerifRole.heading,
+                  t,
                   fontSize: size,
                   height: 1.18,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.016 * size,
                   color: t.fg,
-                  opsz: 36,
                 ),
               ),
             ],
@@ -403,11 +403,12 @@ class KitAskReply extends StatelessWidget {
             Text(
               line!,
               style: AppTheme.serif(
+                SerifRole.aside,
+                t,
                 fontSize: 16,
                 height: 25 / 16,
                 fontStyle: FontStyle.italic,
                 color: t.fgLede,
-                opsz: 18,
               ),
             ),
           ],
@@ -457,7 +458,7 @@ class KitAskCitations extends StatelessWidget {
 /// One passage in the register: `28px 30px 1fr`, gaps `6px 14px`, `14px 0`, a
 /// 1px `--rule` under — the index (serif italic 22, `--accent-text`,
 /// right-aligned), the source as its object (§33 Cover lead, 30; the §6.4
-/// plate until ADR-306), the source's title (serif 600 16.5/22)
+/// plate until ADR-306), the source's title (serif `title` 16.5/22)
 /// over the WHOLE excerpt (serif 15.5/24, §17.2 markers inline — nothing
 /// truncates it), and under them its [actions] (*Open*, the host link), gaps
 /// `6px 18px`. [marked]: a §25 marker just pointed here — `--accent-soft`.
@@ -503,11 +504,12 @@ class KitAskCitation extends StatelessWidget {
               '$index',
               textAlign: TextAlign.right,
               style: AppTheme.serif(
+                SerifRole.figure,
+                t,
                 fontSize: 22,
                 height: 1,
                 fontStyle: FontStyle.italic,
                 color: t.accentText,
-                opsz: 36,
               ),
             ),
           ),
@@ -523,21 +525,22 @@ class KitAskCitation extends StatelessWidget {
                 Text(
                   title,
                   style: AppTheme.serif(
+                    SerifRole.title,
+                    t,
                     fontSize: 16.5,
                     height: 22 / 16.5,
-                    fontWeight: FontWeight.w600,
                     color: t.fg,
-                    opsz: 18,
                   ),
                 ),
                 const SizedBox(height: 4),
                 KitMarkedText(
                   excerpt,
                   style: AppTheme.serif(
+                    SerifRole.reading,
+                    t,
                     fontSize: 15.5,
                     height: 24 / 15.5,
                     color: t.fg,
-                    opsz: 18,
                   ),
                 ),
                 if (actions.isNotEmpty) ...[
@@ -609,7 +612,7 @@ class KitAskNewConversation extends StatelessWidget {
                     context,
                     fontSize: 16,
                     height: 22,
-                    weight: active ? FontWeight.w600 : FontWeight.w400,
+                    role: active ? SerifRole.title : SerifRole.reading,
                     color: ink,
                   ),
                 ),
@@ -705,11 +708,11 @@ class KitAskConvo extends StatelessWidget {
     final t = Tokens.of(context);
     final cluster = actions.isNotEmpty && !renaming;
     final titleStyle = AppTheme.serif(
+      active ? SerifRole.title : SerifRole.name,
+      t,
       fontSize: 15.5,
       height: 1.2,
-      fontWeight: active ? FontWeight.w600 : FontWeight.w500,
       color: t.fg,
-      opsz: 16,
     );
     final open = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -766,11 +769,12 @@ class KitAskConvo extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: AppTheme.serif(
+                SerifRole.aside,
+                t,
                 fontSize: 13.5,
                 height: 16 / 13.5,
                 fontStyle: FontStyle.italic,
                 color: t.fgLede,
-                opsz: 14,
               ),
             ),
           ],
@@ -892,7 +896,7 @@ class _AskConvoButton extends StatelessWidget {
   }
 }
 
-/// §9.1's rename field: the title's role (serif 14/600, `opsz 16`) on
+/// §9.1's rename field: the title's role (serif `title` 14) on
 /// `--surface-raised`, a 1px `--accent-chip-border`, `--r-sm`, `2px 6px`
 /// (`.convo-rename`). Commits on Enter and on focus loss; Escape abandons —
 /// and the focus loss it causes must not then commit the abandoned draft.
@@ -970,11 +974,11 @@ class _AskRenameFieldState extends State<_AskRenameField> {
           textInputAction: TextInputAction.done,
           onSubmitted: (v) => widget.onCommit?.call(v),
           style: AppTheme.serif(
+            SerifRole.title,
+            t,
             fontSize: 14,
             height: 1.2,
-            fontWeight: FontWeight.w600,
             color: t.fg,
-            opsz: 16,
           ),
           decoration: InputDecoration(
             isDense: true,
@@ -995,7 +999,7 @@ class _AskRenameFieldState extends State<_AskRenameField> {
 
 /// The running head's line on Ask (§30, web `.d-peek-t` / `.d-peek-n`): the
 /// history glyph (16, `--fg-muted`), the open conversation's title — else
-/// *Conversations* — in serif 600 16.5/22, one line, and at the trailing edge
+/// *Conversations* — in serif `title` 16.5/22, one line, and at the trailing edge
 /// the count of conversations in mono 11.5. [count] null draws no count (the
 /// read is out, or refused): a figure that is not measured is left out.
 class KitAskPeek extends StatelessWidget {
@@ -1016,11 +1020,11 @@ class KitAskPeek extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppTheme.serif(
+              SerifRole.title,
+              t,
               fontSize: 16.5,
               height: 22 / 16.5,
-              fontWeight: FontWeight.w600,
               color: t.fg,
-              opsz: 18,
             ),
           ),
         ),

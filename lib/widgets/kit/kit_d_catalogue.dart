@@ -104,7 +104,7 @@ Color? _shelfColor(BuildContext context, KitShelfNode? home) => home == null
     : AppColors.shelfColor(home.color, dark: Tokens.of(context).isDark);
 
 /// §32 — List: §32's register rows under group heads that follow the order —
-/// the month added (serif 600 22 over a 1px `--fg` rule, the count in mono),
+/// the month added (serif `heading` 22 over a 1px `--fg` rule, the count in mono),
 /// or by initial under A–Z, a large italic accent letter (52; 36 in a column
 /// 600 or narrower) held beside its rows as they scroll, with a row of
 /// letters above that jumps to one; under Longest one run, each row's
@@ -192,12 +192,12 @@ class _KitLibRegisterState extends State<KitLibRegister> {
             final letter = Text(
               g.label ?? '',
               style: AppTheme.serif(
+                SerifRole.figure,
+                t,
                 fontSize: narrow ? 36 : 52,
                 height: 1,
                 fontStyle: FontStyle.italic,
-                fontWeight: FontWeight.w500,
                 color: t.accentText,
-                opsz: 60,
               ),
             );
             final key = _keyOf(g.key);
@@ -249,11 +249,11 @@ class _KitLibRegisterState extends State<KitLibRegister> {
                             Text(
                               g.label!,
                               style: AppTheme.serif(
+                                SerifRole.heading,
+                                t,
                                 fontSize: 22,
                                 height: 1.2,
-                                fontWeight: FontWeight.w600,
                                 color: t.fg,
-                                opsz: 24,
                               ),
                             ),
                             Padding(

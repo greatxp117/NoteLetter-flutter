@@ -117,10 +117,10 @@ class _KitRecipeBodyState extends State<KitRecipeBody> {
         // page `.h1`, which set a recipe's name at twice the reader's own.
         Text(r.title,
             style: AppTheme.serif(
+              SerifRole.heading,
+              Tokens.of(context),
               fontSize: 28,
               height: 1.15,
-              fontWeight: FontWeight.w500,
-              letterSpacing: -0.018 * 28,
               color: Tokens.of(context).fg,
             )),
         if (lead != null) ...[
@@ -396,8 +396,9 @@ class _Step extends StatelessWidget {
               softWrap: false,
               overflow: TextOverflow.visible,
               style: AppTheme.serif(
+                SerifRole.title,
+                t,
                 fontSize: 18,
-                fontWeight: FontWeight.w500,
                 color: t.fgMuted,
               ),
             ),

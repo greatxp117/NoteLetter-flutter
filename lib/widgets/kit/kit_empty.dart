@@ -166,7 +166,7 @@ class KitEmptyState extends StatelessWidget {
     final t = Tokens.of(context);
     return LayoutBuilder(builder: (context, c) {
       final size = (0.026 * c.maxWidth).clamp(26.0, 32.0);
-      final sub = KitText.lede(context, fontSize: 17, height: 27, opsz: 18);
+      final sub = KitText.lede(context, fontSize: 17, height: 27);
       return Align(
         alignment: Alignment.topLeft,
         child: ConstrainedBox(
@@ -190,12 +190,11 @@ class KitEmptyState extends StatelessWidget {
               AccentTitle(
                 title,
                 style: AppTheme.serif(
+                  SerifRole.heading,
+                  t,
                   fontSize: size,
                   height: 1.12,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.02 * size,
                   color: t.fg,
-                  opsz: 30,
                 ).copyWith(shadows: AppShadows.letterpress),
               ),
               // An empty standfirst draws nothing (web's `.be-title` alone,
@@ -250,10 +249,8 @@ class KitEmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     if (KitDScope.of(context)) return _d(context);
     final t = Tokens.of(context);
-    // `.empty-state-sub` names its optical size, "opsz" 18 (Study's keeps it);
-    // the quiet form's `inherit` leaves the browser's own, the size's.
     final sub = KitText.lede(context,
-        fontSize: 16, height: _studyForm ? 25 : 24, opsz: quiet ? null : 18);
+        fontSize: 16, height: _studyForm ? 25 : 24);
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
@@ -288,20 +285,18 @@ class KitEmptyState extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: quiet
                     ? AppTheme.serif(
+                        SerifRole.heading,
+                        t,
                         fontSize: 22,
                         height: 30 / 22,
-                        fontWeight: FontWeight.w600,
                         color: t.fg,
                       )
                     : AppTheme.serif(
+                        SerifRole.heading,
+                        t,
                         fontSize: 28,
                         height: _studyForm ? 34 / 28 : 1.1,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -0.02 * 28,
                         color: t.fg,
-                        // `.empty-state-title`'s "opsz" 30; Study's `inherit`
-                        // leaves the size's own.
-                        opsz: _studyForm ? null : 30,
                       ).copyWith(shadows: AppShadows.letterpress),
               ),
               SizedBox(height: quiet ? 8 : 10),
@@ -396,6 +391,8 @@ class _KitSuggestionState extends State<KitSuggestion> {
               Expanded(
                 child: Text(widget.label,
                     style: AppTheme.serif(
+                        SerifRole.reading,
+                        t,
                         fontSize: 17, height: 23 / 17, color: t.fg)),
               ),
             ],
@@ -429,9 +426,9 @@ class _KitSuggestionState extends State<KitSuggestion> {
               Expanded(
                 child: Text(
                   widget.label,
-                  // `.empty-state-row span`: 16/22, "opsz" 18.
+                  // `.empty-state-row span`: 16/22.
                   style: KitText.lede(context,
-                      fontSize: 16, height: 22, opsz: 18),
+                      fontSize: 16, height: 22),
                 ),
               ),
             ],
@@ -446,7 +443,7 @@ class _KitSuggestionState extends State<KitSuggestion> {
 /// with suggestion rows (`screens/library.md` §Composition).
 ///
 /// Dashed 1.5px `--border-strong` on `--bg`, `--r-lg`, `44px 28px` padding,
-/// the upload glyph at `--fg-subtle`, a serif 22/600 title and a SANS 14
+/// the upload glyph at `--fg-subtle`, a serif `heading` 22 title and a SANS 14
 /// `--fg-muted` help line (`.empty-dropzone`) — and, where the call site asks,
 /// the accepted formats as source pills (`.dz-formats`: the library's empty
 /// state carries them, Sources' add panel does not). The offer is the zone itself: a reader
@@ -458,7 +455,7 @@ class _KitSuggestionState extends State<KitSuggestion> {
 /// looking like a target.
 ///
 /// [compact] is quick add's zone (`.qa-drop`, F-152): one row — the glyph (26,
-/// `--fg-subtle`) leading a serif 16/600 title over a sans 12.5 `--fg-muted`
+/// `--fg-subtle`) leading a serif `title` 16 title over a sans 12.5 `--fg-muted`
 /// help line — on `--bg` behind the same 1.5px dash at `--r-md`, padded
 /// `16px 18px`; the dash turns `--accent-chip-border` on hover. No formats.
 class KitDropZone extends StatefulWidget {
@@ -510,9 +507,10 @@ class _KitDropZoneState extends State<KitDropZone> {
                 children: [
                   Text(widget.title,
                       style: AppTheme.serif(
+                        SerifRole.title,
+                        t,
                         fontSize: 16,
                         height: 1.3,
-                        fontWeight: FontWeight.w600,
                         color: t.fg,
                       )),
                   const SizedBox(height: 1),
@@ -593,9 +591,10 @@ class _KitDropZoneState extends State<KitDropZone> {
                   widget.title,
                   textAlign: TextAlign.center,
                   style: AppTheme.serif(
+                    SerifRole.heading,
+                    t,
                     fontSize: 22,
                     height: 1.2,
-                    fontWeight: FontWeight.w600,
                     color: t.fg,
                   ),
                 ),
@@ -834,9 +833,10 @@ class KitNumberedMove extends StatelessWidget {
         const SizedBox(height: 4),
         Text(title,
             style: AppTheme.serif(
+              SerifRole.title,
+              t,
               fontSize: 18,
               height: 24 / 18,
-              fontWeight: FontWeight.w600,
               color: t.fg,
             )),
         const SizedBox(height: 3),
@@ -912,7 +912,7 @@ class KitNumberedMove extends StatelessWidget {
 ///
 /// A row is `.st-move`'s own type, not [KitNumberedMove.content] (onboarding's
 /// ruled row is a different spelling): the numeral mono 10 / 0.14em at
-/// `--fg-subtle` on the body's 24 line, the title serif 17/23 "opsz" 18 two
+/// `--fg-subtle` on the body's 24 line, the title serif `title` 17/23 two
 /// under it, the line sans 13/20 four under that.
 class _MoveGroup extends StatelessWidget {
   final List<KitNumberedMove> moves;
@@ -936,11 +936,11 @@ class _MoveGroup extends StatelessWidget {
         const SizedBox(height: 2),
         Text(m.title,
             style: AppTheme.serif(
+              SerifRole.title,
+              t,
               fontSize: 17,
               height: 23 / 17,
-              fontWeight: FontWeight.w600,
               color: t.fg,
-              opsz: 18,
             )),
         const SizedBox(height: 4),
         Text(m.description,

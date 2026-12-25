@@ -74,7 +74,7 @@ class KitProgramCard extends StatelessWidget {
     final wide = MediaQuery.sizeOf(context).width >= 768;
     // Direction D (`screens/study.md` §Composition; web `.dp-study .st-prog`):
     // the programs are a ruled register, not cards — each program 24 top and
-    // bottom with a rule under it, its title serif 600 24 (`--fg-muted` while
+    // bottom with a rule under it, its title serif `heading` 24 (`--fg-muted` while
     // off). [KitDScope] asks, so the screen never chooses the form.
     final d = KitDScope.of(context);
     final sans13 = TextStyle(
@@ -96,19 +96,17 @@ class KitProgramCard extends StatelessWidget {
               title,
               style: d
                   ? AppTheme.serif(
+                      SerifRole.heading,
+                      t,
                       fontSize: 24,
                       height: 1.15,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -0.014 * 24,
-                      opsz: 36,
                       color: on ? t.fg : t.fgMuted,
                     )
                   : AppTheme.serif(
+                      SerifRole.heading,
+                      t,
                       fontSize: 22,
                       height: 28 / 22,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -0.012 * 22,
-                      opsz: 24,
                       color: t.fg,
                     ),
             ),

@@ -24,23 +24,7 @@ import 'package:flutter_app/widgets/kit/kit.dart';
 import 'package:flutter_app/widgets/kit/kit_wordmark_path.g.dart';
 
 const _web = '../NoteLetter-web/src/styles/app-opening.css';
-const _json = 'assets/opening/wordmark.json';
-
-/// The contracts commit the name's outlines were drawn from. The wordmark is
-/// thicker since (2026-12-24, ADR-316 item 5) and is F-260's to port, so its
-/// drawing is read from this commit, not from the tree.
-const _drawnRef = 'faf49ba3';
-
-String _drawn() {
-  final r = Process.runSync('git', [
-    '-C',
-    '../NoteLetter-contracts',
-    'show',
-    '$_drawnRef:$_json',
-  ]);
-  if (r.exitCode != 0) fail('git show $_drawnRef:$_json — ${r.stderr}');
-  return r.stdout as String;
-}
+const _json = '../NoteLetter-contracts/assets/opening/wordmark.json';
 
 /// A keyframes block's stops as (fraction, value).
 List<(double, double)> _stops(String css, String name, String fn) {
@@ -142,7 +126,7 @@ void main() {
 
   group('one signature, two clients', () {
     test('the name is the contracts\' wordmark', () {
-      final j = jsonDecode(_drawn()) as Map;
+      final j = jsonDecode(File(_json).readAsStringSync()) as Map;
       expect(kWordmarkInkLeft, closeTo((j['inkLeft'] as num).toDouble(), .01));
       expect(kWordmarkWidth, closeTo((j['width'] as num).toDouble(), .01));
       expect(kWordmarkCapTop, closeTo((j['capTop'] as num).toDouble(), .01));

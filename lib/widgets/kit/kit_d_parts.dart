@@ -540,12 +540,11 @@ class KitSectionHead extends StatelessWidget {
           child: Text(
             title,
             style: AppTheme.serif(
+              small ? SerifRole.heading : SerifRole.display,
+              t,
               fontSize: size,
               height: 1.1,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.018 * size,
               color: t.fg,
-              opsz: small ? 24 : 40,
             ).copyWith(shadows: AppShadows.letterpress),
           ),
         ),
@@ -708,13 +707,13 @@ class KitSecHead extends StatelessWidget {
             child: Text(
               '§ ${KitD.numeral(n)}',
               style: AppTheme.serif(
+                SerifRole.figure,
+                t,
                 fontSize: 32,
                 height: 1,
-                fontWeight: FontWeight.w500,
                 fontStyle: FontStyle.italic,
                 letterSpacing: -0.02 * 32,
                 color: t.accent,
-                opsz: 60,
               ),
             ),
           ),
@@ -725,10 +724,10 @@ class KitSecHead extends StatelessWidget {
               child: Text(
                 title,
                 style: AppTheme.serif(
+                  SerifRole.heading,
+                  t,
                   fontSize: 28,
                   height: 1.1,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.016 * 28,
                   color: t.fg,
                 ),
               ),
@@ -1115,7 +1114,7 @@ class KitShelvesViewToggle extends StatelessWidget {
 /// §35 — a source's shelf as a cloth label (UI-only at 5.98.0; web
 /// `kit/d/ShelfTag.jsx`, `.d-tag`): a 6×15 spine in the shelf's cloth
 /// ([kitTagCloth], shaded on its trailing edge) leads the title in serif
-/// 500 15/1 in `--fg`, on the shelf's colour at 13% and ringed in it at 36%
+/// `name` 15/1 in `--fg`, on the shelf's colour at 13% and ringed in it at 36%
 /// (an inset 1px), 26 tall, `0 10px 0 7px`, gap 7, radius `--r-c-24`; the
 /// colour is the label's, never the text's. *Unshelved*: no ground, ring or
 /// leading padding, a hollow spine (1.25 `--border-strong`), italic 400
@@ -1200,11 +1199,12 @@ class KitShelfTag extends StatelessWidget {
         : title!;
     final dash = none && noneWord == null && text != 'Unshelved';
     final style = AppTheme.serif(
+      none && !dash ? SerifRole.aside : SerifRole.name,
+      t,
       fontSize: 15,
       height: 1.3,
-      fontWeight: none && !dash ? FontWeight.w400 : FontWeight.w500,
-      fontStyle: none && !dash ? FontStyle.italic : FontStyle.normal,
       letterSpacing: -0.005 * 15,
+      fontStyle: none && !dash ? FontStyle.italic : FontStyle.normal,
       color: none ? t.fgMuted : t.fg,
     );
     final shelf = color ?? t.borderStrong;
@@ -1356,9 +1356,10 @@ class _KitShelfNameFieldState extends State<KitShelfNameField> {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     final style = AppTheme.serif(
+      SerifRole.name,
+      t,
       fontSize: 15,
       height: 1.3,
-      fontWeight: FontWeight.w500,
       letterSpacing: -0.005 * 15,
       color: t.fg,
     );
@@ -1648,9 +1649,10 @@ class KitRegisterRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTheme.serif(
+                      SerifRole.name,
+                      t,
                       fontSize: 17,
                       height: 23 / 17,
-                      fontWeight: FontWeight.w500,
                       color: t.fg,
                     ),
                   ),
@@ -1673,6 +1675,8 @@ class KitRegisterRow extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTheme.serif(
+                SerifRole.aside,
+                t,
                 fontSize: 15,
                 fontStyle: FontStyle.italic,
                 color: t.fgLede,
@@ -1823,6 +1827,8 @@ class KitGrowField extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     final style = AppTheme.serif(
+      SerifRole.aside,
+      t,
       fontSize: 17,
       height: 24 / 17,
       fontStyle: FontStyle.italic,

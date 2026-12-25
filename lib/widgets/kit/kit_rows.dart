@@ -192,9 +192,10 @@ class _KitSourceRowState extends State<KitSourceRow> {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: AppTheme.serif(
+                              SerifRole.name,
+                              t,
                               fontSize: 17,
                               height: 22 / 17,
-                              fontWeight: FontWeight.w500,
                               color: t.fg,
                             ),
                           ),
@@ -512,13 +513,14 @@ class _KitTimelineRowState extends State<KitTimelineRow>
                                   color: t.fgSubtle)),
                           Text(
                             widget.subject,
-                            style: TextStyle(
-                              fontFamily: d
-                                  ? AppTheme.fontSerif
-                                  : AppTheme.fontSans,
-                              fontSize: d ? 16.5 : 14,
-                              height: d ? 23 / 16.5 : null,
-                              fontWeight: FontWeight.w600,
+                            style: (d
+                                    ? AppTheme.serif(SerifRole.title, t,
+                                        fontSize: 16.5, height: 23 / 16.5)
+                                    : const TextStyle(
+                                        fontFamily: AppTheme.fontSans,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600))
+                                .copyWith(
                               color: t.fg,
                               decoration: _hover && widget.onTap != null
                                   ? TextDecoration.underline
@@ -723,7 +725,7 @@ class KitSettingRow extends StatelessWidget {
     final compact =
         MediaQuery.sizeOf(context).width < AppSpacing.compactWidth;
     // Direction D's Settings and Notifications (web `.dp-set .d-main
-    // .set-row*`): the title serif 600 18/24, the description sans 13/19 at
+    // .set-row*`): the title serif `title` 18/24, the description sans 13/19 at
     // most 64ch, the row `18px 0` — the plate, the gap and the control as
     // before.
     final d = KitDSetScope.of(context);

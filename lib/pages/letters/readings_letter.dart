@@ -209,7 +209,7 @@ class _OptIn extends StatelessWidget {
           Text(
             'The readings letter',
             style: KitText.title(context,
-                fontSize: 25, height: 1.15, tracking: -0.015, letterpress: true),
+                role: SerifRole.heading, fontSize: 25, height: 1.15, letterpress: true),
           ),
           const SizedBox(height: 10),
           ConstrainedBox(

@@ -25,9 +25,10 @@ import '../theme/app_shadows.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import '../widgets/kit/kit_d_covers.dart' show KitCover;
-import '../widgets/kit/kit_shell.dart' show KitQuill;
+import '../widgets/kit/kit_shell.dart' show KitQuill, KitWordmark;
 import 'depth_score.dart';
 import 'landing_bits.dart' show landingTop;
+import 'landing_parts.dart' show landingSerif;
 import 'landing_reel.dart' show reelTimecode;
 import 'reel_motion.dart' show clamp01, lerp, seg;
 
@@ -67,7 +68,7 @@ TextStyle _serif(
   double tracking = 0,
   bool italic = false,
 }) =>
-    AppTheme.serif(
+    landingSerif(
       fontSize: size,
       fontWeight: weight,
       color: c,
@@ -75,26 +76,6 @@ TextStyle _serif(
       fontStyle: italic ? FontStyle.italic : null,
       letterSpacing: tracking * size,
     ).copyWith(leadingDistribution: TextLeadingDistribution.even);
-
-/// The wordmark's spans (`.wordmark`, kit_shell's KitWordmark): NOTELETTER in
-/// serif 600 caps tracked 0.12em, its two initials at 1.24em. Built here so
-/// what is measured is what is drawn.
-TextSpan _wordmark(double size, Color c) {
-  TextStyle st(double s) => AppTheme.serif(
-        fontSize: s,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.12 * size,
-        height: 1,
-        color: c,
-      ).copyWith(fontVariations: const [FontVariation('wght', 600), FontVariation('opsz', 28)]);
-  final init = st(size * 1.24);
-  return TextSpan(style: st(size), children: [
-    TextSpan(text: 'N', style: init),
-    const TextSpan(text: 'OTE'),
-    TextSpan(text: 'L', style: init),
-    const TextSpan(text: 'ETTER'),
-  ]);
-}
 
 TextPainter _tp(InlineSpan s, {double? maxWidth, int? maxLines}) =>
     TextPainter(text: s, textDirection: TextDirection.ltr, maxLines: maxLines)
@@ -224,7 +205,7 @@ _Measure _measure(DepthScore score, _Type ty) {
   final room = 1.07 * fs;
   final row = _tp(TextSpan(text: 'brings them back', style: ty.boardAcc));
   final rowBase = _base(row);
-  final wm = _tp(_wordmark(fs * 0.8, ty.t.fg));
+  final wm = _tp(KitWordmark.span(fs * 0.8, ty.t.fg));
   final by = _tp(TextSpan(text: 'by ', style: ty.board)).width;
   final them = _tp(TextSpan(text: ' them.', style: ty.board)).width;
   final verbW = [for (final v in depthVerbs) _tp(TextSpan(text: v, style: ty.verb)).width + fs * 0.06];
@@ -1012,7 +993,7 @@ class _Cast extends StatelessWidget {
   /// baseline ([size] the board's type, [room] the room's width).
   Widget _lockup(double size, double room, {double? mark}) {
     final s = (mark ?? size) / 50;
-    final wm = _tp(_wordmark(size * 0.8, t.fg));
+    final wm = _tp(KitWordmark.span(size * 0.8, t.fg));
     final row = _tp(TextSpan(text: 'x', style: _serif(size, t.fg, height: g.lh / g.fs)));
     final base = size == g.fs ? m.rowBase : _base(row);
     final h = mark == null ? m.lineH : base + 8;
@@ -1028,7 +1009,7 @@ class _Cast extends StatelessWidget {
         Positioned(
           left: room,
           top: base - _base(wm),
-          child: Text.rich(_wordmark(size * 0.8, t.fg), softWrap: false),
+          child: Text.rich(KitWordmark.span(size * 0.8, t.fg), softWrap: false),
         ),
       ]),
     );
@@ -1477,7 +1458,7 @@ class _Cast extends StatelessWidget {
                         child: KitQuill(size: 13, color: t.seal),
                       ),
                       const SizedBox(width: 8),
-                      Text.rich(_wordmark(11, t.fg)),
+                      Text.rich(KitWordmark.span(11, t.fg)),
                       const Spacer(),
                       Text('VOL. I · NO. 31 · MONDAY', style: ty.lf),
                     ]),

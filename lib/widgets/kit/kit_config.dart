@@ -301,7 +301,7 @@ class KitConfigStatic extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text,
-    style: AppTheme.serif(fontSize: 15, color: Tokens.of(context).fg),
+    style: AppTheme.serif(SerifRole.reading, Tokens.of(context), fontSize: 15, color: Tokens.of(context).fg),
   );
 }
 

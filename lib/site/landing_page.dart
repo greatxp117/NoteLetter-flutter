@@ -209,7 +209,7 @@ class _Bar extends StatelessWidget {
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         KitQuill(size: 26, color: t.fg),
         const SizedBox(width: 10),
-        KitWordmark(fontSize: w <= 560 ? 15 : 17, color: t.fg, tracking: .11, opsz: 24),
+        KitWordmark(fontSize: w <= 560 ? 15 : 17, color: t.fg),
       ]),
     );
     Widget word(String s, VoidCallback onTap, {double v = 6, bool link = false}) => LandingTap(

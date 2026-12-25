@@ -155,8 +155,8 @@ class KitNoteBody extends StatelessWidget {
             color: linked ? t.accentSoft : t.accentSoft.withValues(alpha: 0),
             borderRadius: AppRadius.xsR,
           ),
-          child: AppTheme.htmlOpticalSize(
-            18,
+          child: AppTheme.htmlSerif(
+            t,
             child: Html(
               data: markSanitizedHtml(html),
               extensions: AppTheme.htmlExtensions,
@@ -196,7 +196,7 @@ class KitNoteEditField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    final style = AppTheme.serif(fontSize: 17, height: 26 / 17, color: t.fg);
+    final style = AppTheme.serif(SerifRole.reading, t, fontSize: 17, height: 26 / 17, color: t.fg);
     return Container(
       constraints: const BoxConstraints(maxHeight: 320),
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),

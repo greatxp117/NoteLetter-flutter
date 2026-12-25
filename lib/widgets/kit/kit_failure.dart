@@ -91,6 +91,8 @@ class KitFailureBlock extends StatelessWidget {
           Text(
             detail,
             style: AppTheme.serif(
+              SerifRole.aside,
+              t,
               fontSize: 14,
               height: 20 / 14,
               fontStyle: FontStyle.italic,

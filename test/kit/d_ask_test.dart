@@ -335,7 +335,7 @@ void main() {
             lessThan(tester.getTopLeft(find.text('EARLIER')).dy));
         expect(find.byType(KitAskConvo), findsNWidgets(2));
         expect(find.text('RECIPES'), findsOneWidget, reason: '§9.2 scope');
-        // The open entry: the accent dot and weight 600.
+        // The open entry: the accent dot and the `title` weight.
         final dot = find.byKey(const ValueKey('ask-convo-dot'));
         expect(dot, findsOneWidget);
         expect(
@@ -344,7 +344,7 @@ void main() {
         final open = tester.widget<Text>(find.descendant(
             of: find.byKey(const ValueKey('ask-convo-t1')),
             matching: find.text(_pasta)));
-        expect(open.style!.fontWeight, FontWeight.w600);
+        expect(open.style!.fontWeight, SerifRole.title.weight(_t(b)));
         expect(find.bySemanticsLabel('Rename “$_pasta”'), findsOneWidget);
         expect(find.bySemanticsLabel('Delete “$_pasta”'), findsOneWidget);
         await _unmount(tester);
@@ -407,12 +407,12 @@ void main() {
               size: size,
               b: b);
           final t = _t(b);
-          // The question: mono caps You over the serif 600 head.
+          // The question: mono caps You over the serif `heading`.
           expect(find.text('YOU'), findsOneWidget);
           expect(find.text('YOUR LIBRARY'), findsOneWidget);
           final q = tester
               .widgetList<Text>(find.text(_pasta))
-              .where((w) => w.style?.fontWeight == FontWeight.w600)
+              .where((w) => w.style?.fontWeight == SerifRole.heading.weight(t))
               .toList();
           expect(q, isNotEmpty);
           // The paragraph's [n] is a chip, never the bracketed text.

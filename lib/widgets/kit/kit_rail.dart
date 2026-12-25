@@ -365,9 +365,10 @@ class _KitRailEntryState extends State<KitRailEntry> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: AppTheme.serif(
+                                    SerifRole.title,
+                                    t,
                                     fontSize: 14,
                                     height: 1.2,
-                                    fontWeight: FontWeight.w600,
                                     color: t.fg,
                                   ),
                                 ),
@@ -556,9 +557,10 @@ class _RenameFieldState extends State<_RenameField> {
         textInputAction: TextInputAction.done,
         onSubmitted: (v) => widget.onCommit?.call(v),
         style: AppTheme.serif(
+          SerifRole.title,
+          t,
           fontSize: 14,
           height: 1.2,
-          fontWeight: FontWeight.w600,
           color: t.fg,
         ),
         decoration: InputDecoration(

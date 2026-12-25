@@ -13,7 +13,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:flutter_app/theme/app_theme.dart';
+import 'package:flutter_app/theme/tokens.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+
+import '../support/serif_role.dart';
 
 Widget _app(Widget child) => MaterialApp(
       theme: AppTheme.light,
@@ -180,18 +183,17 @@ void main() {
         KitSuggestion(icon: Icons.add, label: 'Add a source', onTap: () {}),
       ],
     )));
-    double? opsz(TextStyle st) =>
-        st.fontVariations?.firstWhere((v) => v.axis == 'opsz').value;
-    double named(String sel) => double.parse(RegExp(r'"opsz"\s*(\d+)')
-        .firstMatch(_prop(kit, sel, 'font-variation-settings'))!
-        .group(1)!);
+    void takes(String text, String sel) {
+      final role = webRole(_prop(kit, sel, 'font-weight'));
+      final st = _style(tester, text);
+      expect(st.fontWeight, role.weight(Tokens.light), reason: sel);
+      expect(st.fontVariations, role.axes, reason: sel);
+    }
+
     final s = _style(tester, line);
-    // `.empty-state-sub` / `.empty-state-title` name their optical sizes.
-    expect(opsz(s), named('.empty-state-sub'));
-    expect(opsz(_style(tester, 'Nothing waiting')),
-        named('.empty-state-title'));
-    expect(opsz(_style(tester, 'Add a source')),
-        named('.empty-state-row span'));
+    takes(line, '.empty-state-sub');
+    takes('Nothing waiting', '.empty-state-title');
+    takes('Add a source', '.empty-state-row span');
     expect(_cap(tester, line), closeTo(subCap * _ch(s), 0.001));
 
     await tester.pumpWidget(_app(const KitEmptyState(

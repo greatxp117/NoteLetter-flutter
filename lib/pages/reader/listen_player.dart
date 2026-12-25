@@ -143,7 +143,8 @@ class ListenPlayerCard extends StatelessWidget {
               const SizedBox(height: 3),
               Text(title,
                   // `.player-title`
-                  style: KitText.title(context, fontSize: 21, height: 1.15),
+                  style: KitText.title(context,
+                      role: SerifRole.heading, fontSize: 21, height: 1.15),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis),
             ]),

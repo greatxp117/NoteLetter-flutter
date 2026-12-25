@@ -198,6 +198,8 @@ class KitDNone extends StatelessWidget {
   });
 
   static TextStyle style(BuildContext context) => AppTheme.serif(
+    SerifRole.aside,
+    Tokens.of(context),
     fontSize: 16,
     height: 1.4,
     fontStyle: FontStyle.italic,
@@ -237,7 +239,7 @@ class KitHomeCheckSlot extends StatelessWidget {
 /// The card under the letter that offers one thing to do (web `.hm-due`): 28
 /// under what is above it, `16 20` on `--surface` with a 1px `--border` at
 /// `--r-md`; the mark (a glyph 17 in `--seal` on a 38 `--accent-soft` disc),
-/// the eyebrow, the title (serif 600 18/24), a line (sans 13/19 `--fg-muted`)
+/// the eyebrow, the title (serif `title` 18/24), a line (sans 13/19 `--fg-muted`)
 /// and its [actions]. At 720 and under (web's breakpoint) the actions share the
 /// full width under the text.
 class KitOfferBand extends StatelessWidget {
@@ -282,11 +284,11 @@ class KitOfferBand extends StatelessWidget {
         const SizedBox(height: 3),
         Text(
           title,
-          style: TextStyle(
-            fontFamily: AppTheme.fontSerif,
+          style: AppTheme.serif(
+            SerifRole.title,
+            t,
             fontSize: 18,
             height: 24 / 18,
-            fontWeight: FontWeight.w600,
             color: t.fg,
           ),
         ),
@@ -762,6 +764,8 @@ class KitLedgerNone extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     text,
     style: AppTheme.serif(
+      SerifRole.aside,
+      Tokens.of(context),
       fontSize: 15,
       fontStyle: FontStyle.italic,
       color: Tokens.of(context).fgLede,
@@ -797,13 +801,13 @@ class _LedgerRowView extends StatelessWidget {
                 textAlign: TextAlign.right,
                 maxLines: 1,
                 style: AppTheme.serif(
+                  SerifRole.figure,
+                  t,
                   fontSize: 46,
                   height: 0.9,
-                  fontWeight: FontWeight.w500,
                   fontStyle: FontStyle.italic,
                   letterSpacing: -0.02 * 46,
                   color: t.accentText,
-                  opsz: 60,
                 ).copyWith(fontFeatures: const [FontFeature.liningFigures()]),
               ),
             ),
@@ -815,9 +819,10 @@ class _LedgerRowView extends StatelessWidget {
                   Text(
                     r.line,
                     style: AppTheme.serif(
+                      SerifRole.name,
+                      t,
                       fontSize: 18,
                       height: 24 / 18,
-                      fontWeight: FontWeight.w500,
                       color: t.fg,
                     ),
                   ),
@@ -917,6 +922,8 @@ class _IncomingBars extends StatelessWidget {
               child: Text(
                 'and ${kitSay(docs.length - _max)} more in the queue',
                 style: AppTheme.serif(
+                  SerifRole.aside,
+                  t,
                   fontSize: 13,
                   fontStyle: FontStyle.italic,
                   color: t.fgSubtle,
@@ -994,11 +1001,12 @@ class KitEarlierLetters extends StatelessWidget {
                       textAlign: TextAlign.right,
                       maxLines: 1,
                       style: AppTheme.serif(
+                        SerifRole.figure,
+                        t,
                         fontSize: 24,
                         height: 1,
                         fontStyle: FontStyle.italic,
                         color: t.accentText,
-                        opsz: 36,
                       ),
                     ),
                   ),
@@ -1009,7 +1017,7 @@ class KitEarlierLetters extends StatelessWidget {
                       maxLines: 1,
                       softWrap: false,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTheme.serif(fontSize: 17, color: t.fg),
+                      style: AppTheme.serif(SerifRole.name, t, fontSize: 17, color: t.fg),
                     ),
                   ),
                   const SizedBox(width: 14),

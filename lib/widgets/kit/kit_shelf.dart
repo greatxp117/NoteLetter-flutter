@@ -287,9 +287,10 @@ class KitBookSpine extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: AppTheme.serif(
+                                SerifRole.title,
+                                t,
                                 fontSize: 13,
                                 height: 1,
-                                fontWeight: FontWeight.w600,
                                 letterSpacing: 0.13,
                                 color: _clothInk,
                               ),
@@ -333,14 +334,14 @@ class KitBookSpine extends StatelessWidget {
 
 /// The cover title's size: 21, or less when the longest word would not fit
 /// [width] at 21 (never under 14).
-double _coverTitleSize(String title, double width) {
+double _coverTitleSize(String title, double width, Tokens t) {
   var longest = 0.0;
   for (final w in title.split(RegExp(r'\s+'))) {
     if (w.isEmpty) continue;
     final tp = TextPainter(
       text: TextSpan(
         text: w,
-        style: AppTheme.serif(fontSize: 21, fontWeight: FontWeight.w600),
+        style: AppTheme.serif(SerifRole.title, t, fontSize: 21),
       ),
       textDirection: TextDirection.ltr,
       maxLines: 1,
@@ -367,6 +368,7 @@ class KitBookCover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = Tokens.of(context);
     return Container(
       width: width,
       height: height,
@@ -409,16 +411,17 @@ class KitBookCover extends StatelessWidget {
                   Flexible(
                     child: LayoutBuilder(
                       builder: (context, c) {
-                        final size = _coverTitleSize(book._title, c.maxWidth);
+                        final size = _coverTitleSize(book._title, c.maxWidth, t);
                         return Text(
                           book._title,
                           textAlign: TextAlign.center,
                           maxLines: 4,
                           overflow: TextOverflow.ellipsis,
                           style: AppTheme.serif(
+                            SerifRole.title,
+                            t,
                             fontSize: size,
                             height: 1.18,
-                            fontWeight: FontWeight.w600,
                             color: _clothInk,
                           ),
                         );
@@ -437,6 +440,8 @@ class KitBookCover extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTheme.serif(
+                      SerifRole.aside,
+                      t,
                       fontSize: 13,
                       height: 1.3,
                       fontStyle: FontStyle.italic,
@@ -481,8 +486,9 @@ class KitBookDetail extends StatelessWidget {
           Text(
             num,
             style: AppTheme.serif(
+              SerifRole.title,
+              t,
               fontSize: 18,
-              fontWeight: FontWeight.w500,
               color: t.fg,
             ),
           ),
@@ -508,10 +514,10 @@ class KitBookDetail extends StatelessWidget {
         Text(
           book._title,
           style: AppTheme.serif(
+            SerifRole.heading,
+            t,
             fontSize: 26,
             height: 1.16,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -0.26,
             color: t.fg,
           ),
         ),
@@ -697,10 +703,10 @@ class KitShelfUnit extends StatelessWidget {
           Text(
             label,
             style: AppTheme.serif(
+              SerifRole.heading,
+              t,
               fontSize: 20,
               height: 1.1,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.2,
               color: t.fg,
             ),
           ),

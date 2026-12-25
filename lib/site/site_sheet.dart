@@ -53,42 +53,18 @@ class SiteType {
     color: color,
   );
 
-  TextStyle _serif(
-    double size, {
-    double? height,
-    double weight = 400,
-    double tracking = 0,
-    double? opsz,
-    FontStyle? style,
-    required Color color,
-  }) {
-    return TextStyle(
-      fontFamily: AppTheme.fontSerif,
-      fontSize: size,
-      height: height,
-      fontWeight: FontWeight.values[(weight ~/ 100) - 1],
-      fontVariations: [
-        FontVariation('wght', weight),
-        if (opsz != null) FontVariation('opsz', opsz),
-      ],
-      fontStyle: style,
-      letterSpacing: tracking * size,
-      color: color,
-    );
-  }
-
   /// `.si-back` — also the landing's quiet top-bar link.
   TextStyle get back => _sans(13.5, t.fgMuted);
 
   /// `.si-folio` — `§ SIGN IN`.
   TextStyle get folio => _mono(11, 0.16, t.fgSubtle);
 
-  /// `.si-h` — `clamp(38px, 5.2vw, 54px)`, letterpressed, opsz 60.
-  TextStyle heading(double width) => _serif(
-    (width * 0.052).clamp(38.0, 54.0),
+  /// `.si-h` — serif `display` at `clamp(38px, 4.6vw, 50px)`, letterpressed.
+  TextStyle heading(double width) => AppTheme.serif(
+    SerifRole.display,
+    t,
+    fontSize: (width * 0.046).clamp(38.0, 50.0),
     height: 1.04,
-    tracking: -0.02,
-    opsz: 60,
     color: t.fg,
   ).copyWith(shadows: AppShadows.letterpress);
 
@@ -96,9 +72,15 @@ class SiteType {
   TextStyle em(TextStyle base) =>
       base.copyWith(fontStyle: FontStyle.italic, color: t.accent);
 
-  /// `.si-lede` — italic serif 17/26 at `--fg-lede`.
-  TextStyle get lede =>
-      _serif(17, height: 26 / 17, style: FontStyle.italic, color: t.fgLede);
+  /// `.si-lede` — serif `aside` 17/26 at `--fg-lede`.
+  TextStyle get lede => AppTheme.serif(
+    SerifRole.aside,
+    t,
+    fontSize: 17,
+    height: 26 / 17,
+    fontStyle: FontStyle.italic,
+    color: t.fgLede,
+  );
 
   /// `.si-field label`.
   TextStyle get label => _mono(10.5, 0.14, t.fgSubtle);
@@ -133,9 +115,14 @@ class SiteType {
   /// `.si-aside .eb`.
   TextStyle get asideEyebrow => _mono(10.5, 0.16, t.accentChipFg);
 
-  /// `.si-aside h2`.
-  TextStyle get asideHeading =>
-      _serif(26, height: 1.18, weight: 500, tracking: -0.015, color: t.fg);
+  /// `.si-aside h2` — serif `heading` 26/1.18.
+  TextStyle get asideHeading => AppTheme.serif(
+    SerifRole.heading,
+    t,
+    fontSize: 26,
+    height: 1.18,
+    color: t.fg,
+  );
 
   /// `.si-aside .pts li b` — text, so `--accent-text`, not `--seal`.
   TextStyle get pointNumber => _mono(10.5, 0.12, t.accentText);
@@ -160,8 +147,8 @@ class SitePage extends StatelessWidget {
 }
 
 /// `.si-top .brand` — the harmonised signed-out lockup: the quill at 26 and
-/// the wordmark at 17 / 0.11em / opsz 24, in `--fg` (the app's rail draws it
-/// in the chrome foreground instead).
+/// the wordmark at 17, in `--fg` (the app's rail draws it in the chrome
+/// foreground instead).
 class SiteBrand extends StatelessWidget {
   final VoidCallback onTap;
   const SiteBrand({super.key, required this.onTap});
@@ -180,7 +167,7 @@ class SiteBrand extends StatelessWidget {
           children: [
             KitQuill(size: 26, color: t.fg),
             const SizedBox(width: 9),
-            KitWordmark(fontSize: 17, color: t.fg, tracking: 0.11, opsz: 24),
+            KitWordmark(fontSize: 17, color: t.fg),
           ],
         ),
       ),

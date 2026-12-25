@@ -172,7 +172,7 @@ void main() {
       expect(summary.style?.fontFamily, AppTheme.mono().fontFamily,
           reason: '`.proc-sub` is mono 11');
       final title = tester.widget<Text>(find.text('Fresh dough'));
-      expect(title.style?.fontFamily, AppTheme.serif().fontFamily);
+      expect(title.style?.fontFamily, AppTheme.fontSerif);
       expect(find.descendant(of: row, matching: find.byType(KitSlideSwitch<String>)),
           findsOneWidget, reason: 'Split · Copy is §34\'s switch');
       final select = find.descendant(

@@ -1034,10 +1034,11 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
         KeyedSubtree(
           key: keys[j],
           child: _html(
-              j == blocks.length - 1
-                  ? _lastBlockFlush(
-                      _markShared(markSanitizedHtml(blocks[j].trim())))
-                  : _markShared(markSanitizedHtml(blocks[j].trim())),
+              _edgesFlush(
+                _markShared(markSanitizedHtml(blocks[j].trim())),
+                first: j == 0,
+                last: j == blocks.length - 1,
+              ),
               ui),
         ),
     ]);
@@ -2135,7 +2136,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
       ]);
     }
     final (lead, rest) = dropCap ? _htmlLead(html) : (null, html);
-    final body = _html(_lastBlockFlush(rest), ui);
+    final body = _html(_edgesFlush(rest), ui);
     if (lead == null) return body;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       KitDropCap(lead, style: type),
@@ -2148,8 +2149,8 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
 
   Widget _html(String html, ReaderUi ui) {
     final p = ReaderPrefs.current.value;
-    // `.ms-body` — `"opsz" 18` for the body, its headings and its emphasis.
-    return AppTheme.htmlOpticalSize(18, child: Html(
+    final t = ui.tokens;
+    return AppTheme.htmlSerif(t, child: Html(
       data: html,
       // Only while reading: editing is not reading, and nothing at rest
       // here is a field the reader could be typing into.
@@ -2165,10 +2166,13 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
       ],
       style: _tableAt15({
         ...AppTheme.htmlStyles(
-          ui.tokens,
+          t,
           body: Style(
             margin: Margins.zero,
             fontFamily: p.sans ? AppTheme.fontSans : AppTheme.fontSerif,
+            // The UI sans is bundled at fixed weights: asked for the serif's
+            // 430 it would answer with its Medium.
+            fontWeight: p.sans ? FontWeight.w400 : null,
             fontSize: FontSize(p.px),
             // `LineHeight(n)`, never `LineHeight.number(n)`: flutter_html
             // stores `.number`, `.em` and `.rem` as n × 1.2, so 1.68 drew
@@ -2182,6 +2186,18 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
         // every seam between passages by a paragraph's worth (F-224).
         for (final tag in const ['p', 'li', 'blockquote'])
           tag: Style(margin: Margins.only(top: 0, bottom: 14)),
+        // `.ms-body h1 … h4`: an author's own headings. The package's h1 is
+        // twice the text around it.
+        for (final (tag, size) in const [
+          ('h1', 26.0),
+          ('h2', 23.0),
+          ('h3', 20.0),
+          ('h4', 19.0),
+        ])
+          tag: AppTheme.htmlHeading(t, size, top: 22, bottom: 12),
+        // `Margins.only` sets a side it is not given to 0: an edge names both.
+        '.$_firstHeading': Style(margin: Margins.only(top: 0, bottom: 12)),
+        '.$_lastHeading': Style(margin: Margins.only(top: 22, bottom: 0)),
         '.$_lastBlock': Style(margin: Margins.only(bottom: 0)),
       }),
     ));
@@ -2228,12 +2244,25 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
   /// with the foot's −8 borrowed). flutter_html has no `:last-child`, so the
   /// last top-level block carries [_lastBlock]; a negative margin on the body
   /// is not collapsed the way CSS collapses it (F-224 measured 12.7 of 14).
+  ///
+  /// `.ms-body > h1:first-child` (h2 and h3 too) starts at its passage's top
+  /// in the same way, under [_firstHeading]. An atomic passage being edited
+  /// draws a block at a time, so only its [first] and [last] are edges.
   static const _lastBlock = 'ms-last';
-  static String _lastBlockFlush(String html) {
+  static const _firstHeading = 'ms-first';
+  static const _lastHeading = 'ms-last-h';
+  static String _edgesFlush(String html, {bool first = true, bool last = true}) {
     final frag = html_parser.parseFragment(html);
-    final last = frag.nodes.whereType<dom.Element>().lastOrNull;
-    if (last == null) return html;
-    last.classes.add(_lastBlock);
+    final blocks = frag.nodes.whereType<dom.Element>();
+    if (blocks.isEmpty || !(first || last)) return html;
+    if (first && const {'h1', 'h2', 'h3'}.contains(blocks.first.localName)) {
+      blocks.first.classes.add(_firstHeading);
+    }
+    if (last) {
+      final heading = RegExp(r'^h[1-4]$').hasMatch(blocks.last.localName ?? '') &&
+          !blocks.last.classes.contains(_firstHeading);
+      blocks.last.classes.add(heading ? _lastHeading : _lastBlock);
+    }
     return frag.outerHtml;
   }
 

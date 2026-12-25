@@ -400,9 +400,9 @@ class _SharePageState extends State<SharePage> {
           title,
           style: KitText.title(
             context,
+            role: SerifRole.heading,
             fontSize: 21,
             height: 1.2,
-            tracking: -0.01,
           ),
         ),
         for (final l in lines) ...[const SizedBox(height: AppSpacing.s2), l],

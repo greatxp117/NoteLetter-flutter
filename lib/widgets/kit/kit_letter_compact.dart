@@ -118,12 +118,11 @@ class KitLetterCompact extends StatelessWidget {
         child: Text(
           s,
           style: AppTheme.serif(
+            SerifRole.display,
+            t,
             fontSize: phone ? 28 : 34,
             height: 1.1,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -0.02 * (phone ? 28 : 34),
             color: t.fg,
-            opsz: 40,
           ).copyWith(shadows: AppShadows.letterpress),
         ),
       ),
@@ -135,11 +134,12 @@ class KitLetterCompact extends StatelessWidget {
         maxLines: lines,
         overflow: lines == null ? null : TextOverflow.ellipsis,
         style: AppTheme.serif(
+          SerifRole.aside,
+          t,
           fontSize: 17,
           height: 26 / 17,
           fontStyle: FontStyle.italic,
           color: t.fgLede,
-          opsz: 18,
         ),
       ),
     );
@@ -376,6 +376,8 @@ class _Passage extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTheme.serif(
+                      SerifRole.aside,
+                      t,
                       fontSize: 13.5,
                       fontStyle: FontStyle.italic,
                       color: t.fgMuted,
@@ -389,11 +391,12 @@ class _Passage extends StatelessWidget {
           Text(
             section.title,
             style: AppTheme.serif(
+              SerifRole.title,
+              t,
+              tracked: true,
               fontSize: 19,
               height: 24 / 19,
-              fontWeight: FontWeight.w600,
               color: t.fg,
-              opsz: 24,
             ),
           ),
           const SizedBox(height: 6),
@@ -402,10 +405,11 @@ class _Passage extends StatelessWidget {
             maxLines: kitLetterCompactLines,
             overflow: TextOverflow.ellipsis,
             style: AppTheme.serif(
+              SerifRole.reading,
+              t,
               fontSize: 16,
               height: 25 / 16,
               color: t.fg,
-              opsz: 18,
             ),
           ),
         ],

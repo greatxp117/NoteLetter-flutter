@@ -14,6 +14,7 @@ import '../theme/tokens.dart';
 import '../widgets/kit/kit_failure.dart';
 import '../widgets/kit/kit_d_parts.dart' show KitD;
 import '../widgets/kit/kit_leave.dart';
+import '../widgets/kit/kit_shell.dart' show KitQuill, KitWordmark;
 import 'site_sheet.dart';
 import '../widgets/kit/kit_busy_mark.dart';
 
@@ -346,10 +347,10 @@ class _ModalType {
   const _ModalType(this.t);
 
   TextStyle get title => AppTheme.serif(
+    SerifRole.display,
+    t,
     fontSize: 30,
-    fontWeight: FontWeight.w600,
     height: 1.1,
-    letterSpacing: -0.6,
     color: t.fg,
   );
   TextStyle get sub => TextStyle(
@@ -411,17 +412,9 @@ class _Editorial extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.mail_outline, size: 24, color: t.fg),
+              KitQuill(size: 23, color: t.fg),
               const SizedBox(width: 10),
-              Text(
-                'NoteLetter',
-                style: AppTheme.serif(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.3,
-                  color: t.fg,
-                ),
-              ),
+              KitWordmark(fontSize: 17, color: t.fg),
             ],
           ),
           const SizedBox(height: 28),
@@ -439,6 +432,8 @@ class _Editorial extends StatelessWidget {
               '“Some books are to be tasted, others to be swallowed, and some '
               'few to be chewed and digested.”',
               style: AppTheme.serif(
+                SerifRole.aside,
+                t,
                 fontSize: 22,
                 height: 1.35,
                 fontStyle: FontStyle.italic,

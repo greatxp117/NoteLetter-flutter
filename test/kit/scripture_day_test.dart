@@ -23,6 +23,7 @@ import 'package:flutter_app/models/search_result.dart';
 import 'package:flutter_app/pages/letters/scripture_day_page.dart';
 import 'package:flutter_app/services/api_service.dart';
 import 'package:flutter_app/theme/app_theme.dart';
+import 'package:flutter_app/theme/tokens.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 
 /// The server's own sentence and its own id. Neither is a constant this screen
@@ -216,7 +217,7 @@ void main() {
       expect(figures, ['3', '2']);
       final ref = tester.widgetList<Text>(find.byType(Text)).firstWhere(
           (w) => (w.style?.fontSize ?? 0) == 21);
-      expect(ref.style?.fontWeight, FontWeight.w600);
+      expect(ref.style?.fontWeight, SerifRole.heading.weight(Tokens.light));
     });
 
     testWidgets('every reading failing keeps its own sentence',

@@ -557,10 +557,9 @@ class _Rail extends StatelessWidget {
                       'you’ve read.',
                       style: KitText.title(
                         context,
+                        role: SerifRole.heading,
                         fontSize: 25,
                         height: 1.18,
-                        weight: FontWeight.w500,
-                        tracking: -0.01,
                         color: t.chromeFg,
                       ),
                       // The accent ON CHROME is brick-400, never the page's

@@ -50,9 +50,11 @@ void main() {
     expect(spans[0].style!.fontSize, closeTo(base * 1.24, 0.001));
     expect(spans[2].text, 'L');
     expect(spans[2].style!.fontSize, closeTo(base * 1.24, 0.001));
-    // Tracked by the BASE size's em, initials included (CSS inherits pixels).
-    expect(spans[0].style!.letterSpacing, closeTo(0.12 * base, 0.001));
-    expect(root.style!.fontWeight, FontWeight.w600);
+    // Tracked by the BASE size's em: the raised initials name only their size,
+    // so they inherit the pixels, as CSS does.
+    expect(root.style!.letterSpacing, closeTo(0.12 * base, 0.001));
+    expect(spans[0].style!.letterSpacing, isNull);
+    expect(root.style!.fontWeight, FontWeight.w700);
   });
 
   testWidgets('each surface keeps its reference metrics', (tester) async {

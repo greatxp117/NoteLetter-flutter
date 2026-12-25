@@ -50,12 +50,12 @@ class KitHeardPassage extends StatelessWidget {
           const SizedBox(height: 5),
           Text(
             source,
-            style: KitText.title(
+            style: KitText.lede(
               context,
               fontSize: 17,
-              height: 1.3,
-              weight: FontWeight.w400,
-            ).copyWith(fontStyle: FontStyle.italic),
+              height: 17 * 1.3,
+              color: t.fg,
+            ),
           ),
           if (actions.isNotEmpty) ...[
             const SizedBox(height: 12),

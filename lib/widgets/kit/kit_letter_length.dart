@@ -87,13 +87,14 @@ class _KitLetterLengthState extends State<KitLetterLength> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // `.d-len-min`: serif 600 20/26, tabular, `--fg`.
+          // `.d-len-min`: serif `heading` 20/26, tabular, `--fg`.
           Text(
             'About $value min',
             style: AppTheme.serif(
+              SerifRole.heading,
+              t,
               fontSize: 20,
               height: 26 / 20,
-              fontWeight: FontWeight.w600,
               color: t.fg,
             ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
           ),

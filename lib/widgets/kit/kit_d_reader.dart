@@ -39,7 +39,7 @@ String kitShelfWord(Document doc, Tag? shelf, {bool refused = false}) =>
 
 /// The sheet's **identity block**: a 52px §33 cover in the shelf's cloth (the
 /// unshelved cloth without one), the kind and shelf in mono caps
-/// (`{kind} · {shelf}`, 10.5/`0.14em` `--accent-text`), the title in serif 600
+/// (`{kind} · {shelf}`, 10.5/`0.14em` `--accent-text`), the title in serif `title`
 /// 17/22 on two lines at most; a `--rule` 18 under it. It is where a cover
 /// tapped in a listing lands. The running head does not draw it (the
 /// masthead above says it), so inside the dropped sheet it is nothing.
@@ -100,10 +100,11 @@ class KitReaderIdentity extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.serif(
+                    SerifRole.title,
+                    t,
+                    tracked: true,
                     fontSize: 17,
                     height: 22 / 17,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.01 * 17,
                     color: t.fg,
                   ),
                 ),
@@ -142,11 +143,11 @@ class KitPeekWait extends StatelessWidget {
     maxLines: 1,
     overflow: TextOverflow.ellipsis,
     style: AppTheme.serif(
+      SerifRole.title,
+      Tokens.of(context),
       fontSize: 16.5,
       height: 22 / 16.5,
-      fontWeight: FontWeight.w600,
       color: Tokens.of(context).fgMuted,
-      opsz: 18,
     ),
   );
 }
@@ -188,6 +189,8 @@ class KitReaderByline extends StatelessWidget {
     final phone = KitD.phoneMast(context);
     final short = KitD.short(context);
     final base = AppTheme.serif(
+      SerifRole.aside,
+      t,
       fontSize: phone ? 17 : 20,
       height: (phone ? 26 : 30) / (phone ? 17 : 20),
       fontStyle: FontStyle.italic,
@@ -210,7 +213,8 @@ class KitReaderByline extends StatelessWidget {
       add(
         TextSpan(
           text: author,
-          style: base.copyWith(color: t.fg, fontWeight: FontWeight.w500),
+          style: base.copyWith(
+              color: t.fg, fontWeight: SerifRole.name.weight(t)),
         ),
       );
     }
@@ -311,6 +315,8 @@ class KitReaderFinish extends StatelessWidget {
           Text(
             note,
             style: AppTheme.serif(
+              SerifRole.aside,
+              t,
               fontSize: 14,
               height: 21 / 14,
               fontStyle: FontStyle.italic,
@@ -355,10 +361,10 @@ class KitReadingBreakdown extends StatelessWidget {
           TextSpan(
             text: '$n ',
             style: AppTheme.serif(
+              SerifRole.title,
+              t,
               fontSize: 16,
-              fontWeight: FontWeight.w500,
               color: none ? t.fgSubtle : t.fg,
-              opsz: 16,
             ),
           ),
           TextSpan(text: what),
@@ -422,6 +428,8 @@ class KitSummaryLede extends StatelessWidget {
     final t = Tokens.of(context);
     final phone = KitD.phone(context);
     final style = AppTheme.serif(
+      SerifRole.aside,
+      t,
       fontSize: phone ? 19 : 22,
       height: (phone ? 30 : 34) / (phone ? 19 : 22),
       fontStyle: FontStyle.italic,

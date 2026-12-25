@@ -232,48 +232,58 @@ class KitBrand extends StatelessWidget {
   }
 }
 
-/// `.wordmark` — NOTELETTER in serif 600 caps, tracked 0.12em, its two
-/// initials raised to 1.24em (`.wm-init`). The tracking is the base size's:
-/// CSS computes `0.12em` on the wordmark and the initials inherit the pixels.
+/// `.wordmark` — NOTELETTER in the serif's capitals, its N and L raised.
+///
+/// **A drawing, not a role** (`spec/design-tokens.md` §Type), and it has one
+/// cut: weight 700 at optical size 28, tracked 0.12em, the initials at 1.24em,
+/// the same in both themes and at every size (Xavier, 2026-12-24: "make sure
+/// the word mark is updated with the new thick font"). Draw it from here and
+/// only resize it. The opening draws the same cut as outlines
+/// (`kit_wordmark_path.g.dart`), and `type_roles_test` holds this one to the
+/// numbers that file was cut from (contracts `assets/opening/wordmark.json`).
 class KitWordmark extends StatelessWidget {
   final double fontSize;
   final Color color;
 
-  /// The tracking, in ems of [fontSize], and the optical size. The app's
-  /// `.wordmark` is 0.12em at opsz 28; the signed-out pages' harmonised lockup
-  /// (`signin.css` / `landing-actual.css` `.brand .name`) is 0.11em at opsz 24.
-  final double tracking;
-  final double opsz;
+  const KitWordmark({super.key, this.fontSize = 15, required this.color});
 
-  const KitWordmark({
-    super.key,
-    this.fontSize = 15,
-    required this.color,
-    this.tracking = 0.12,
-    this.opsz = 28,
-  });
+  static const int weight = 700;
+  static const double opsz = 28;
+
+  /// In ems of the base size: CSS computes `0.12em` on the wordmark, and the
+  /// initials inherit the pixels.
+  static const double tracking = 0.12;
+
+  /// The raised N and L, in ems (`.wm-init`).
+  static const double initial = 1.24;
+
+  /// The name's spans at [size], for a drawing that measures its own text.
+  static TextSpan span(double size, Color color) {
+    return TextSpan(
+      style: TextStyle(
+        fontFamily: AppTheme.fontSerif,
+        fontSize: size,
+        fontWeight: const FontWeight(weight),
+        fontVariations: const [FontVariation('opsz', opsz)],
+        letterSpacing: tracking * size,
+        height: 1,
+        color: color,
+      ),
+      children: [
+        for (final part in const ['N', 'OTE', 'L', 'ETTER'])
+          TextSpan(
+            text: part,
+            style:
+                part.length == 1 ? TextStyle(fontSize: size * initial) : null,
+          ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    TextStyle style(double size) => AppTheme.serif(
-          fontSize: size,
-          fontWeight: FontWeight.w600,
-          letterSpacing: tracking * fontSize,
-          height: 1,
-          color: color,
-        ).copyWith(fontVariations: [
-          const FontVariation('wght', 600),
-          FontVariation('opsz', opsz),
-        ]);
-    final base = style(fontSize);
-    final init = style(fontSize * 1.24);
     return Text.rich(
-      TextSpan(style: base, children: [
-        TextSpan(text: 'N', style: init),
-        const TextSpan(text: 'OTE'),
-        TextSpan(text: 'L', style: init),
-        const TextSpan(text: 'ETTER'),
-      ]),
+      span(fontSize, color),
       semanticsLabel: 'NoteLetter',
       maxLines: 1,
       softWrap: false,

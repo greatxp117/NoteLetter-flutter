@@ -473,8 +473,6 @@ class _CatColumn extends StatelessWidget {
               node.title,
               size: 32,
               height: 1.06,
-              tracking: -0.02,
-              opsz: 40,
               underline: color ?? t.fgSubtle,
               onTap: () => actions.onOpenShelf(node),
             ),
@@ -515,6 +513,8 @@ class _CatColumn extends StatelessWidget {
                     child: Text(
                       'Nothing on this shelf yet.',
                       style: AppTheme.serif(
+                        SerifRole.aside,
+                        t,
                         fontSize: 15,
                         fontStyle: FontStyle.italic,
                         color: t.fgSubtle,
@@ -554,14 +554,12 @@ class _CatColumn extends StatelessWidget {
   }
 }
 
-/// A shelf's title as a control (`.cat-title`, `.cvs-title`): serif 600,
+/// A shelf's title as a control (`.cat-title`, `.cvs-title`): serif `display`,
 /// letterpressed; hover underlines it 2px in the shelf's own colour.
 class _ShelfTitle extends StatelessWidget {
   final String text;
   final double size;
   final double height;
-  final double tracking;
-  final double opsz;
   final Color underline;
   final VoidCallback onTap;
 
@@ -569,8 +567,6 @@ class _ShelfTitle extends StatelessWidget {
     this.text, {
     required this.size,
     required this.height,
-    required this.tracking,
-    required this.opsz,
     required this.underline,
     required this.onTap,
   });
@@ -593,12 +589,11 @@ class _ShelfTitle extends StatelessWidget {
             text,
             style:
                 AppTheme.serif(
+                  SerifRole.display,
+                  t,
                   fontSize: size,
                   height: height,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: tracking * size,
                   color: t.fg,
-                  opsz: opsz,
                 ).copyWith(
                   shadows: AppShadows.letterpress,
                   decoration: hover ? TextDecoration.underline : null,
@@ -658,10 +653,12 @@ class _CatRowLine extends StatelessWidget {
     // Measured as the Text widgets draw: over the ambient default style.
     final base = DefaultTextStyle.of(context).style;
     final titleStyle = base.merge(
-      AppTheme.serif(fontSize: 16.5, height: 22 / 16.5, color: t.fg, opsz: 18),
+      AppTheme.serif(SerifRole.name, t, fontSize: 16.5, height: 22 / 16.5, color: t.fg),
     );
     final authorStyle = base.merge(
       AppTheme.serif(
+        SerifRole.aside,
+        t,
         fontSize: 14,
         fontStyle: FontStyle.italic,
         color: t.fgSubtle,
@@ -952,12 +949,11 @@ class _ShelfCard extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: AppTheme.serif(
+                  SerifRole.heading,
+                  t,
                   fontSize: 22,
                   height: 27 / 22,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.014 * 22,
                   color: t.fg,
-                  opsz: 28,
                 ).copyWith(shadows: AppShadows.letterpress),
               ),
             ),
@@ -1037,6 +1033,8 @@ class _ShelfCard extends StatelessWidget {
                             child: Text(
                               'Nothing on this shelf yet.',
                               style: AppTheme.serif(
+                                SerifRole.aside,
+                                t,
                                 fontSize: 15,
                                 fontStyle: FontStyle.italic,
                                 color: t.fgSubtle,

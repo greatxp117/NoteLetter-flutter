@@ -304,9 +304,10 @@ class KitOverlaySheet extends StatelessWidget {
                           // subtitle mid-sentence on a phone.
                           Text(title,
                               style: AppTheme.serif(
+                                SerifRole.heading,
+                                t,
                                 fontSize: 21,
                                 height: 1.1,
-                                fontWeight: FontWeight.w600,
                                 color: t.fg,
                               )),
                           if (subtitle != null) ...[
@@ -1321,7 +1322,7 @@ class KitExtractionPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     final phone = MediaQuery.sizeOf(context).width < 768;
-    final body = AppTheme.serif(fontSize: 16, color: t.fg);
+    final body = AppTheme.serif(SerifRole.reading, t, fontSize: 16, color: t.fg);
     return Container(
       decoration: BoxDecoration(
         color: t.surface,
@@ -1368,8 +1369,8 @@ class KitExtractionPreview extends StatelessWidget {
                     padding: phone
                         ? const EdgeInsets.fromLTRB(18, 22, 18, 28)
                         : const EdgeInsets.fromLTRB(32, 34, 32, 40),
-                    child: AppTheme.htmlOpticalSize(
-                      18,
+                    child: AppTheme.htmlSerif(
+                      t,
                       child: Html(
                         data: html,
                         extensions: AppTheme.htmlExtensions,
@@ -1401,6 +1402,7 @@ class KitExtractionPreview extends StatelessWidget {
                           'a': Style(color: t.accentText),
                           'figcaption': Style(
                             fontFamily: AppTheme.fontSans,
+                            fontWeight: FontWeight.w400,
                             fontSize: FontSize(12),
                             color: t.fgSubtle,
                           ),
@@ -1417,13 +1419,8 @@ class KitExtractionPreview extends StatelessWidget {
     );
   }
 
-  static Style _head(Tokens t, double size) => Style(
-        fontFamily: AppTheme.fontSerif,
-        fontSize: FontSize(size),
-        lineHeight: LineHeight(1.25),
-        margin: Margins.only(top: 28, bottom: 10),
-        color: t.fg,
-      );
+  static Style _head(Tokens t, double size) =>
+      AppTheme.htmlHeading(t, size, top: 28, bottom: 10);
 }
 
 /// The extraction as plain text, exactly as stored (`.orig-raw`, F-185):

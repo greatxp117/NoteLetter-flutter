@@ -523,6 +523,8 @@ class _Legend extends StatelessWidget {
       color: t.fg,
     ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
     final note = AppTheme.serif(
+      SerifRole.aside,
+      t,
       fontSize: 12.5,
       fontStyle: FontStyle.italic,
       color: t.fgMuted,
@@ -613,7 +615,7 @@ class _SearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    final text = AppTheme.serif(fontSize: 14, color: t.fg);
+    final text = AppTheme.serif(SerifRole.reading, t, fontSize: 14, color: t.fg);
     return SizedBox(
       height: 34,
       child: Stack(
@@ -714,6 +716,8 @@ class _Inspector extends StatelessWidget {
                   maxLines: compact ? 2 : 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.serif(
+                    SerifRole.aside,
+                    t,
                     fontSize: compact ? 13 : 14,
                     fontStyle: FontStyle.italic,
                     color: t.fgMuted,
@@ -747,10 +751,10 @@ class _Inspector extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.serif(
+                    SerifRole.title,
+                    t,
                     fontSize: 17,
-                    fontWeight: FontWeight.w600,
                     height: 1.25,
-                    opsz: 18,
                     color: t.fg,
                   ),
                 ),
@@ -873,6 +877,8 @@ class _Inspector extends StatelessWidget {
         Text(
           'none',
           style: AppTheme.serif(
+            SerifRole.aside,
+            t,
             fontSize: 13,
             fontStyle: FontStyle.italic,
             color: t.fgMuted,
@@ -2169,10 +2175,10 @@ class _Label extends StatelessWidget {
             maxLines: 1,
             softWrap: false,
             style: AppTheme.serif(
+              SerifRole.title,
+              t,
               fontSize: small ? 12 : 14,
-              fontWeight: FontWeight.w600,
               height: 1.25,
-              opsz: 14,
               color: t.fg,
             ),
           ),
@@ -2247,12 +2253,14 @@ class _HoverCard extends StatelessWidget {
     final t = Tokens.of(context);
     final node = graph.nodes[nodeKey]!;
     final title = AppTheme.serif(
+      SerifRole.title,
+      t,
       fontSize: 16,
-      fontWeight: FontWeight.w600,
-      opsz: 16,
       color: t.fg,
     );
     final aside = AppTheme.serif(
+      SerifRole.aside,
+      t,
       fontSize: 13,
       fontStyle: FontStyle.italic,
       color: t.fgMuted,
@@ -2378,8 +2386,9 @@ class _HoverCard extends StatelessWidget {
               row(
                 s,
                 AppTheme.serif(
+                  SerifRole.title,
+                  t,
                   fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
                   color: t.fg,
                 ),
               ),

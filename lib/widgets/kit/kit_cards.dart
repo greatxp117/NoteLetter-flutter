@@ -336,10 +336,10 @@ class KitHeroCard extends StatelessWidget {
                       AccentTitle(
                         title,
                         style: AppTheme.serif(
+                          SerifRole.heading,
+                          t,
                           fontSize: 24,
                           height: 1.1,
-                          fontWeight: FontWeight.w500,
-                          letterSpacing: -0.018 * 24,
                           color: t.fg,
                         ),
                       ),
@@ -441,12 +441,12 @@ class KitStat {
 /// is drawn is this file's**, and the two were entangled in a single `ruled`
 /// bool until 4.46.0.
 enum KitStatForm {
-  /// The default — serif 18/500 numerals, gap 14, each stat closed by a 1px
+  /// The default — serif `heading` 18 numerals, gap 14, each stat closed by a 1px
   /// `--rule` at 18px right padding, the last unseparated. The reader header,
   /// the source header and a shelf header all draw this.
   separated,
 
-  /// Inside a [KitHeroCard] — gap 22, serif 24/500 numerals at line-height 1,
+  /// Inside a [KitHeroCard] — gap 22, serif `heading` 24 numerals at line-height 1,
   /// **no separators**.
   hero,
 }
@@ -508,17 +508,19 @@ class KitStatCluster extends StatelessWidget {
                     TextSpan(
                       text: ' / ${s.denominator}',
                       style: AppTheme.serif(
+                        hero ? SerifRole.heading : SerifRole.title,
+                        t,
                         fontSize: 14,
                         height: 1,
-                        fontWeight: FontWeight.w500,
                         color: t.fgSubtle,
                       ),
                     ),
                 ]),
                 style: AppTheme.serif(
+                  hero ? SerifRole.heading : SerifRole.title,
+                  t,
                   fontSize: numeralSize,
                   height: 1,
-                  fontWeight: FontWeight.w500,
                   color: kitFigure(s.value).measured ? t.fg : t.fgSubtle,
                 ),
               ),
@@ -700,9 +702,10 @@ class KitShelfCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTheme.serif(
+                          SerifRole.title,
+                          t,
                           fontSize: 19,
                           height: 1.15,
-                          fontWeight: FontWeight.w600,
                           color: t.fg,
                         ),
                       ),
@@ -750,6 +753,8 @@ class KitShelfCard extends StatelessWidget {
                 if (listsVolumes && moreCount > 0)
                   Text('+$moreCount more',
                       style: AppTheme.serif(
+                        SerifRole.aside,
+                        t,
                         fontSize: 12,
                         height: 16 / 12,
                         fontStyle: FontStyle.italic,
@@ -870,8 +875,9 @@ class _KitNewCardState extends State<KitNewCard> {
               Text(
                 widget.title,
                 style: AppTheme.serif(
+                  SerifRole.title,
+                  t,
                   fontSize: 17,
-                  fontWeight: FontWeight.w600,
                   color: t.fg,
                 ),
               ),
@@ -965,10 +971,11 @@ class KitMessageCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     final prose = AppTheme.serif(
+      SerifRole.reading,
+      t,
       fontSize: 17,
       height: 28 / 17,
       color: t.fg,
-      opsz: 18,
     );
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 18),
@@ -1017,6 +1024,8 @@ class KitThreadNote extends StatelessWidget {
         child: Text(
           text,
           style: AppTheme.serif(
+            SerifRole.aside,
+            Tokens.of(context),
             fontSize: 15,
             height: 23 / 15,
             fontStyle: FontStyle.italic,
@@ -1127,7 +1136,7 @@ class _KitPassageActionState extends State<KitPassageAction> {
 
 /// A **feature card** (`.set-feature`, Settings › Setup): one offer that is a
 /// place to go rather than a setting to change — a 52px `--chrome` tile with
-/// the brand glyph, a serif 19/600 title over a sans 13.5/1.5 `--fg-muted`
+/// the brand glyph, a serif `title` 19 title over a sans 13.5/1.5 `--fg-muted`
 /// line, and its one control. `--surface`, `--border`, `--r-md`, `--shadow-1`,
 /// `22px 24px`. Side by side on a wide pane; below the compact width it
 /// stacks, left-aligned, 14px apart — the reference's own `max-width: 640px`
@@ -1169,7 +1178,9 @@ class KitFeatureCard extends StatelessWidget {
       children: [
         Text(title,
             style: AppTheme.serif(
-                fontSize: 19, fontWeight: FontWeight.w600, color: t.fg)),
+                SerifRole.title,
+                t,
+                fontSize: 19, color: t.fg)),
         const SizedBox(height: 4),
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 46 * 7.5),

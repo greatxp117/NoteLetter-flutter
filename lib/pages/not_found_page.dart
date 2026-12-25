@@ -20,16 +20,16 @@ class NotFoundPage extends StatelessWidget {
             Text(
               '404',
               style: KitText.title(context,
+                  role: SerifRole.display,
                   fontSize: 80,
-                  weight: FontWeight.w700,
                   color: primary.withValues(alpha: 0.3)),
             ),
             const SizedBox(height: 8),
             Text(
               'Page not found',
               style: KitText.title(context,
+                  role: SerifRole.heading,
                   fontSize: 24,
-                  weight: FontWeight.w700,
                   color: theme.colorScheme.onSurface),
             ),
             const SizedBox(height: 8),
