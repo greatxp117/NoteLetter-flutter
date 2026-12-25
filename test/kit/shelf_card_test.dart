@@ -11,8 +11,8 @@ import '../contract/home_harness.dart' show loadHomeFonts;
 
 /// Kit §42's shelf card (F-266; Xavier 2026-12-25: *"Tapping on the whole card
 /// should open the shelf, and it doesn't need the description. Also, number of
-/// words is more helpful than number of passages"*), §33's passage tab, and
-/// §30.1's line, whose title is never cut to make room for its meta.
+/// words is more helpful than number of passages"*), and §30.1's line, whose
+/// title is never cut to make room for its meta.
 
 Tag _tag(String id, String title, {String? parent}) => Tag.fromJson(id, {
       'user_id': 'u1',
@@ -76,14 +76,14 @@ void main() {
   setUpAll(loadHomeFonts);
 
   testWidgets('the whole card opens the shelf: its title, a cover, the words '
-      'under it, the bare board and its corners', (tester) async {
+      'under it, the bare card and its corners', (tester) async {
     final opened = await _pump(tester, [_doc('a', ['hob'])]);
     final box = tester.getRect(_card('hob'));
     final spots = {
       'the title': tester.getCenter(find.text('Hobbies & Recreation')),
       'a cover': tester.getCenter(_in('hob', find.byType(KitCoverObject))),
       'its words': tester.getCenter(_in('hob', find.text('1,240 words'))),
-      'the bare board': Offset(box.right - 40, box.center.dy + 30),
+      'the bare card': Offset(box.right - 40, box.center.dy + 30),
       'the top corner': box.topLeft + const Offset(6, 6),
       'the foot': box.bottomRight - const Offset(6, 6),
     };
@@ -130,26 +130,45 @@ void main() {
     await _pump(tester, [_doc('a', ['hob'], words: null, passages: null)]);
     expect(find.text('1 volume'), findsOneWidget,
         reason: 'nobody counted this shelf, so it says no words');
-    expect(find.byType(KitPassageTab), findsNothing);
 
     await _pump(tester, [
       _doc('a', ['hob'], words: null, passages: null),
       _doc('b', ['hob'], words: 0, passages: 0),
     ]);
     expect(find.text('2 volumes · 0 words'), findsOneWidget);
-    expect(tester.widget<KitPassageTab>(find.byType(KitPassageTab)).count, 0);
   });
 
-  testWidgets('the passages are on the source: a tab standing out of its head',
-      (tester) async {
-    await _pump(tester, [_doc('a', ['hob'], passages: 1233)]);
-    expect(find.text('¶ 1,233', findRichText: true), findsOneWidget);
-    final tab = tester.getRect(find.byType(KitPassageTab));
-    final cover = tester.getRect(find.byType(KitCover));
-    expect(cover.top - tab.top, KitPassageTab.rise);
-    expect(tab.right, lessThan(cover.right));
-    expect(KitCoverObject.wordsOf(_doc('a', const [], passages: 1)),
-        'Volume a, 1 passage');
+  testWidgets('nothing under the covers and nothing over them: no board, no '
+      'passage figure, on the card or in the wall', (tester) async {
+    final docs = [_doc('a', ['hob'], passages: 1233), _doc('b', ['hob'])];
+    await _pump(tester, docs);
+    final cover = tester.getRect(find.byType(KitCover).first);
+    final words = tester.getRect(find.text('1,240 words').first);
+    expect(words.top - cover.bottom, 10, reason: 'its words, right under it');
+    expect(find.textContaining('¶', findRichText: true), findsNothing);
+    expect(KitCoverObject.wordsOf(docs.first), 'Volume a');
+    // A line as wide as the covers' row, which the board was.
+    final bars = find
+        .descendant(of: _card('hob'), matching: find.byType(Container))
+        .evaluate()
+        .map((e) => e.size!)
+        .where((z) => z.height <= 6 && z.width > cover.width * 2);
+    expect(bars, isEmpty);
+
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light,
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: KitLibWall(
+              items: docs, homeOf: kitShelfModel(_tags, docs).homeOf),
+        ),
+      ),
+    ));
+    expect(find.byType(KitCoverItem), findsNWidgets(2));
+    expect(find.textContaining('¶', findRichText: true), findsNothing);
+    expect(tester.getRect(find.byType(KitCover).first).top,
+        tester.getRect(find.byType(KitCoverItem).first).top,
+        reason: 'no room kept over a cover for a tab');
   });
 
   testWidgets('a screen reader hears one button for the card, then its '

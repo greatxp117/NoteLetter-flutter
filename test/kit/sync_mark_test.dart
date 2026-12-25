@@ -286,7 +286,7 @@ void main() {
       // Signed out in a test: the read is not asked, so each mark is the
       // service's logo alone — one on the row, one on the cover, none on the others.
       expect(find.byKey(const ValueKey('sync-mark-from')), findsNWidgets(2));
-      expect(find.bySemanticsLabel(RegExp(r'^Taxes, 3 passages — From Google Drive$')), findsOneWidget,
+      expect(find.bySemanticsLabel(RegExp(r'^Taxes — From Google Drive$')), findsOneWidget,
           reason: 'the cover is hidden, so its item says the words after the title');
     });
   });

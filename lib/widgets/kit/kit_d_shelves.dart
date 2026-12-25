@@ -14,7 +14,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_lift.dart';
 import 'kit_controls.dart' show KitLetterChip;
-import 'kit_d_covers.dart' show KitCoverObject, KitPassageTab;
+import 'kit_d_covers.dart' show KitCoverObject;
 import 'kit_d_format.dart';
 import 'kit_d_home.dart' show KitDNone, KitHxLink;
 import 'kit_d_library.dart' show KitCoverColumns;
@@ -905,9 +905,9 @@ class KitShelfCovers extends StatelessWidget {
 }
 
 /// One shelf as a card: its mark, its title and its figures, then its newest
-/// covers standing on a board in its colour with their words on the board's
-/// edge, then its sub-shelves. The whole card opens the shelf, covers
-/// included; only a sub-shelf's label opens something else, itself.
+/// covers with their words under them, then its sub-shelves. The whole card
+/// opens the shelf, covers included; only a sub-shelf's label opens something
+/// else, itself.
 class _ShelfCard extends StatelessWidget {
   final KitShelfNode node;
   final bool letterOn;
@@ -1044,7 +1044,7 @@ class _ShelfCard extends StatelessWidget {
                             ),
                           )
                         else
-                          _Board(node: node, color: color),
+                          _Newest(node: node, color: color),
                       ],
                     ),
                   ),
@@ -1079,70 +1079,63 @@ class _ShelfCard extends StatelessWidget {
   }
 }
 
-/// The shelf itself: its newest covers, three to a phone's row (§33), standing
-/// on a board in the shelf's colour, each one's words on the board's edge
-/// under it, as a library labels a shelf. A picture of what is there — the
-/// card around it is the press target and says it.
-class _Board extends StatelessWidget {
+/// The shelf's newest covers, three to a phone's row (§33), each with its words
+/// under it. A picture of what is there — the card around it is the press
+/// target and says it. Nothing is drawn for them to stand on (Xavier,
+/// 2026-12-25: *"It takes away from how clean it looks"*).
+class _Newest extends StatelessWidget {
   final KitShelfNode node;
   final Color? color;
-  const _Board({required this.node, required this.color});
+  const _Newest({required this.node, required this.color});
 
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    return LayoutBuilder(
-      builder: (context, c) {
-        final row = KitCoverColumns.of(context, c.maxWidth, min: 96, colGap: 14);
-        final shown = node.vols.take(row.n).toList();
-        // Each cover in the cloth of the shelf it stands on: its own, or the
-        // sub-shelf's that holds it.
-        Color? cloth(Document v) {
-          for (final k in node.kids) {
-            if (k.vols.any((x) => x.id == v.id)) return kitShelfPaint(context, k);
-          }
-          return color;
-        }
+    // Each cover in the cloth of the shelf it is on: its own, or the
+    // sub-shelf's that holds it.
+    Color? cloth(Document v) {
+      for (final k in node.kids) {
+        if (k.vols.any((x) => x.id == v.id)) return kitShelfPaint(context, k);
+      }
+      return color;
+    }
 
-        Widget cells(Widget Function(Document v) cell) => Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            for (var i = 0; i < shown.length; i++) ...[
-              if (i > 0) SizedBox(width: row.colGap),
-              SizedBox(width: row.itemWidth, child: cell(shown[i])),
-            ],
-          ],
-        );
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Room for the passage tabs, which stand out of the covers' heads.
-            const SizedBox(height: 14 + KitPassageTab.rise),
-            cells((v) => KitCoverObject(doc: v, shelf: cloth(v))),
-            Container(
-              height: 4,
-              decoration: BoxDecoration(
-                color: color ?? t.borderStrong,
-                borderRadius: BorderRadius.circular(1),
-              ),
-            ),
-            const SizedBox(height: 7),
-            cells(
-              (v) => Text(
-                wordsLabel(v.wordCount) ?? '',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTheme.mono(
-                  fontSize: 10.5,
-                  letterSpacing: 0.21,
-                  color: t.fgMuted,
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final row =
+              KitCoverColumns.of(context, c.maxWidth, min: 96, colGap: 14);
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (i, v) in node.vols.take(row.n).indexed) ...[
+                if (i > 0) SizedBox(width: row.colGap),
+                SizedBox(
+                  width: row.itemWidth,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      KitCoverObject(doc: v, shelf: cloth(v)),
+                      const SizedBox(height: 10),
+                      Text(
+                        wordsLabel(v.wordCount) ?? '',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.mono(
+                          fontSize: 10.5,
+                          letterSpacing: 0.21,
+                          color: t.fgSubtle,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ),
-          ],
-        );
-      },
+              ],
+            ],
+          );
+        },
+      ),
     );
   }
 }

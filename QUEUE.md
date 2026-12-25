@@ -3848,7 +3848,7 @@ a new obligation on a finished screen is a new item.
 - extra_gates: none
 - notes: Xavier 2026-12-24: "Yes, setup should start with an empty purpose box." The onboarding-librarian and onboarding-shelves pairs show the old filled box until they are next shot.
 
-## F-266 · A shelf in Grid is a card that opens it, its newest covers on a board; words where passages were, the passages on a tab at the cover's head, the service's own logo on the sync mark (kit §30 §33 §42 §53, UI-only at 5.125.0)
+## F-266 · A shelf in Grid is a card that opens it, its newest covers in a row; words where passages were, the service's own logo on the sync mark (kit §30 §33 §42 §53, UI-only at 5.125.0)
 - status: done 2026-12-25
 - screen: none
 - route: none
@@ -3859,4 +3859,4 @@ a new obligation on a finished screen is a new item.
 - device_test: none
 - shots: none
 - extra_gates: none
-- notes: Xavier 2026-12-25, on his iPhone: "This shelf view needs to be fixed to look a lot better ..." (the CHANGELOG has all of it). Flutter leads (ADR-309); web follows once he approves the look, and draws the old block, passages, the cloud and *Recent* until then. device_run_test's *shelves List/Grid* case has its two RECENT assertions moved to the sheet's Order and has not been run on a simulator since.
+- notes: Xavier 2026-12-25, on his iPhone: "This shelf view needs to be fixed to look a lot better ..." (the CHANGELOG has all of it). Flutter leads (ADR-309); web follows once he approves the look, and draws the old block, passages, the cloud and *Recent* until then. The board under the covers and the ¶ passage tab over them came off the same day, on his look. device_run_test's *shelves List/Grid* case has its two RECENT assertions moved to the sheet's Order and has not been run on a simulator since.
