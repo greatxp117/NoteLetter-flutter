@@ -1285,10 +1285,14 @@ class KitShelfTag extends StatelessWidget {
               ],
             );
       return Container(
-        height: height,
+        // A name being written (§38.1) wraps, and its label grows with it.
+        height: expand ? null : height,
+        constraints: expand ? BoxConstraints(minHeight: height) : null,
         padding: EdgeInsets.only(
           left: none ? (inset ? 7 : 0) : (height > 26 ? 8 : 7),
           right: trailing == null ? 10 : 4,
+          top: expand ? 5 : 0,
+          bottom: expand ? 5 : 0,
         ),
         decoration: none
             ? null
@@ -1367,7 +1371,17 @@ class _KitShelfNameFieldState extends State<KitShelfNameField> {
       controller: widget.controller,
       focusNode: _focus,
       enabled: widget.enabled,
-      maxLines: 1,
+      // §38.1: a long name wraps; Return is still Done.
+      minLines: 1,
+      maxLines: null,
+      keyboardType: TextInputType.text,
+      textInputAction: TextInputAction.done,
+      inputFormatters: [
+        FilteringTextInputFormatter.deny(
+          RegExp(r'\s*[\r\n]+\s*'),
+          replacementString: ' ',
+        ),
+      ],
       style: style,
       cursorColor: t.accent,
       // No box of its own: the label is the field (each border state by

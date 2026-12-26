@@ -812,8 +812,8 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
     const LetterDrawFrom(),
     // The mission onboarding wrote, which the letter weights passages by
     // (screens/letters.md §Your librarian, 5.48.0): Composition's last field
-    // on every client, a draft until Save. Settings' *Your librarian* row is
-    // the way into Ask, not this editor — on web as here.
+    // on every client, a draft until Save. Settings' *Your librarian* row
+    // opens this page at it (`?at=librarian`).
     KitFieldGroup(
       label: 'Your librarian',
       child: Column(

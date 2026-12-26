@@ -363,6 +363,7 @@ class _SplitShelfSheetState extends State<SplitShelfSheet> {
             KitTextField(
               controller: part.description,
               face: KitFieldFace.sans,
+              maxLines: 6,
               enabled: live,
               placeholder: 'What belongs on this shelf…',
             ),

@@ -101,8 +101,8 @@ class _SettingsPageState extends State<SettingsPage> {
     final named = user?.displayName?.trim().isNotEmpty ?? false;
     final who = named ? user!.displayName! : (user?.email ?? '');
     final ai = context.watch<AiSettingsNotifier?>();
-    // Only a READ `on` draws Summaries and Your librarian (api/ai.md §What
-    // the switch hides): loading and failed draw neither (INV-34). A tree
+    // Only a READ `on` draws Summaries (api/ai.md §What the switch hides):
+    // loading and failed do not (INV-34). A tree
     // with no notifier is a bare harness, and reads on.
     final aiOn = ai == null || ai.aiOn;
     final genAI = ai?.genAI;
@@ -187,14 +187,17 @@ class _SettingsPageState extends State<SettingsPage> {
                     title: 'Summaries',
                     onTap: () => open('/settings/summaries'),
                   ),
-                if (aiOn)
-                  KitSetListRow(
-                    key: SettingsPage.rowKey('librarian'),
-                    icon: Icons.chat_bubble_outline,
-                    title: 'Your librarian',
-                    subtitle: 'The voice your library answers in',
-                    onTap: () => context.go('/ask'),
-                  ),
+                // Its one setting, at its field in Letter settings (kit §28:
+                // a setting has one home), so it is here whether generative
+                // AI is on or off. It opened Ask until 2026-12-26.
+                KitSetListRow(
+                  key: SettingsPage.rowKey('librarian'),
+                  icon: KitQuill.icon,
+                  title: 'Your librarian',
+                  subtitle: 'What you want to learn or achieve',
+                  onTap: () =>
+                      open('/letters/settings?from=settings&at=librarian'),
+                ),
               ],
             ),
             if (sourcesShown)

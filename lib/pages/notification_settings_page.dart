@@ -539,6 +539,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
           note: 'optional',
           child: KitTextField(
             controller: _labelCtrl,
+            wraps: true,
             placeholder: _type == 'email' ? 'Work inbox' : 'In-app',
           ),
         ),

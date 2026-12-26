@@ -35,4 +35,43 @@ void main() {
       expect(field.decoration!.hintStyle!.letterSpacing, 0);
     });
   }
+
+  // §38.1 (Xavier, 2026-12-26): a name wraps instead of running off its side.
+  testWidgets('a name that wraps: one line while it fits, more after; Return '
+      'is Done and a pasted break is a space', (tester) async {
+    final c = TextEditingController();
+    addTearDown(c.dispose);
+    Widget host({required bool wraps}) => MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 240,
+                child: KitTextField(
+                    controller: c, face: KitFieldFace.serif, wraps: wraps),
+              ),
+            ),
+          ),
+        );
+    await tester.pumpWidget(host(wraps: true));
+    double tall() => tester.getSize(find.byType(KitTextField)).height;
+    final one = tall();
+    await tester.enterText(find.byType(TextField), 'Bread');
+    await tester.pump();
+    expect(tall(), one);
+    await tester.enterText(find.byType(TextField),
+        'Bread, and everything else I have read about ovens');
+    await tester.pump();
+    expect(tall(), greaterThan(one + 15));
+    await tester.enterText(find.byType(TextField), 'Rye\n and Spelt');
+    expect(c.text, 'Rye and Spelt');
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.textInputAction, TextInputAction.done);
+    expect(field.keyboardType, TextInputType.text);
+    // The control: a field that does not wrap stays one line.
+    c.text = 'Bread, and everything else I have read about ovens';
+    await tester.pumpWidget(host(wraps: false));
+    await tester.pump();
+    expect(tall(), one);
+  });
 }

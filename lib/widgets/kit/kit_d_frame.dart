@@ -29,6 +29,7 @@ import 'kit_frame.dart' show KitScrollView;
 import 'kit_shell.dart' show KitGlyph, KitShellCompact;
 import 'kit_text.dart';
 import 'kit_busy_mark.dart';
+import 'kit_ground.dart';
 import 'kit_icon.dart';
 import 'kit_leave.dart';
 
@@ -2946,7 +2947,7 @@ class KitDPage extends StatefulWidget {
 
   /// What docks at the main column's foot (web `.dp-dock`: Ask's composer,
   /// Support's): 32 under the column's content, `14px 0 24px` (12 under on a
-  /// phone), over `--bg` at 72% with a 20px backdrop blur. It rests as CSS
+  /// phone), on the page's own paper faded in above it. It rests as CSS
   /// `position: sticky; bottom: 0` does inside the column — held at the foot
   /// of the scroller's viewport while the column runs past it, and at the
   /// column's own end, above the support footer, once the scroll reaches it.
@@ -3603,21 +3604,61 @@ class _DockColumnState extends State<_DockColumn> {
         _viewport = viewport;
       });
     }
+    // The dock never rises past the column's top, so a field written in with
+    // the keyboard up could grow down under it: its last lines and its Send
+    // were covered from the fourth line on. The page moves up instead, by what
+    // is covered, and only while something in the dock is being edited.
+    if (_editing) {
+      final p = widget.controller.position;
+      final under = columnTop + h - (o + viewport);
+      if (under > .5 && o < p.maxScrollExtent) {
+        widget.controller.jumpTo(math.min(o + under, p.maxScrollExtent));
+      }
+    }
+  }
+
+  /// The focus is inside the dock.
+  bool get _editing {
+    final foot = _foot.currentContext;
+    final at = FocusManager.instance.primaryFocus?.context;
+    if (foot == null || at == null || !at.mounted) return false;
+    var inside = false;
+    at.visitAncestorElements((e) {
+      inside = identical(e, foot);
+      return !inside;
+    });
+    return inside;
   }
 
   @override
   Widget build(BuildContext context) {
     WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
     final t = Tokens.of(context);
-    // The ground is a layer BEHIND the dock: the blur has to be clipped to
-    // the ground, and the dock's own shadow must not be.
+    // The page's own paper, faded in over the 32 above the dock and its 14 of
+    // head: what scrolls under the composer dissolves, and nothing is drawn
+    // where there is nothing to cover. It was `--bg` at 72% over a blur on a
+    // page painted `--surface`: a square-cornered box behind the card, darker
+    // than the page (Xavier, 2026-12-26).
     final ground = Stack(
+      clipBehavior: Clip.none,
       children: [
         Positioned.fill(
-          child: ClipRect(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-              child: ColoredBox(color: t.bg.withValues(alpha: 0.72)),
+          top: -32,
+          child: IgnorePointer(
+            child: ShaderMask(
+              key: const ValueKey('d-dock-ground'),
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (r) => LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                // A mask, never a color: only its alpha is read.
+                colors: [t.fg.withValues(alpha: 0), t.fg.withValues(alpha: 1)],
+                stops: [0, math.min(1, 46 / math.max(46, r.height))],
+              ).createShader(r),
+              child: ColoredBox(
+                color: t.surface,
+                child: const KitGround(child: SizedBox.expand()),
+              ),
             ),
           ),
         ),

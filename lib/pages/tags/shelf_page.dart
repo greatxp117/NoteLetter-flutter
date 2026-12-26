@@ -734,7 +734,11 @@ class _ShelfPageState extends State<ShelfPage> {
               if (!has) _saveName(shelf);
             },
             // A shelf's NAME, set in `.ss-input`'s serif — not the data mono.
-            child: KitTextField(controller: _name, face: KitFieldFace.serif),
+            child: KitTextField(
+              controller: _name,
+              face: KitFieldFace.serif,
+              wraps: true,
+            ),
           ),
         ),
         KitDFieldRow(

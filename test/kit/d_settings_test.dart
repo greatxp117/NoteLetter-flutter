@@ -231,10 +231,11 @@ void main() {
         reason: 'the row is drawn; only its control waits',
       );
       // Loading draws no generated surface (INV-34), and the root's row
-      // claims no value it has not read.
+      // claims no value it has not read. The librarian's mission is not one:
+      // the letter weights by it whether generative AI is on or off.
       await _pump(tester, const SettingsPage(), ai: ai);
       expect(find.byKey(SettingsPage.rowKey('summaries')), findsNothing);
-      expect(find.byKey(SettingsPage.rowKey('librarian')), findsNothing);
+      expect(find.byKey(SettingsPage.rowKey('librarian')), findsOneWidget);
       expect(_row(tester, 'ai').value, isNull);
     });
 
@@ -273,8 +274,8 @@ void main() {
       expect(find.text('Summary style'), findsOneWidget);
     });
 
-    testWidgets('off: the caption, verbatim; Summaries and Your librarian '
-        'absent, and Contents renumbers', (tester) async {
+    testWidgets('off: the caption, verbatim; Summaries absent, the '
+        'librarian\'s mission still listed', (tester) async {
       final ai = _Ai();
       await _pump(tester, const AiSettingsPage(), ai: ai);
       ai.emit({'generativeAI': false});
@@ -286,7 +287,7 @@ void main() {
       await _pump(tester, const SettingsPage(), ai: ai);
       expect(_row(tester, 'ai').value, 'Off');
       expect(find.byKey(SettingsPage.rowKey('summaries')), findsNothing);
-      expect(find.byKey(SettingsPage.rowKey('librarian')), findsNothing);
+      expect(find.byKey(SettingsPage.rowKey('librarian')), findsOneWidget);
       // An address reached while off says so rather than draw the style.
       await _pump(tester, const SummariesSettingsPage(), ai: ai);
       expect(find.text('Summary style'), findsNothing);
@@ -478,6 +479,10 @@ void main() {
             path: '/settings/appearance',
             builder: (_, _) => const AppearanceSettingsPage(),
           ),
+          GoRoute(
+            path: '/letters/settings',
+            builder: (_, state) => Text('opened ${state.uri}'),
+          ),
         ],
       );
       addTearDown(router.dispose);
@@ -516,6 +521,16 @@ void main() {
       await _settle(tester);
       expect(find.byType(AppearanceSettingsPage), findsNothing);
       expect(_row(tester, 'appearance').value, 'Dark');
+      // The librarian's one setting is its mission, in Letter settings; the
+      // row opened Ask, which has no setting in it (Xavier, 2026-12-26).
+      router.go('/settings');
+      await _settle(tester);
+      await tester.tap(find.byKey(SettingsPage.rowKey('librarian')));
+      await _settle(tester);
+      expect(
+        find.text('opened /letters/settings?from=settings&at=librarian'),
+        findsOneWidget,
+      );
     });
   });
 

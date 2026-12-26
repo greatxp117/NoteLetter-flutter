@@ -3873,3 +3873,16 @@ a new obligation on a finished screen is a new item.
 - shots: none
 - extra_gates: python3 ../NoteLetter-contracts/harness/screenshot_pair_check.py goes green
 - notes: Moved here from F-260. All 729 of web's committed frames were shot before 5.124.0's type, and screenshot_pair_check has been red on 435 stale pairs since. Shot once, both clients' together, when the redesign has landed on both: a batch now would be thrown away by it. Two emulator facts hold for the run: restart it every 200 frames or so, and shoot a pair on its own seed.
+
+## F-268 · Settings' librarian opens its mission; the composer stays above the keyboard on the page's own paper; every field for words grows (kit §38 §38.1 §44, UI-only at 5.125.0)
+- status: done 2026-12-26
+- screen: none
+- route: /settings, /ask, /letters/settings
+- spec: spec/component-kit.md §38 §38.1 §6.9 §44; spec/screens/settings.md; spec/screens/letters.md §Your librarian; spec/screens/ask.md
+- web: src/kit/d/GrowField.jsx; src/kit/d/useGrowField.js; src/pages/settings/SettingsPhone.jsx; src/pages/search/goTo.js
+- flutter: lib/widgets/kit/kit_d_frame.dart; lib/widgets/kit/kit_controls.dart; lib/widgets/kit/kit_d_parts.dart; lib/pages/settings_page.dart; lib/pages/search/go_to.dart; test/kit/d_ask_test.dart; test/kit/kit_text_field_test.dart
+- folds: none
+- device_test: none
+- shots: none
+- extra_gates: none
+- notes: Xavier 2026-12-26: "the 'Your Librarian' section just opens to the 'Ask' page ... the actual chat bar should be a multiline text editor that expands as you type and seems to have a weird background currently". The bar did grow, under the keyboard: the dock cannot rise past its column's top, so its last lines and Send were covered on a phone. Proven in a widget test with a 336 keyboard; not yet seen on his iPhone.

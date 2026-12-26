@@ -381,6 +381,7 @@ class _ProgramEditorPageState extends State<ProgramEditorPage> {
                 controller: _title,
                 placeholder: 'Untitled program',
                 face: KitFieldFace.ui,
+                wraps: true,
                 sunken: true,
                 onChanged: (_) => setState(() {}),
               ),

@@ -124,6 +124,7 @@ class _SyllabusPlanEditorState extends State<SyllabusPlanEditor> {
         enabled: !busy,
         sunken: true,
         face: KitFieldFace.ui,
+        wraps: true,
         onChanged: (_) => setState(() {}));
 
     return KitCard(

@@ -11,7 +11,11 @@ import 'package:flutter/material.dart'
         TextInputType,
         Tooltip;
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
+import 'package:flutter/services.dart'
+    show
+        FilteringTextInputFormatter,
+        LengthLimitingTextInputFormatter,
+        TextInputAction;
 import 'package:flutter/widgets.dart';
 import '../../models/document.dart' show DocumentStitch;
 import '../../theme/app_colors.dart';
@@ -2174,6 +2178,12 @@ class KitTextField extends StatefulWidget {
   /// The caller's, where something else puts the cursor here.
   final FocusNode? focusNode;
 
+  /// §38.1 — a name: one line tall while it fits, and as many as it needs
+  /// after, so nothing the reader writes runs off the field's side. Return is
+  /// still Done, never a new line, and a pasted line break is a space. A time,
+  /// a date, a number, an address and a link stay one line.
+  final bool wraps;
+
   const KitTextField({
     super.key,
     required this.controller,
@@ -2189,6 +2199,7 @@ class KitTextField extends StatefulWidget {
     this.face = KitFieldFace.mono,
     this.sunken = false,
     this.focusNode,
+    this.wraps = false,
   });
 
   @override
@@ -2254,7 +2265,7 @@ class _KitTextFieldState extends State<KitTextField> {
     final sunken = widget.sunken;
     return Container(
       padding: sunken
-          ? const EdgeInsets.symmetric(horizontal: 11)
+          ? EdgeInsets.symmetric(horizontal: 11, vertical: widget.wraps ? 8 : 0)
           : const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       constraints:
           sunken ? const BoxConstraints(minHeight: 38) : const BoxConstraints(),
@@ -2277,15 +2288,24 @@ class _KitTextFieldState extends State<KitTextField> {
             child: TextField(
               controller: widget.controller,
               focusNode: _focus,
-              keyboardType: widget.keyboardType,
+              keyboardType: widget.wraps
+                  ? TextInputType.text
+                  : widget.keyboardType,
+              textInputAction: widget.wraps ? TextInputAction.done : null,
               onChanged: widget.onChanged,
               minLines: widget.minLines,
-              maxLines: widget.maxLines,
+              maxLines: widget.wraps ? null : widget.maxLines,
               enabled: widget.enabled,
               autofocus: widget.autofocus,
-              inputFormatters: widget.maxLength == null
-                  ? null
-                  : [LengthLimitingTextInputFormatter(widget.maxLength)],
+              inputFormatters: [
+                if (widget.wraps)
+                  FilteringTextInputFormatter.deny(
+                    RegExp(r'\s*[\r\n]+\s*'),
+                    replacementString: ' ',
+                  ),
+                if (widget.maxLength != null)
+                  LengthLimitingTextInputFormatter(widget.maxLength),
+              ],
               style: _style(t.fg),
               cursorColor: t.accent,
               // The frame above IS the field. `InputDecoration.collapsed`
@@ -2306,6 +2326,8 @@ class _KitTextFieldState extends State<KitTextField> {
                 errorBorder: InputBorder.none,
                 focusedErrorBorder: InputBorder.none,
                 hintText: widget.placeholder,
+                // Empty, a name is one line, whatever its placeholder needs.
+                hintMaxLines: widget.wraps ? 1 : null,
                 hintStyle: _style(t.fgSubtle),
               ),
             ),

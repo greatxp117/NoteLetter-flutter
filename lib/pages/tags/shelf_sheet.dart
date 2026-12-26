@@ -404,6 +404,7 @@ class _ShelfFormFieldsState extends State<ShelfFormFields> {
             controller: _name,
             placeholder: 'Shelf name…',
             face: KitFieldFace.serif,
+            wraps: true,
             maxLength: shelfTitleMax,
             autofocus: true,
             enabled: !_busy,

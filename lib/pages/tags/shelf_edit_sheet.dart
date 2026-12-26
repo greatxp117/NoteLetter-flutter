@@ -320,6 +320,7 @@ class _ShelfEditBodyState extends State<ShelfEditBody> {
                   controller: edit.name,
                   placeholder: 'Shelf name…',
                   face: KitFieldFace.serif,
+                  wraps: true,
                   maxLength: shelfTitleMax,
                   enabled: !edit.busy,
                 ),

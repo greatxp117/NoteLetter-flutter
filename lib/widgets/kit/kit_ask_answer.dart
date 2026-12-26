@@ -970,7 +970,17 @@ class _AskRenameFieldState extends State<_AskRenameField> {
           controller: _c,
           focusNode: _focus,
           enabled: widget.enabled,
-          maxLines: 1,
+          // §38.1: a title wraps rather than running off its side; Return is
+          // still Done.
+          minLines: 1,
+          maxLines: null,
+          keyboardType: TextInputType.text,
+          inputFormatters: [
+            FilteringTextInputFormatter.deny(
+              RegExp(r'\s*[\r\n]+\s*'),
+              replacementString: ' ',
+            ),
+          ],
           textInputAction: TextInputAction.done,
           onSubmitted: (v) => widget.onCommit?.call(v),
           style: AppTheme.serif(

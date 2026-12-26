@@ -15,6 +15,7 @@ import '../../guide/guide.dart';
 import '../../models/document.dart';
 import '../../models/newsletter.dart';
 import '../../models/tag.dart';
+import '../../widgets/kit/kit_shell.dart' show KitQuill;
 
 /// What a destination is: the word its row says at its trailing edge.
 enum GoToKind {
@@ -107,7 +108,7 @@ List<GoTo> goToPages({required bool aiOn}) => [
       GoToKind.page,
       'Ask',
       route: '/ask',
-      aliases: ['librarian', 'chat', 'question'],
+      aliases: ['chat', 'question'],
       icon: Icons.chat_bubble_outline,
     ),
   const GoTo(
@@ -175,6 +176,13 @@ const List<GoTo> goToSettings = [
       'read aloud',
     ],
     icon: Icons.mail_outline,
+  ),
+  GoTo(
+    GoToKind.setting,
+    'Your librarian',
+    route: '/letters/settings?at=librarian',
+    aliases: ['mission', 'purpose'],
+    icon: KitQuill.icon,
   ),
   GoTo(
     GoToKind.setting,

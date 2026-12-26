@@ -764,6 +764,64 @@ void main() {
     }
   });
 
+  // Xavier, 2026-12-26: "the actual chat bar should be a multiline text editor
+  // that expands as you type". It did, down under the keyboard: the dock never
+  // rises past the column's top, and the page did not move up to give it room.
+  testWidgets('written in with the keyboard up, every line and Send stay above '
+      'it', (tester) async {
+    await _pump(tester,
+        at: '/ask/thread/t1',
+        service: _Ask(threads: _threads, messages: {'t1': _answered}),
+        size: const Size(390, 760));
+    final field = find.byKey(const ValueKey('ask-field'));
+    final send = find.byKey(const ValueKey('ask-send'));
+    await tester.tap(field);
+    for (final inset in [180.0, 336.0]) {
+      tester.view.viewInsets = FakeViewPadding(bottom: inset);
+      await tester.pump();
+    }
+    await _settle(tester);
+    final heights = <double>{};
+    final words = 'One long question with no line break in it at all, typed '
+            'a word at a time as a reader types it, until it stands six lines '
+            'tall in a field that is as wide as a phone and no wider than that.'
+        .split(' ');
+    for (var i = 1; i <= words.length; i++) {
+      await tester.enterText(field, words.take(i).join(' '));
+      await _settle(tester);
+      heights.add(tester.getSize(field).height);
+      expect(tester.getRect(send).bottom, lessThanOrEqualTo(760 - 336),
+          reason: 'Send is under the keyboard at word $i');
+    }
+    expect(heights.length, greaterThan(4), reason: 'it wraps, never scrolls '
+        'sideways');
+    expect(send.hitTestable(), findsOneWidget);
+    await _unmount(tester);
+  });
+
+  testWidgets('the dock draws the page\'s own paper, faded in, and no blur',
+      (tester) async {
+    await _pump(tester,
+        at: '/ask/thread/t1',
+        service: _Ask(threads: _threads, messages: {'t1': _answered}),
+        size: _phone);
+    final ground = find.byKey(const ValueKey('d-dock-ground'));
+    expect(ground, findsOneWidget);
+    expect(find.descendant(of: ground, matching: find.byType(KitGround)),
+        findsOneWidget);
+    expect(find.descendant(of: ground, matching: find.byType(BackdropFilter)),
+        findsNothing);
+    expect(
+        tester
+            .widget<ColoredBox>(find
+                .descendant(of: ground, matching: find.byType(ColoredBox))
+                .first)
+            .color,
+        _t(Brightness.light).surface,
+        reason: 'the page is --surface; --bg drew a darker box');
+    await _unmount(tester);
+  });
+
   group('phone: the bar\'s line (§30.1)', () {
     testWidgets('the history glyph, the open title and the count; an entry '
         'folds it', (tester) async {
