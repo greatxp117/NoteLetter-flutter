@@ -6839,6 +6839,11 @@ void main() {
     String str(Map<String, dynamic>? f, String k) =>
         ((f?[k] as Map?)?['stringValue'] as String?) ?? '';
 
+    // `pending` and `filing` are on their way; the rest is an answer
+    // (spec/state-machines.md, captures).
+    bool ended(Map<String, dynamic> f) =>
+        !{'pending', 'filing'}.contains(str(f, 'status'));
+
     // The capture the sheet just wrote: this run's url, this reader's.
     Future<String> captureFor(String url) async {
       final r = await rest.post(':runQuery', data: {
@@ -6883,7 +6888,7 @@ void main() {
       final url = 'https://example.com/f212-$stamp';
       await share(url);
       final watch = Stopwatch()..start();
-      await tester.tap(find.text('Add to NoteLetter'));
+      await tester.tap(find.widgetWithText(KitButton, SharePage.addLabel));
       for (var i = 0;
           i < 100 && find.text(SharePage.linkAdded).evaluate().isEmpty;
           i++) {
@@ -6897,7 +6902,7 @@ void main() {
       expect(doc, isNotNull, reason: 'documents/$id was never filed');
       expect(str(doc, 'user_id'), uid);
       final cap = await fields('/captures/$id',
-          until: (f) => str(f, 'status') != 'pending');
+          until: ended);
       expect(str(cap, 'status'), 'filed', reason: '$cap');
       debugPrint('DEVICE-RUN F-212 Added in ${watch.elapsedMilliseconds} ms; '
           'captures/$id filed as documents/$id');
@@ -6918,7 +6923,7 @@ void main() {
       final id2 = await captureFor(url2);
       made.add(id2);
       final cap2 = await fields('/captures/$id2',
-          until: (f) => str(f, 'status') != 'pending');
+          until: ended);
       expect(str(cap2, 'status'), 'refused', reason: '$cap2');
       final said = str(cap2, 'error_message');
       expect(said, isNotEmpty);
