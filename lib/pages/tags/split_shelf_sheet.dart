@@ -348,8 +348,7 @@ class _SplitShelfSheetState extends State<SplitShelfSheet> {
                 ),
                 const SizedBox(width: 9),
                 Text(n == 1 ? '1 volume' : '$n volumes',
-                    style: KitText.monoMeta(context,
-                        fontSize: 10, letterSpacing: 0.06)),
+                    style: KitText.count(context)),
                 const SizedBox(width: 9),
                 _Drop(
                   part.skip ? 'Include' : 'Skip',

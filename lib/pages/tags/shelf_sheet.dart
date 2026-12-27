@@ -492,16 +492,13 @@ class _ShelfFormFieldsState extends State<ShelfFormFields> {
     );
   }
 
-  /// `.sf-field`: a mono caps label at `--fg-subtle` over its control.
+  /// `.sf-field`: the `label` type at `--fg-subtle` over its control.
   Widget _field(BuildContext context, String label, Widget control) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(label.toUpperCase(),
-              style: KitText.capsLabel(context,
-                  color: Tokens.of(context).fgSubtle,
-                  fontSize: 10,
-                  letterSpacing: 0.1)),
+          Text(label,
+              style: KitText.label(context, color: Tokens.of(context).fgSubtle)),
           const SizedBox(height: 6),
           control,
         ],
@@ -670,7 +667,7 @@ class _ShelfBackfillReviewState extends State<ShelfBackfillReview> {
           ),
           const SizedBox(height: 8),
           Text('New sources are still shelved as they are indexed.',
-              style: KitText.ui(context, color: t.fgMuted)),
+              style: KitText.ui(context, color: t.fgMuted, height: 24)),
           const SizedBox(height: 14),
           _actions([KitButton.primary('Done', onPressed: widget.onCancel)]),
         ],

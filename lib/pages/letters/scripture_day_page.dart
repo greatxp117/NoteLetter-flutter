@@ -8,23 +8,19 @@
 /// when the two differ.
 ///
 /// **A reading that could not be searched answered nothing; it did not answer
-/// zero.** The reference shipped this screen with one rejection mapped to
-/// `{results: [], error}` and a `failed` flag that was true only when EVERY
-/// reading failed — so one failed row drew §7's "Nothing on your shelves
-/// answers this reading yet", which is an assertion about the library made
-/// from a request that never completed, and its zero went into the live tally,
-/// so the banner read the library as having SHRUNK. Both halves are fixed
-/// here from the start: the row draws §14.1 where the offer would be, and the
-/// tally counts only the readings that answered.
+/// zero.** The row draws §14.1 where the offer would be, because *Nothing on
+/// your shelves answers this reading yet* is a claim about the library that a
+/// request which never completed cannot make. The tally counts only the
+/// readings that answered, or one refused search would read as a library that
+/// had shrunk.
 ///
-/// **§14.1, not §14.2**, and the reference learned this from a screenshot: its
-/// first shape put the line inline, and the server's own 500 sentence is
-/// "…Contact support with your request ID" — which §14.2 renders no id for.
-/// §14 picks the form by WHO ACTS NEXT, and nothing here was refused beside a
-/// control: the page searches on open and one reading's RESULTS REGION could
-/// not load.
+/// **§14.1, not §14.2**: the server's own 500 sentence asks for the request id,
+/// which §14.2 does not draw. §14 picks the form by who acts next, and nothing
+/// here was refused beside a control: the page searches on open, and one
+/// reading's results could not load.
 library;
 
+import 'package:flutter/gestures.dart' show TapGestureRecognizer;
 import 'package:flutter/widgets.dart';
 
 import '../../models/newsletter.dart';
@@ -34,7 +30,6 @@ import '../../services/api_service.dart';
 import '../../shared/dates.dart';
 import '../../theme/app_radius.dart';
 import '../../theme/app_shadows.dart';
-import '../../theme/app_spacing.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/kit/kit.dart';
 
@@ -153,11 +148,10 @@ class _ScriptureDayViewState extends State<ScriptureDayView> {
         for (final p in r.passages) p.chunkId,
     }..remove('');
 
-    // Direction D (screens/letters.md §Composition *The readings day*): the
-    // D frame with one column — back to the letter, the folio, the day as the
-    // title, the standfirst and the day's cycle line under it, the rule. No
-    // sheet (no sections to list) and no action; the Library is on the rail.
-    // Until D this was §2.1's chapter opening under the letter bar (F-60).
+    // screens/letters.md §Composition, *The readings day*: the page's frame
+    // with one column — back to the letter, the folio, the day as the title,
+    // the standfirst and the day's cycle line under it. No sheet (no sections
+    // to list) and no action; the Library is on the rail.
     final cycle = n.liturgicalDay?.cycleLine ?? '';
     return KitDPage(
       key: ValueKey('d-scday-${n.id}'),
@@ -188,26 +182,31 @@ class _ScriptureDayViewState extends State<ScriptureDayView> {
               ),
               // The letter matched against the verse TEXT and this page
               // matches on the CITATION, so saying so is what keeps the count
-              // above from reading as a straight before/after. Only `none`
+              // above from reading as a straight before and after. Only `none`
               // makes the two comparable.
               if (n.verseSource != null &&
                   n.verseSource != 'none' &&
                   live != null &&
                   !failed)
+                // `.rl-fnote`: 10 under the box, the wider of the two margins
+                // that meet there, and one of its own size under it.
                 Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.s3),
+                  padding: const EdgeInsets.only(
+                      top: 10 - _LiveBanner.under, bottom: 11.5),
                   child: Text(
                     'Your letter matched against the verse text '
                     '${n.verseSource == 'user' ? 'from the bible on your shelves' : 'of ${n.verseEdition ?? 'a public-domain edition'}'}'
                     '; this page searches by the citation, so the two '
                     'counts are not measured the same way.',
-                    style: KitText.meta(context),
+                    style: KitText.count(context,
+                        fontSize: 11.5, height: 17 / 11.5),
                   ),
                 ),
               for (var i = 0; i < _readings.length; i++)
                 _ReadingSection(
                   reading: _readings[i],
                   row: live == null ? null : live[i],
+                  last: i == _readings.length - 1,
                   sentIds: sentIds,
                   onRetry: () => _retry(i),
                   onLibrary: widget.onLibrary,
@@ -220,10 +219,14 @@ class _ScriptureDayViewState extends State<ScriptureDayView> {
   }
 }
 
-/// The "Live" statement. Four branches, and the one that did not exist on the
-/// reference until B7 is [partial]: a count taken over some of the readings is
-/// not comparable to the one the letter stored, so it makes no drift claim.
+/// `.sc-live` — what the search found against what the letter counted, in a
+/// sunken box behind its *Live* mark. [partial] makes no claim of a change: a
+/// count over some of the readings is not comparable to the one the letter
+/// stored.
 class _LiveBanner extends StatelessWidget {
+  /// The room under the box.
+  static const double under = 8;
+
   final bool loading;
   final bool failed;
   final bool partial;
@@ -247,33 +250,30 @@ class _LiveBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    final marked = drift || partial;
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(top: AppSpacing.s6, bottom: AppSpacing.s2),
+      margin: const EdgeInsets.only(top: 26, bottom: under),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
       decoration: BoxDecoration(
-        color: marked ? t.accentChipBg : t.surfaceSunken,
+        color: t.surfaceSunken,
         borderRadius: AppRadius.mdR,
-        border: Border.all(color: marked ? t.accentChipBorder : t.border),
+        border: Border.all(color: t.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            margin: const EdgeInsets.only(top: 1, right: AppSpacing.s3),
+            margin: const EdgeInsets.only(top: 1, right: 12),
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
             decoration: BoxDecoration(
               borderRadius: AppRadius.xsR,
-              border: Border.all(
-                  color: marked ? t.accentChipBorder : t.borderStrong),
+              border: Border.all(color: t.borderStrong),
             ),
-            child: Text('LIVE',
-                style: KitText.capsLabel(context,
-                    color: marked ? t.accentChipFg : t.fgSubtle)),
+            child: Text('Live',
+                style: KitText.labelSmall(context, color: t.fgSubtle)),
           ),
-          // `.sc-live p` — sans 13/20 at --fg-muted, its figures in `<b>`
-          // (--fg, 600): the numbers are what the sentence is about (F-80 (1)).
+          // The sentence in sans 13/20, its figures 600 in ink: the numbers
+          // are what it is about.
           Expanded(
             child: Text.rich(
               TextSpan(children: _sentence(context)),
@@ -285,10 +285,10 @@ class _LiveBanner extends StatelessWidget {
     );
   }
 
-  /// The sentence, its measured figures bold as the reference's `<b>`s are.
+  /// The sentence, its measured figures bold.
   List<InlineSpan> _sentence(BuildContext context) {
-    final b = KitText.ui(context,
-        color: Tokens.of(context).fg, weight: FontWeight.w600, height: 20);
+    final b = KitText.ui(context, weight: FontWeight.w600, height: 20)
+        .copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
     InlineSpan n(Object? v) => TextSpan(text: '$v', style: b);
     String noun(int v) => v == 1 ? 'passage' : 'passages';
     if (loading) {
@@ -338,11 +338,14 @@ class _LiveBanner extends StatelessWidget {
   }
 }
 
+/// `.sc-day-reading` — one reading: its head, then what answers it. A hairline
+/// under each but the [last].
 class _ReadingSection extends StatelessWidget {
   final LetterReading reading;
 
   /// Null while the first pass is in flight.
   final _Row? row;
+  final bool last;
   final Set<String> sentIds;
   final VoidCallback onRetry;
   final VoidCallback onLibrary;
@@ -350,6 +353,7 @@ class _ReadingSection extends StatelessWidget {
   const _ReadingSection({
     required this.reading,
     required this.row,
+    required this.last,
     required this.sentIds,
     required this.onRetry,
     required this.onLibrary,
@@ -365,35 +369,24 @@ class _ReadingSection extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.only(top: 26, bottom: 4),
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.rule)),
+        border: last ? null : Border(bottom: BorderSide(color: t.rule)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // `.sc-day-h`: the label (`.lect-lbl` mono 9.5 / 0.12em), the
-          // reference (`.sc-day-ref` serif `heading` 21, -0.015em — not h3's 28)
-          // and the count (`.sc-day-ct` mono 10.5 / 0.1em at --fg-subtle),
-          // gap 12 with the count pushed trailing; on a phone the row wraps
-          // at gap 8 and the count FOLLOWS the reference (`margin-left: 0`).
-          // F-80 (1).
           _DayHead(
-            label: r.label.toUpperCase(),
+            label: r.label,
             reference: r.ref,
             // A row that has not answered has no count. `0 passages` would
             // be a measurement of a request that never completed.
-            count: _count().toUpperCase(),
+            count: _count(),
           ),
           if (!r.parsed)
-            Padding(
-              padding: const EdgeInsets.only(top: 14),
-              child: Text(
-                  'This citation could not be read, so nothing was matched '
-                  'against it.',
-                  style: KitText.meta(context)),
-            ),
+            const _DayLine('This citation could not be read, so nothing was '
+                'matched against it.'),
           if (err != null)
             Padding(
-              padding: const EdgeInsets.only(top: 14, bottom: AppSpacing.s2),
+              padding: const EdgeInsets.only(top: 14, bottom: 8),
               child: KitFailureBlock(
                 sentence: 'This reading could not be searched.',
                 detail: err.message,
@@ -402,36 +395,28 @@ class _ReadingSection extends StatelessWidget {
               ),
             )
           else if (row?.busy == true)
-            Padding(
-              padding: const EdgeInsets.only(top: 14),
-              child: Text('Searching again…', style: KitText.meta(context)),
-            )
+            const _DayLine('Searching again…')
           else if (results.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final p in results)
-                    _DayPassage(result: p, inLetter: sentIds.contains(p.chunk.chunkId)),
+                  for (var i = 0; i < results.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 10),
+                    _DayPassage(
+                      result: results[i],
+                      inLetter: sentIds.contains(results[i].chunk.chunkId),
+                    ),
+                  ],
                 ],
               ),
             )
           else if (row != null && r.parsed)
-            Padding(
-              padding: const EdgeInsets.only(top: 14, bottom: AppSpacing.s1),
-              child: Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                        'Nothing on your shelves answers this reading yet.',
-                        style: KitText.meta(context)),
-                  ),
-                  const SizedBox(width: AppSpacing.s2),
-                  KitButton('Add a source',
-                      variant: KitButtonVariant.ghost, onPressed: onLibrary),
-                ],
-              ),
+            _DayLine(
+              'Nothing on your shelves answers this reading yet.',
+              link: 'Add a source',
+              onLink: onLibrary,
             ),
         ],
       ),
@@ -446,16 +431,57 @@ class _ReadingSection extends StatelessWidget {
   }
 }
 
-/// A near-relative of the kit's passage card (§5.2), for the same reason
-/// Search's result row (`SearchResultD`) is one: §5.2's meta row is a mono page-ref, and a live
-/// search answer is identified by **which source it came from and how well it
-/// matched**. It is not that card either — this screen shows the passage
-/// WHOLE (the letter's own "see all" promise) and carries the one thing no
-/// other surface does: whether this passage is the one the letter sent.
-/// `.sc-p` (app-scripture.css) — a QUOTED passage, not a source row: a
-/// --surface card on --shadow-1 with no border, 14/16 padding; its head a
-/// content-sized plate, the title in SANS 13/600 and the measured score in
-/// mono 10.5 at --fg-subtle pushed right; the text serif 15/25 at --fg-lede.
+/// `.sc-day-empty` — a line about one reading: 14 under its head, with the way
+/// on, when there is one, underlined at its end.
+class _DayLine extends StatefulWidget {
+  final String text;
+  final String? link;
+  final VoidCallback? onLink;
+
+  const _DayLine(this.text, {this.link, this.onLink});
+
+  @override
+  State<_DayLine> createState() => _DayLineState();
+}
+
+class _DayLineState extends State<_DayLine> {
+  final _tap = TapGestureRecognizer();
+
+  @override
+  void dispose() {
+    _tap.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    _tap.onTap = widget.onLink;
+    return Padding(
+      padding: const EdgeInsets.only(top: 14, bottom: 4),
+      child: Text.rich(
+        style: KitText.ui(context, color: t.fgSubtle, height: 20),
+        TextSpan(
+          text: widget.text,
+          children: [
+            if (widget.link != null) ...[
+              const TextSpan(text: ' '),
+              TextSpan(
+                text: widget.link,
+                recognizer: _tap,
+                style: KitText.inlineLink(context),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// `.sc-p` — one answer, quoted whole: a card on `--surface` with no border.
+/// Its head says which source it came from, how well it matched, and whether
+/// it is one the letter sent; then the passage in the reading face.
 class _DayPassage extends StatelessWidget {
   final SearchResult result;
   final bool inLetter;
@@ -466,8 +492,9 @@ class _DayPassage extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     final r = result;
+    final reading =
+        KitText.bodyReading(context, fontSize: 15, height: 25, color: t.fgLede);
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
         color: t.surface,
@@ -490,26 +517,35 @@ class _DayPassage extends StatelessWidget {
               Expanded(
                 child: Text(
                   r.document.title.isEmpty ? 'Untitled' : r.document.title,
-                  style: KitText.ui(context, weight: FontWeight.w600),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  style:
+                      KitText.ui(context, weight: FontWeight.w600, height: 24),
                 ),
               ),
               const SizedBox(width: 10),
               // Measured: the backend's own blended rank.
               Text(r.score.toStringAsFixed(2),
-                  style: KitText.capsLabel(context,
-                      fontSize: 10.5, letterSpacing: 0.04, color: t.fgSubtle)),
+                  style: KitText.small(context, color: t.fgSubtle)),
               if (inLetter) ...[
                 const SizedBox(width: 10),
-                const KitTag('In the letter', variant: KitTagVariant.accent),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: t.hoverStrong,
+                    borderRadius: AppRadius.xsR,
+                  ),
+                  child:
+                      Text('In the letter', style: KitText.labelSmall(context)),
+                ),
               ],
             ],
           ),
           const SizedBox(height: 8),
-          KitMarkedText(r.chunk.text,
-              style: KitText.bodyReading(context,
-                  fontSize: 15, height: 25, color: t.fgLede)),
+          ConstrainedBox(
+            constraints:
+                BoxConstraints(maxWidth: 62 * KitText.ch(context, reading)),
+            child: KitMarkedText(r.chunk.text, style: reading),
+          ),
         ],
       ),
     );
@@ -517,6 +553,10 @@ class _DayPassage extends StatelessWidget {
 }
 
 
+/// `.sc-day-h` — the reading's label, its reference in the heading's serif, and
+/// how many passages answer it, on one baseline. The count stands at the far
+/// edge; up to 900 wide it follows the reference, and a line that is too long
+/// wraps between the three.
 class _DayHead extends StatelessWidget {
   final String label;
   final String reference;
@@ -527,22 +567,26 @@ class _DayHead extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Tokens.of(context);
-    final lbl = Text(label,
-        style: KitText.monoCaps(context, letterSpacing: 0.12)
-            .copyWith(fontSize: 9.5, letterSpacing: 0.12 * 9.5));
-    final ref = Text(reference,
-        style: KitText.title(context,
-            role: SerifRole.heading, fontSize: 21));
-    final ct = Text(count,
-        style: KitText.monoCaps(context, color: t.fgSubtle)
-            .copyWith(fontSize: 10.5, letterSpacing: 0.1 * 10.5));
-    if (MediaQuery.sizeOf(context).width < AppSpacing.compactWidth) {
+    final small = KitText.label(context, color: Tokens.of(context).fgSubtle);
+    final heading = KitText.title(context,
+        role: SerifRole.heading, fontSize: 21, height: 24 / 21);
+    final lbl = Text(label, style: small);
+    final ref = Text(reference, style: heading);
+    final ct = Text(count, style: small);
+    if (MediaQuery.sizeOf(context).width <= 900) {
+      final line = TextPainter(
+        text: TextSpan(text: reference, style: heading),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      final base = line.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+      line.dispose();
+      Widget on(Widget child) => Baseline(
+          baseline: base, baselineType: TextBaseline.alphabetic, child: child);
       return Wrap(
         spacing: 8,
         runSpacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.end,
-        children: [lbl, ref, ct],
+        children: [on(lbl), on(ref), on(ct)],
       );
     }
     return Row(

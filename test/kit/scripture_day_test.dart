@@ -101,8 +101,10 @@ Future<void> _pump(
   await tester.pumpAndSettle();
 }
 
-/// The §7 offer — the thing the hole replaced.
-final _offer = find.text('Nothing on your shelves answers this reading yet.');
+/// The §7 offer — the thing the hole replaced. *Add a source* ends the same
+/// line.
+final _offer =
+    find.textContaining('Nothing on your shelves answers this reading yet.');
 
 String _bannerText(WidgetTester tester) {
   // The banner is the one place the counts are stated; read every Text under
@@ -143,11 +145,11 @@ void main() {
     testWidgets('shows no count for the row it could not count',
         (tester) async {
       await _pump(tester, answers());
-      expect(find.text('2 PASSAGES'), findsOneWidget);
-      expect(find.text('1 PASSAGE'), findsOneWidget);
+      expect(find.text('2 passages'), findsOneWidget);
+      expect(find.text('1 passage'), findsOneWidget);
       expect(find.text('—'), findsOneWidget);
       // The reading did not answer zero.
-      expect(find.text('0 PASSAGES'), findsNothing);
+      expect(find.text('0 passages'), findsNothing);
     });
 
     testWidgets('keeps the failed row out of the tally and claims no drift',
@@ -199,7 +201,7 @@ void main() {
       );
       expect(find.byType(KitFailureBlock), findsNothing);
       expect(_offer, findsOneWidget);
-      expect(find.text('0 PASSAGES'), findsOneWidget);
+      expect(find.text('0 passages'), findsOneWidget);
       expect(_bannerText(tester), contains('now answers with 2'));
       // F-80 (1): the figures are the reference's `<b>` — --fg at 600 — and
       // the reading's reference is `.sc-day-ref` serif 21/600, not h3's 28.
@@ -244,6 +246,54 @@ void main() {
       );
       expect(_bannerText(tester),
           contains('the same number your letter counted'));
+    });
+
+    testWidgets('Add a source ends the empty line, and opens the library',
+        (tester) async {
+      var opened = 0;
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: ScriptureDayView(
+            letter: _day(),
+            onBack: () {},
+            onLibrary: () => opened++,
+            search: _Answers({_isaiah: [_hit('c1', 'a')]}).call,
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(_offer, findsNWidgets(2));
+      final line = tester.widget<Text>(_offer.first);
+      expect(line.textSpan!.toPlainText(), endsWith('yet. Add a source'));
+      await tester.ensureVisible(_offer.first);
+      await tester.pumpAndSettle();
+      await tester.tapOnText(find.textRange.ofSubstring('Add a source').first);
+      expect(opened, 1);
+    });
+
+    // One color to the page: the box says it is live in words, and stands on
+    // the same ground whether or not the count moved.
+    testWidgets('the count stands on the sunken ground, drift or none',
+        (tester) async {
+      Color? ground() => ((tester
+                  .widget<Container>(find
+                      .ancestor(
+                          of: find.text('Live'), matching: find.byType(Container))
+                      .at(1))
+                  .decoration! as BoxDecoration)
+              .color);
+      final same = {
+        _isaiah: [_hit('c1', 'a')],
+        _psalm: [_hit('c2', 'b')],
+        _john: [_hit('c3', 'c')],
+      };
+      await _pump(tester, _Answers(same));
+      expect(ground(), Tokens.light.surfaceSunken);
+      await tester.pumpWidget(const SizedBox());
+      await _pump(tester, _Answers({...same, _john: <SearchResult>[]}));
+      expect(_bannerText(tester), contains('now answers with 2'));
+      expect(ground(), Tokens.light.surfaceSunken);
     });
 
     // Both themes: §14.1's ground and its critical text flip together, and a

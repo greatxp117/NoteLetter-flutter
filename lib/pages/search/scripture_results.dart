@@ -4,7 +4,6 @@ import 'package:flutter/widgets.dart';
 import '../../models/scripture_lookup.dart';
 import '../../theme/app_radius.dart';
 import '../../theme/app_shadows.dart';
-import '../../theme/app_spacing.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/kit/kit.dart';
 
@@ -47,19 +46,13 @@ class ScriptureResults extends StatelessWidget {
         _Head(data: data, edition: edition),
 
         // Said once, plainly: these words are not the reader's own edition.
+        // Web's margins do not collapse here: 4 under the head, and 4 under
+        // this line and the next.
         if (withText > 0) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: KitIcon(
-                  Icons.menu_book_outlined,
-                  size: 13,
-                  color: t.accentText,
-                ),
-              ),
+              KitIcon(Icons.book_outlined, size: 13, color: t.fgSubtle),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -77,19 +70,26 @@ class ScriptureResults extends StatelessWidget {
         // committed data, and a client inventing one would assert something
         // nothing measured.
         if (data.parallels.isNotEmpty) ...[
-          const SizedBox(height: 14),
+          const SizedBox(height: 18),
           _Parallels(parallels: data.parallels),
         ],
 
         // The passage itself, verse by verse. Matches are the merged list
         // below, so nothing hangs under a verse.
-        const SizedBox(height: 6),
+        const SizedBox(height: 4),
         for (final v in data.verses) _Verse(verse: v),
 
         if (data.results.isNotEmpty) ...[
-          SectionHeader(
-            'From your library · ${data.found + data.parallelFound} matched'
-            '${data.parallels.isNotEmpty ? ' · including the parallel passages' : ''}',
+          Padding(
+            padding: const EdgeInsets.only(top: 26, bottom: 14),
+            child: Semantics(
+              header: true,
+              child: Text(
+                'From your library · ${data.found + data.parallelFound} matched'
+                '${data.parallels.isNotEmpty ? ' · including the parallel passages' : ''}',
+                style: KitText.label(context),
+              ),
+            ),
           ),
           for (final p in data.results)
             _PassageCard(passage: p, onOpenSource: onOpenSource),
@@ -138,20 +138,14 @@ class _Head extends StatelessWidget {
                   data.reference,
                   style:
                       // `.sc-ref`
-                      KitText.title(
-                        context,
-                        role: SerifRole.display,
-                        fontSize: 30,
-                        height: 1.05,
-                        letterpress: true,
-                      ),
+                      KitText.title(context, role: SerifRole.display, fontSize: 30, height: 1.05),
                 ),
                 const SizedBox(height: 7),
                 Text(
                   '$n ${n == 1 ? 'verse' : 'verses'} · ${data.found} '
                   '${data.found == 1 ? 'passage' : 'passages'} in your library'
                   '${data.perVerse ? '' : ' · matched across the whole passage'}',
-                  style: KitText.ui(context, color: t.fgMuted),
+                  style: KitText.ui(context, color: t.fgMuted, height: 24),
                 ),
               ],
             ),
@@ -162,15 +156,13 @@ class _Head extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
             decoration: BoxDecoration(
-              color: t.accentChipBg,
               borderRadius: AppRadius.xsR,
-              border: Border.all(color: t.accentChipBorder),
+              border: Border.all(color: t.borderStrong),
             ),
             child: Text(
-              edition.toUpperCase(),
+              edition,
               // `.sc-trans`
-              style: KitText.monoCaps(context,
-                  letterSpacing: 0.12, color: t.accentChipFg),
+              style: KitText.labelSmall(context),
             ),
           ),
         ],
@@ -193,17 +185,17 @@ class _Parallels extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text(
-          (parallels.first.relation ?? 'Also told in').toUpperCase(),
+          (parallels.first.relation ?? 'Also told in'),
           // `.sc-par-rel`
-          style: KitText.monoCaps(context),
+          style: KitText.labelSmall(context, color: Tokens.of(context).fgSubtle),
         ),
         for (final p in parallels)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
             decoration: BoxDecoration(
-              color: t.accentChipBg,
+              color: t.hover,
               borderRadius: AppRadius.xsR,
-              border: Border.all(color: t.accentChipBorder),
+              border: Border.all(color: t.border),
             ),
             child: Text.rich(
               TextSpan(
@@ -213,12 +205,16 @@ class _Parallels extends StatelessWidget {
                     TextSpan(
                       text: ' · ${p.label}',
                       // kit-ok: span emphasis inside a kit role, not a type of its own
-                      style: const TextStyle(fontStyle: FontStyle.italic),
+                      style: TextStyle(
+                        fontStyle: FontStyle.italic,
+                        color: t.fg.withValues(alpha: 0.75),
+                      ),
                     ),
                 ],
               ),
               // `.sc-par-chip`
-              style: KitText.chipLabel(context, color: t.accentChipFg),
+              style: KitText.chipLabel(context, color: t.fg)
+                  .copyWith(height: 24 / 12.5),
             ),
           ),
       ],
@@ -226,9 +222,9 @@ class _Parallels extends StatelessWidget {
   }
 }
 
-/// One verse: its number in the mono face, then its text — or, where the
-/// shipped edition does not carry it, a line saying so. **An absence is
-/// stated, never omitted.**
+/// One verse: its number, small and quiet, on the first line of its text — or,
+/// where the shipped edition does not carry it, of a line saying so. **An
+/// absence is stated, never omitted.**
 class _Verse extends StatelessWidget {
   final ScriptureVerse verse;
 
@@ -238,13 +234,20 @@ class _Verse extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     final has = verse.text != null;
+    // `.sc-verse.bare .sc-vtext` / `.sc-vtext.none`
+    final style = has
+        ? KitText.bodyReading(context,
+            fontSize: 15, height: 24, color: t.fgMuted)
+        : KitText.bodyReading(context,
+            fontSize: 14, height: 24, color: t.fgSubtle);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 13),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: t.rule)),
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
         children: [
           SizedBox(
             width: 30,
@@ -252,22 +255,20 @@ class _Verse extends StatelessWidget {
               '${verse.verse}',
               textAlign: TextAlign.right,
               // `.sc-vno`
-              style: KitText.monoMeta(context,
-                  letterSpacing: 0.06, color: t.accentText),
+              style: KitText.count(context, height: 2),
             ),
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(
-              verse.text ??
-                  'This verse isn’t in the edition NoteLetter '
-                      'carries.',
-              style: has
-                  // `.sc-verse.bare .sc-vtext` / `.sc-vtext.none`
-                  ? KitText.bodyReading(context,
-                      fontSize: 15, height: 24, color: t.fgMuted)
-                  : KitText.lede(context,
-                      fontSize: 14, height: 22, color: t.fgSubtle),
+            child: _Measured(
+              68,
+              style: style,
+              child: Text(
+                verse.text ??
+                    'This verse isn’t in the edition NoteLetter '
+                        'carries.',
+                style: style,
+              ),
             ),
           ),
         ],
@@ -293,6 +294,13 @@ class _PassageCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     final p = passage;
+    // The endpoint sends a match's text and not what it is from; the library
+    // held for the covers has its name and its type.
+    final held = KitHeldDocs.of(context)?[p.documentId];
+    final heldTitle = held?.title ?? '';
+    // `.sc-p-t`
+    final quote = KitText.bodyReading(context,
+        fontSize: 15, height: 25, color: t.fgLede);
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -306,14 +314,20 @@ class _PassageCard extends StatelessWidget {
         children: [
           Row(
             children: [
+              KitCoverLead(
+                id: p.documentId,
+                type: held?.type ?? '',
+                size: KitCoverLeadSize.small,
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  p.title ?? 'Untitled',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: KitText.ui(context, color: t.fg, weight: FontWeight.w600),
+                  p.title ?? (heldTitle.isEmpty ? 'Untitled' : heldTitle),
+                  style: KitText.ui(context,
+                      color: t.fg, weight: FontWeight.w600, height: 24),
                 ),
               ),
+              const SizedBox(width: 10),
               if (p.documentId.isNotEmpty)
                 KitSourceLink(
                   docId: p.documentId,
@@ -341,21 +355,36 @@ class _PassageCard extends StatelessWidget {
                 ],
               ),
               // `.sc-prov`
-              style: KitText.monoMeta(context,
-                  fontSize: 10.5, letterSpacing: 0.03),
+              style: KitText.count(context, height: 2),
             ),
           ],
-          const SizedBox(height: AppSpacing.s2),
+          SizedBox(height: p.matchedReference != null ? 7 : 8),
           // `text` is the representation `[Image: …]` lives in, so a marker
           // here draws as §17.2 rather than as one of the reader's sentences.
-          KitMarkedText(
-            p.text,
-            // `.sc-p-t`
-            style: KitText.bodyReading(context,
-                fontSize: 15, height: 25, color: t.fgLede),
-          ),
+          _Measured(62, style: quote, child: KitMarkedText(p.text, style: quote)),
         ],
       ),
     );
   }
+}
+
+/// [child] on lines of at most [ch] characters of [style], at the start of
+/// what holds it.
+class _Measured extends StatelessWidget {
+  final int ch;
+  final TextStyle style;
+  final Widget child;
+
+  const _Measured(this.ch, {required this.style, required this.child});
+
+  @override
+  Widget build(BuildContext context) => Align(
+        alignment: AlignmentDirectional.topStart,
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints:
+              BoxConstraints(maxWidth: ch * KitText.ch(context, style)),
+          child: child,
+        ),
+      );
 }

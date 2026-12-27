@@ -1,6 +1,6 @@
 /// The letter-settings preview (4.98.0, ADR-131; `spec/screens/letters.md`
 /// §The letter-settings preview; web `LetterSettings.jsx` `.letter-preview-pane`)
-/// — in direction D, Letter settings' last section, *The latest letter*.
+/// — Letter settings' last section, *The latest letter*.
 ///
 /// A preview of the **last letter the backend built**, and nothing else: the
 /// newest daily record with an `html_body` that is not `empty`/`error`
@@ -17,6 +17,7 @@ import 'package:flutter/widgets.dart';
 import '../../models/newsletter.dart';
 import '../../services/error_text.dart';
 import '../../shared/cooldown.dart';
+import '../../theme/tokens.dart';
 import '../../widgets/kit/kit.dart';
 import 'letter_host.dart';
 
@@ -155,7 +156,9 @@ class _LetterPreviewPaneState extends State<LetterPreviewPane> {
             if (sendSlot != null)
               sendSlot
             else if (widget.sendMessage != null)
-              KitRowNote(widget.sendMessage!),
+              Text(widget.sendMessage!,
+                  style: KitText.label(context,
+                      color: Tokens.of(context).fgSubtle)),
           ],
         ),
       ],

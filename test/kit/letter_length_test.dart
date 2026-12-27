@@ -11,9 +11,10 @@ import 'package:flutter_app/pages/onboarding/steps.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 
-Future<void> _pump(WidgetTester tester, Widget Function() build) async {
+Future<void> _pump(WidgetTester tester, Widget Function() build,
+    {double width = 402}) async {
   for (final b in Brightness.values) {
-    tester.view.physicalSize = const Size(402, 1400);
+    tester.view.physicalSize = Size(width, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const SizedBox.shrink());
@@ -87,6 +88,25 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+
+    testWidgets('a range at most 440 wide, from the start of a wider column',
+        (tester) async {
+      await _pump(
+        tester,
+        () => SizedBox(
+          width: 580,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [_Draft(5, [])],
+          ),
+        ),
+        width: 640,
+      );
+      final range = tester.getRect(find.byType(Slider));
+      expect(range.width, 440);
+      expect(range.left, tester.getRect(find.byType(_Draft)).left);
+      expect(tester.getRect(find.text('10 min')).right, range.right);
     });
 
     test('one minute is singular', () {
@@ -170,8 +190,10 @@ void main() {
       expect(find.text('Letter length'), findsOneWidget);
       expect(find.text('About 3 min'), findsOneWidget);
       expect(find.text('Passages per letter'), findsNothing);
-      // `.ob-clabel .l`: sans 13/600, not the settings form's mono caps.
-      expect(find.text('LETTER LENGTH'), findsNothing);
+      // `.ob-clabel .l`: sans 13/600.
+      final label = tester.widget<Text>(find.text('Letter length')).style!;
+      expect((label.fontFamily, label.fontSize, label.fontWeight),
+          (AppTheme.fontSans, 13.0, FontWeight.w600));
       expect(find.text('How often'), findsOneWidget);
       // `.ob-timefield` keeps its 200, beginning at the start.
       final field = tester.getRect(find.byType(KitTextField));

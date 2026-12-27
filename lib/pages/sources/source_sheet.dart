@@ -43,8 +43,8 @@ class SourceSheet {
   static String labelFor(Document doc) => switch (_shapeOf(doc)) {
         'link' => 'Open the link',
         'set' => 'View images',
-        // §6.4.2 `none` (5.105.0, ADR-297): said in the control's place; the
-        // row draws it held, because there is nothing to open.
+        // §6.4.2 `none` (5.105.0, ADR-297): said in the control's place,
+        // because there is nothing to open.
         'none' => 'Its notes are the source',
         _ => 'View file',
       };
@@ -165,18 +165,13 @@ class _SourceBodyState extends State<_SourceBody> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 48),
-        child: Center(child: CircularProgressIndicator()),
-      );
-    }
+    if (_loading) return const _Said('Loading original…');
 
     // The **request** failing is §14.1, in the sheet, with Retry — the one
     // failure of the three.
     if (_error != null) {
       return Padding(
-        padding: const EdgeInsets.all(16),
+        padding: _pad,
         child: KitFailureBlock(
           sentence: 'The original file couldn’t be opened.',
           detail: _error!,
@@ -195,7 +190,7 @@ class _SourceBodyState extends State<_SourceBody> {
     // picture they were joined into, offered beneath them (§15.2 rule 5).
     if (widget.shape == 'set') {
       return Padding(
-        padding: const EdgeInsets.all(16),
+        padding: _pad,
         child: KitSourceSetGallery(
           members: _members ?? const [],
           joined: KitJoinedPicture.of(widget.doc, url: _url),
@@ -210,19 +205,16 @@ class _SourceBodyState extends State<_SourceBody> {
     // genuinely not landed yet — dressing a real answer as a failure is
     // ADR-070's own defect in reverse (§15.1 rule 2).
     if (_url == null || _url!.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.all(16),
-        child: KitProcNote(
-          widget.doc.status == DocumentStatus.pendingUpload
-              ? 'This file hasn’t finished uploading yet — it can be opened as '
-                  'soon as the bytes land.'
-              : 'No original file is stored for this source.',
-        ),
+      return _Said(
+        widget.doc.status == DocumentStatus.pendingUpload
+            ? 'This file hasn’t finished uploading yet — it can be opened as '
+                'soon as the bytes land.'
+            : 'No original file is stored for this source.',
       );
     }
 
     return Padding(
-      padding: const EdgeInsets.all(16),
+      padding: _pad,
       child: KitSourceFileView(
         title: widget.doc.title.isEmpty ? 'Original file' : widget.doc.title,
         url: _url!,
@@ -234,6 +226,30 @@ class _SourceBodyState extends State<_SourceBody> {
         // F-124: the file itself, out through the system share sheet — a
         // device capability web lacks (CLAUDE.md's deviations).
         onShare: canShareOriginal ? (anchor, url) => _share(anchor, url) : null,
+      ),
+    );
+  }
+}
+
+/// The sheet's body padding (web `.qa-body`).
+const _pad = EdgeInsets.symmetric(vertical: 16, horizontal: 20);
+
+/// `.panel-note` — what the sheet says where the file would stand.
+class _Said extends StatelessWidget {
+  final String text;
+  const _Said(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    final style = KitText.said(context, fontSize: 14.5, height: 1.5);
+    return Padding(
+      padding: _pad,
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: 64 * KitText.ch(context, style)),
+          child: Text(text, style: style),
+        ),
       ),
     );
   }

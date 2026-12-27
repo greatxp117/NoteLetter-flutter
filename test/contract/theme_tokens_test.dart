@@ -26,25 +26,26 @@ void main() {
     test('light roles carry their tokens', () {
       const cs = AppTheme.lightScheme;
       expect(cs.brightness, Brightness.light);
-      expect(cs.primary, AppColors.primary); // --accent
-      expect(cs.onPrimary, AppColors.primaryForeground); // --accent-fg
-      expect(cs.primaryContainer, AppColors.accentSoftLight); // --accent-soft
-      expect(cs.secondary, AppColors.secondaryFillLight); // --secondary
+      // A filled control is ink, never a part's color (ADR-319).
+      expect(cs.primary, Tokens.light.solid); // --solid
+      expect(cs.onPrimary, Tokens.light.solidFg); // --solid-fg
+      expect(cs.primaryContainer, AppColors.hoverStrongLight); // --hover-strong
+      expect(cs.secondary, Tokens.light.secondary); // --secondary
       expect(cs.surface, AppColors.cardLight); // --surface
       expect(cs.onSurface, AppColors.foregroundLight); // --fg
       expect(cs.onSurfaceVariant, AppColors.mutedForeground); // --fg-muted
       expect(cs.outline, AppColors.borderStrongLight); // --border-strong
       expect(cs.outlineVariant, AppColors.borderLight); // --border
-      expect(cs.error, AppColors.critical); // --critical
+      expect(cs.error, AppColors.criticalLight); // --critical
     });
 
     test('dark roles carry their tokens', () {
       const cs = AppTheme.darkScheme;
       expect(cs.brightness, Brightness.dark);
-      expect(cs.primary, AppColors.primaryDark);
-      expect(cs.onPrimary, AppColors.primaryForegroundDark);
-      expect(cs.primaryContainer, AppColors.accentSoftDark);
-      expect(cs.secondary, AppColors.secondaryFillDark);
+      expect(cs.primary, Tokens.dark.solid);
+      expect(cs.onPrimary, Tokens.dark.solidFg);
+      expect(cs.primaryContainer, AppColors.hoverStrongDark);
+      expect(cs.secondary, Tokens.dark.secondary);
       expect(cs.surface, AppColors.cardDark);
       expect(cs.onSurface, AppColors.foregroundDark);
       expect(cs.onSurfaceVariant, AppColors.mutedForegroundDark);
@@ -59,9 +60,9 @@ void main() {
       // 2:1. Both steps have been in app_colors.dart ever since; the scheme
       // kept handing out the light ones, and this assertion kept saying that
       // was correct.
-      expect(AppTheme.lightScheme.tertiary, AppColors.positive);
+      expect(AppTheme.lightScheme.tertiary, AppColors.positiveLight);
       expect(AppTheme.darkScheme.tertiary, AppColors.positiveDark);
-      expect(AppTheme.lightScheme.error, AppColors.critical);
+      expect(AppTheme.lightScheme.error, AppColors.criticalLight);
       expect(AppTheme.darkScheme.error, AppColors.criticalDark);
     });
 
@@ -94,18 +95,20 @@ void main() {
           isNot(AppTheme.darkScheme.surface));
     });
 
-    test('--link is a SEMANTIC token and flips; --link-decor is the accent', () {
-      // theme.css: --link is ink-700 in light and paper-50 in dark. It is
-      // deliberately near-black rather than coloured, which is exactly why the
-      // support footer's control must carry an underline (component-kit.md
-      // §13) — a link distinguished only by this colour is invisible as a
-      // control. A raw palette step used in its place would not flip, and the
-      // footer would render paper-on-paper in one theme while every element in
-      // it stayed individually correct.
-      expect(AppColors.linkLight, isNot(AppColors.linkDark));
-      expect(AppColors.linkLight, AppColors.foregroundLight);
-      expect(AppColors.linkDark, AppColors.foregroundDark);
-      expect(AppColors.linkDecorLight, AppColors.primary);
+    test('a link is the words\' own ink and flips; its underline is the part\'s '
+        'color', () {
+      // The ink is why the support footer's control must carry an underline
+      // (component-kit.md §13): a link told only by this color is invisible as
+      // a control. A raw palette step in its place would not flip, and the
+      // footer would be paper on paper in one theme.
+      for (final p in [null, ...AppPart.values]) {
+        final l = Tokens.forPart(p, dark: false), d = Tokens.forPart(p, dark: true);
+        expect(l.link, l.fg);
+        expect(d.link, d.fg);
+        expect(l.link, isNot(d.link));
+        expect(l.linkDecor, l.part);
+        expect(d.linkDecor, d.part);
+      }
     });
 
     test('nothing in lib/ paints with a Material palette hue', () {
@@ -129,6 +132,85 @@ void main() {
         }
       }
       expect(offenders, isEmpty);
+    });
+  });
+
+  group('one bright color to a page (§1.6, ADR-319)', () {
+    test('a page of a part has that part\'s color, and no other token moves', () {
+      for (final dark in [false, true]) {
+        final ink = Tokens.forPart(null, dark: dark);
+        for (final p in AppPart.values) {
+          final t = Tokens.forPart(p, dark: dark);
+          expect(t.partName, p);
+          expect(t.accent, t.part);
+          expect(t.accentText, t.part);
+          expect(t.part, isNot(ink.part), reason: p.name);
+          // The words, the lines, the surfaces and the buttons are ink on every
+          // page: a filled button in the page's color would be a second one.
+          for (final (name, of) in <(String, Color Function(Tokens))>[
+            ('fg', (t) => t.fg), ('fgMuted', (t) => t.fgMuted),
+            ('fgSubtle', (t) => t.fgSubtle), ('bg', (t) => t.bg),
+            ('surface', (t) => t.surface), ('border', (t) => t.border),
+            ('solid', (t) => t.solid), ('solidFg', (t) => t.solidFg),
+            ('solidHover', (t) => t.solidHover), ('hover', (t) => t.hover),
+            ('secondary', (t) => t.secondary), ('critical', (t) => t.critical),
+            ('chrome', (t) => t.chrome),
+          ]) {
+            expect(of(t), of(ink), reason: '$name on ${p.name}');
+          }
+        }
+        // Six parts, six colors.
+        expect({for (final p in AppPart.values) Tokens.forPart(p, dark: dark).part},
+            hasLength(AppPart.values.length));
+      }
+    });
+
+    test('a page of no part is ink from top to bottom', () {
+      for (final t in [Tokens.light, Tokens.dark]) {
+        expect(t.partName, isNull);
+        for (final c in [t.accent, t.accentText, t.partLine, t.linkDecor, t.seal]) {
+          expect(c, t.fg);
+        }
+        expect(t.partLit, t.chromeFg);
+      }
+    });
+
+    test('only gold\'s line is livelier than its words can be', () {
+      for (final p in AppPart.values) {
+        final l = Tokens.forPart(p, dark: false), d = Tokens.forPart(p, dark: true);
+        expect(l.partLine == l.part, p != AppPart.shelves, reason: p.name);
+        expect(d.partLine, d.part, reason: p.name);
+        // The chrome is dark in both themes, so it takes the lit step in both.
+        expect(l.partLit, d.part);
+        expect(d.partLit, d.part);
+      }
+    });
+
+    test('on a sheet of solid color the words, lines and button are the sheet\'s',
+        () {
+      for (final dark in [false, true]) {
+        for (final g in AppGround.values) {
+          final t = Tokens.forGround(g, dark: dark);
+          expect(t.partName, g.part);
+          expect(t.ground, isNot(t.bg));
+          expect(t.fg, isNot(Tokens.forPart(g.part, dark: dark).fg));
+          expect(t.accent, t.fg, reason: 'nothing on it is a second color');
+          expect(t.solid, t.fg);
+          expect(t.solidFg, t.ground);
+          expect(t.border.withValues(alpha: 1), t.fg);
+        }
+      }
+    });
+
+    test('chrome is one plum in both themes', () {
+      for (final of in <Color Function(Tokens)>[
+        (t) => t.chrome, (t) => t.chromeFg, (t) => t.chromeMuted,
+        (t) => t.chromeSubtle, (t) => t.chromeHover, (t) => t.chromeHoverStrong,
+        (t) => t.chromeLine, (t) => t.chromeFill,
+        (t) => t.scrim, (t) => t.scrimSoft, (t) => t.scrimDeep,
+      ]) {
+        expect(of(Tokens.light), of(Tokens.dark));
+      }
     });
   });
 

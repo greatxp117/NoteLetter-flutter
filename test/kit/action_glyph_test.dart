@@ -1,6 +1,6 @@
 // 4.105.1 (search.md §Action glyphs) — one action, one glyph. *Open source*
-// wears the book and *Open in context* the eye, on every card that offers
-// them. Until 4.105.1 three call sites spelled the action by hand and drew it
+// wears the closed book (web `IcoBook`) and *Open in context* the eye, on every
+// card that offers them. Until 4.105.1 three call sites spelled the action by hand and drew it
 // with three glyphs; the kit now owns both (KitPassageAction.openSource /
 // .openInContext), and this test holds every page to them.
 import 'dart:io';
@@ -19,13 +19,16 @@ void main() {
   testWidgets('Open source draws the book', (tester) async {
     await pump(tester, KitPassageAction.openSource(onTap: () {}));
     expect(find.text('Open source'), findsOneWidget);
-    expect(findKitIcon(Icons.menu_book_outlined), findsOneWidget);
+    expect(findKitIcon(Icons.book_outlined), findsOneWidget);
+    expect(findKitIcon(Icons.menu_book_outlined), findsNothing,
+        reason: 'the open book is Study’s');
   });
 
   testWidgets('Open in context draws the eye, never the book', (tester) async {
     await pump(tester, KitPassageAction.openInContext(onTap: () {}));
     expect(find.text('Open in context'), findsOneWidget);
     expect(findKitIcon(Icons.visibility_outlined), findsOneWidget);
+    expect(findKitIcon(Icons.book_outlined), findsNothing);
     expect(findKitIcon(Icons.menu_book_outlined), findsNothing);
   });
 

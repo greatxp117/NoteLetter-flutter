@@ -95,6 +95,20 @@ void main() {
     }
   });
 
+  testWidgets('a card holds its three newest covers, side by side to its '
+      'edge, on a phone and on a computer', (tester) async {
+    final docs = [for (var i = 0; i < 5; i++) _doc('d$i', ['hob'])];
+    for (final width in [390.0, 1180.0]) {
+      await _pump(tester, docs, width: width);
+      final covers = _in('hob', find.byType(KitCoverObject));
+      expect(covers, findsNWidgets(3), reason: '$width');
+      final card = tester.getRect(_card('hob'));
+      // Its padding and its 1px border.
+      expect(tester.getRect(covers.first).left, closeTo(card.left + 17, 0.5));
+      expect(tester.getRect(covers.last).right, closeTo(card.right - 17, 0.5));
+    }
+  });
+
   testWidgets('a sub-shelf\'s label opens the sub-shelf, and only it',
       (tester) async {
     final opened = await _pump(tester, [_doc('a', ['hob']), _doc('k', ['knit'])]);
@@ -253,7 +267,7 @@ void main() {
       ));
       return (
         tester.getSize(find.text(title)).width,
-        find.text('RECENT').evaluate().isNotEmpty,
+        find.text('Recent').evaluate().isNotEmpty,
       );
     }
 

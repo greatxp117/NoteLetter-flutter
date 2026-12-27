@@ -1,29 +1,25 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart' show Icons;
-import 'package:flutter/rendering.dart' show OverflowBoxFit;
+import 'package:flutter/rendering.dart'
+    show BoxHitTestEntry, BoxHitTestResult, OverflowBoxFit, RenderProxyBox;
 import 'package:flutter/widgets.dart';
-import '../../theme/app_colors.dart';
 import '../../theme/app_radius.dart';
 import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
-import '../../shared/passage_figure.dart';
 import '../../theme/tokens.dart';
 import 'kit_lift.dart';
 import 'kit_d_parts.dart' show KitDScope, KitPanelScope;
 import 'kit_d_settings.dart' show KitDSet, KitDSetScope;
 import 'kit_controls.dart';
-import 'kit_shell.dart' show KitGlyph, KitQuill;
-import 'kit_source_link.dart';
+import 'kit_shell.dart' show KitGlyph;
 import 'kit_text.dart';
+import 'kit_underline.dart';
 import 'kit_wait.dart';
 import 'kit_provider_logo.dart';
 import 'kit_busy_mark.dart';
-import '../../theme/app_motion.dart';
+import 'kit_progress.dart';
 import 'kit_icon.dart';
 
-part 'kit_shelf.dart';
 
 /// §4.1 — the list primitive: a bordered surface holding hairline-divided rows.
 ///
@@ -42,13 +38,13 @@ class KitRowList extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     // Direction D's Settings and Notifications (web `.dp-set .d-main
-    // .set-rows`): a ruled register under a 1px `--fg` rule — no card,
-    // border, shadow or radius; a `--rule` under every row but the group's
-    // last, whose foot the next head's hairline divides.
+    // .set-rows`): a ruled register under a 1px `--border` rule — no card,
+    // shadow or radius; a `--rule` under every row but the group's last,
+    // whose foot the next head's hairline divides.
     if (KitDSetScope.of(context)) {
       return Container(
         decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: t.fg)),
+          border: Border(top: BorderSide(color: t.border)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -236,8 +232,7 @@ class _KitSourceRowState extends State<KitSourceRow> {
               if (widget.count != null && !compact) ...[
                 const SizedBox(width: 14),
                 Text(widget.count!,
-                    style:
-                        AppTheme.mono(fontSize: 12, color: t.fgMuted)),
+                    style: KitText.count(context, color: t.fgMuted)),
               ],
               if (widget.date != null) ...[
                 const SizedBox(width: 14),
@@ -246,8 +241,7 @@ class _KitSourceRowState extends State<KitSourceRow> {
                   child: Text(
                     widget.date!,
                     textAlign: TextAlign.right,
-                    style:
-                        AppTheme.mono(fontSize: 11, color: t.fgSubtle),
+                    style: KitText.count(context),
                   ),
                 ),
               ],
@@ -328,7 +322,7 @@ class KitTimelineRow extends StatefulWidget {
   final IconData icon;
   final KitNodeTone tone;
 
-  /// Mono caps, e.g. `INDEXED`.
+  /// What happened, a small label: *Indexed*.
   final String chip;
   final String subject;
 
@@ -409,9 +403,9 @@ class _KitTimelineRowState extends State<KitTimelineRow>
     final compact =
         MediaQuery.sizeOf(context).width < AppSpacing.compactWidth;
     // Direction D (`screens/activity.md` §Composition; web `.dp-act`): the
-    // subject in serif 16.5/23, the timestamp mono 11.
+    // subject in serif 16.5/23.
     final d = KitDScope.of(context);
-    final timeStyle = AppTheme.mono(fontSize: d ? 11 : 12, color: t.fgSubtle);
+    final timeStyle = KitText.count(context, height: 1.5);
     // A live node is plum whatever family it belongs to, and borders in plum
     // too: "running" outranks the family for as long as it lasts.
     final nodeColor = widget.live ? t.tonePlum : _toneColor(t);
@@ -506,11 +500,8 @@ class _KitTimelineRowState extends State<KitTimelineRow>
                         spacing: 9,
                         runSpacing: 4,
                         children: [
-                          Text(widget.chip.toUpperCase(),
-                              style: KitText.capsLabel(context,
-                                  fontSize: 10,
-                                  letterSpacing: 0.1,
-                                  color: t.fgSubtle)),
+                          Text(widget.chip,
+                              style: KitText.labelSmall(context, color: t.fgSubtle)),
                           Text(
                             widget.subject,
                             style: (d
@@ -542,6 +533,7 @@ class _KitTimelineRowState extends State<KitTimelineRow>
                             style: TextStyle(
                               fontFamily: AppTheme.fontSans,
                               fontSize: 13,
+                              height: 1.5,
                               color: t.fgMuted,
                             )),
                       ],
@@ -578,7 +570,7 @@ class _KitTimelineRowState extends State<KitTimelineRow>
 }
 
 /// The running label beside a live event's subject: three pulsing dots and the
-/// word, in the mono caps of a chip at the node's plum.
+/// words, a label at the node's plum.
 ///
 /// It is a **required part** of a running row (`component-kit.md` §4.2), not an
 /// animation for its own sake: the pulsing node says *something* is live, and
@@ -632,9 +624,8 @@ class _RunningLabelState extends State<_RunningLabel>
       children: [
         dots,
         const SizedBox(width: 6),
-        Text('IN PROGRESS',
-            style: KitText.capsLabel(context,
-                fontSize: 10, letterSpacing: 0.08, color: widget.color)),
+        Text('in progress',
+            style: KitText.label(context, color: widget.color)),
       ],
     );
   }
@@ -657,6 +648,11 @@ class _RunningLabelState extends State<_RunningLabel>
         ],
       );
 }
+
+/// How a [KitSettingRow] stands: a setting on its page, or in *What can I
+/// add?* a kind of source beside its cover ([kind], web `.si-row`) and a
+/// special case, words alone ([special], web `.si-special-row`).
+enum KitSettingFace { setting, kind, special }
 
 /// The setting row (`screens/notifications.md` §Composition, `.set-row`):
 /// **icon plate · title + description · trailing control**, inside a
@@ -701,6 +697,9 @@ class KitSettingRow extends StatelessWidget {
   /// Null: top-aligned exactly when [below] is given. Before D, always top.
   final bool? alignTop;
 
+  /// How the row stands: a setting's, or one of *What can I add?*'s.
+  final KitSettingFace face;
+
   const KitSettingRow({
     super.key,
     required this.icon,
@@ -714,10 +713,49 @@ class KitSettingRow extends StatelessWidget {
     this.trailing = const [],
     this.wideControl = false,
     this.alignTop,
+    this.face = KitSettingFace.setting,
   });
+
+  /// `.si-row` and `.si-special-row`: the lead at the top of the words, or
+  /// none; the name over what it says, the page's own padding round them.
+  Widget _told(BuildContext context) {
+    final t = Tokens.of(context);
+    final special = face == KitSettingFace.special;
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          title,
+          style: special
+              ? AppTheme.serif(SerifRole.title, t,
+                  fontSize: 14, height: 24 / 14, color: t.fg)
+              : AppTheme.sans(
+                  fontSize: 13.5,
+                  height: 24 / 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: t.fg),
+        ),
+        if (description != null) ...[
+          const SizedBox(height: 2),
+          Text(description!,
+              style: KitText.note(context).copyWith(height: 1.45)),
+        ],
+      ],
+    );
+    if (leading == null || special) return words;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(padding: const EdgeInsets.only(top: 1), child: leading),
+        const SizedBox(width: 11),
+        Expanded(child: words),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (face != KitSettingFace.setting) return _told(context);
     final t = Tokens.of(context);
     // Below 768 a [wideControl] drops under the main column (the web wraps
     // `.set-row` at 640). Recorded in CLAUDE.md §Composition deviations with
@@ -896,12 +934,64 @@ class KitRowSlot extends StatelessWidget {
 }
 
 
+/// A quiet text action's touch area (web pads `.lx-act` and `.set-link` 12
+/// above and below under a coarse pointer and takes it back as margin):
+/// [child] keeps its own size in the layout and answers a touch up to [by]
+/// past its top and its foot. The outermost widget of the action, and again of
+/// the line that holds several: a box asks nothing of a touch outside itself,
+/// and where such a line wraps, the action a touch is ON has to answer before
+/// the one under it that only reaches so far.
+class KitReach extends SingleChildRenderObjectWidget {
+  final double by;
+
+  const KitReach({super.key, this.by = 12, required Widget super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderReach(by);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _RenderReach).by = by;
+}
+
+class _RenderReach extends RenderProxyBox {
+  _RenderReach(this.by);
+  double by;
+
+  /// While a line asks which of its actions the touch is on, none reaches.
+  static bool _on = false;
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    final by = _on ? 0.0 : this.by;
+    final reach = Rect.fromLTRB(0, -by, size.width, size.height + by);
+    if (size.isEmpty || !reach.contains(position)) return false;
+    // Inside the child, or the child would refuse it.
+    final at = Offset(position.dx, position.dy.clamp(0, size.height - 0.5));
+    if (!_isOn(result, at) && !hitTestChildren(result, position: at)) {
+      return false;
+    }
+    result.add(BoxHitTestEntry(this, at));
+    return true;
+  }
+
+  bool _isOn(BoxHitTestResult result, Offset at) {
+    if (_on) return false;
+    _on = true;
+    try {
+      return hitTestChildren(result, position: at);
+    } finally {
+      _on = false;
+    }
+  }
+}
+
 /// The setting row's trailing link (`.set-link`): sans 13.5 at `--fg-muted`,
-/// underlined in `--link-decor`, with a 14px trailing chevron. It leads to the
-/// screen that owns the setting; a row whose control is a whole screen takes
-/// this rather than a button. Held — waiting, or with nothing to follow — it
-/// is `--fg-subtle` underlined in `--border-strong`, with no hover and a plain
-/// cursor (`.set-link:disabled`).
+/// underlined in `--link-decor`, with a 14px trailing chevron; 13 inside a
+/// connected service's scope ([KitCloudScope]). It leads to the screen that
+/// owns the setting; a row whose control is a whole screen takes this rather
+/// than a button. Held — waiting, or with nothing to follow — it is itself at
+/// `--held-opacity`, with no hover and a plain cursor (`.set-link:disabled`).
 ///
 /// `icon: null` is the bare underlined link the reference uses where the target
 /// is not another screen — onboarding's "Skip setup" and its summary's
@@ -926,12 +1016,21 @@ class KitSettingLink extends StatefulWidget {
   /// busy mark before its label.
   final bool busy;
 
+  /// The ink of the ground it stands on (`.import-reconnect .set-link`);
+  /// `--fg-muted` where the ground is the page.
+  final Color? ink;
+
+  /// A smaller link inside a row (a folder's *What's in here?* is 12).
+  final double? fontSize;
+
   const KitSettingLink(this.label,
       {super.key,
       this.onTap,
       this.icon = Icons.chevron_right,
       this.wait = 0,
-      this.busy = false});
+      this.busy = false,
+      this.ink,
+      this.fontSize});
 
   @override
   State<KitSettingLink> createState() => _KitSettingLinkState();
@@ -950,34 +1049,40 @@ class _KitSettingLinkState extends State<KitSettingLink> {
     // still the control that acts at zero.
     final held = widget.wait > 0 || widget.onTap == null || widget.busy;
     final onTap = held ? null : widget.onTap;
-    final color = _hover && !held ? t.accentText : t.fgMuted;
-    return MouseRegion(
-      cursor: held ? SystemMouseCursors.basic : SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: GestureDetector(
-        onTap: onTap,
-        child: Opacity(
-          opacity: held ? AppSpacing.heldOpacity : 1,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
+    final color =
+        widget.ink ?? (_hover && !held ? t.accentText : t.fgMuted);
+    final size = widget.fontSize ??
+        (KitCloudScope.maybeOf(context) != null ? 13.0 : 13.5);
+    return KitReach(
+      child: MouseRegion(
+        cursor: held ? SystemMouseCursors.basic : SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hover = true),
+        onExit: (_) => setState(() => _hover = false),
+        child: GestureDetector(
+          onTap: onTap,
+          child: Opacity(
+            opacity: held ? AppSpacing.heldOpacity : 1,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                kitWaitLabel(widget.label, widget.wait,
-                  style: TextStyle(
-                    fontFamily: AppTheme.fontSans,
-                    fontSize: 13.5,
-                    color: color,
-                    decoration: TextDecoration.underline,
-                    decorationColor: t.linkDecor,
-                  )),
-              // §6.1 Busy: after the label, in a trailing glyph's place.
-              if (widget.busy)
-                KitBusyMark(size: 13.5, color: color)
-              else if (widget.icon != null) ...[
-                const SizedBox(width: 5),
-                KitIcon(widget.icon, size: 14, color: color),
+                KitUnderline(
+                  color: t.linkDecor,
+                  child: kitWaitLabel(widget.label, widget.wait,
+                      style: TextStyle(
+                        fontFamily: AppTheme.fontSans,
+                        fontSize: size,
+                        color: color,
+                      )),
+                ),
+                // §6.1 Busy: after the label, in a trailing glyph's place.
+                if (widget.busy)
+                  KitBusyMark(size: size, color: color)
+                else if (widget.icon != null) ...[
+                  const SizedBox(width: 5),
+                  KitIcon(widget.icon, size: 14, color: color),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -986,7 +1091,7 @@ class _KitSettingLinkState extends State<KitSettingLink> {
 }
 
 /// The account row's avatar (`.set-avatar`): a 40px chrome disc carrying the
-/// reader's initials in mono 14/600 at `--chrome-fg`.
+/// reader's initials in sans 14/600 at `--chrome-fg`.
 class KitAvatarPlate extends StatelessWidget {
   final String initials;
 
@@ -1016,7 +1121,7 @@ class KitAvatarPlate extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(color: t.chrome, shape: BoxShape.circle),
       child: Text(initials,
-          style: AppTheme.mono(
+          style: AppTheme.sans(
               fontSize: 14, fontWeight: FontWeight.w600, color: t.chromeFg)),
     );
   }
@@ -1072,8 +1177,8 @@ class KitRowNote extends StatelessWidget {
             ));
 }
 
-/// The build stamp that closes Settings (`BuildStamp.jsx`): mono 11 in the
-/// meta role, saying which contract this client is pinned to.
+/// The build stamp that closes Settings (`BuildStamp.jsx`): the small label at
+/// 1.7, saying which contract this client is pinned to.
 class KitBuildStamp extends StatelessWidget {
   final String contract;
   final String platform;
@@ -1083,22 +1188,19 @@ class KitBuildStamp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
+    final rest = KitText.labelSmall(context, color: t.fgSubtle)
+        .copyWith(height: 1.7);
+    final strong = TextStyle(fontWeight: FontWeight.w700, color: t.fgMuted);
     return Padding(
       padding: const EdgeInsets.fromLTRB(2, 18, 2, 4),
       child: Text.rich(
         TextSpan(
-          style: AppTheme.mono(fontSize: 11, color: t.fgSubtle),
+          style: rest,
           children: [
             const TextSpan(text: 'Contract '),
-            TextSpan(
-                text: contract,
-                style: AppTheme.mono(
-                    fontSize: 11, fontWeight: FontWeight.w600, color: t.fgMuted)),
+            TextSpan(text: contract, style: strong),
             const TextSpan(text: ' · client '),
-            TextSpan(
-                text: platform,
-                style: AppTheme.mono(
-                    fontSize: 11, fontWeight: FontWeight.w600, color: t.fgMuted)),
+            TextSpan(text: platform, style: strong),
           ],
         ),
       ),
@@ -1108,7 +1210,7 @@ class KitBuildStamp extends StatelessWidget {
 
 /// What a run of onboarding has added (`.ob-added`; onboarding.md, F-190): a
 /// box on `--surface` (1px `--border`, `--r-md`) whose HEAD says what it
-/// counts — [label] in mono caps at `--fg-muted` and [total] in mono at
+/// counts — [label] in the `label` role and [total] beside it at
 /// `--accent-text`, on `--surface-sunken` over a `--rule` — then the [rows]
 /// it counts, a `--rule` between each. The caller draws it only when there is
 /// a row: a count over nothing stands for nothing.
@@ -1145,11 +1247,10 @@ class KitAddedList extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Text(label.toUpperCase(), style: KitText.capsLabel(context)),
+                Text(label, style: KitText.label(context)),
                 const Spacer(),
                 Text(total,
-                    style: KitText.monoMeta(context,
-                        color: t.accentText, letterSpacing: 0)),
+                    style: KitText.count(context, color: t.accentText)),
               ],
             ),
           ),
@@ -1170,9 +1271,10 @@ class KitAddedList extends StatelessWidget {
 
 /// One thing a run added (`.ob-urow`): its [cover] (§33 Cover lead, 30), the
 /// [name] (sans 13.5/500, one line), the [sub] line saying where it stands
-/// (sans 12 `--fg-muted`), a 3px bar while it uploads — [progress] is the client's own measured PUT, or
-/// null for web's still 35% — and the state pill (§6.3: *Added* on the
-/// positive chip, *Uploading* / *Failed* sunken). No remove: web's has none.
+/// (sans 12 `--fg-muted`), §50's progress while it uploads — [progress] is the
+/// client's own measured PUT, and null is the quill crossing — and the state
+/// pill (§6.3: *Added* on the positive chip, *Uploading* / *Failed* sunken).
+/// No remove: web's has none.
 class KitAddedRow extends StatelessWidget {
   final Widget cover;
   final String name;
@@ -1195,7 +1297,6 @@ class KitAddedRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Tokens.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       child: Row(
@@ -1209,28 +1310,13 @@ class KitAddedRow extends StatelessWidget {
                 Text(name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: KitText.ui(context, weight: FontWeight.w500)),
+                    style: KitText.ui(context, weight: FontWeight.w500)
+                        .copyWith(fontSize: 13.5)),
                 const SizedBox(height: 1),
                 Text(sub, style: KitText.small(context)),
                 if (uploading) ...[
                   const SizedBox(height: 6),
-                  ClipRRect(
-                    borderRadius: AppRadius.pillR(2),
-                    child: SizedBox(
-                      height: 3,
-                      child: Stack(
-                        children: [
-                          Positioned.fill(
-                              child: ColoredBox(color: t.surfaceSunken)),
-                          FractionallySizedBox(
-                            widthFactor: (progress ?? 0.35).clamp(0.0, 1.0),
-                            heightFactor: 1,
-                            child: ColoredBox(color: t.accent),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                  KitProgress(value: progress),
                 ],
               ],
             ),

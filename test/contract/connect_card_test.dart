@@ -77,7 +77,7 @@ Finder _link(String label) => find.widgetWithText(KitSettingLink, label);
 /// phone draws it at ~245 (the same loader as kit_golden_test.dart).
 Future<void> _loadRealFonts() async {
   const faces = {
-    'Geist': ['Geist-Regular.ttf', 'Geist-Medium.ttf', 'Geist-SemiBold.ttf'],
+    'Geist': ['Geist-Variable.ttf'],
     'Geist Mono': ['GeistMono-Regular.ttf', 'GeistMono-Medium.ttf'],
     'Source Serif 4': [
       'SourceSerif4-Variable.ttf',
@@ -152,10 +152,10 @@ void main() {
       expect(inRow('OneDrive', find.text('Files & folders')), findsOneWidget);
       expect(inRow('OneDrive', find.text('Connect')), findsOneWidget);
       // No per-service panel on the Library any more.
-      expect(find.textContaining('IMPORT FROM'), findsNothing);
+      expect(find.textContaining('Import from'), findsNothing);
       expect(_link('Sync settings'), findsNothing);
       expect(_link('Browse files…'), findsNothing);
-      expect(find.text('1 OF 4 CONNECTED'), findsOneWidget);
+      expect(find.text('1 of 4 connected'), findsOneWidget);
       expect(find.text('Enable auto-organization'), findsNothing,
           reason: 'organizing is enabled from Settings now');
     });
@@ -163,9 +163,9 @@ void main() {
     testWidgets('Sources: nothing connected offers the services', (tester) async {
       await pumpSources(tester, SourcesStubService());
       expect(find.byType(KitServiceRow), findsNWidgets(4));
-      expect(find.text('SERVICES THAT SEND YOU VOLUMES'), findsOneWidget);
+      expect(find.text('Services that send you volumes'), findsOneWidget);
       expect(find.widgetWithText(KitLibAct, 'Connect'), findsNWidgets(4));
-      expect(find.textContaining('IMPORT FROM'), findsNothing);
+      expect(find.textContaining('Import from'), findsNothing);
     });
   });
 
@@ -195,9 +195,9 @@ void main() {
       expect(
           find.descendant(
               of: find.byType(SyncSettingsPanel),
-              matching: find.text('AUTO-SYNC')),
+              matching: find.text('Auto-sync')),
           findsOneWidget);
-      expect(find.textContaining('SYNC · '), findsNothing,
+      expect(find.textContaining('Sync · '), findsNothing,
           reason: 'the section is the disclosure; the panel draws no second one');
     });
 
@@ -230,19 +230,27 @@ void main() {
               'Google Drive needs to be reconnected — its sign-in has expired.'),
           findsOneWidget);
       expect(find.textContaining('Google revoked the token.'), findsOneWidget);
-      // The kit's banner, not a shape the page draws (round 3, item 7), in
-      // the tint it always had: --critical-text at .10 under a .28 rule.
+      // The kit's banner, not a shape the page draws (web `.import-reconnect`):
+      // the page's soft color with no line round it, the sentence in the ink
+      // that color carries and the provider's own words in the app's.
       // Mutant: the page's own banner back — red.
-      final banner = find.byType(KitReconnectBanner);
+      final banner = find.byType(KitReconnect);
       expect(banner, findsOneWidget);
       final box = tester
           .widget<Container>(
               find.descendant(of: banner, matching: find.byType(Container)).first)
           .decoration as BoxDecoration;
       final t = Tokens.of(tester.element(banner));
-      expect(box.color, t.criticalText.withValues(alpha: 0.10));
-      expect((box.border as Border).top.color,
-          t.criticalText.withValues(alpha: 0.28));
+      expect(box.color, t.accentSoft);
+      expect(box.border, isNull);
+      expect(
+          tester
+              .widget<Text>(find.textContaining('needs to be reconnected'))
+              .style!
+              .color,
+          t.accentChipFg);
+      expect(tester.widget<Text>(find.text('Google revoked the token.')).style,
+          KitCloudNote.styleOf(tester.element(banner)));
       expect(_link('Reconnect'), findsOneWidget);
       expect(_inCard(_link('Reconnect')), findsNothing);
       expect(tester.widget<KitSettingLink>(_link('Browse files…')).onTap,
@@ -273,7 +281,7 @@ void main() {
 
     testWidgets('nothing while no provider is connected', (tester) async {
       await mount(tester, QuietCloud());
-      expect(find.text('SOURCES'), findsNothing);
+      expect(find.text('Sources'), findsNothing);
       expect(find.byType(KitSettingRow), findsNothing);
     });
 
@@ -283,7 +291,7 @@ void main() {
           tester,
           _ConnectedCloud(const CloudIntegration(
               provider: 'dropbox', tokenValid: true)));
-      expect(find.text('SOURCES'), findsOneWidget);
+      expect(find.text('Sources'), findsOneWidget);
       expect(find.text('Dropbox'), findsOneWidget);
       expect(find.textContaining('Organizing needs permission'), findsOneWidget);
       expect(_link('Enable organizing'), findsOneWidget);

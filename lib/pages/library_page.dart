@@ -19,6 +19,7 @@ import '../state/newsletter_notifier.dart';
 import '../state/review_inbox.dart';
 import '../state/settings_notifier.dart';
 import '../state/tags_notifier.dart';
+import '../theme/tokens.dart' show AppPart, PartScope;
 import '../widgets/kit/kit.dart';
 import '../widgets/quick_add.dart';
 import '../widgets/sidebar.dart' show shellAiKnown, shellAiOn;
@@ -32,14 +33,15 @@ import 'tags/suggest_shelves.dart';
 /// HomeHybrid.
 ///
 /// The edition's masthead (§26) — folio `{date} · {N} sources · {N}
-/// passages`, the greeting with its accent clause, a standfirst of the letter
-/// sentence and the desk sentence — with *Add a source* as the page's one
-/// action; the letter card opens Letter settings. The sheet
-/// (§29, *On this page*) is Contents over the desk ledger; on a phone it runs
-/// as the running head (§30). The column: the setup checklist strip while
-/// setup is unfinished, *Your first sources* in an empty library, the letter
-/// as it is sent, Recently added beside Earlier letters, and the shelves
-/// (§42). Ask your library is not on Home.
+/// passages`, the greeting, a standfirst of the letter sentence and the desk
+/// sentence — with *Add a source* as the page's one action; the letter card
+/// opens Letter settings. Then one column: the setup checklist strip while
+/// setup is unfinished, *Your first sources* in an empty library, the letter,
+/// what waits on the reader, Recently added, Earlier letters and the shelves
+/// (§42), with the page's line (§54) crossing it between them in the color of
+/// each section's own part. Where the phone's bar is drawn the sheet (§29, *On
+/// this page*) stands under it (§30): Contents, then the desk ledger, and the
+/// study band is under the letter. Ask your library is not on Home.
 ///
 /// The library's state — empty / reading / ready — chooses the standfirst,
 /// the letter's text, the Contents and the lower sections; `loading` and
@@ -216,15 +218,19 @@ class _LibraryPageState extends State<LibraryPage> {
               .toList();
 
     // The desk ledger: every row a measurement. The review count is the
-    // shell's one inbox (INV-30); unmeasured, it draws the dash.
-    final ledger = <KitLedgerRow>[
+    // shell's one inbox (INV-30); unmeasured, it draws the dash. Across a wide
+    // column its questions open the session itself: there is no study band there
+    // to do it.
+    List<KitLedgerRow> ledger({required bool wide}) => [
       if (due != null)
         KitLedgerRow(
           id: 'study',
           n: '${due.left}',
           line: due.left == 1 ? 'question waiting' : 'questions waiting',
           sub: 'Deep study · ${due.programTitle}',
-          onTap: () => go('/study'),
+          onTap: () => wide && due.id != null
+              ? open('/study/session/${due.id}')
+              : go('/study'),
         ),
       if (inbox != null && inbox.count != null && inbox.count != 0)
         KitLedgerRow(
@@ -256,11 +262,12 @@ class _LibraryPageState extends State<LibraryPage> {
               ? 'volume being read'
               : 'volumes being read',
           reading: incoming,
+          part: AppPart.library,
           onTap: () => go('/sources'),
         ),
     ];
     final quiet =
-        ledger.isEmpty &&
+        ledger(wide: false).isEmpty &&
         measured &&
         inbox?.count == 0 &&
         _studyLoaded &&
@@ -314,6 +321,7 @@ class _LibraryPageState extends State<LibraryPage> {
     final ids = [for (final s in secs) s.id];
     if (!listEquals(_sec.ids, ids)) _sec.ids = ids;
 
+    final phone = KitD.chrome(context);
     final view = LocalFlags.sourceView.value;
     final toggle = model.total > 0 ? const KitViewToggle() : null;
     final canBackfill = model.total > 0;
@@ -329,7 +337,7 @@ class _LibraryPageState extends State<LibraryPage> {
 
     return KitDPage(
       folio: folio,
-      title: '${kitGreeting(now)}, *reader*',
+      title: '${kitGreeting(now)}, reader',
       stand: stand,
       // Quick add over Home (F-152), as web's `openAdd`.
       action: KitPageAction(
@@ -341,6 +349,7 @@ class _LibraryPageState extends State<LibraryPage> {
       sections: _sec,
       sheet: KitDSheet(
         label: 'On this page',
+        phoneOnly: true,
         foldOnPick: true,
         peek: KitSecPeek(items: secs, sections: _sec),
         body: Column(
@@ -348,7 +357,7 @@ class _LibraryPageState extends State<LibraryPage> {
           children: [
             const KitDLabel('Contents', first: true),
             KitContents(items: secs, sections: _sec),
-            KitDeskLedger(rows: ledger, quiet: quiet),
+            KitDeskLedger(rows: ledger(wide: false), quiet: quiet),
           ],
         ),
       ),
@@ -399,6 +408,11 @@ class _LibraryPageState extends State<LibraryPage> {
               onSettings: openLetterSettings,
             ),
           ),
+          if (!phone)
+            PartScope(
+              part: AppPart.study,
+              child: KitDeskLedger(rows: ledger(wide: true), wide: true),
+            ),
           // The purpose reminder: not over an empty library, which has nothing
           // to choose from yet, nor over one nobody has read.
           if (loaded && !empty)
@@ -407,10 +421,11 @@ class _LibraryPageState extends State<LibraryPage> {
                 settingsFrom('/letters/settings', '/', at: 'librarian'),
               ),
             ),
-          // The study band (5.49.0, F-153): the newest session, under the
-          // letter — on the ledger's own rule, nothing while the read is out
-          // or refused; its button opens THAT session in the player.
-          if (due != null && due.id != null)
+          // The study band (5.49.0, F-153), where there is no ledger under
+          // the letter: the newest session — on the ledger's own rule, nothing
+          // while the read is out or refused; its button opens THAT session in
+          // the player.
+          if (phone && due != null && due.id != null)
             KitStudyBand(
               due: due,
               now: now,
@@ -442,6 +457,7 @@ class _LibraryPageState extends State<LibraryPage> {
                               id: l.id,
                               no: kitLetterHead(l).no,
                               title: kitLetterHead(l).title,
+                              docIds: kitLetterDocIds(l),
                               date: l.generatedAt == null
                                   ? ''
                                   : kitShortDay(l.generatedAt!),
@@ -453,46 +469,62 @@ class _LibraryPageState extends State<LibraryPage> {
                     ),
             ),
           if (!empty)
-            KeyedSubtree(
-              key: _sec.keyOf('shelves'),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  KitSectionHead(
-                    'The shelves',
-                    meta: measured
-                        ? kitCounted(model.roots.length, 'shelf', 'shelves')
-                        : null,
-                    actions: [
-                      KitHxLink(
-                        'Suggest shelves',
-                        icon: KitSparkle.icon,
-                        onTap: () => showSuggestShelvesSheet(
-                          context,
-                          canBackfill: canBackfill,
+            Padding(
+              padding: EdgeInsets.only(top: KitHomeLower.gap(context)),
+              child: KeyedSubtree(
+                key: _sec.keyOf('shelves'),
+                child: PartScope(
+                  part: AppPart.shelves,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      KitSectionHead(
+                        'The shelves',
+                        flushTop: true,
+                        meta: measured
+                            ? kitCounted(model.roots.length, 'shelf', 'shelves')
+                            : null,
+                        actions: [
+                          KitHxLink(
+                            'Suggest shelves',
+                            icon: KitSparkle.icon,
+                            onTap: () => showSuggestShelvesSheet(
+                              context,
+                              canBackfill: canBackfill,
+                            ),
+                          ),
+                          KitHxLink(
+                            'New shelf',
+                            icon: Icons.add,
+                            onTap: newShelf,
+                          ),
+                          KitHxLink(
+                            'All shelves →',
+                            onTap: () => go('/shelves'),
+                          ),
+                          ?toggle,
+                        ],
+                      ),
+                      KitShelfListing(
+                        model: model,
+                        view: view,
+                        letterOn: letterOn,
+                        loaded: loaded,
+                        docsError: docs.error,
+                        tagsError: tags.error,
+                        onNewShelf: newShelf,
+                        actions: KitShelfActions(
+                          onOpenShelf: (n) => n.unshelved
+                              ? go('/sources')
+                              : open('/shelves/${n.id}'),
+                          // Absent while generative AI is off (5.29.0,
+                          // ADR-186).
+                          onAsk: aiOn ? (n) => go('/ask/shelf/${n.id}') : null,
                         ),
                       ),
-                      KitHxLink('New shelf', icon: Icons.add, onTap: newShelf),
-                      KitHxLink('All shelves →', onTap: () => go('/shelves')),
-                      ?toggle,
                     ],
                   ),
-                  KitShelfListing(
-                    model: model,
-                    view: view,
-                    letterOn: letterOn,
-                    loaded: loaded,
-                    docsError: docs.error,
-                    tagsError: tags.error,
-                    onNewShelf: newShelf,
-                    actions: KitShelfActions(
-                      onOpenShelf: (n) =>
-                          n.unshelved ? go('/sources') : open('/shelves/${n.id}'),
-                      // Absent while generative AI is off (5.29.0, ADR-186).
-                      onAsk: aiOn ? (n) => go('/ask/shelf/${n.id}') : null,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
         ],

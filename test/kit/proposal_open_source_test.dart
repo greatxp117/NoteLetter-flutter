@@ -190,7 +190,8 @@ void main() {
         expect(link.query, 'from=%2Freview');
         expect(_action(tester, 'backfill-open-$id').label, 'Open source');
         expect(_action(tester, 'backfill-open-$id').icon,
-            Icons.menu_book_outlined, reason: 'the book, as Search and Ask');
+            KitPassageAction.openSource(onTap: () {}).icon,
+            reason: 'the book, as Search and Ask');
         expect(_action(tester, 'backfill-open-$id').onTap, isNotNull);
       }
       // Beneath the reason, inside the row.

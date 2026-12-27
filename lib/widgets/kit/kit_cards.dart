@@ -180,7 +180,7 @@ class KitConnectCard extends StatelessWidget {
 ///
 /// Meta row → **serif quote at reading size** → action bar behind a top rule.
 class KitPassageCard extends StatefulWidget {
-  /// Mono page-ref and any dot-separated siblings.
+  /// The page and any dot-separated siblings.
   final List<String> meta;
   final Widget quote;
   final List<Widget> actions;
@@ -233,9 +233,7 @@ class _KitPassageCardState extends State<KitPassageCard> {
                       ),
                       const SizedBox(width: 10),
                     ],
-                    Text(widget.meta[i],
-                        style: AppTheme.mono(
-                            fontSize: 11, color: t.fgSubtle)),
+                    Text(widget.meta[i], style: KitText.count(context)),
                   ],
                 ],
               ),
@@ -333,7 +331,7 @@ class KitHeroCard extends StatelessWidget {
                           height: 1.1,
                           maxLines: 1)
                     else
-                      AccentTitle(
+                      Text(
                         title,
                         style: AppTheme.serif(
                           SerifRole.heading,
@@ -348,8 +346,8 @@ class KitHeroCard extends StatelessWidget {
                       Expanded(
                         child: Align(
                           alignment: AlignmentDirectional.centerEnd,
-                          child: Text(marker!.toUpperCase(),
-                              style: KitText.capsLabel(context, fontSize: 11)),
+                          child: Text(marker!,
+                              style: KitText.label(context)),
                         ),
                       ),
                     ],
@@ -357,7 +355,7 @@ class KitHeroCard extends StatelessWidget {
                 ),
                 if (standfirst != null) ...[
                   const SizedBox(height: AppSpacing.s2),
-                  Lede(standfirst!, fontSize: 16, height: 24),
+                  Lede(standfirst!, fontSize: 16),
                 ],
                 if (stats.isNotEmpty) ...[
                   const SizedBox(height: 14),
@@ -451,7 +449,7 @@ enum KitStatForm {
   hero,
 }
 
-/// §8 — a row of figures: a **serif numeral** over a **mono caps label**.
+/// §8 — a row of figures: a **serif numeral** over a **small label**.
 /// Never the reverse order, never both in the same face.
 ///
 /// Figures shown here must be **measured**. The design prototype's numbers are
@@ -520,23 +518,20 @@ class KitStatCluster extends StatelessWidget {
                   hero ? SerifRole.heading : SerifRole.title,
                   t,
                   fontSize: numeralSize,
-                  height: 1,
+                  height: hero ? 1 : 1.68,
                   color: kitFigure(s.value).measured ? t.fg : t.fgSubtle,
                 ),
               ),
               const SizedBox(height: 2),
-              Text(s.label.toUpperCase(),
-                  style: KitText.capsLabel(context,
-                      fontSize: 10,
-                      letterSpacing: 0.1,
-                      color: t.fgSubtle)),
+              Text(s.label,
+                  style: KitText.label(context, color: t.fgSubtle)),
             ],
           ),
         );
 
     final row = Wrap(
       spacing: hero ? 22 : 14,
-      runSpacing: 12,
+      runSpacing: hero ? 12 : 14,
       crossAxisAlignment: WrapCrossAlignment.start,
       children: [
         for (var i = 0; i < stats.length; i++)
@@ -559,11 +554,11 @@ class KitStatCluster extends StatelessWidget {
 }
 
 /// A shelf, as a card in the shelves grid (`screens/library.md` §Composition):
-/// a **spine band** over the shelf name in serif, a mono count, and the first
-/// few volume titles.
+/// a **spine band** over the shelf name in serif, a count, and the first few
+/// volume titles.
 ///
 /// Required parts, in order: the spine band · a colour dot · the serif name ·
-/// an optional provenance badge (`auto`, `split`) · the mono meta · the volume
+/// an optional provenance badge (`auto`, `split`) · the meta · the volume
 /// lines, which say `Empty shelf` when there are none rather than leaving the
 /// card short.
 ///
@@ -578,7 +573,7 @@ class KitShelfCard extends StatelessWidget {
   /// hex) falls back to muted rather than failing — never fail on a colour.
   final String? colorToken;
 
-  /// Rendered under the title, e.g. `4 volumes · 213 passages`. Mono.
+  /// Rendered under the title, e.g. `4 volumes · 213 passages`.
   final String meta;
 
   /// How many volumes the shelf holds — the spine count, clamped 1..9 so a
@@ -586,7 +581,7 @@ class KitShelfCard extends StatelessWidget {
   final int volumes;
 
   /// The first few volume titles, as the reference shows them. Empty renders
-  /// the italic `Empty shelf` line: a shelf with nothing on it is a fact about
+  /// the `Empty shelf` line: a shelf with nothing on it is a fact about
   /// the shelf, and ADR-025 calls it a defect worth seeing, not a blank.
   final List<String> volumeTitles;
 
@@ -717,24 +712,14 @@ class KitShelfCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 9),
-                // `.shelf-card-meta` — mono 11 / 0.02em, and it WRAPS: a
-                // half-width card on a phone cut "2 passages" to "2 passag…".
-                Text(
-                  meta,
-                  style: AppTheme.mono(
-                      fontSize: 11, letterSpacing: 0.22, color: t.fgSubtle),
-                ),
+                // `.shelf-card-meta` — a count, and it WRAPS: a half-width
+                // card on a phone cut "2 passages" to "2 passag…".
+                Text(meta, style: KitText.count(context)),
                 if (listsVolumes) const SizedBox(height: 9),
                 if (listsVolumes && volumeTitles.isEmpty)
-                  // `.scv-empty` — SANS italic 12 at --fg-subtle (F-81 (3)).
                   Text('Empty shelf',
-                      style: TextStyle(
-                        fontFamily: AppTheme.fontSans,
-                        fontSize: 12,
-                        height: 16 / 12,
-                        fontStyle: FontStyle.italic,
-                        color: t.fgSubtle,
-                      ))
+                      style: AppTheme.sans(
+                          fontSize: 12, height: 16 / 12, color: t.fgSubtle))
                 else if (listsVolumes)
                   for (final v in volumeTitles)
                     Padding(
@@ -752,14 +737,7 @@ class KitShelfCard extends StatelessWidget {
                     ),
                 if (listsVolumes && moreCount > 0)
                   Text('+$moreCount more',
-                      style: AppTheme.serif(
-                        SerifRole.aside,
-                        t,
-                        fontSize: 12,
-                        height: 16 / 12,
-                        fontStyle: FontStyle.italic,
-                        color: t.fgSubtle,
-                      )),
+                      style: KitText.count(context)),
                 if (letterChip != null) ...[
                   // `.shelf-card-body` gap 9 + `.shelf-card-foot` margin 4;
                   // a volume line already carries 3 of it below itself.
@@ -776,8 +754,8 @@ class KitShelfCard extends StatelessWidget {
   }
 }
 
-/// The `auto` / `split` badge on a shelf card (`.shelf-auto-badge`) — mono 9
-/// caps in a hairline box. Not a §6.3 status pill: it states where the shelf
+/// The `auto` / `split` badge on a shelf card (`.shelf-auto-badge`) — a small
+/// label in a hairline box. Not a §6.3 status pill: it states where the shelf
 /// came from, not what condition it is in.
 class _ProvenanceBadge extends StatelessWidget {
   final String label;
@@ -794,12 +772,8 @@ class _ProvenanceBadge extends StatelessWidget {
         border: Border.all(color: t.border),
       ),
       child: Text(
-        label.toUpperCase(),
-        style: AppTheme.mono(
-          fontSize: 9,
-          letterSpacing: 0.08 * 9,
-          color: t.fgSubtle,
-        ),
+        label,
+        style: KitText.labelSmall(context, color: t.fgSubtle),
       ),
     );
   }
@@ -854,7 +828,7 @@ class _KitNewCardState extends State<KitNewCard> {
             color: _hover ? t.hover : null,
             borderRadius: AppRadius.mdR,
             border: Border.all(
-              color: _hover ? t.accentChipBorder : t.borderStrong,
+              color: _hover ? t.fgSubtle : t.borderStrong,
               width: 1.5,
             ),
           ),
@@ -942,9 +916,9 @@ class KitCardGrid extends StatelessWidget {
 
 /// One message of the support correspondence (`screens/support.md`
 /// §Composition, direction D; web `.dp-sup .sup-msg`): a row of the ruled
-/// register [KitDThread] draws — padded 18 over a `--rule`, its mono caps
-/// sender and timestamp line (10.5/`0.12em`, `--fg-subtle`; support's in
-/// `--accent-text`), then the body 8 under it in serif 17/28 at `--fg`, at
+/// register [KitDThread] draws — padded 18 over a `--rule`, its sender and
+/// timestamp line (a label in `--fg-subtle`; support's in `--accent-text`),
+/// then the body 8 under it in serif 17/28 at `--fg`, at
 /// most 68ch, its own line breaks kept.
 ///
 /// Until direction D this was §5.2 at reduced emphasis: a bordered sheet on
@@ -952,7 +926,7 @@ class KitCardGrid extends StatelessWidget {
 /// accent-chip roles, the body in sans 14/24. The two sides are now told
 /// apart by the sender line's ink and its words, never by alignment.
 class KitMessageCard extends StatelessWidget {
-  /// The mono caps line: `You · 9:41 AM · /activity`.
+  /// The line over it: `You · 9:41 AM · /activity`.
   final List<String> meta;
   final String body;
 
@@ -987,13 +961,9 @@ class KitMessageCard extends StatelessWidget {
         children: [
           if (meta.isNotEmpty)
             Text(
-              meta.where((s) => s.isNotEmpty).join(' · ').toUpperCase(),
-              style: AppTheme.mono(
-                fontSize: 10.5,
-                height: 14 / 10.5,
-                letterSpacing: 0.12 * 10.5,
-                color: mine ? t.fgSubtle : t.accentText,
-              ),
+              meta.where((s) => s.isNotEmpty).join(' · '),
+              style: KitText.label(context,
+                  color: mine ? t.fgSubtle : t.accentText),
             ),
           Padding(
             padding: EdgeInsets.only(top: meta.isEmpty ? 0 : 8),
@@ -1011,7 +981,7 @@ class KitMessageCard extends StatelessWidget {
 }
 
 /// The line under the last message while the thread awaits an answer (web
-/// `.dp-sup .sup-awaiting`): serif italic 15/23 in `--fg-lede`, 16 under the
+/// `.dp-sup .sup-awaiting`): the app's own words at 14.5/1.5, 16 under the
 /// register, on its leading edge.
 class KitThreadNote extends StatelessWidget {
   final String text;
@@ -1023,14 +993,7 @@ class KitThreadNote extends StatelessWidget {
         padding: const EdgeInsets.only(top: 16),
         child: Text(
           text,
-          style: AppTheme.serif(
-            SerifRole.aside,
-            Tokens.of(context),
-            fontSize: 15,
-            height: 23 / 15,
-            fontStyle: FontStyle.italic,
-            color: Tokens.of(context).fgLede,
-          ),
+          style: KitText.said(context, fontSize: 14.5, height: 1.5),
         ),
       );
 }
@@ -1070,7 +1033,7 @@ class KitPassageAction extends StatefulWidget {
   /// sites drew it with three glyphs (the eye, which already meant *Open in
   /// context*, and the bookmark of a Save button deleted at 4.43.2).
   const KitPassageAction.openSource({super.key, required this.onTap})
-      : icon = Icons.menu_book_outlined,
+      : icon = Icons.book_outlined,
         label = 'Open source',
         maxWidth = null;
 
@@ -1125,6 +1088,7 @@ class _KitPassageActionState extends State<KitPassageAction> {
       style: TextStyle(
         fontFamily: AppTheme.fontSans,
         fontSize: 12,
+        height: 2,
         color: color,
       ),
     );

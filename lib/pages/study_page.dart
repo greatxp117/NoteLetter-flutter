@@ -2,11 +2,12 @@
 /// Study programs; web `pages/StudyView.jsx`).
 ///
 /// The D frame (kit §26–§29): the masthead with the `Deep study · N programs ·
-/// N on` folio and the page's one action, **New program**; the sheet *Deep
-/// study* with the page's Contents and *Today* — Home's desk figure, the
-/// newest session's ungraded questions — beside the column of Programs and
-/// Sessions as ruled registers. On a phone the sheet runs as the running head
-/// and New program is the tab bar's centre.
+/// N on` folio and the page's one action, **New program**, over one column:
+/// *Today* — the newest session's ungraded questions, the page's one sheet of
+/// solid color, drawn only while something waits — then Programs and Sessions
+/// as ruled registers. With programs and nothing waiting the folio says so
+/// instead. A phone also has the running head *Deep study*, whose sheet is the
+/// page's Contents, and New program is the tab bar's center.
 ///
 /// **Every figure here is a stored field.** Progress is `introduced_count` of
 /// `unit_count` from the program document, the schedule sentence is rendered
@@ -193,9 +194,12 @@ class _StudyPageState extends State<StudyPage> {
     // What waits today is Home's desk figure (kit `kitStudyDue`): the NEWEST
     // session's ungraded questions, so the two surfaces never disagree. Unread
     // until the sessions read answers; a refused read says nothing here (its
-    // §14.1 block is in the column).
+    // §14.1 block is in the column), neither that something waits nor that
+    // nothing does (INV-24).
     final newest = _sessions.isEmpty ? null : _sessions.first;
-    final due = _sessLoaded && _sessErr == null ? kitStudyDue(newest) : null;
+    final sessRead = _sessLoaded && _sessErr == null;
+    final due = sessRead ? kitStudyDue(newest) : null;
+    final quiet = sessRead && due == null && list.isNotEmpty;
 
     final secs = [
       KitContentsItem(
@@ -220,7 +224,8 @@ class _StudyPageState extends State<StudyPage> {
         : '…';
     final folio =
         'Deep study\u00a0· $folioN'
-        '${loaded && _progErr == null && list.isNotEmpty ? '\u00a0· $on on' : ''}';
+        '${loaded && _progErr == null && list.isNotEmpty ? '\u00a0· $on on' : ''}'
+        '${quiet ? '\u00a0· Nothing waiting today' : ''}';
 
     final empty = _progErr == null && loaded && list.isEmpty;
 
@@ -242,6 +247,7 @@ class _StudyPageState extends State<StudyPage> {
       sections: _sec,
       sheet: KitDSheet(
         label: 'Deep study',
+        phoneOnly: true,
         foldOnPick: true,
         peek: KitSecPeek(items: secs, sections: _sec),
         body: Column(
@@ -249,121 +255,106 @@ class _StudyPageState extends State<StudyPage> {
           children: [
             const KitDLabel('Contents', first: true),
             KitContents(items: secs, sections: _sec),
-            // Absent when the read was refused: never a sentence about what
-            // a refused read did not say (INV-24).
-            if (_sessErr == null)
-              KitDeskLedger(
-                label: 'Today',
-                loading: !_sessLoaded,
-                quiet: due == null,
-                quietText: 'Nothing is waiting today.',
-                rows: [
-                  if (due != null && newest != null)
-                    KitLedgerRow(
-                      id: 'session',
-                      n: '${due.left}',
-                      line: due.left == 1
-                          ? 'question waiting'
-                          : 'questions waiting',
-                      sub: newest.programTitle.isEmpty
-                          ? 'Study session'
-                          : newest.programTitle,
-                      onTap: () => KitNav.open(context, '/study/session/${newest.id}'),
-                    ),
-                ],
-              ),
           ],
         ),
       ),
-      child: empty
-          // INV-24: `[]` is "you have no programs yet", an OFFER. It stands
-          // where the programs would, so the sheet's Programs row finds it.
-          ? KeyedSubtree(key: _sec.keyOf('programs'), child: _empty())
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                KeyedSubtree(
-                  key: _sec.keyOf('programs'),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      KitSectionHead(
-                        'Programs',
-                        flushTop: true,
-                        meta: loaded && _progErr == null
-                            ? '${kitCounted(list.length, 'program')} · $on on'
-                            : null,
-                      ),
-                      if (_progErr != null)
-                        // §14.1 takes the region the list would have filled —
-                        // never beside it, and never over an offer to create
-                        // the first program.
-                        KitFailureBlock(
-                          sentence: 'Your study programs could not be read.',
-                          detail: describeSdkError(_progErr!),
-                        )
-                      else if (!loaded)
-                        const KitSkeletonLines(
-                          lines: [
-                            KitSkelLine(0.6, true),
-                            KitSkelLine(),
-                            KitSkelLine(0.7),
-                            KitSkelLine(0.5, true),
-                            KitSkelLine(),
-                            KitSkelLine(0.6),
-                          ],
-                        )
-                      else
-                        KitRuledRegister(
-                          children: [
-                            for (final p in list)
-                              _ProgramCard(
-                                key: ValueKey('program-${p.id}'),
-                                program: p,
-                                note: _notes[p.id],
-                                error: _errors[p.id],
-                                busy: _busy[p.id],
-                                onToggle: () => _toggle(p),
-                                onStudy: () => _studyNow(p),
-                                onEdit: () => KitNav.open(context, '/study/${p.id}'),
-                                onNew: _newProgram,
-                              ),
-                          ],
-                        ),
-                    ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (due != null)
+            KitStudyToday(
+              key: const ValueKey('study-today'),
+              due: due,
+              onOpen: () => KitNav.open(context, '/study/session/${due.id}'),
+            ),
+          if (empty)
+            // INV-24: `[]` is "you have no programs yet", an OFFER. It stands
+            // where the programs would, so the sheet's Programs row finds it.
+            KeyedSubtree(key: _sec.keyOf('programs'), child: _empty())
+          else ...[
+            KeyedSubtree(
+              key: _sec.keyOf('programs'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  KitSectionHead(
+                    'Programs',
+                    flushTop: due == null,
+                    meta: loaded && _progErr == null
+                        ? '${kitCounted(list.length, 'program')} · $on on'
+                        : null,
                   ),
-                ),
-                if (_sessErr != null || _sessions.isNotEmpty)
-                  KeyedSubtree(
-                    key: _sec.keyOf('sessions'),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                  if (_progErr != null)
+                    // §14.1 takes the region the list would have filled —
+                    // never beside it, and never over an offer to create
+                    // the first program.
+                    KitFailureBlock(
+                      sentence: 'Your study programs could not be read.',
+                      detail: describeSdkError(_progErr!),
+                    )
+                  else if (!loaded)
+                    const KitSkeletonLines(
+                      lines: [
+                        KitSkelLine(0.6, true),
+                        KitSkelLine(),
+                        KitSkelLine(0.7),
+                        KitSkelLine(0.5, true),
+                        KitSkelLine(),
+                        KitSkelLine(0.6),
+                      ],
+                    )
+                  else
+                    KitRuledRegister(
                       children: [
-                        // `.dp-hist .hx-sh { margin-top: 72px }`.
-                        const SizedBox(height: 72),
-                        KitSectionHead(
-                          'Sessions',
-                          flushTop: true,
-                          meta: _sessErr != null
-                              ? null
-                              : kitCounted(_sessions.length, 'session'),
-                        ),
-                        if (_sessErr != null)
-                          KitFailureBlock(
-                            sentence: 'Your recent sessions could not be read.',
-                            detail: describeSdkError(_sessErr!),
-                          )
-                        else
-                          KitRuledRegister(
-                            children: [
-                              for (final s in _sessions) _sessionRow(s),
-                            ],
+                        for (final p in list)
+                          _ProgramCard(
+                            key: ValueKey('program-${p.id}'),
+                            program: p,
+                            note: _notes[p.id],
+                            error: _errors[p.id],
+                            busy: _busy[p.id],
+                            onToggle: () => _toggle(p),
+                            onStudy: () => _studyNow(p),
+                            onEdit: () => KitNav.open(context, '/study/${p.id}'),
+                            onNew: _newProgram,
                           ),
                       ],
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
+            if (_sessErr != null || _sessions.isNotEmpty)
+              KeyedSubtree(
+                key: _sec.keyOf('sessions'),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // `.dp-hist .hx-sh { margin-top: 72px }`.
+                    const SizedBox(height: 72),
+                    KitSectionHead(
+                      'Sessions',
+                      flushTop: true,
+                      meta: _sessErr != null
+                          ? null
+                          : kitCounted(_sessions.length, 'session'),
+                    ),
+                    if (_sessErr != null)
+                      KitFailureBlock(
+                        sentence: 'Your recent sessions could not be read.',
+                        detail: describeSdkError(_sessErr!),
+                      )
+                    else
+                      KitRuledRegister(
+                        children: [
+                          for (final s in _sessions) _sessionRow(s),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -509,7 +500,7 @@ class _ProgramCard extends StatelessWidget {
       offNote:
           'Off is a pause — the schedule and everything it has '
           'introduced are kept, and “Study now” still works.',
-      switchLabel: on ? 'ON' : 'OFF',
+      switchLabel: on ? 'On' : 'Off',
       switchControl: KitSwitch(
         value: on,
         tooltip: on ? 'Pause this program' : studyActivationHint,

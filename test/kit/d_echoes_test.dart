@@ -237,9 +237,9 @@ void main() {
         reason: 'two rows of one passage share a head');
     expect(find.text('¶ 3'), findsOneWidget);
     expect(find.text('¶ 5'), findsOneWidget);
-    expect(find.text('YOUTUBE'), findsOneWidget);
-    expect(find.text('DOCUMENT'), findsOneWidget, reason: "pdf's word");
-    expect(find.text('WEB CLIP'), findsOneWidget);
+    expect(find.text('YouTube'), findsOneWidget);
+    expect(find.text('Document'), findsOneWidget, reason: "pdf's word");
+    expect(find.text('Web clip'), findsOneWidget);
     expect(find.text('Untitled'), findsOneWidget, reason: 'a null title');
     expect(find.textContaining('0.66'), findsNothing,
         reason: 'the cosine is not drawn');
@@ -328,12 +328,12 @@ void main() {
       await pumpPanel(tester, brightness: b);
       expect(tester.takeException(), isNull, reason: '$b');
       final t = b == Brightness.dark ? Tokens.dark : Tokens.light;
-      final kind = tester.widget<Text>(find.text('YOUTUBE'));
+      final kind = tester.widget<Text>(find.text('YouTube'));
       expect(kind.style?.color, t.accentText, reason: 'the kind is accent copy');
     }
 
     double indent() =>
-        tester.getTopLeft(find.text('YOUTUBE')).dx -
+        tester.getTopLeft(find.text('YouTube')).dx -
         tester.getTopLeft(find.text('¶ 3')).dx;
     answer((_) async => (200, _found));
     await pumpPanel(tester);

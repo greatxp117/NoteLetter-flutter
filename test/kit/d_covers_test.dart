@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_app/models/document.dart';
 import 'package:flutter_app/theme/app_colors.dart';
 import 'package:flutter_app/theme/app_theme.dart';
+import 'package:flutter_app/theme/oklab.dart';
 import 'package:flutter_app/theme/tokens.dart';
 import 'package:flutter_app/widgets/kit/kit_controls.dart';
 import 'package:flutter_app/widgets/kit/kit_d_covers.dart';
@@ -13,8 +14,8 @@ import 'package:flutter_app/widgets/kit/kit_d_covers.dart';
 /// component-kit §33 — direction D's covers.
 ///
 /// The vocabulary is asserted in BOTH directions (umbrella trap: a bucket
-/// nothing enumerates is a bucket that vanishes); the cloth's colour maths
-/// against known OKLab values; every object is pumped in both themes.
+/// nothing enumerates is a bucket that vanishes); the color maths
+/// against known OKLab values, and each cloth; every object is pumped in both themes.
 Document _doc(
   String type, {
   String id = 'doc-1',
@@ -84,19 +85,19 @@ void main() {
     const red = Color(0xFFFF0000); // literal-ok: a reference value for the colour maths
 
     test('known values', () {
-      final (lw, aw, bw) = kitOklab(white);
+      final (lw, aw, bw) = toOklab(white);
       expect(lw, closeTo(1.0, 1e-4));
       expect(aw, closeTo(0, 1e-4));
       expect(bw, closeTo(0, 1e-4));
-      final (lr, ar, br) = kitOklab(red);
+      final (lr, ar, br) = toOklab(red);
       expect(lr, closeTo(0.62796, 1e-4));
       expect(ar, closeTo(0.22486, 1e-4));
       expect(br, closeTo(0.12585, 1e-4));
     });
 
     test('a 50% white/black mix is L .5 — rgb(99, 99, 99)', () {
-      final mid = kitMixOklab(white, black, 0.5);
-      expect(kitOklab(mid).$1, closeTo(0.5, 1e-4));
+      final mid = mixOklab(white, black, 0.5);
+      expect(toOklab(mid).$1, closeTo(0.5, 1e-4));
       expect((mid.r * 255).round(), 99);
       expect((mid.g * 255).round(), 99);
       expect((mid.b * 255).round(), 99);
@@ -104,64 +105,77 @@ void main() {
 
     test('round trip', () {
       const teal = Color(0xFF2E7774); // literal-ok: a reference value for the colour maths
-      final (l, a, b) = kitOklab(teal);
-      final back = kitFromOklab(l, a, b);
+      final (l, a, b) = toOklab(teal);
+      final back = fromOklab(l, a, b);
       expect(back.r, closeTo(teal.r, 1e-6));
       expect(back.g, closeTo(teal.g, 1e-6));
       expect(back.b, closeTo(teal.b, 1e-6));
     });
   });
 
+  // One strong cloth to a name, the same in both themes, and no mixing of the
+  // shelf's color into the ink: that is what made every cover a shade of mud
+  // (ADR-319). The cloths themselves are held to web's by
+  // `test/contract/shelf_colors_test.dart`.
   group('cloth', () {
-    final shelf = AppColors.shelfColor('teal-500', dark: false)!;
-    final shelfDark = AppColors.shelfColor('teal-500', dark: true)!;
+    const cream = AppColors.coverPaper50, dark = AppColors.clothDark;
 
-    test('light: each tone presses the shelf toward ink-700 in OKLab', () {
-      const weights = [0.70, 0.60, 0.74, 0.52];
-      final ls = kitOklab(shelf).$1;
-      final li = kitOklab(AppColors.coverInk700).$1;
-      for (var tone = 0; tone < 4; tone++) {
-        final cloth = kitCoverCloth(shelf, tone, dark: false);
-        final w = weights[tone];
-        expect(kitOklab(cloth).$1, closeTo(ls * w + li * (1 - w), 1e-4),
-            reason: 'tone $tone');
-        expect(kitOklab(cloth).$1, lessThan(ls));
-      }
-    });
-
-    test('dark keeps the shelf hue at the reference lightness and chroma', () {
-      const l0 = [0.4, 0.375, 0.43, 0.355];
-      // rose-500's dark cloths are all inside sRGB; teal-500's tones 1 and 3
-      // are not (oklch .42 .075 h has a negative red), so their chroma comes
-      // down — at the same lightness and, above all, the same hue.
-      final rose = AppColors.shelfColor('rose-500', dark: true)!;
-      for (final (shelf, inGamut) in [(rose, true), (shelfDark, false)]) {
-        final (l, a, b) = kitOklab(shelf);
-        final hue = math.atan2(b, a);
-        final target = math.min(math.sqrt(a * a + b * b) * 1.2, 0.075);
-        for (var tone = 0; tone < 4; tone++) {
-          final (cl, ca, cb) = kitOklab(kitCoverCloth(shelf, tone, dark: true));
-          final why = '$shelf tone $tone';
-          expect(math.atan2(cb, ca), closeTo(hue, 1e-3), reason: why);
-          expect(cl, closeTo(l0[tone] + (l - 0.62) * 0.5, 1e-3), reason: why);
-          final chroma = math.sqrt(ca * ca + cb * cb);
-          if (inGamut) {
-            expect(chroma, closeTo(target, 1e-4), reason: why);
-          } else {
-            expect(chroma, lessThanOrEqualTo(target + 1e-4), reason: why);
-            expect(chroma, greaterThan(0.03), reason: why);
-          }
+    test('a name is its cloth, printed in paper; the two pale ones in the dark',
+        () {
+      for (final name in AppColors.shelfColors.keys) {
+        final c = KitCloth.of(name), pale = AppColors.paleCloths.contains(name);
+        expect(c.cloth, AppColors.coverCloths[name], reason: name);
+        expect(c.print, pale ? dark : cream, reason: name);
+        expect(c.pale, pale, reason: name);
+        // Where cloth is an ink itself (a title plate), a pale one is pressed
+        // into the dark: ochre words on paper are not words.
+        if (pale) {
+          expect(toOklab(c.deep).$1, lessThan(toOklab(c.cloth).$1 - .2));
+        } else {
+          expect(c.deep, c.cloth);
         }
       }
     });
 
-    test('an unshelved source takes ink-500 as its base', () {
-      for (final dark in [false, true]) {
-        final a = kitCoverCloth(null, 2, dark: dark);
-        final b = kitCoverCloth(AppColors.coverInk500, 2, dark: dark);
-        expect(a.r, b.r);
-        expect(a.g, b.g);
-        expect(a.b, b.b);
+    test('four depths of one dye: only the lightness moves', () {
+      const steps = [0.0, -.03, .018, -.06];
+      for (final name in AppColors.shelfColors.keys) {
+        final c = KitCloth.of(name);
+        final (l, a, b) = toOklab(c.cloth);
+        for (var tone = 0; tone < 4; tone++) {
+          final (cl, ca, cb) = toOklab(c.toned(tone).cloth);
+          final why = '$name tone $tone';
+          expect(cl, closeTo(l + steps[tone], .012), reason: why);
+          expect(math.atan2(cb, ca), closeTo(math.atan2(b, a), .06), reason: why);
+          expect(c.toned(tone).print, c.print, reason: why);
+        }
+      }
+    });
+
+    test('a source on no shelf, a name nobody offers, and a legacy hex', () {
+      expect(KitCloth.of(null), KitCloth.none);
+      expect(KitCloth.of('mauve-500'), KitCloth.none);
+      expect(KitCloth.none.cloth, AppColors.clothNone);
+      expect(KitCloth.none.print, cream);
+      // A hex has no cloth of its own: pressed into the ink until paper reads.
+      final hex = KitCloth.of('#6B7280');
+      expect(hex.cloth, mixOklab(AppColors.legacyHex('#6B7280')!, AppColors.coverInk700, .38));
+      expect(hex.print, cream);
+    });
+
+    test('what is printed reads on every cloth, at every depth, 4.5 to 1', () {
+      double ratio(Color a, Color b) {
+        final x = a.computeLuminance(), y = b.computeLuminance();
+        return (math.max(x, y) + .05) / (math.min(x, y) + .05);
+      }
+
+      for (final name in [null, '#6B7280', ...AppColors.shelfColors.keys]) {
+        for (var tone = 0; tone < 4; tone++) {
+          final c = KitCloth.of(name).toned(tone);
+          final dim = Color.alphaBlend(c.print.withValues(alpha: .94), c.cloth);
+          expect(ratio(dim, c.cloth), greaterThanOrEqualTo(4.5),
+              reason: '$name tone $tone');
+        }
       }
     });
   });
@@ -197,7 +211,7 @@ void main() {
       }
     }
 
-    final shelf = AppColors.shelfColor('rose-500', dark: false);
+    const shelf = 'rose-500';
 
     testWidgets('every type draws as a cover item, in both themes',
         (tester) async {
@@ -259,10 +273,10 @@ void main() {
           _doc(kitKnownTypes[i % kitKnownTypes.length],
               id: 'strip-$i', viewCount: i % 2),
       ];
-      ({String title, Color? color})? homeOf(Document d) =>
+      ({String title, String? color})? homeOf(Document d) =>
           d.id.endsWith('3') ? null : (title: 'Medieval', color: shelf);
 
-      for (final (width, expected) in [(390.0, 3), (1200.0, 8)]) {
+      for (final (width, expected) in [(390.0, 3), (1200.0, 6)]) {
         await pumpBoth(
           tester,
           SizedBox(

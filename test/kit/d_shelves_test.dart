@@ -225,7 +225,8 @@ const _placed = {
 void main() {
   late _MapServer server;
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({LocalFlags.sourceViewKey: 'list'});
+    LocalFlags.resetForTest();
     LocalFlags.sourceView.value = 'list';
     ShelfMeaning.clearSession();
     ApiService.instance.tokenProvider = () async => 'test-token';
@@ -237,10 +238,10 @@ void main() {
 
   group('Shelves (/shelves)', () {
     for (final dark in [false, true]) {
-      testWidgets('the frame: folio, title, standfirst, New shelf, the sheet '
+      testWidgets('the frame: folio, title, standfirst, New shelf, one column '
           '(${dark ? 'dark' : 'light'})', (tester) async {
         await _pump(tester, const ShelvesPage(), dark: dark);
-        expect(find.text('THE SHELVES · 3 SHELVES · 4 VOLUMES'),
+        expect(find.text('The shelves · 3 shelves · 4 volumes'),
             findsOneWidget);
         expect(find.text('Shelves'), findsOneWidget);
         expect(
@@ -251,15 +252,19 @@ void main() {
         expect(KitPageTools.instance.action?.short, 'New shelf');
         expect(KitPageTools.instance.settings, isNull,
             reason: 'Shelves has no settings');
-        // The sheet: the top-level shelves, then Unshelved; never a
-        // sub-shelf.
-        for (final id in ['cook', 'story', '_un']) {
-          expect(find.byKey(ValueKey('shelves-sheet-$id')), findsOneWidget);
-        }
-        expect(find.byKey(const ValueKey('shelves-sheet-bake')), findsNothing);
+        // One column: the listing is the list of shelves, so no sheet stands
+        // beside it, and Suggest shelves is in the listing's head.
+        expect(find.byType(KitShelfRow), findsNothing);
+        expect(tester.getTopLeft(find.byType(KitShelfCatalogue)).dx,
+            tester.getTopLeft(find.text('Shelves')).dx);
+        expect(
+            find.descendant(
+                of: find.byType(KitSectionHead),
+                matching: find.widgetWithText(KitHxLink, 'Suggest shelves')),
+            findsOneWidget);
         expect(find.text('Suggest shelves'), findsOneWidget);
-        // 5.107.0 (ADR-300): the map left the sheet's Also for the rail
-        // action and the column's toggle.
+        // 5.107.0 (ADR-300): the map is the rail action and the column's
+        // toggle.
         expect(find.text('The shelf map'), findsNothing);
         expect(find.byType(KitToolButton), findsOneWidget);
         expect(find.text('Shelf map'), findsOneWidget);
@@ -287,6 +292,15 @@ void main() {
         await tester.pump();
       }
       await tester.pump(const Duration(milliseconds: 600));
+      // The sheet: the top-level shelves, then Unshelved; never a sub-shelf.
+      // Suggest shelves is its, and not in the listing's head as well.
+      for (final id in ['cook', 'story', '_un']) {
+        expect(find.byKey(ValueKey('shelves-sheet-$id')), findsOneWidget);
+      }
+      expect(find.byKey(const ValueKey('shelves-sheet-bake')), findsNothing);
+      expect(find.widgetWithText(KitAlsoButton, 'Suggest shelves'),
+          findsOneWidget);
+      expect(find.widgetWithText(KitHxLink, 'Suggest shelves'), findsNothing);
       await tester.tap(find.byKey(const ValueKey('shelves-sheet-story')));
       for (var i = 0; i < 40; i++) {
         await tester.pump(const Duration(milliseconds: 50));
@@ -316,7 +330,7 @@ void main() {
         ),
       ));
       await tester.pump();
-      expect(find.text('THE SHELVES · — SHELVES · — VOLUMES'),
+      expect(find.text('The shelves · — shelves · — volumes'),
           findsOneWidget);
       expect(find.text('No shelves yet'), findsNothing);
       expect(find.text('None yet.'), findsNothing);
@@ -334,12 +348,12 @@ void main() {
       expect(find.textContaining('Your library could not be read'),
           findsNothing);
       expect(find.text('No shelves yet'), findsNothing);
-      expect(find.text('THE SHELVES · — SHELVES · — VOLUMES'),
+      expect(find.text('The shelves · — shelves · — volumes'),
           findsOneWidget);
     });
 
-    testWidgets('No shelves yet: the §37 empty state, its offers, and None yet '
-        'in the sheet', (tester) async {
+    testWidgets('No shelves yet: the §37 empty state and its offers',
+        (tester) async {
       await _pump(tester, const ShelvesPage(),
           reads: _Reads(shelves: const []));
       expect(find.text('No shelves yet'), findsOneWidget);
@@ -347,11 +361,18 @@ void main() {
       expect(find.text('Have NoteLetter suggest shelves from your library'),
           findsOneWidget,
           reason: 'only with complete volumes — there are four');
-      expect(find.text('None yet.'), findsOneWidget);
       expect(find.text('Shelf map'), findsNothing,
           reason: 'only with shelves');
       expect(find.byType(KitShelvesViewToggle), findsNothing,
           reason: 'only with shelves');
+    });
+
+    testWidgets('No shelves yet on a phone: the sheet says None yet.',
+        (tester) async {
+      await _pump(tester, const ShelvesPage(),
+          width: 402, height: 874, reads: _Reads(shelves: const []));
+      await dropSheet(tester);
+      expect(find.text('None yet.'), findsOneWidget);
     });
   });
 
@@ -361,9 +382,9 @@ void main() {
           'the sheet in order (${dark ? 'dark' : 'light'})', (tester) async {
         await _pump(tester, const ShelfPage(shelfId: 'bake'), dark: dark);
         // The crumb: All shelves, then the ancestors, outermost first.
-        expect(find.text('ALL SHELVES'), findsOneWidget);
-        expect(find.text('RECIPES'), findsOneWidget);
-        expect(find.text('SHELF · 1 VOLUME · 700 WORDS'),
+        expect(find.text('All shelves'), findsOneWidget);
+        expect(find.text('Recipes'), findsOneWidget);
+        expect(find.text('Shelf · 1 volume · 700 words'),
             findsOneWidget);
         expect(find.text('Baking'), findsWidgets);
         expect(KitPageTools.instance.action?.label, 'Ask this shelf');
@@ -373,10 +394,10 @@ void main() {
         // that order down the card.
         final order = [
           find.byKey(const ValueKey('shelf-identity')),
-          find.text('ORDER'),
-          find.text('SUB-SHELVES'),
-          find.text('THE SHELF'),
-          find.text('ALSO'),
+          find.text('Order'),
+          find.text('Sub-shelves'),
+          find.text('The shelf'),
+          find.text('Also'),
         ];
         for (var i = 1; i < order.length; i++) {
           expect(tester.getTopLeft(order[i]).dy,
@@ -397,17 +418,17 @@ void main() {
 
     testWidgets('auto-created reads in the folio and the mark', (tester) async {
       await _pump(tester, const ShelfPage(shelfId: 'story'));
-      expect(find.text('SHELF · AUTO-CREATED · 1 VOLUME · 700 '
-              'WORDS'),
+      expect(find.text('Shelf · auto-created · 1 volume · 700 '
+              'words'),
           findsOneWidget);
-      expect(find.text('SHELF · AUTO-CREATED'), findsOneWidget,
+      expect(find.text('Shelf · auto-created'), findsOneWidget,
           reason: 'the mark\'s kicker');
     });
 
     testWidgets('the subtree is the page: Recipes counts Baking\'s volume, '
         'and Order re-sorts it', (tester) async {
       await _pump(tester, const ShelfPage(shelfId: 'cook'));
-      expect(find.text('SHELF · 2 VOLUMES · 1,400 WORDS'),
+      expect(find.text('Shelf · 2 volumes · 1,400 words'),
           findsOneWidget);
       double y(String t) => tester.getTopLeft(find.text(t)).dy;
       // Recent first: Pasta (Jul 5) above Bread (Jul 2).
@@ -433,9 +454,9 @@ void main() {
           .getTopLeft(find.descendant(of: panel, matching: find.text(t)))
           .dy;
       const order = [
-        'NAME', 'DESCRIPTION', 'COLOR', 'INSIDE', 'SUB-SHELVES', //
-        'Baking', 'New sub-shelf', 'IN YOUR LETTER', 'Feed today’s letter',
-        'ALSO', 'Find sources for this shelf', 'Delete shelf',
+        'Name', 'Description', 'Color', 'Inside', 'Sub-shelves', //
+        'Baking', 'New sub-shelf', 'In your letter', 'Feed today’s letter',
+        'Also', 'Find sources for this shelf', 'Delete shelf',
       ];
       for (var i = 1; i < order.length; i++) {
         expect(y(order[i]), greaterThan(y(order[i - 1])), reason: order[i]);
@@ -464,8 +485,8 @@ void main() {
       ));
       await tester.pump();
       expect(find.text('Shelf Not Found'), findsNothing);
-      expect(find.text('ALL SHELVES'), findsOneWidget);
-      expect(find.text('SHELF'), findsOneWidget);
+      expect(find.text('All shelves'), findsOneWidget);
+      expect(find.text('Shelf'), findsOneWidget);
       expect(find.byType(KitSkeletonLines), findsWidgets);
     });
 
@@ -524,7 +545,7 @@ void main() {
       expect(peek.meta, isNull);
       expect(peek.count, '2');
       expect(peek.mark, isA<KitShelfMark>());
-      expect(find.descendant(of: head, matching: find.text('RECENT')),
+      expect(find.descendant(of: head, matching: find.text('Recent')),
           findsNothing);
       expect(tester.takeException(), isNull);
     });
@@ -569,34 +590,55 @@ void main() {
         (tester) async {
       await _pump(tester, const ShelfMapPage(), height: 1600);
       double y(String t) => tester.getTopLeft(find.text(t)).dy;
-      expect(y('GO TO A SHELF'), lessThan(y('ON THE MAP')));
-      expect(y('ON THE MAP'), lessThan(y('ALSO')));
+      expect(y('Go to a shelf'), lessThan(y('On the map')));
+      expect(y('On the map'), lessThan(y('Also')));
       await tester.pump(const Duration(milliseconds: 50)); // the call lands
     });
+
+    // `.rm-stage`: between a phone and a computer the map is what the window
+    // leaves it under the bar, never less than 440.
+    for (final (width, height, map) in [
+      (390.0, 844.0, 844 * 0.7),
+      (820.0, 1180.0, 1180.0 - 196),
+      (820.0, 600.0, 440.0),
+      (1180.0, 820.0, 820.0 - 120),
+    ]) {
+      testWidgets('the map is $map tall in a window of $width by $height',
+          (tester) async {
+        await _pump(tester, const ShelfMapPage(), width: width, height: height);
+        await tester.pump(const Duration(milliseconds: 50)); // the call lands
+        expect(
+            tester
+                .getSize(find.byType(KitRelationshipMap, skipOffstage: false))
+                .height,
+            closeTo(map, 0.5));
+      });
+    }
 
     testWidgets('with nothing read yet there is no list, and the figures draw '
         'the dash', (tester) async {
       await _pump(tester, const ShelfMapPage(),
           height: 1600, reads: _Reads(tagsError: Exception('denied')));
-      expect(find.text('GO TO A SHELF'), findsNothing);
-      expect(find.text('ON THE MAP'), findsOneWidget);
-      expect(find.text('ALSO'), findsOneWidget);
+      expect(find.text('Go to a shelf'), findsNothing);
+      expect(find.text('On the map'), findsOneWidget);
+      expect(find.text('Also'), findsOneWidget);
       expect(find.text('—'), findsWidgets);
     });
 
     testWidgets('the frame, the figures, Go to a shelf in tree order; a pick '
         're-centres the map already drawn', (tester) async {
       await _pump(tester, const ShelfMapPage(), height: 1600);
-      expect(find.text('ALL SHELVES'), findsOneWidget);
-      expect(find.text('SHELF MAP · 3 SHELVES'), findsOneWidget);
+      expect(find.text('All shelves'), findsNWidgets(2),
+          reason: 'the way back over the title, and the sheet\'s Also');
+      expect(find.text('Shelf map · 3 shelves'), findsOneWidget);
       expect(find.text('The Shelf Map'), findsOneWidget);
       expect(KitPageTools.instance.action, isNull);
       expect(KitPageTools.instance.settings, isNull);
-      expect(find.text('ON THE MAP'), findsOneWidget);
-      expect(find.text('GO TO A SHELF'), findsOneWidget);
+      expect(find.text('On the map'), findsOneWidget);
+      expect(find.text('Go to a shelf'), findsOneWidget);
       // Figures: Shared where Links stood until 5.107.0 (ADR-300).
-      expect(find.text('SHARED'), findsOneWidget);
-      expect(find.text('LINKS'), findsNothing);
+      expect(find.text('Shared'), findsOneWidget);
+      expect(find.text('Links'), findsNothing);
       // No mouse in a test: the standfirst names the tap (kit §24's rule).
       expect(find.text(_mapStand('Tap')), findsOneWidget);
       // The column: On the shelves, the shelves' toggle with Map on.
@@ -876,7 +918,84 @@ void main() {
 
   });
 
+  group('kit §42: the catalog\'s columns', () {
+    // `repeat(auto-fit, minmax(min(100%, 320px), 1fr))`, 48 apart.
+    for (final (shelves, width, columns) in [
+      (2, 1160.0, 2),
+      (3, 1160.0, 3),
+      (4, 1160.0, 3),
+      (3, 764.0, 2),
+      (3, 354.0, 1),
+    ]) {
+      testWidgets('$shelves shelves in $width stand in $columns, and share all '
+          'of it', (tester) async {
+        tester.view.physicalSize = Size(width, 2400);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: KitShelfCatalogue(
+                nodes: kitShelfModel([
+                  for (var i = 0; i < shelves; i++)
+                    Tag.fromJson('s$i', {'user_id': 'u1', 'title': 'Shelf $i'}),
+                ], [
+                  for (var i = 0; i < shelves; i++)
+                    _doc('v$i', 'Volume $i', ['s$i']),
+                ]).roots,
+                letterOn: false,
+                actions: KitShelfActions(onOpenShelf: (_) {}),
+              ),
+            ),
+          ),
+        ));
+        final at = [
+          for (var i = 0; i < shelves; i++)
+            tester.getRect(find.byKey(ValueKey('cat-s$i'))),
+        ];
+        final first = at.where((r) => (r.top - at.first.top).abs() < 1);
+        expect(first, hasLength(columns));
+        final each = (width - 48 * (columns - 1)) / columns;
+        for (final r in at) {
+          expect(r.width, closeTo(each, 0.5));
+        }
+      });
+    }
+  });
+
   group('kit: the shelf row and the mark', () {
+    testWidgets('in a dropped sheet the rows wrap as words, from the page\'s '
+        'own margin', (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.all(20),
+            child: KitSheetScope(
+              lines: true,
+              dock: true,
+              child: KitShelfRows(children: [
+                for (final s in ['Recipes', 'Baking', 'Stories'])
+                  KitShelfRow(
+                      title: s,
+                      color: Colors.red,
+                      count: '2',
+                      on: s == 'Recipes',
+                      onTap: () {}),
+              ]),
+            ),
+          ),
+        ),
+      ));
+      final marks = find.byType(KitShelfMark);
+      expect(tester.getTopLeft(marks.first).dx, 20);
+      double y(String s) => tester.getCenter(find.text(s)).dy;
+      expect(y('Baking'), y('Recipes'), reason: 'on one line');
+      expect(tester.getTopLeft(marks.at(1)).dx,
+          greaterThan(tester.getTopRight(find.text('Recipes')).dx));
+    });
+
     testWidgets('the current row carries the dot; a facet\'s chosen row is '
         'inert; New sub-shelf has no swatch and no count', (tester) async {
       var taps = 0;
@@ -901,8 +1020,11 @@ void main() {
       await tester.tap(find.text('Recipes'));
       expect(taps, 0, reason: 'pressing the chosen facet row does nothing');
       expect(find.byType(KitShelfMark), findsNWidgets(2));
+      // A sub-shelf is as upright as its shelf, and stands 18 in from it.
       final sub = tester.widget<Text>(find.text('Baking'));
-      expect(sub.style?.fontStyle, FontStyle.italic);
+      expect(sub.style?.fontStyle, isNot(FontStyle.italic));
+      double x(String t) => tester.getTopLeft(find.text(t)).dx;
+      expect(x('Baking') - x('Recipes'), 18);
     });
 
     testWidgets('the mark: four spines, 22 tall at most, 5 wide',

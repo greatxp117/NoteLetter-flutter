@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The home-screen widget (5.100.0, ADR-293; screens/widget.md §Composition).
      Written to the spec, never built or run (ADR-293 §Android). RemoteViews
-     cannot load the app's bundled faces, so the serif and mono are the
+     cannot load the app's bundled faces, so the serif and the sans are the
      system's: a recorded deviation, not drift. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/nl_root"
@@ -27,19 +27,18 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:fontFamily="monospace"
-                android:letterSpacing="0.12"
+                android:fontFamily="sans-serif-medium"
                 android:maxLines="1"
-                android:textColor="@color/nl_accent_text"
-                android:textSize="10sp" />
+                android:textColor="@color/nl_fg"
+                android:textSize="12sp" />
             <TextView
                 android:id="@+id/nl_day"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="monospace"
+                android:fontFamily="sans-serif"
                 android:maxLines="1"
-                android:textColor="@color/nl_fg_subtle"
-                android:textSize="10sp" />
+                android:textColor="@color/nl_fg_muted"
+                android:textSize="12sp" />
         </LinearLayout>
 
         <TextView
@@ -60,9 +59,9 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:ellipsize="end"
-            android:fontFamily="serif"
+            android:fontFamily="sans-serif"
             android:maxLines="2"
-            android:textColor="@color/nl_fg_lede"
+            android:textColor="@color/nl_fg"
             android:textSize="13sp" />
 
         <LinearLayout
@@ -76,11 +75,10 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="4dp"
-                android:fontFamily="monospace"
-                android:letterSpacing="0.12"
-                android:text="IN THIS LETTER"
-                android:textColor="@color/nl_fg_subtle"
-                android:textSize="9sp" />
+                android:fontFamily="sans-serif-medium"
+                android:text="In this letter"
+                android:textColor="@color/nl_fg_muted"
+                android:textSize="12sp" />
             <TextView android:id="@+id/nl_p1" style="@style/NlWidgetPassage" />
             <TextView android:id="@+id/nl_p2" style="@style/NlWidgetPassage" />
             <TextView android:id="@+id/nl_p3" style="@style/NlWidgetPassage" />
@@ -93,10 +91,10 @@
         android:id="@+id/nl_figure"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:fontFamily="monospace"
+        android:fontFamily="sans-serif"
         android:maxLines="1"
-        android:textColor="@color/nl_fg_subtle"
-        android:textSize="10sp" />
+        android:textColor="@color/nl_fg_muted"
+        android:textSize="12sp" />
 
     <LinearLayout
         android:id="@+id/nl_actions"
@@ -117,7 +115,7 @@
             android:paddingStart="11dp"
             android:paddingEnd="11dp"
             android:text="▶  Listen"
-            android:textColor="@color/nl_accent_fg"
+            android:textColor="@color/nl_ground"
             android:textSize="12sp"
             android:visibility="gone" />
         <TextView
@@ -129,7 +127,7 @@
             android:paddingStart="11dp"
             android:paddingEnd="11dp"
             android:text="Search"
-            android:textColor="@color/nl_secondary_fg"
+            android:textColor="@color/nl_fg"
             android:textSize="12sp" />
     </LinearLayout>
 </LinearLayout>

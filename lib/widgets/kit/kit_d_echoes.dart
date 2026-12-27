@@ -26,7 +26,7 @@ import 'kit_icon.dart';
 // No figure: the pair's cosine is not drawn. It is a measurement of the
 // embedder, not of anything a reader decides by.
 
-/// `.ec-stand` — the standfirst above the list: serif italic 17/26
+/// `.ec-stand` — the standfirst above the list: sans 16/1.55 at 450 in
 /// `--fg-lede` (16/24 on a phone), at most 60ch, 22 above the list.
 class KitEchoStandfirst extends StatelessWidget {
   final String text;
@@ -35,23 +35,20 @@ class KitEchoStandfirst extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final phone = KitD.phone(context);
-    final style = KitText.lede(
-      context,
-      fontSize: phone ? 16 : 17,
-      height: phone ? 24 : 26,
-    );
+    final style =
+        KitText.said(context, fontSize: 16, height: phone ? 24 / 16 : 1.55);
     return Padding(
       padding: const EdgeInsets.only(bottom: 22),
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: 60 * KitText.ch(context, style)),
-        child: Text(text, style: style),
+        child: KitPretty(child: Text(text, style: style)),
       ),
     );
   }
 }
 
-/// `.ec-note` — the panel note's voice (serif italic 15/23 `--fg-lede`, at
-/// most 64ch), 18 above it; flush under the standfirst, which already
+/// `.ec-note` — the panel note's voice (sans 14.5/1.5 at 450 in `--fg-lede`,
+/// at most 64ch), 18 above it; flush under the standfirst, which already
 /// leaves its 22 (`.ec-stand + .ec-note`).
 class KitEchoNote extends StatelessWidget {
   final String text;
@@ -60,7 +57,7 @@ class KitEchoNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = KitText.lede(context, fontSize: 15, height: 23);
+    final style = KitText.said(context, fontSize: 14.5, height: 1.5);
     return Padding(
       padding: EdgeInsets.fromLTRB(2, afterStandfirst ? 0 : 18, 2, 0),
       child: ConstrainedBox(
@@ -132,7 +129,7 @@ class KitEcho {
 /// in other sources that echo it.
 ///
 /// `.ec-pair` is a column, gap 10, padding `22px 2px` (the rules are the
-/// list's). The **head** is a button — `¶ {chunkIndex + 1}` in mono 11
+/// list's). The **head** is a button — `¶ {chunkIndex + 1}` in sans 12
 /// `--fg-subtle`, then the excerpt in serif italic 15/23 `--fg-muted`, two
 /// lines at most, `--fg` on hover — that brings the passage into view in the
 /// Manuscript and flashes it ([onShowPassage]). It never navigates. Its
@@ -255,11 +252,7 @@ class _EchoHead extends StatelessWidget {
                   constraints: const BoxConstraints(minWidth: 26),
                   child: Text(
                     '¶ $n',
-                    style: AppTheme.mono(
-                      fontSize: 11,
-                      letterSpacing: 0.08 * 11,
-                      color: t.fgSubtle,
-                    ),
+                    style: KitText.count(context, height: 24 / 12),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -287,7 +280,7 @@ class _EchoHead extends StatelessWidget {
 
 /// `.ec-echo` — a link, a column with gap 8 and padding `10px 0`: the quote
 /// in the reading serif 18/28 `--fg` (17/26 on a phone), at most 60ch, then
-/// the source line — the kind in mono 10.5/`0.14em` caps `--accent-text`,
+/// the source line — the kind a small label in `--accent-text`,
 /// the title in sans 14 `--fg` on one line, and the 13px arrow in
 /// `--fg-subtle` that steps 2 right to `--fg` on hover.
 class _EchoLink extends StatelessWidget {
@@ -321,7 +314,9 @@ class _EchoLink extends StatelessWidget {
                 constraints: BoxConstraints(
                   maxWidth: 60 * KitText.ch(context, quote),
                 ),
-                child: KitMarkedText(echo.excerpt, style: quote),
+                child: KitPretty(
+                  child: KitMarkedText(echo.excerpt, style: quote),
+                ),
               ),
               const SizedBox(height: 8),
               // `.ec-src` aligns on the baseline; the arrow has none and
@@ -337,12 +332,8 @@ class _EchoLink extends StatelessWidget {
                       textBaseline: TextBaseline.alphabetic,
                       children: [
                         Text(
-                          kitTypeLabel(echo.type).toUpperCase(),
-                          style: AppTheme.mono(
-                            fontSize: 10.5,
-                            letterSpacing: 0.14 * 10.5,
-                            color: t.accentText,
-                          ),
+                          kitTypeLabel(echo.type),
+                          style: KitText.labelSmall(context, color: t.accentText),
                         ),
                         const SizedBox(width: 10),
                         Flexible(
@@ -353,6 +344,7 @@ class _EchoLink extends StatelessWidget {
                             style: TextStyle(
                               fontFamily: AppTheme.fontSans,
                               fontSize: 14,
+                              height: 24 / 14,
                               color: t.fg,
                             ),
                           ),

@@ -227,11 +227,12 @@ final _notionItems = [
   },
 ];
 
-/// Whether the offer card for [name] is ticked (its checkbox's semantics).
+/// Whether the offer card for [name] is ticked, as a screen reader hears it.
 bool _ticked(WidgetTester tester, String name) => tester
-    .widget<KitCheckbox>(find.byWidgetPredicate(
-        (w) => w is KitCheckbox && w.semanticsLabel == 'Bring in $name'))
-    .value;
+    .widget<Semantics>(find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == 'Bring in $name'))
+    .properties
+    .checked!;
 
 void _errorReturn(String reason) =>
     CloudReturn.hold(CloudReturn('error', reason: reason));
@@ -404,7 +405,7 @@ void main() {
       await _settle(tester);
       expect(find.text('Google Drive, Connected'), findsOneWidget);
       expect(find.text('Essay.pdf'), findsOneWidget);
-      expect(find.text('3 ITEMS'), findsOneWidget,
+      expect(find.text('3 items'), findsOneWidget,
           reason: 'the SectionHead meta, from the listing');
       // The root listing, nothing else.
       final q = backend.sent
@@ -430,6 +431,22 @@ void main() {
       expect(find.text('NoteLetter chooses'), findsNothing);
       expect(find.byType(DropdownButton<String>), findsNothing);
       expect(find.textContaining('are ticked — one import takes'), findsNothing);
+    });
+
+    testWidgets('an offered item is ticked by a screen reader too', (tester) async {
+      final reader = tester.ensureSemantics();
+      ApiService.instance.httpClientAdapter = _Backend(answer: _granted);
+      _claimReturn();
+      await pumpConnectApp(tester, SourcesStubService(),
+          cloud: _Cloud([_drive]), shelves: _shelves);
+      await _settle(tester);
+      final essay = find.semantics.byLabel('Bring in Essay.pdf');
+      expect(essay, findsOne);
+      tester.semantics.tap(essay);
+      await _settle(tester);
+      expect(_ticked(tester, 'Essay.pdf'), isTrue);
+      expect(find.widgetWithText(KitButton, 'Bring in 1 item'), findsOneWidget);
+      reader.dispose();
     });
 
     testWidgets(
@@ -620,7 +637,7 @@ void main() {
       expect(held, findsOneWidget);
       expect(tester.widget<KitButton>(held).onPressed, isNull);
       // The section head draws its meta in caps.
-      expect(find.text('1 ITEM SO FAR'), findsOneWidget);
+      expect(find.text('1 item so far'), findsOneWidget);
       release.complete();
       await _settle(tester);
       expect(find.text('Bring in 2 items'), findsOneWidget);

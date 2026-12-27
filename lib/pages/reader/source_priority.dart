@@ -14,7 +14,7 @@ export '../../shared/priority.dart';
 
 /// §Source priority (4.118.0, ADR-155; built on web 2026-10-12, ruled into the
 /// reader 2026-10-13). A group of the page's sheet, under Shelves: the sheet's
-/// own label with the stored number in mono at the end of its line, a kit §34
+/// own label with the stored number at the end of its line, a kit §34
 /// Switch (§6.8's Segmented control until D) across the sheet on one line, and
 /// one quiet line under it. A finished source's own settings — its shelves,
 /// its priority and Delete — live here, the one screen about a single source
@@ -93,8 +93,8 @@ class _SourcePriorityRowState extends State<SourcePriorityRow> {
     final figure = value == null
         ? null
         : Text(value.toStringAsFixed(2),
-            style: KitText.monoMeta(context,
-                fontSize: 12, letterSpacing: 0.02, color: t.fgMuted));
+            style:
+                KitText.count(context, color: t.fgMuted, height: 24 / 12));
     // Kit §34's sliding switch, the `pri` variant (§6.8's segmented control
     // until direction D). It moves only when `on` moves — after the write —
     // and while one is in flight the whole switch is held and the pressed

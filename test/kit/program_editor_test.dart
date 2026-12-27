@@ -148,7 +148,7 @@ void main() {
     expect(
         tester.widget<KitDBackControl>(find.byType(KitDBackControl)).label,
         'Study programs');
-    expect(find.text('DEEP STUDY\u00a0· NEW PROGRAM'), findsOneWidget);
+    expect(find.text('Deep study\u00a0· New program'), findsOneWidget);
     expect(find.text('Untitled program'), findsWidgets);
     expect(find.byType(KitFormSection), findsNWidgets(4));
     expect(find.byType(CheckboxListTile), findsNothing);

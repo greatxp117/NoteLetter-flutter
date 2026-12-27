@@ -133,7 +133,7 @@ class KitDSaveRow extends StatelessWidget {
 // ── The latest letter (Letter settings' preview) ────────────────────────────
 
 /// `.dp-lset .letter-none` — the sentence that stands where no letter is:
-/// serif italic 16/24 in `--fg-lede`, never a letter-shaped placeholder.
+/// the app's own words at 15.5/1.5, never a letter-shaped placeholder.
 class KitDLetterNone extends StatelessWidget {
   final String text;
   const KitDLetterNone(this.text, {super.key});
@@ -141,20 +141,13 @@ class KitDLetterNone extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text,
-    style: AppTheme.serif(
-      SerifRole.aside,
-      Tokens.of(context),
-      fontSize: 16,
-      height: 24 / 16,
-      fontStyle: FontStyle.italic,
-      color: Tokens.of(context).fgLede,
-    ),
+    style: KitText.said(context, fontSize: 15.5, height: 1.5),
   );
 }
 
 /// `.dp-lset .letter-actions` — under the letter, 18 below it over a
-/// `--rule` with 16 under that: the stored letter's figures (mono 11 caps,
-/// `--fg-subtle`, `0.06em`) at the leading edge and the actions at the
+/// `--rule` with 16 under that: the stored letter's figures (a small label in
+/// `--fg-subtle`) at the leading edge and the actions at the
 /// trailing one, wrapping under on a narrow column; then [notes] — what an
 /// action answered — 8 apart.
 class KitDLetterActions extends StatelessWidget {
@@ -189,12 +182,8 @@ class KitDLetterActions extends StatelessWidget {
             children: [
               if (figures != null)
                 Text(
-                  figures!.toUpperCase(),
-                  style: KitText.capsLabel(
-                    context,
-                    color: t.fgSubtle,
-                    letterSpacing: 0.06,
-                  ),
+                  figures!,
+                  style: KitText.label(context, color: t.fgSubtle),
                 ),
               actions,
             ],
@@ -230,7 +219,7 @@ class KitDThread extends StatelessWidget {
 
 /// The running head's line on a phone for a page whose sheet is not
 /// Contents (web `.d-peek` with a glyph): the glyph (16, `--fg-muted`), the
-/// line in serif `title` 16.5/22, and a count at the trailing edge (mono 11.5) —
+/// line in serif `title` 16.5/22, and a count at the trailing edge —
 /// Support's status with its message count. Ask's own is the same anatomy
 /// with its history glyph (`KitAskPeek`).
 class KitDIconPeek extends StatelessWidget {
@@ -271,7 +260,7 @@ class KitDIconPeek extends StatelessWidget {
             padding: const EdgeInsets.only(left: 6),
             child: Text(
               count!,
-              style: KitText.monoFigure(context, fontSize: 11.5, color: t.fg),
+              style: KitText.figure(context, fontSize: 11.5, color: t.fg),
             ),
           ),
       ],
@@ -413,14 +402,14 @@ class _KitDComposerState extends State<KitDComposer> {
           height: 38,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: hover ? t.accentHover : t.accent,
+            color: hover ? t.solidHover : t.solid,
             shape: BoxShape.circle,
             border: focus ? Border.all(color: t.fg, width: 2) : null,
           ),
           // `IcoSend` is a right arrow (`M5 12h14M13 5l7 7-7 7`).
           child: widget.busy
-              ? KitBusyMark(size: 16, color: t.accentFg, solo: true)
-              : KitIcon(Icons.arrow_forward, size: 17, color: t.accentFg),
+              ? KitBusyMark(size: 16, color: t.solidFg, solo: true)
+              : KitIcon(Icons.arrow_forward, size: 17, color: t.solidFg),
         ),
       ),
     );
@@ -438,7 +427,7 @@ class _KitDComposerState extends State<KitDComposer> {
             boxShadow: AppShadows.s3,
           ),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 14, 12),
+            padding: const EdgeInsets.fromLTRB(21, 13, 15, 13),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [

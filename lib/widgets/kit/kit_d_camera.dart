@@ -12,10 +12,10 @@ import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_lift.dart';
 import 'kit_d_parts.dart';
-import 'kit_ground.dart';
 import 'kit_busy_mark.dart';
 import 'kit_icon.dart';
 import 'kit_leave.dart';
+import 'kit_text.dart';
 
 // ── The camera roll in direction D (5.43.0, ADR-198; F-146) ─────────────────
 //
@@ -25,11 +25,13 @@ import 'kit_leave.dart';
 // parts its pages and its settings panel compose. Web has no camera roll,
 // so the reference is the prototype (handoff-d README §Camera roll; board
 // `Camera Roll Setup.html`, direction A). Every metric below is the
-// prototype's; the page logic is `lib/pages/sources/camera_roll.dart`.
+// prototype's, and the type, the rules and the controls are the app's own as
+// every page draws them; the page logic is
+// `lib/pages/sources/camera_roll.dart`.
 
 /// `.cr-x` / `.cr-top-l` / `.cr-prog` — the flow's top bar: a close control
-/// (× — or a chevron that only HIDES while looking back), a running head in
-/// mono caps centred on the bar, and under it a 2px progress rule wherever
+/// (× — or a chevron that only HIDES while looking back), a running head
+/// (a label) centered on the bar, and under it a 2px progress rule wherever
 /// the flow measures progress ([progress] 0..1; null draws none).
 class KitFlowTop extends StatelessWidget {
   final String label;
@@ -86,16 +88,12 @@ class KitFlowTop extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.only(right: 44),
                       child: Text(
-                        label.toUpperCase(),
+                        label,
                         textAlign: TextAlign.center,
                         maxLines: 1,
                         softWrap: false,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTheme.mono(
-                          fontSize: 10.5,
-                          letterSpacing: 0.14 * 10.5,
-                          color: t.fgMuted,
-                        ),
+                        style: KitText.label(context),
                       ),
                     ),
                   ),
@@ -156,14 +154,19 @@ class KitFlowFrame extends StatelessWidget {
       barrierDismissible: !phone,
       barrierLabel: 'Close',
       // literal-ok: no scrim on a phone, where the flow IS the screen.
-      barrierColor: phone ? const Color(0x00000000) : t.scrimPanel,
+      barrierColor: phone ? const Color(0x00000000) : t.scrimSoft,
       transitionDuration: KitD.dur(context, AppMotion.durSlow),
       // A dialog route has no Material above it: without one, every Text
       // inherits the framework's fallback style — bold, with the yellow
-      // double underline — which the first device frames showed.
-      pageBuilder: (context, a, b) => Material(
-        type: MaterialType.transparency,
-        child: builder(context),
+      // double underline — which the first device frames showed. The route is
+      // the root navigator's, above every page, so the flow carries the color
+      // of the part it was opened from.
+      pageBuilder: (context, a, b) => PartScope(
+        part: t.partName,
+        child: Material(
+          type: MaterialType.transparency,
+          child: Builder(builder: builder),
+        ),
       ),
       transitionBuilder: (context, a, b, child) {
         // Quill in, and off on --ease-in-out (§40 *Leaving*): quill played
@@ -228,7 +231,7 @@ class KitFlowFrame extends StatelessWidget {
             color: t.bg,
             boxShadow: phone ? null : AppShadows.s3,
           ),
-          child: KitGround(child: sheet),
+          child: sheet,
         ),
       ),
     );
@@ -274,8 +277,10 @@ class KitFlowBody extends StatelessWidget {
 }
 
 /// `.cr-fo` / `.cr-tt` / `.cr-st` / `.cr-rl` — a flow page's masthead: the
-/// folio in mono caps, the serif title (30–38 by width, `--letterpress`), an
-/// italic standfirst in `--fg-lede`, and the double rule (2px over 1px).
+/// folio (a label), the serif title (30–38 by width), a standfirst in
+/// `--fg-lede`, and the pen's line under them as every page's masthead has it:
+/// 4 thick with round ends, in the part's bright color. It stands still here,
+/// with no quill: the flow is a sheet of paper, not a page.
 class KitFlowMast extends StatelessWidget {
   final String folio;
   final String title;
@@ -296,15 +301,7 @@ class KitFlowMast extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          folio.toUpperCase(),
-          style: AppTheme.mono(
-            fontSize: 10.5,
-            height: 16 / 10.5,
-            letterSpacing: 0.14 * 10.5,
-            color: t.fgMuted,
-          ),
-        ),
+        Text(folio, style: KitText.label(context)),
         const SizedBox(height: 14),
         Semantics(
           header: true,
@@ -316,40 +313,28 @@ class KitFlowMast extends StatelessWidget {
               fontSize: size,
               height: 1.06,
               color: t.fg,
-            ).copyWith(shadows: AppShadows.letterpress),
+            ),
           ),
         ),
         if (stand != null) ...[
           const SizedBox(height: 12),
-          Text(
-            stand!,
-            style: AppTheme.serif(
-              SerifRole.aside,
-              t,
-              fontSize: 17,
-              height: 26 / 17,
-              fontStyle: FontStyle.italic,
-              color: t.fgLede,
-            ),
-          ),
+          Text(stand!, style: KitText.said(context, height: 26 / 17)),
         ],
         const SizedBox(height: 20),
         Container(
-          height: 5,
+          height: 4,
           decoration: BoxDecoration(
-            border: Border(
-              top: BorderSide(color: t.fg, width: 2),
-              bottom: BorderSide(color: t.fg, width: 1),
-            ),
+            color: t.partLine,
+            borderRadius: BorderRadius.circular(2),
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 5),
       ],
     );
   }
 }
 
-/// `.cr-lb` — a flow page's label: mono caps 10.5, 24 above and 10 below.
+/// `.cr-lb` — a flow page's label, 24 above and 10 below.
 class KitFlowLabel extends StatelessWidget {
   final String text;
   const KitFlowLabel(this.text, {super.key});
@@ -359,23 +344,13 @@ class KitFlowLabel extends StatelessWidget {
     padding: const EdgeInsets.only(top: 24, bottom: 10),
     child: Semantics(
       header: true,
-      child: Text(
-        text.toUpperCase(),
-        style: AppTheme.mono(
-          fontSize: 10.5,
-          height: 14 / 10.5,
-          fontWeight: FontWeight.w500,
-          letterSpacing: 0.16 * 10.5,
-          color: Tokens.of(context).fgMuted,
-        ),
-      ),
+      child: Text(text, style: KitText.label(context)),
     ),
   );
 }
 
-/// The flow's sentences: `.cr-p` (serif 16/25 `--fg`), `.cr-nt` (serif
-/// italic 14.5/22 `--fg-lede`, 10 above) and the panel's `.dp-note` (italic
-/// 14/21, 10 above).
+/// The flow's sentences: `.cr-p` (serif 16/25 `--fg`), `.cr-nt` (the app's own
+/// voice at 14.5/22, 10 above) and the panel's `.dp-note` (14/21, 10 above).
 class KitFlowText extends StatelessWidget {
   final String text;
   final _FlowTextRole _role;
@@ -397,28 +372,14 @@ class KitFlowText extends StatelessWidget {
         padding: const EdgeInsets.only(top: 10),
         child: Text(
           text,
-          style: AppTheme.serif(
-            SerifRole.aside,
-            t,
-            fontSize: 14.5,
-            height: 22 / 14.5,
-            fontStyle: FontStyle.italic,
-            color: t.fgLede,
-          ),
+          style: KitText.said(context, fontSize: 14.5, height: 22 / 14.5),
         ),
       ),
       _FlowTextRole.panelNote => Padding(
         padding: const EdgeInsets.only(top: 10),
         child: Text(
           text,
-          style: AppTheme.serif(
-            SerifRole.aside,
-            t,
-            fontSize: 14,
-            height: 21 / 14,
-            fontStyle: FontStyle.italic,
-            color: t.fgLede,
-          ),
+          style: KitText.said(context, fontSize: 14, height: 1.5),
         ),
       ),
     };
@@ -427,7 +388,7 @@ class KitFlowText extends StatelessWidget {
 
 enum _FlowTextRole { p, note, panelNote }
 
-/// `.cr-rows` — a ruled list under a 1px `--fg` rule.
+/// `.cr-rows` — a ruled list under one quiet rule.
 class KitFlowRows extends StatelessWidget {
   final List<Widget> rows;
   const KitFlowRows({super.key, required this.rows});
@@ -435,7 +396,7 @@ class KitFlowRows extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
-      border: Border(top: BorderSide(color: Tokens.of(context).fg)),
+      border: Border(top: BorderSide(color: Tokens.of(context).border)),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -444,12 +405,11 @@ class KitFlowRows extends StatelessWidget {
   );
 }
 
-/// `.cr-row` — one row of a [KitFlowRows]: an optional italic numeral in
-/// `--accent-text` ([number]; the prototype's `--seal`, which 5l keeps off
-/// text) or a [lead] (a photo tile), the title (serif 16/21,
+/// `.cr-row` — one row of a [KitFlowRows]: an optional numeral ([number], a
+/// serif figure in ink) or a [lead] (a photo tile), the title (serif 16/21,
 /// `title` when [strong]) over a sans 13/18 line, and an optional trailing word
-/// ([trail]; [accent] draws it in `--accent-text`). 13 above and below, a
-/// rule under it; [top] aligns to the first line.
+/// ([trail]; [asks], when it waits on the reader, draws it in full ink). 13
+/// above and below, a rule under it; [top] aligns to the first line.
 class KitFlowRow extends StatelessWidget {
   final int? number;
   final Widget? lead;
@@ -457,7 +417,7 @@ class KitFlowRow extends StatelessWidget {
   final String? sub;
   final bool strong;
   final String? trail;
-  final bool accent;
+  final bool asks;
   final bool top;
 
   const KitFlowRow({
@@ -468,7 +428,7 @@ class KitFlowRow extends StatelessWidget {
     this.sub,
     this.strong = false,
     this.trail,
-    this.accent = false,
+    this.asks = false,
     this.top = false,
   });
 
@@ -497,11 +457,7 @@ class KitFlowRow extends StatelessWidget {
                     t,
                     fontSize: 22,
                     height: 1,
-                    fontStyle: FontStyle.italic,
-                    // The prototype's `.cr-row-n` is `--seal`; a numeral is
-                    // text, and 5l's ROLE floor sends text to the family's
-                    // TEXT step (ADR-069).
-                    color: t.accentText,
+                    color: t.fg,
                   ),
                 ),
               ),
@@ -545,7 +501,8 @@ class KitFlowRow extends StatelessWidget {
               style: TextStyle(
                 fontFamily: AppTheme.fontSans,
                 fontSize: 12.5,
-                color: accent ? t.accentText : t.fgMuted,
+                fontWeight: asks ? FontWeight.w500 : FontWeight.w400,
+                color: asks ? t.fg : t.fgMuted,
               ),
             ),
           ],
@@ -557,7 +514,7 @@ class KitFlowRow extends StatelessWidget {
 
 /// `.cr-rad` — one choice of a radio group: an 18px ring (`--border-strong`;
 /// chosen, a 5px `--accent` ring), the label in serif 16, and an optional
-/// count in mono 11 `--fg-subtle` at the trailing edge. 46 high at least,
+/// count ([KitText.count]) at the trailing edge. 46 high at least,
 /// a rule under it. [onTap] null holds it.
 class KitFlowRadio extends StatelessWidget {
   final String label;
@@ -618,10 +575,7 @@ class KitFlowRadio extends StatelessWidget {
             ),
             if (count != null) ...[
               const SizedBox(width: 12),
-              Text(
-                count!,
-                style: AppTheme.mono(fontSize: 11, color: t.fgSubtle),
-              ),
+              Text(count!, style: KitText.count(context)),
             ],
           ],
         ),
@@ -631,7 +585,7 @@ class KitFlowRadio extends StatelessWidget {
 }
 
 /// `.cr-big` — a large measured count (serif `display` 56, tabular) and what it
-/// counts in italic 17 `--fg-lede`, on one baseline, 24 above.
+/// counts in the app's voice at 17, on one baseline, 24 above.
 class KitFlowBig extends StatelessWidget {
   final String figure;
   final String label;
@@ -660,16 +614,7 @@ class KitFlowBig extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
-            child: Text(
-              label,
-              style: AppTheme.serif(
-                SerifRole.aside,
-                t,
-                fontSize: 17,
-                fontStyle: FontStyle.italic,
-                color: t.fgLede,
-              ),
-            ),
+            child: Text(label, style: KitText.said(context, height: 1.25)),
           ),
         ],
       ),
@@ -717,7 +662,7 @@ class KitFlowBar extends StatelessWidget {
   }
 }
 
-/// `.cr-figs` — three figures over a 1px `--fg` rule, 20 above: each count in
+/// `.cr-figs` — three figures under one quiet rule, 20 above: each count in
 /// serif `heading` 26 (tabular) over its label in sans 12.5/16 `--fg-muted`.
 class KitFlowFigures extends StatelessWidget {
   final List<(String, String)> figures;
@@ -730,7 +675,7 @@ class KitFlowFigures extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(top: 20),
       decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: t.fg)),
+        border: Border(top: BorderSide(color: t.border)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -775,8 +720,7 @@ class KitFlowFigures extends StatelessWidget {
   }
 }
 
-/// `.cr-sum` — the review's summary line: centred mono 10.5 `--fg-subtle`,
-/// 14 under it.
+/// `.cr-sum` — the review's summary line: a centered count, 14 under it.
 class KitFlowSummary extends StatelessWidget {
   final String text;
   const KitFlowSummary(this.text, {super.key});
@@ -787,11 +731,7 @@ class KitFlowSummary extends StatelessWidget {
     child: Text(
       text,
       textAlign: TextAlign.center,
-      style: AppTheme.mono(
-        fontSize: 10.5,
-        letterSpacing: 0.06 * 10.5,
-        color: Tokens.of(context).fgSubtle,
-      ),
+      style: KitText.count(context),
     ),
   );
 }
@@ -907,8 +847,8 @@ class _Stripes extends CustomPainter {
   bool shouldRepaint(_Stripes old) => old.a != a || old.b != b;
 }
 
-/// `.cr-kick` (mono caps 10.5 `--accent-text`, 18 above) and `.cr-h3` (serif
-/// `heading` 25/1.15, 6 under it): a waiting photo's kind and its heading.
+/// `.cr-kick` (a label, 18 above) and `.cr-h3` (serif `heading` 25/1.15, 6
+/// under it): a waiting photo's kind and its heading.
 class KitFlowKicker extends StatelessWidget {
   final String kicker;
 
@@ -924,14 +864,7 @@ class KitFlowKicker extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 18),
-        Text(
-          kicker.toUpperCase(),
-          style: AppTheme.mono(
-            fontSize: 10.5,
-            letterSpacing: 0.14 * 10.5,
-            color: t.accentText,
-          ),
-        ),
+        Text(kicker, style: KitText.label(context)),
         if (heading != null) ...[
           const SizedBox(height: 6),
           Semantics(
@@ -1017,7 +950,7 @@ class KitFlowDots extends StatelessWidget {
   }
 }
 
-/// The flow foot's controls: the primary (48 high, the full width,
+/// The flow foot's controls: the primary (`--solid`, 48 high, the full width,
 /// `--r-c-48`, sans 15/500, an optional leading glyph), a ghost (44 high,
 /// `--r-c-44`) — two side by side share the line ([KitFlowGhosts]) — and the
 /// quiet link (`.cr-lnk`: sans 14 `--fg-muted`, 44 high, centred). [onTap]
@@ -1063,8 +996,8 @@ class KitFlowButton extends StatelessWidget {
       enabled: !held,
       onTap: onTap,
       builder: (context, hover, focus) {
-        final fg = primary ? t.accentFg : (hover ? t.fg : t.fgMuted);
-        final bg = primary ? (hover ? t.accentHover : t.accent) : null;
+        final fg = primary ? t.solidFg : (hover ? t.fg : t.fgMuted);
+        final bg = primary ? (hover ? t.solidHover : t.solid) : null;
         return Container(
           height: h,
           padding: EdgeInsets.symmetric(horizontal: link ? 12 : 14),
@@ -1072,7 +1005,6 @@ class KitFlowButton extends StatelessWidget {
           decoration: BoxDecoration(
             color: bg,
             borderRadius: AppRadius.controlR(h),
-            boxShadow: primary ? AppShadows.s1 : null,
             border: focus ? Border.all(color: t.accent, width: 2) : null,
           ),
           child: Row(

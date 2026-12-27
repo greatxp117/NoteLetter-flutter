@@ -8,13 +8,14 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../models/document.dart';
-import '../../theme/app_colors.dart';
 import '../../theme/app_radius.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_d_covers.dart';
 import 'kit_d_parts.dart';
 import 'kit_lift.dart';
+import 'kit_text.dart';
+import 'kit_underline.dart';
 
 TextStyle _name(Tokens t) => AppTheme.serif(
   SerifRole.title,
@@ -46,8 +47,10 @@ class KitGuideProse extends StatelessWidget {
     return Align(
       alignment: Alignment.topLeft,
       child: ConstrainedBox(
-        // 62ch of an 18px serif.
-        constraints: const BoxConstraints(maxWidth: 620),
+        // 62ch of the page's own 16, which is the box's face on web.
+        constraints: BoxConstraints(
+          maxWidth: 62 * KitText.ch(context, _body(t, size: 16, line: 24)),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -89,8 +92,10 @@ class _Words extends StatelessWidget {
         Semantics(header: true, child: Text(name, style: _name(t))),
         const SizedBox(height: 4),
         ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 660),
-          child: Text(text, style: _body(t)),
+          constraints: BoxConstraints(
+            maxWidth: 66 * KitText.ch(context, _body(t)),
+          ),
+          child: KitPretty(child: Text(text, style: _body(t))),
         ),
         ...after,
       ],
@@ -98,8 +103,8 @@ class _Words extends StatelessWidget {
   }
 }
 
-/// *In brief*'s steps (`.gd-steps`): a 1px `--fg` rule over a ruled list,
-/// each step numbered in the accent italic.
+/// *In brief*'s steps (`.gd-steps`): a 1px `--border` rule over a ruled list,
+/// each step numbered.
 class KitGuideSteps extends StatelessWidget {
   final List<(String, String)> steps;
   const KitGuideSteps(this.steps, {super.key});
@@ -110,7 +115,7 @@ class KitGuideSteps extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(top: 22),
       decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: t.fg)),
+        border: Border(top: BorderSide(color: t.border)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -134,7 +139,6 @@ class KitGuideSteps extends StatelessWidget {
                           t,
                           fontSize: 22,
                           height: 23 / 22,
-                          fontStyle: FontStyle.italic,
                           color: t.accentText,
                         ),
                       ),
@@ -151,7 +155,7 @@ class KitGuideSteps extends StatelessWidget {
   }
 }
 
-/// A Guide group's eyebrow (`.gd-group`): mono 11 caps at `--fg-subtle`.
+/// A Guide group's label (`.gd-group`), at `--fg-subtle`.
 class KitGuideGroup extends StatelessWidget {
   final String label;
   final bool first;
@@ -166,14 +170,8 @@ class KitGuideGroup extends StatelessWidget {
       child: Semantics(
         header: true,
         child: Text(
-          label.toUpperCase(),
-          style: AppTheme.mono(
-            fontSize: 11,
-            height: 16 / 11,
-            fontWeight: FontWeight.w500,
-            letterSpacing: 0.14 * 11,
-            color: t.fgSubtle,
-          ),
+          label,
+          style: KitText.label(context, color: t.fgSubtle),
         ),
       ),
     );
@@ -246,7 +244,7 @@ class KitGuideSpecimen extends StatelessWidget {
           width: KitD.phone(context) ? 72 : 84,
           child: KitCover(
             doc: doc,
-            shelf: AppColors.shelfColor(cloth, dark: t.isDark),
+            shelf: cloth,
           ),
         ),
         const SizedBox(width: 16),
@@ -261,7 +259,7 @@ class KitGuideSpecimen extends StatelessWidget {
                 style: _body(t, size: 12.5, line: 18, color: t.fgSubtle),
               ),
               const SizedBox(height: 6),
-              Text(reads, style: _body(t)),
+              KitPretty(child: Text(reads, style: _body(t))),
             ],
           ),
         ),
@@ -292,7 +290,7 @@ class KitGuideRow {
   });
 }
 
-/// A Guide list (`.gd-list`): a 1px `--fg` rule over rows ruled in `--rule`.
+/// A Guide list (`.gd-list`): a 1px `--border` rule over rows ruled in `--rule`.
 class KitGuideList extends StatelessWidget {
   final List<KitGuideRow> rows;
   const KitGuideList({super.key, required this.rows});
@@ -302,7 +300,7 @@ class KitGuideList extends StatelessWidget {
     final t = Tokens.of(context);
     return Container(
       decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: t.fg)),
+        border: Border(top: BorderSide(color: t.border)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -327,7 +325,7 @@ class KitGuideList extends StatelessWidget {
               child: KitCoverLead(
                 id: lead,
                 type: lead,
-                shelf: AppColors.shelfColor(r.leadCloth, dark: t.isDark),
+                shelf: r.leadCloth,
               ),
             ),
             const SizedBox(width: 16),
@@ -393,15 +391,15 @@ class _GuideLink extends StatelessWidget {
         onTap: onTap,
         lift: KitLiftFace.ghost,
         liftRadius: AppRadius.xsR,
-        builder: (context, hover, focus) => Text(
-          label,
-          style: TextStyle(
-            fontFamily: AppTheme.fontSans,
-            fontSize: 14,
-            height: 20 / 14,
-            color: hover ? t.fg : t.link,
-            decoration: TextDecoration.underline,
-            decorationColor: t.linkDecor,
+        builder: (context, hover, focus) => KitUnderline(
+          color: t.linkDecor,
+          child: Text(
+            label,
+            style: AppTheme.sans(
+              fontSize: 14,
+              height: 24 / 14,
+              color: hover ? t.fg : t.link,
+            ),
           ),
         ),
       ),

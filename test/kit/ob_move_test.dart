@@ -1,9 +1,7 @@
 /// Onboarding's numbered move draws web's `.ob-move`, read from the
 /// reference's stylesheet rather than restated here.
 ///
-/// It drew 11/0.12em at `--fg-muted`, a 17/22 title, a 4 gap and a 13/19
-/// line (found 2026-10-13, TODO "Found by Flutter") — the move's third
-/// spelling, the reference's neither. Measured in Chromium over web's CSS:
+/// Measured in Chromium over web's CSS:
 /// the numeral sits on the body's 24 line, so a one-line move is 107.6px
 /// (16 + 24 + 4 + 24 + 3 + 19.6 + 16 and a 1px rule), and moves are 2 apart.
 library;
@@ -81,8 +79,6 @@ void main() {
 
     final no = _style(tester, 'II');
     expect(no.fontSize, _num(_prop(ob, '.ob-move-no', 'font-size')));
-    expect(no.letterSpacing,
-        closeTo(_num(_prop(ob, '.ob-move-no', 'letter-spacing'), 'em') * 11, 1e-9));
     expect(no.color, t.fgSubtle);
     expect(no.fontSize! * no.height!, closeTo(bodyLine, 1e-9));
 

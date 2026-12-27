@@ -37,8 +37,9 @@ import '../../shared/shelf_pick.dart' show libraryReadSentence;
 ///   (the map glyph, the chosen shelf's title, `{N} shelves`), and choosing a
 ///   shelf folds it.
 /// * **Column** a §31 head *On the shelves* with the shelves' toggle, *Map*
-///   on (§32), then one §24 [KitRelationshipMap] filling it: at least 560
-///   tall or the window less 120 (a phone: 70% of the window, at least 440).
+///   on (§32), then one §24 [KitRelationshipMap] filling it: the window less
+///   120, at least 560 tall; under the running head the window less 196; on a
+///   phone 70% of it; there at least 440.
 ///   A refused `fn_shelf_map` keeps the map by size under a §14.1 block.
 ///
 /// [focusShelfId] is the shelf a shelf page's *See on map* hands over. It
@@ -125,8 +126,14 @@ class _ShelfMapPageState extends State<ShelfMapPage> {
     );
     final meaningError = _meaning.status == 'failed' ? _meaning.error : null;
     final size = MediaQuery.sizeOf(context);
+    // Under the bar and over the tab bar, the map leaves both their room.
     final mapHeight = KitD.phone(context)
         ? math.max(440.0, size.height * 0.7)
+        : KitD.chrome(context) && !KitD.short(context)
+        ? math.max(
+            440.0,
+            size.height - 196 - MediaQuery.viewPaddingOf(context).bottom,
+          )
         : math.max(560.0, size.height - 120);
 
     final Widget body;
@@ -157,14 +164,14 @@ class _ShelfMapPageState extends State<ShelfMapPage> {
       );
     } else if (shelves.isEmpty) {
       body = KitEmptyState(
-        icon: KitStackGlyph.icon,
+        icon: Icons.shelves,
         title: 'No shelves yet',
         standfirst:
             'Shelves group your volumes by subject. Make one and it '
             'appears here.',
         suggestions: [
           KitSuggestion(
-            icon: KitStackGlyph.icon,
+            icon: Icons.shelves,
             label: 'Go to your shelves',
             onTap: () => KitNav.back(context, '/shelves'),
           ),
@@ -260,7 +267,7 @@ class _ShelfMapPageState extends State<ShelfMapPage> {
             Builder(
               builder: (context) => KitAlsoButton(
                 'All shelves',
-                icon: KitStackGlyph.icon,
+                icon: Icons.shelves,
                 onTap: () {
                   KitSheetScope.pick(context);
                   context.go('/shelves');
@@ -312,6 +319,7 @@ class _ShelfMapPageState extends State<ShelfMapPage> {
             KitSectionHead(
               'On the shelves',
               flushTop: true,
+              crossed: false,
               meta: known ? kitCounted(c.volumes, 'volume') : null,
               actions: [
                 if (known && shelves.isNotEmpty)

@@ -62,6 +62,23 @@ String librarySentence({
   return bits.isEmpty ? first : '$first ${kitCap(bits.join(', and '))}.';
 }
 
+/// The shelves over the catalog on a computer (web `shelfRow`): every top-level
+/// shelf, and inside the one chosen (or the one that holds it) its own, a level
+/// at a time. A row cannot show that one shelf is inside another, so it does
+/// not list them all as though they were beside each other; the sheet's list
+/// can, and does.
+List<KitShelfNode> libraryShelfRow(KitShelfModel model, String? shelf) {
+  final out = <KitShelfNode>[];
+  bool holds(KitShelfNode n) => n.id == shelf || n.kids.any(holds);
+  void walk(KitShelfNode n) {
+    out.add(n);
+    if (shelf != null && holds(n)) n.kids.forEach(walk);
+  }
+
+  model.roots.forEach(walk);
+  return out;
+}
+
 /// The Library's state, read once from the documents read (§Composition's
 /// table): a refused read is never empty (INV-24).
 enum LibraryState { loading, failed, empty, reading, ready }
@@ -69,11 +86,12 @@ enum LibraryState { loading, failed, empty, reading, ready }
 /// **The Library** — the rail's *Library*, route `/sources`
 /// (`screens/sources.md` §Composition (direction D), web `SourcesBrowse.jsx`):
 /// the D frame — folio, *The Library*, the library sentence, the cloud
-/// notices — then the sheet (*Filters*, or *What you can add* before anything
-/// is in it) beside one column: **Correspondence** (this client's camera roll
-/// first, the services, then the cloud panels), **Being catalogued**, what
-/// adding answered, and **the catalogue** (List under month or initial heads,
-/// or Grid's wall of covers).
+/// notices — then one column: **Correspondence** (this client's camera roll
+/// first, the services, then the cloud panels), **Being cataloged**, what
+/// adding answered, and **the catalog** (List under month or initial heads,
+/// or Grid's wall of covers). At a window of 1024 or less its order and its
+/// filters are in the sheet the bar drops; wider they are in the page, the
+/// order in the catalog's head and the filters over the sources.
 ///
 /// *Add a source* opens quick add over the page (F-152, `widgets/quick_add.dart`),
 /// whose *More options →* is the Add a source page (`/sources/add`). The empty
@@ -351,6 +369,19 @@ class _SourcesPageState extends State<SourcesPage> {
             docs.error, tags.error, 'Your sources could not be read') ??
         'Your sources could not be read — the subscription failed.';
 
+    final kinds = [
+      for (final k in kSourceFacets)
+        if (k.types == null || (counts[k.id] ?? 0) > 0)
+          KitFacetItem(
+            k.id,
+            k.label,
+            count: '${counts[k.id] ?? 0}',
+            disabled: k.id != 'all' && (counts[k.id] ?? 0) == 0,
+          ),
+    ];
+    final opened = kitThousands(all.where((s) => s.viewCount > 0).length);
+    final finished = kitThousands(all.where((s) => s.finishedAt != null).length);
+
     final Widget sheetBody;
     switch (state) {
       case LibraryState.failed:
@@ -392,16 +423,7 @@ class _SourcesPageState extends State<SourcesPage> {
               first: false,
               value: _kind,
               onChanged: (v) => setState(() => _kind = v),
-              items: [
-                for (final k in kSourceFacets)
-                  if (k.types == null || (counts[k.id] ?? 0) > 0)
-                    KitFacetItem(
-                      k.id,
-                      k.label,
-                      count: '${counts[k.id] ?? 0}',
-                      disabled: k.id != 'all' && (counts[k.id] ?? 0) == 0,
-                    ),
-              ],
+              items: kinds,
             ),
             KitShelfFacet(
               total: all.length,
@@ -432,15 +454,8 @@ class _SourcesPageState extends State<SourcesPage> {
                       children: [
                         KitFigures(label: 'Reading', rows: [
                           ('Sources', kitThousands(all.length)),
-                          (
-                            'Opened',
-                            kitThousands(all.where((s) => s.viewCount > 0).length)
-                          ),
-                          (
-                            'Finished',
-                            kitThousands(
-                                all.where((s) => s.finishedAt != null).length)
-                          ),
+                          ('Opened', opened),
+                          ('Finished', finished),
                         ]),
                         if (atWindowCap)
                           KitLibNote(
@@ -490,6 +505,36 @@ class _SourcesPageState extends State<SourcesPage> {
             ? ofAll
             : '${items.length} of $ofAll';
 
+    // The page draws what the sheet holds wherever no bar stands to drop it.
+    final wide = !KitD.chrome(context);
+    final filters = !wide || state != LibraryState.ready
+        ? null
+        : LibraryFilters(
+            kinds: kinds,
+            kind: _kind,
+            onKind: (v) => setState(() => _kind = v),
+            shelves: model.roots.isEmpty
+                ? const []
+                : [
+                    KitFacetItem('', 'Every shelf',
+                        count: '${all.length}',
+                        mark: const KitShelfMark(null, size: 14)),
+                    for (final n in libraryShelfRow(model, _shelf))
+                      KitFacetItem(
+                        n.id,
+                        n.title,
+                        count: '${n.vols.length}',
+                        mark: KitShelfMark(
+                            AppColors.shelfColor(n.color, dark: dark),
+                            size: 14),
+                      ),
+                  ],
+            shelf: _shelf ?? '',
+            onShelf: (v) => setState(() => _shelf = v.isEmpty ? null : v),
+            reading: '$opened opened, $finished finished'
+                '${atWindowCap ? ', of your most recent ${kitThousands(documentWindow)}' : ''}',
+          );
+
     return KitDPage(
       folio: folio,
       title: 'The Library',
@@ -518,6 +563,7 @@ class _SourcesPageState extends State<SourcesPage> {
       under: KitLibNotices(children: _notices()),
       sheet: KitDSheet(
         label: none ? 'What you can add' : 'Filters',
+        phoneOnly: true,
         peek: peek,
         body: sheetBody,
       ),
@@ -546,11 +592,28 @@ class _SourcesPageState extends State<SourcesPage> {
               // The catalogue before anything is in it: the drop zone and the
               // link field — this client's one upload path. Kit §20.3 here too
               // (5.73.0, ADR-238): every manual add, as web's Library has it.
-              catalogue =
-                  FileUploader(
+              final first = FileUploader(
                   look: FileUploaderLook.first,
                   chosen: _chosen,
                   weighed: _weighed);
+              // What the sheet says of the empty library, in the page where
+              // there is no sheet.
+              catalogue = !wide
+                  ? first
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        first,
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 520),
+                            child: KitFigures(
+                                label: 'What you can add', rows: kAddable),
+                          ),
+                        ),
+                      ],
+                    );
             case LibraryState.ready:
               catalogue = items.isEmpty
                   ? KitDNone('No volumes match.',
@@ -586,9 +649,19 @@ class _SourcesPageState extends State<SourcesPage> {
                 meta: meta,
                 flushTop: showIncoming,
                 actions: [
+                  if (state == LibraryState.ready && wide)
+                    KitSlideSwitch<String>(
+                      label: 'Order by',
+                      value: _sort,
+                      onChanged: (v) => setState(() => _sort = v),
+                      options: [
+                        for (final o in kSorts) KitSlideOption(o.$1, o.$2),
+                      ],
+                    ),
                   if (state == LibraryState.ready) const KitViewToggle(),
                 ],
               ),
+              ?filters,
               catalogue,
             ],
           );
@@ -624,16 +697,15 @@ class _SourcesPageState extends State<SourcesPage> {
         // service they are already connected to is an instruction to re-run
         // OAuth.
         if (unread)
-          KitFailureBlock(
-            sentence: 'Your connected services could not be read.',
-            detail: cloud.integrationsError!,
-            onRetry: () => context.read<CloudNotifier>().loadIntegrations(),
+          Padding(
+            padding: const EdgeInsets.only(top: 20),
+            child: KitFailureBlock(
+              sentence: 'Your connected services could not be read.',
+              detail: cloud.integrationsError!,
+              onRetry: () => context.read<CloudNotifier>().loadIntegrations(),
+            ),
           )
         else ...[
-          // A read that failed AFTER one succeeded keeps its rows — they were
-          // true a moment ago — with the notice above them.
-          if (cloud.integrationsError != null)
-            KitFailureInline(cloud.integrationsError!),
           KitServiceList(
             compact: connected.isNotEmpty,
             rows: [
@@ -645,6 +717,13 @@ class _SourcesPageState extends State<SourcesPage> {
                 ),
             ],
           ),
+          // A read that failed AFTER one succeeded keeps its rows — they were
+          // true a moment ago — with the notice under them.
+          if (cloud.integrationsError != null)
+            Padding(
+              padding: EdgeInsets.only(top: connected.isEmpty ? 20 : 0),
+              child: KitFailureInline(cloud.integrationsError!),
+            ),
         ],
         // What the last disconnect did at the provider — a standing note,
         // not a toast (4.89.0, ADR-123 §5). The disconnect is on the
@@ -679,6 +758,68 @@ class _SourcesPageState extends State<SourcesPage> {
       ],
     );
   }
+}
+
+// ── The filters, over the catalog ───────────────────────────────────────────
+
+/// What the sheet holds, laid over the catalog wherever there is no sheet (web
+/// `.lx-over`): *Kind*, *Shelf* while there are shelves, and with the reading
+/// summary on, *Reading* as a sentence. Rows 14 apart, 8 closer to the head
+/// than its own gap and 34 above the sources.
+class LibraryFilters extends StatelessWidget {
+  final List<KitFacetItem> kinds;
+  final String kind;
+  final ValueChanged<String> onKind;
+
+  /// *Every shelf* (the empty id) and the shelves a row can show, or none.
+  final List<KitFacetItem> shelves;
+  final String shelf;
+  final ValueChanged<String> onShelf;
+  final String reading;
+
+  const LibraryFilters({
+    super.key,
+    required this.kinds,
+    required this.kind,
+    required this.onKind,
+    required this.shelves,
+    required this.shelf,
+    required this.onShelf,
+    required this.reading,
+  });
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<ReaderPrefs>(
+        valueListenable: ReaderPrefs.current,
+        builder: (context, p, _) {
+          final rows = [
+            KitPickRow(
+                label: 'Kind', items: kinds, value: kind, onChanged: onKind),
+            if (shelves.isNotEmpty)
+              KitPickRow(
+                  label: 'Shelf',
+                  items: shelves,
+                  value: shelf,
+                  onChanged: onShelf),
+            if (p.stats) KitPickRow(label: 'Reading', child: Text(reading)),
+          ];
+          return Transform.translate(
+            offset: const Offset(0, -8),
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 34 - 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < rows.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 14),
+                    rows[i],
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
+      );
 }
 
 // ── Correspondence: a service ───────────────────────────────────────────────

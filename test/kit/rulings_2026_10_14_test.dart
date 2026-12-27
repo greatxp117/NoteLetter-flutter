@@ -20,7 +20,6 @@ import 'package:flutter_app/models/study.dart';
 import 'package:flutter_app/models/newsletter_settings.dart';
 import 'package:flutter_app/pages/activity_page.dart';
 import 'package:flutter_app/pages/letters/pinned_sources.dart';
-import 'package:flutter_app/pages/sources/shelf_books.dart';
 import 'package:flutter_app/services/api_service.dart';
 import 'package:flutter_app/services/firestore_service.dart';
 import 'package:flutter_app/shared/passage_figure.dart';
@@ -106,6 +105,9 @@ Future<void> _pumpActivity(WidgetTester tester, List<ActivityItem> items,
   await tester.pump();
 }
 
+Finder _onRow(String chip) => find.descendant(
+    of: find.byType(KitTimelineRow), matching: find.text(chip));
+
 ActivityItem _docItem(String id, String status, {int at = 1757000000000}) =>
     ActivityItem(
       kind: 'document',
@@ -139,57 +141,11 @@ void main() {
 
   // ── 1 ─────────────────────────────────────────────────────────────────────
   group('1 · a passage figure needs a count', () {
-    test('a document never counted is a book with no count', () {
-      expect(bookOf(_doc('u', 'complete'), const [], dark: false).passages,
-          isNull);
-      expect(
-          bookOf(_doc('z', 'complete', chunkCount: 0), const [], dark: false)
-              .passages,
-          0);
-    });
-
     test('null draws nothing; a measured 0 draws "0 passages"', () {
       expect(passagesLabel(null), isNull);
       expect(passagesLabel(0), '0 passages');
       expect(passagesLabel(1), '1 passage');
       expect(passagesLabel(12), '12 passages');
-    });
-
-    testWidgets('a book never counted has no Passages stat and no count in '
-        'its note or its card; a total adds the counts that exist',
-        (tester) async {
-      tester.view.physicalSize = const Size(1200, 2400);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      String? open;
-      await tester.pumpWidget(MaterialApp(
-        theme: AppTheme.light,
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: StatefulBuilder(
-              builder: (context, set) => KitShelfUnit(
-                label: 'Finance',
-                dot: const Color(0xFF888888),
-                books: const [
-                  KitBook(id: 'b1', title: 'Never counted', kind: 'pdf'),
-                  KitBook(
-                      id: 'b2', title: 'Counted', kind: 'pdf', passages: 3),
-                ],
-                openId: open,
-                onOpen: (id) => set(() => open = id),
-              ),
-            ),
-          ),
-        ),
-      ));
-      // The head's total adds what exists: 3, not "3 + nothing".
-      expect(find.textContaining('3 passages'), findsOneWidget);
-      await tester.tap(find.text('Never counted').first);
-      await tester.pumpAndSettle();
-      expect(find.textContaining(RegExp(r'^passages$', caseSensitive: false)), findsNothing,
-          reason: 'no Passages stat for a count never taken');
-      expect(find.textContaining('indexed and searchable'), findsNothing);
-      expect(find.textContaining('Open it to read'), findsOneWidget);
     });
   });
 
@@ -290,8 +246,9 @@ void main() {
         _doc('q1', 'queued', stallsAt: past),
         _doc('p1', 'processing', stallsAt: past),
       ]);
-      expect(find.text('STALLED'), findsNWidgets(2));
-      expect(find.text('PROCESSING'), findsNothing);
+      expect(find.text('Stalled'), findsNWidgets(2));
+      // *Processing* is the filter's own word too: no row wears it.
+      expect(_onRow('Processing'), findsNothing);
       expect(find.text(stalledQueuedMsg), findsOneWidget);
       expect(find.text(stalledProcMsg), findsOneWidget);
       for (final row in tester.widgetList<KitTimelineRow>(
@@ -306,8 +263,8 @@ void main() {
       final future = DateTime.now().millisecondsSinceEpoch + 3600000;
       await _pumpActivity(tester, [_docItem('p1', 'processing')],
           [_doc('p1', 'processing', stallsAt: future)]);
-      expect(find.text('PROCESSING'), findsOneWidget);
-      expect(find.text('STALLED'), findsNothing);
+      expect(_onRow('Processing'), findsOneWidget);
+      expect(find.text('Stalled'), findsNothing);
     });
   });
 
@@ -344,7 +301,7 @@ void main() {
       final past = DateTime.now().millisecondsSinceEpoch - 60000;
       await _pumpActivity(tester, [_docItem('q1', 'queued')],
           [_doc('q1', 'queued', stallsAt: past)]);
-      expect(find.text('STALLED'), findsOneWidget);
+      expect(find.text('Stalled'), findsOneWidget);
       expect(_retry(), findsOneWidget);
     });
 

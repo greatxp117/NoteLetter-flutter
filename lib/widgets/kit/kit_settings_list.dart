@@ -19,6 +19,7 @@ import 'kit_d_parts.dart';
 import 'kit_icon.dart';
 import 'kit_lift.dart';
 import 'kit_shell.dart' show KitGlyph;
+import 'kit_text.dart';
 
 TextStyle _sans(
   double size, {
@@ -35,9 +36,9 @@ TextStyle _sans(
   color: color,
 );
 
-/// One group of the list: an optional mono caps [label] above an inset card
-/// of [rows] (hairlines between them, set in past the plate), and an optional
-/// [footnote] under it.
+/// One group of the list: an optional [label] above an inset card of [rows]
+/// (hairlines between them, set in past the plate), and an optional [footnote]
+/// under it.
 class KitSetListGroup extends StatelessWidget {
   final String? label;
   final String? footnote;
@@ -64,12 +65,8 @@ class KitSetListGroup extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
               child: Text(
-                label!.toUpperCase(),
-                style: AppTheme.mono(
-                  fontSize: 10.5,
-                  letterSpacing: 0.14 * 10.5,
-                  color: t.fgSubtle,
-                ),
+                label!,
+                style: KitText.label(context, color: t.fgSubtle),
               ),
             ),
           Container(
@@ -82,17 +79,23 @@ class KitSetListGroup extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (var i = 0; i < shown.length; i++) ...[
-                  if (i > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 56),
-                      child: SizedBox(
-                        height: 1,
-                        child: ColoredBox(color: t.rule),
-                      ),
+                for (var i = 0; i < shown.length; i++)
+                  // The hairline is drawn on the row: it takes no height.
+                  if (i == 0)
+                    shown[i]
+                  else
+                    Stack(
+                      children: [
+                        shown[i],
+                        Positioned(
+                          left: 56,
+                          right: 0,
+                          top: 0,
+                          height: 1,
+                          child: ColoredBox(color: t.rule),
+                        ),
+                      ],
                     ),
-                  shown[i],
-                ],
               ],
             ),
           ),
@@ -184,6 +187,7 @@ class KitSetListRow extends StatelessWidget {
                   title,
                   style: _sans(
                     16,
+                    height: 21 / 16,
                     weight: FontWeight.w500,
                     color: danger ? t.accentText : t.fg,
                   ),
@@ -214,7 +218,7 @@ class KitSetListRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.right,
-                    style: _sans(15, color: t.fgMuted),
+                    style: _sans(15, height: 21 / 15, color: t.fgMuted),
                   ),
                 ),
               ),
@@ -314,17 +318,20 @@ class KitSetAccountCard extends StatelessWidget {
                       ),
                     ),
                     if (email != null && email!.isNotEmpty)
-                      Text(
-                        email!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _sans(14, color: t.fgMuted),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          email!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _sans(14, height: 19 / 14, color: t.fgMuted),
+                        ),
                       ),
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
                       child: Text(
                         'Plan, account and sign out',
-                        style: _sans(13, color: t.fgSubtle),
+                        style: _sans(13, height: 18 / 13, color: t.fgSubtle),
                       ),
                     ),
                   ],

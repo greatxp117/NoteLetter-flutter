@@ -24,8 +24,8 @@ import 'kit_d_parts.dart';
 import 'kit_shell.dart' show KitGlyph;
 import 'kit_text.dart' show KitText;
 
-/// Marks the main column of Settings and Notifications in D (web `.dp-set
-/// .d-main`). The setting rows inside it ([KitRowList], [KitSettingRow],
+/// Marks the main column of Settings, Notifications and Letter settings in D
+/// (web `.dp-set .d-main`). The setting rows inside it ([KitRowList], [KitSettingRow],
 /// [KitRowSlot], [KitRowNote] in `kit_rows.dart`) and the field groups
 /// ([KitFieldGroup]) take their D form here and nowhere else: the same rows
 /// sit on the Library, a study page and the readings letter, which D draws
@@ -100,8 +100,8 @@ class KitDSetGroup extends StatelessWidget {
 }
 
 /// A sentence under a D settings form (web `.dp-notif .d-main .sources-sub`):
-/// serif italic 16/25 in `--fg-lede`, 8 under what it qualifies — what adding
-/// a push channel will do.
+/// the app's own words at 15.5/1.55, 8 under what it qualifies — what adding a
+/// push channel will do.
 class KitDSetNote extends StatelessWidget {
   final String text;
   const KitDSetNote(this.text, {super.key});
@@ -111,14 +111,7 @@ class KitDSetNote extends StatelessWidget {
     padding: const EdgeInsets.only(top: 8),
     child: Text(
       text,
-      style: AppTheme.serif(
-        SerifRole.aside,
-        Tokens.of(context),
-        fontSize: 16,
-        height: 25 / 16,
-        fontStyle: FontStyle.italic,
-        color: Tokens.of(context).fgLede,
-      ),
+      style: KitText.said(context, fontSize: 15.5, height: 1.55),
     ),
   );
 }
@@ -183,7 +176,7 @@ class KitDSetFeature extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 20),
       decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: t.fg)),
+        border: Border(top: BorderSide(color: t.border)),
       ),
       child: compact
           ? Column(
@@ -264,7 +257,7 @@ class _KitWrapSwitchState<T> extends State<KitWrapSwitch<T>> {
   static TextStyle _style([Color? fg]) => TextStyle(
     fontFamily: AppTheme.fontSans,
     fontSize: 12.5,
-    fontWeight: FontWeight.w500,
+    fontWeight: FontWeight.w400,
     color: fg,
   );
 
@@ -520,6 +513,9 @@ class KitObCheck extends StatefulWidget {
   final bool value;
   final String title;
   final String description;
+
+  /// What answering yes opens (`.n`), under the description.
+  final String? note;
   final ValueChanged<bool> onChanged;
 
   const KitObCheck({
@@ -527,6 +523,7 @@ class KitObCheck extends StatefulWidget {
     required this.value,
     required this.title,
     required this.description,
+    this.note,
     required this.onChanged,
   });
 
@@ -614,6 +611,20 @@ class _KitObCheckState extends State<KitObCheck> {
                           color: t.fgMuted,
                         ),
                       ),
+                      if (widget.note != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 7),
+                          child: Text(
+                            widget.note!,
+                            style: AppTheme.serif(
+                              SerifRole.reading,
+                              t,
+                              fontSize: 12.5,
+                              height: 18 / 12.5,
+                              color: t.accentText,
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),

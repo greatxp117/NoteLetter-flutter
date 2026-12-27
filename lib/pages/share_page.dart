@@ -398,12 +398,7 @@ class _SharePageState extends State<SharePage> {
       children: [
         Text(
           title,
-          style: KitText.title(
-            context,
-            role: SerifRole.heading,
-            fontSize: 21,
-            height: 1.2,
-          ),
+          style: KitText.title(context, role: SerifRole.heading, fontSize: 21, height: 1.2),
         ),
         for (final l in lines) ...[const SizedBox(height: AppSpacing.s2), l],
       ],
@@ -422,7 +417,7 @@ class _SharePageState extends State<SharePage> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Eyebrow(eyebrow),
+        KitLabel(eyebrow),
         for (final l in lines) ...[const SizedBox(height: AppSpacing.s1), l],
         if (field != null) ...[const SizedBox(height: AppSpacing.s4), field],
         const SizedBox(height: AppSpacing.s4),

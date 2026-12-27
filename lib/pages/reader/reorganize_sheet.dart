@@ -4,6 +4,7 @@ import '../../services/api.dart';
 import '../../services/api_service.dart';
 import '../../services/firestore_service.dart';
 import 'reader_ui.dart';
+import 'supersession_confirm.dart' show SupersessionBody;
 import '../sources/cloud_sync_copy.dart'
     show operationOutcome, destinationLabel;
 import '../../theme/app_radius.dart';
@@ -257,26 +258,26 @@ class _ReorganizeSheetState extends State<ReorganizeSheet> {
             // `.lib-section-h` (`margin: 32px 0 14px`) around the eyebrow.
             const SectionHeader('Reorganize this document'),
             if (widget.stored?.title case final title?) _source(title),
-            if (_error != null) KitFailureInline(_error!),
+            // Of two margins that meet the larger is kept, as in a browser:
+            // the 14 over each of these is the title's.
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: KitFailureInline(_error!),
+              ),
             if (_stale != null) ...[
               KitFailureInline(_stale!),
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerLeft,
-                // §6.1 controls, held at the token (F-103): web's
-                // `.proc-retry`. Material's FilledButton drew a held
-                // control in its own disabled grey.
-                child: widget.stored != null
-                    ? KitButton.primary('Run again', onPressed: _rerun)
-                    : KitButton.primary('Analyze again',
-                        onPressed: _reanalyze),
-              ),
+              // §6.1 controls, held at the token (F-103): web's `.proc-retry`.
+              _action(widget.stored != null
+                  ? KitButton.primary('Run again', onPressed: _rerun)
+                  : KitButton.primary('Analyze again', onPressed: _reanalyze)),
               const SizedBox(height: 12),
             ],
             if (_plan == null && _error == null)
-              ui.note('Reading the document and drafting a plan…'),
+              const KitProcNote('Reading the document and drafting a plan…',
+                  padding: EdgeInsets.only(bottom: 13)),
             if (_live != null)
-              _liveView(ui)
+              _liveView()
             else if (_plan != null)
               _planView(ui),
           ]),
@@ -294,8 +295,8 @@ class _ReorganizeSheetState extends State<ReorganizeSheet> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(title,
-                style: KitText.title(context,
-                    role: SerifRole.name, fontSize: 17)),
+                style: KitText.title(context, role: SerifRole.name, fontSize: 17)
+                    .copyWith(height: 24 / 17)),
             KitOpenSource(
               key: const ValueKey('reorg-open-source'),
               docId: widget.docId,
@@ -306,7 +307,16 @@ class _ReorganizeSheetState extends State<ReorganizeSheet> {
         ),
       );
 
-  Widget _liveView(ReaderUi ui) {
+  /// `.proc-error-actions` with one button in it: at the trailing edge on a
+  /// phone (web's 720 rule), at the start of the line wider.
+  Widget _action(KitButton button) => Align(
+        alignment: KitD.phone(context)
+            ? Alignment.centerRight
+            : Alignment.centerLeft,
+        child: button,
+      );
+
+  Widget _liveView() {
     final status = _live?['status'];
     final failed = status == 'failed';
     final msg = status == 'executing'
@@ -324,39 +334,37 @@ class _ReorganizeSheetState extends State<ReorganizeSheet> {
     final failure = error is String && error.isNotEmpty
         ? error
         : 'The reorganization did not complete.';
+    // Per operation, what LANDED (4.92.0, ADR-126 §6/§10):
+    // `executed_operations` is written in the batch that performs each one and
+    // kept on failure, and `created_without_artifact` says a document was made
+    // with no file at the provider, and why.
+    final landed = [
+      if (_error == null)
+        for (final op in (_live?['executed_operations'] as List? ?? const []))
+          if (op is Map)
+            operationOutcome(op, _plan?['sections'] as List? ?? const []),
+    ];
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 18),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         // Once the subscription has failed, `_live` is frozen at whatever it
         // last saw: the progress sentence would be a claim this sheet can no
         // longer back. The failure above it is the only thing it still knows.
-        if (_error == null) ui.note(msg),
-        if (_error == null && failed)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: KitFailureInline(failure),
-          ),
-        // Per operation, what LANDED (4.92.0, ADR-126 §6/§10):
-        // `executed_operations` is written in the batch that performs each
-        // one and kept on failure, and `created_without_artifact` says a
-        // document was made with no file at the provider, and why.
         if (_error == null)
-          for (final op in (_live?['executed_operations'] as List? ?? const []))
-            if (op is Map)
-              ui.note('• ${operationOutcome(op, _plan?['sections'] as List? ?? const [])}'),
-        if (_error == null) const SizedBox(height: 16),
-        Align(
-          alignment: Alignment.centerRight,
-          child: KitButton.primary('Close',
-              onPressed: () => Navigator.of(context).pop()),
-        ),
+          KitProcNote(msg, padding: const EdgeInsets.symmetric(vertical: 13)),
+        if (_error == null && failed) KitFailureInline(failure),
+        for (final (i, line) in landed.indexed)
+          KitProcNote('• $line',
+              padding: EdgeInsets.only(top: i == 0 && failed ? 8 : 0)),
+        _action(KitButton.primary('Close',
+            onPressed: () => Navigator.of(context).pop())),
       ]),
     );
   }
 
   /// The plan, as web's (F-235): the note with *split* and *copied* in
   /// bold, then one `.proc-row` card per section — its checkbox, the serif
-  /// title over the mono summary line and, while chosen, the destination
+  /// title over the summary line and, while chosen, the destination
   /// select and §34's Split · Copy switch beneath — 10 apart, then the
   /// actions 16 under.
   Widget _planView(ReaderUi ui) {
@@ -392,8 +400,7 @@ class _ReorganizeSheetState extends State<ReorganizeSheet> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
               'Split removes those sections from this document. A snapshot of the original is kept, but the document itself will change. Continue?',
-              style: KitText.meta(context)
-                  .copyWith(color: ui.muted, height: 1.55),
+              style: SupersessionBody.type(context),
             ),
             const SizedBox(height: 12),
             // `.proc-error-actions`, as the unarmed pair below: a Row here

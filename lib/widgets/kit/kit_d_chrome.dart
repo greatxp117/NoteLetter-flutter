@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/widgets.dart';
 
-import '../../theme/app_colors.dart';
+import '../../shared/part.dart';
 import '../../theme/app_motion.dart';
 import '../../theme/app_radius.dart';
-import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_dash.dart';
 import 'kit_lift.dart';
 import 'kit_d_frame.dart';
 import 'kit_d_parts.dart';
+import 'kit_nav_pen.dart';
 import 'kit_shell.dart';
 import 'kit_busy_mark.dart';
 import 'kit_icon.dart';
@@ -23,7 +24,7 @@ import 'kit_icon.dart';
 // the rail at every width (Xavier, 2026-10-30). Web: `kit/d/PhoneChrome.jsx`,
 // `shell/AppShell.jsx` (`SidebarContent`, `ReaderCard`).
 
-/// §30 — the app header (54, plum chrome). Since ADR-309 only a screen in the
+/// §30 — the app header (54, the plum chrome). Since ADR-309 only a screen in the
 /// shell that is not a D page draws it (`/branding`); a D page draws the
 /// phone's bar ([KitPhoneBar], §30.1). The **menu** (opens the drawer,
 /// carrying §1.2's attention dot while For your review's count is above zero,
@@ -62,7 +63,7 @@ class KitAppHeader extends StatelessWidget implements PreferredSizeWidget {
         height: 54,
         padding: EdgeInsets.fromLTRB(10 + inset.left, 0, 10 + inset.right, 0),
         decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: t.chromeActive)),
+          border: Border(bottom: BorderSide(color: t.chromeLine)),
         ),
         child: Row(
           children: [
@@ -86,7 +87,7 @@ class KitAppHeader extends StatelessWidget implements PreferredSizeWidget {
                         width: 6,
                         height: 6,
                         decoration: BoxDecoration(
-                          color: t.accent,
+                          color: t.chromeFg,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -128,12 +129,12 @@ class _SearchPill extends StatelessWidget {
       lift: KitLiftFace.ground,
       liftRadius: BorderRadius.circular(999),
       builder: (context, hover, focus) {
-        final fg = hover ? t.chromeFg : t.chromeSearch;
+        final fg = hover ? t.chromeFg : t.chromeMuted;
         return Container(
           height: 36,
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-            color: hover ? t.chromeRaised : t.chromeBorder,
+            color: hover ? t.chromeFill : t.chromeHoverStrong,
             borderRadius: BorderRadius.circular(999),
             border: focus ? Border.all(color: t.chromeFg, width: 2) : null,
           ),
@@ -146,13 +147,7 @@ class _SearchPill extends StatelessWidget {
                   'Search your library…',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTheme.serif(
-                    SerifRole.aside,
-                    t,
-                    fontSize: 15,
-                    fontStyle: FontStyle.italic,
-                    color: fg,
-                  ),
+                  style: AppTheme.sans(fontSize: 14.5, color: fg),
                 ),
               ),
             ],
@@ -176,9 +171,11 @@ class KitTab {
 /// an accent pill, its short label) or, where the page names none, *Add* —
 /// named *Add a source* — which opens quick add (F-152); held while the action is
 /// disabled. **While generative AI is off, or not yet read, Ask is absent and
-/// Shelves takes its slot** (5.29.0, ADR-186, INV-34). The active tab is
-/// `--accent-text`; Letters is active on Letter settings, Shelves on the map
-/// and on every shelf, the Library on the connect page (5.52.0). While a D overlay is open its scrim covers the bar.
+/// Shelves takes its slot** (5.29.0, ADR-186, INV-34). The active tab is in
+/// `--fg`, a line under its name in that part's color and the quill at the
+/// line's end (§55); Letters is active on Letter settings, Shelves on the map
+/// and on every shelf, the Library on the connect page (5.52.0). While a D
+/// overlay is open its scrim covers the bar.
 ///
 /// On a **short screen** ([KitD.short], a phone on its side, ADR-308) the bar
 /// is compact: each item a row — its label (11) beside its glyph, gap 7,
@@ -207,7 +204,7 @@ class KitTabBar extends StatelessWidget {
   );
   static const letters = KitTab('/letters', Icons.mail_outlined, 'Letters');
   static const ask = KitTab('/ask', Icons.chat_bubble_outline, 'Ask');
-  static final shelves = KitTab('/shelves', KitStackGlyph.icon, 'Shelves');
+  static final shelves = KitTab('/shelves', Icons.shelves, 'Shelves');
 
   bool _on(String path) {
     if (path == '/') return route == '/';
@@ -235,30 +232,28 @@ class KitTabBar extends StatelessWidget {
             )
           : EdgeInsets.fromLTRB(6, 6, 6, 6 + bottom),
       decoration: BoxDecoration(
-        color: t.surface,
+        color: t.bg,
         border: Border(top: BorderSide(color: t.border)),
-        boxShadow: [
-          BoxShadow(
-            color: AppShadows.ink(0.18),
-            offset: const Offset(0, -2),
-            blurRadius: 16,
-            spreadRadius: -8,
-          ),
-        ],
       ),
-      child: Row(
-        children: [
-          for (final tab in tabs)
-            Expanded(
-              child: tab == null
-                  ? const _CentreAction()
-                  : _TabItem(
-                      tab: tab,
-                      active: _on(tab.path),
-                      onTap: () => onGo(tab.path),
-                    ),
-            ),
-        ],
+      child: KitNavPen(
+        // Every item is as tall as the Add pill's, its own words at the top.
+        child: IntrinsicHeight(
+         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final tab in tabs)
+              Expanded(
+                child: tab == null
+                    ? const _CentreAction()
+                    : _TabItem(
+                        tab: tab,
+                        active: _on(tab.path),
+                        onTap: () => onGo(tab.path),
+                      ),
+              ),
+          ],
+         ),
+        ),
       ),
     );
     return KitDShellAdd(
@@ -344,20 +339,28 @@ class _TabItem extends StatelessWidget {
       lift: KitLiftFace.ghost,
       liftRadius: AppRadius.smR,
       builder: (context, hover, focus) {
-        final fg = active ? t.accentText : (hover ? t.fgMuted : t.fgSubtle);
+        final fg = active ? t.fg : (hover ? t.fgMuted : t.fgSubtle);
         final short = KitD.short(context);
         final glyph = KitGlyph(tab.icon, size: 21, color: fg);
-        final label = Text(
-          tab.label,
-          maxLines: 1,
-          softWrap: false,
-          overflow: short ? TextOverflow.fade : null,
-          style: TextStyle(
-            fontFamily: AppTheme.fontSans,
-            fontSize: short ? 11 : 10,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.01 * (short ? 11 : 10),
-            color: fg,
+        final label = PartScope(
+          part: partOfPath(tab.path),
+          child: KitNavLabel(
+            on: active,
+            quill: 14,
+            child: Text(
+              tab.label,
+              maxLines: 1,
+              softWrap: false,
+              overflow: short ? TextOverflow.fade : null,
+              style: TextStyle(
+                fontFamily: AppTheme.fontSans,
+                fontSize: short ? 11 : 10,
+                fontWeight: FontWeight.w600,
+                height: 1.3,
+                letterSpacing: 0.01 * (short ? 11 : 10),
+                color: fg,
+              ),
+            ),
           ),
         );
         return Container(
@@ -382,7 +385,7 @@ class _TabItem extends StatelessWidget {
               : Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    SizedBox(height: 30, child: Center(child: glyph)),
+                    glyph,
                     const SizedBox(height: 3),
                     label,
                   ],
@@ -423,7 +426,7 @@ class _CentreAction extends StatelessWidget {
                       onAdd?.call();
                     }
                   },
-            // §49: the action lifts whole, its brick pill casting the lift
+            // §49: the action lifts whole, its ink pill casting the lift
             // shadow as a button's box does (ground).
             builder: (context, hover, focus) => KitLift.builder(
               enabled: !held,
@@ -442,15 +445,15 @@ class _CentreAction extends StatelessWidget {
                     height: short ? 26 : 30,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: hover ? t.accentHover : t.accent,
+                      color: hover ? t.solidHover : t.solid,
                       borderRadius: AppRadius.controlR(32),
                     ),
                     child: a?.busy == true
-                        ? KitBusyMark(size: 18, color: t.accentFg, solo: true)
+                        ? KitBusyMark(size: 18, color: t.solidFg, solo: true)
                         : KitGlyph(
                             a?.icon ?? Icons.add,
                             size: 20,
-                            color: t.accentFg,
+                            color: t.solidFg,
                           ),
                   ),
                 );
@@ -463,6 +466,7 @@ class _CentreAction extends StatelessWidget {
                     fontFamily: AppTheme.fontSans,
                     fontSize: short ? 11 : 10,
                     fontWeight: FontWeight.w600,
+                    height: 1.3,
                     letterSpacing: 0.01 * (short ? 11 : 10),
                     color: t.fgSubtle,
                   ),
@@ -530,8 +534,9 @@ class KitRailShelvesRow extends StatelessWidget {
     children: [
       Expanded(
         child: KitNavItem(
-          icon: KitStackGlyph.icon,
+          icon: Icons.shelves,
           label: 'Shelves',
+          part: AppPart.shelves,
           active: active,
           count: count,
           onTap: onTap,
@@ -618,12 +623,13 @@ class KitReaderCard extends StatelessWidget {
     return KitLift(
       whole: true,
       radius: AppRadius.mdR,
-      child: Container(
+      // Its edge is painted on it and takes no room (web's inset shadow).
+      child: DecoratedBox(
         key: const ValueKey('reader-card'),
         decoration: BoxDecoration(
-          color: t.chromeCard,
+          color: t.chromeHover,
           borderRadius: AppRadius.mdR,
-          border: Border.all(color: t.chromeBorder),
+          border: Border.all(color: t.chromeLine),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -668,12 +674,8 @@ class _CardMain extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(right: 34),
                   child: Text(
-                    'READER’S CARD',
-                    style: AppTheme.mono(
-                      fontSize: 9,
-                      letterSpacing: 0.14 * 9,
-                      color: t.chromeLabel,
-                    ),
+                    'Reader’s card',
+                    style: AppTheme.label(t.chromeSubtle, fontSize: 12.5),
                   ),
                 ),
                 const SizedBox(height: 9),
@@ -683,8 +685,8 @@ class _CardMain extends StatelessWidget {
                       width: 32,
                       height: 32,
                       alignment: Alignment.center,
-                      decoration: const BoxDecoration(
-                        color: AppColors.chromeAvatar,
+                      decoration: BoxDecoration(
+                        color: t.chromeFill,
                         shape: BoxShape.circle,
                       ),
                       child: Text(
@@ -721,11 +723,7 @@ class _CardMain extends StatelessWidget {
                               card.email,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: AppTheme.mono(
-                                fontSize: 10,
-                                letterSpacing: 0.04 * 10,
-                                color: t.chromeLabel,
-                              ),
+                              style: AppTheme.labelSmall(t.chromeSubtle),
                             ),
                         ],
                       ),
@@ -744,12 +742,9 @@ class _CardMain extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: card.settingsLit
-                      ? t.chromeAccentBar
-                      : (hover ? t.chromeGearHover : t.chromeBorder),
+                      ? t.chromeFg
+                      : (hover ? t.chromeFill : t.chromeHoverStrong),
                   shape: BoxShape.circle,
-                  border: card.settingsLit
-                      ? null
-                      : Border.all(color: t.chromeRaised),
                 ),
                 child: AnimatedRotation(
                   turns: hover ? 60 / 360 : 0,
@@ -758,7 +753,7 @@ class _CardMain extends StatelessWidget {
                   child: KitIcon(
                     Icons.settings_outlined,
                     size: 16,
-                    color: t.chromeFg,
+                    color: card.settingsLit ? t.chrome : t.chromeFg,
                   ),
                 ),
               ),
@@ -770,7 +765,7 @@ class _CardMain extends StatelessWidget {
   }
 }
 
-/// The card's perforation: a 1.5px dashed white .16 line inset 10, a 12px
+/// The card's perforation: a 1.5px dashed `--chrome-fill` line inset 10, a 12px
 /// notch in the chrome at each end.
 class _Perforation extends StatelessWidget {
   const _Perforation();
@@ -779,12 +774,12 @@ class _Perforation extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     return SizedBox(
-      height: 2,
+      height: 1.5,
       child: CustomPaint(
         painter: _PerfPainter(
-          dash: t.chromeEdge,
+          dash: t.chromeFill,
           notch: t.chrome,
-          ring: t.chromeBorder,
+          ring: t.chromeLine,
         ),
       ),
     );
@@ -800,17 +795,16 @@ class _PerfPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final y = size.height / 2;
-    final p = Paint()
-      ..color = dash
-      ..strokeWidth = 1.5;
-    const on = 4.0, off = 3.0;
-    for (var x = 10.0; x < size.width - 10; x += on + off) {
-      canvas.drawLine(
-        Offset(x, y),
-        Offset((x + on).clamp(0, size.width - 10), y),
-        p,
-      );
-    }
+    drawDashed(
+      canvas,
+      Path()
+        ..moveTo(10, y)
+        ..lineTo(size.width - 10, y),
+      Paint()
+        ..color = dash
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5,
+    );
     // The notches bite into each edge: a half disc in the chrome's colour.
     final fill = Paint()..color = notch;
     final edge = Paint()
@@ -859,7 +853,7 @@ class _CardStub extends StatelessWidget {
           '${measured ? '$n unread' : 'unread could not be counted'}',
       selected: card.activityLit,
       builder: (context, hover, focus) {
-        final fg = hover || card.activityLit ? t.chromeFg : t.chromeStub;
+        final fg = t.chromeFg;
         return Container(
           padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
           decoration: BoxDecoration(
@@ -874,7 +868,7 @@ class _CardStub extends StatelessWidget {
               KitIcon(
                 Icons.timeline_outlined,
                 size: 14,
-                color: card.activityLit ? t.chromeUnread : fg,
+                color: card.activityLit ? t.chromeFg : fg,
               ),
               const SizedBox(width: 9),
               Expanded(
@@ -904,10 +898,8 @@ class _CardStub extends StatelessWidget {
                           const SizedBox(width: 6),
                           Text(
                             kitAgoShort(s.latestAt),
-                            style: AppTheme.mono(
-                              fontSize: 10,
-                              color: t.chromeLabel,
-                            ),
+                            style: AppTheme.labelSmall(t.chromeSubtle)
+                                .copyWith(fontWeight: FontWeight.w400),
                           ),
                         ],
                       ],
@@ -924,7 +916,7 @@ class _CardStub extends StatelessWidget {
                           fontSize: 12,
                           height: 1.3,
                           fontStyle: FontStyle.italic,
-                          color: t.chromeLabel,
+                          color: t.chromeSubtle,
                         ),
                       ),
                     ],
@@ -937,20 +929,20 @@ class _CardStub extends StatelessWidget {
                 constraints: const BoxConstraints(minWidth: 20),
                 padding: const EdgeInsets.symmetric(horizontal: 7),
                 decoration: BoxDecoration(
-                  color: lit ? t.accent : t.chromeBorder,
+                  color: lit ? t.chromeFill : t.chromeHover,
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
                   measured ? (n > 999 ? '999+' : '$n') : '—',
                   textAlign: TextAlign.center,
-                  style:
-                      AppTheme.mono(
-                        fontSize: 11,
-                        height: 18 / 11,
-                        color: lit ? t.accentFg : t.chromeLabel,
-                      ).copyWith(
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
+                  style: AppTheme.sans(
+                    fontSize: 12,
+                    height: 1.5,
+                    fontWeight: FontWeight.w500,
+                    color: lit ? t.chromeFg : t.chromeMuted,
+                  ).copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
               ),
             ],

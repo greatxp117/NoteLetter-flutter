@@ -148,12 +148,12 @@ void main() {
   testWidgets('it names the place and the source, and moves on with the voice',
       (tester) async {
     await at(tester, 3);
-    expect(find.text('UP FIRST'), findsOneWidget);
+    expect(find.text('Up first'), findsOneWidget);
     expect(find.text('Braising Basics'), findsOneWidget);
     await at(tester, 30);
-    expect(find.text('PASSAGE 1 OF 2'), findsOneWidget);
+    expect(find.text('Passage 1 of 2'), findsOneWidget);
     await at(tester, 100);
-    expect(find.text('PASSAGE 2 OF 2'), findsOneWidget);
+    expect(find.text('Passage 2 of 2'), findsOneWidget);
     expect(find.text('Deep Work'), findsOneWidget);
     expect(reads.asked, ['d2', 'd1'], reason: 'each source once');
   });
@@ -280,16 +280,16 @@ void main() {
 
     testWidgets('it follows the audio\'s own clock', (tester) async {
       await play(tester, _answer);
-      expect(find.text('UP FIRST'), findsOneWidget);
+      expect(find.text('Up first'), findsOneWidget);
       engine.tick(const Duration(seconds: 96));
       await settle(tester);
-      expect(find.text('PASSAGE 2 OF 2'), findsOneWidget);
+      expect(find.text('Passage 2 of 2'), findsOneWidget);
     });
 
     testWidgets('a letter whose passages cannot be placed says nothing of them',
         (tester) async {
       await play(tester, const <Object>[]);
-      expect(find.text('THE LETTER, READ ALOUD'), findsOneWidget);
+      expect(find.text('The letter, read aloud'), findsOneWidget);
       expect(find.byType(LetterHeardPassage), findsNothing);
     });
   });

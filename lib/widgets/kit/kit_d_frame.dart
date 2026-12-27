@@ -7,7 +7,10 @@ import 'package:flutter/rendering.dart'
     show
         BoxHitTestEntry,
         BoxHitTestResult,
+        ContainerBoxParentData,
+        ContainerRenderObjectMixin,
         RenderAbstractViewport,
+        RenderBoxContainerDefaultsMixin,
         RenderConstrainedBox,
         RenderProxyBox;
 import 'package:flutter/scheduler.dart';
@@ -20,7 +23,9 @@ import '../../theme/app_radius.dart';
 import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/app_part.dart' show PageMarkList, PageMarks;
 import '../../theme/tokens.dart';
+import 'kit_page_line.dart';
 import 'kit_bleed.dart';
 import 'kit_lift.dart';
 import 'kit_back_swipe.dart';
@@ -29,9 +34,9 @@ import 'kit_frame.dart' show KitScrollView;
 import 'kit_shell.dart' show KitGlyph, KitShellCompact;
 import 'kit_text.dart';
 import 'kit_busy_mark.dart';
-import 'kit_ground.dart';
 import 'kit_icon.dart';
 import 'kit_leave.dart';
+import 'kit_underline.dart';
 
 // ── Direction D's frame (component-kit §26–§30) ─────────────────────────────
 //
@@ -47,11 +52,11 @@ import 'kit_leave.dart';
 /// The two D scrims (fixed, not paired): the panel's and the dropped sheet's.
 class AppColorsScrim {
   AppColorsScrim._();
-  static const Color panel = AppColors.scrimPanel;
-  static const Color sheet = AppColors.scrimSheet;
+  static const Color panel = AppColors.scrimSoft;
+  static const Color sheet = AppColors.scrim;
 }
 
-/// The page's ONE action (§27): the only accent button on the page, and the
+/// The page's ONE action (§27): the only filled button on the page, and the
 /// tab bar's centre at 1024 and under, where it draws [short].
 class KitPageAction {
   final String label;
@@ -279,12 +284,13 @@ String kitFolioText(String folio) => folio.replaceAll(' · ', '\u00a0· ');
 
 /// §26 — the edition's masthead: the **rail** (the folio, or a crumb — the §39
 /// back control, then the folio — and at its trailing edge the page's tools),
-/// the **title** (display serif; a `*clause*` is the accent italic clause), an
-/// optional italic **standfirst**, and the **double rule**. At 1024 and under
+/// the **title** (display serif, upright and one color), an optional
+/// **standfirst** in the app's own voice, and the 12 of room the page's line
+/// starts in (§54). At 1024 and under
 /// the tools leave the rail (the chrome carries them) and on a phone — or a
 /// short screen, ADR-308 — the folio wraps instead of truncating.
 /// A link that ends a standfirst (web: an `a.link` inside `.ed-stand`): the
-/// standfirst's own type in `--link`, underlined in `--link-decor`. Study's
+/// standfirst's own type and color, underlined in `--link-decor`. Study's
 /// *How deep study works* (5.45.0) — the masthead, not the toolbar, because
 /// the toolbar leaves the rail at 1024 and under, and the link must reach a
 /// phone.
@@ -330,6 +336,9 @@ class KitMasthead extends StatelessWidget {
   /// under it (§30.1, ADR-309).
   final GlobalKey? titleKey;
 
+  /// Where the page's line starts (§54).
+  final GlobalKey? ruleKey;
+
   const KitMasthead({
     super.key,
     required this.folio,
@@ -343,6 +352,7 @@ class KitMasthead extends StatelessWidget {
     this.crumbStacks = false,
     this.crumbKey,
     this.titleKey,
+    this.ruleKey,
     this.growTools = false,
   });
 
@@ -364,15 +374,11 @@ class KitMasthead extends StatelessWidget {
         // (web c62733f): a folio that wraps on a phone never starts a line
         // with `·`. Applied here, once, for every D page's folio.
         final folioText = Text(
-          kitFolioText(folio).toUpperCase(),
+          kitFolioText(folio),
           maxLines: phone ? null : 1,
           overflow: phone ? null : TextOverflow.ellipsis,
-          style: AppTheme.mono(
-            fontSize: 11,
-            height: phone ? 18 / 11 : null,
-            letterSpacing: 0.18 * 11,
-            color: t.accentText,
-          ),
+          style: KitText.label(context)
+              .copyWith(height: phone ? 18 / 13.5 : null),
         );
         // The crumb: the back control's 8px of side padding is taken back out,
         // as web's `margin: -14px -8px` does, so its text sits on the edge.
@@ -464,24 +470,36 @@ class KitMasthead extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               keyedLead,
-              SizedBox(height: phone ? 10 : 14),
+              SizedBox(
+                height: math.max(
+                  0,
+                  (phone ? 10 : 14) - (back != null && !stacked ? 13 : 0),
+                ),
+              ),
               Align(
                 alignment: Alignment.centerLeft,
                 child: SizedBox(
-                  width: cw <= KitD.regNarrow ? cw : math.min(600, cw),
+                  width: growTools || cw <= KitD.regNarrow
+                      ? cw
+                      : math.min(600, cw),
                   child: tl,
                 ),
               ),
             ],
           );
         }
-        // A crumb's 44px hit area: its 14 above and below come back out of the
-        // rail's own spacing (web's negative margins).
-        final crumb = back != null;
+        // A crumb's 44 is its hit area, over a line 18 tall: the 13 above and
+        // below come back out of the rail (web's negative margins), but for
+        // where it stands beside the tools, which are 44 themselves.
+        final over = back != null && !stacked && (tl == null || cw < 960)
+            ? 13.0
+            : 0.0;
         final pad = short ? 10.0 : (stacked ? 16.0 : (phone ? 18.0 : 28.0));
         final titleSize = short
             ? 34.0
-            : (phone ? 40.0 : (0.05 * cw).clamp(44.0, 80.0));
+            : (phone
+                ? 40.0
+                : (KitD.chrome(context) ? (0.05 * cw).clamp(44.0, 60.0) : 60.0));
         // A phone's title keeps tracking of its own, tighter than the role's
         // (`.hx-d .ed-title` at 680 and under, and on a short screen).
         final titleTracking = short
@@ -491,38 +509,24 @@ class KitMasthead extends StatelessWidget {
           SerifRole.display,
           t,
           fontSize: titleSize,
-          height: phone ? 1.02 : 0.98,
+          height: phone ? 1.02 : 1.04,
           letterSpacing: titleTracking,
           color: t.fg,
-        ).copyWith(shadows: AppShadows.letterpress);
-        final emStyle = AppTheme.serif(
-          SerifRole.display,
-          t,
-          fontSize: titleSize,
-          height: phone ? 1.02 : 0.98,
-          letterSpacing: titleTracking,
-          fontStyle: FontStyle.italic,
-          color: t.accent,
-        ).copyWith(shadows: AppShadows.letterpress);
-        final parts = title.split('*');
-        final standSize = short ? 16.0 : (phone ? 17.0 : 19.0);
-        final standStyle = AppTheme.serif(
-          SerifRole.aside,
-          t,
-          fontSize: standSize,
-          height: (short ? 24 : (phone ? 27 : 30)) / standSize,
-          fontStyle: FontStyle.italic,
-          color: t.fgLede,
+        );
+        final standStyle = KitText.said(
+          context,
+          fontSize: short ? 16 : 17,
+          height: short ? 24 / 16 : (phone ? 27 / 17 : 1.55),
         );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
               padding: EdgeInsets.only(
-                bottom: stacked ? pad : (crumb ? math.max(0, pad - 28) : pad),
+                bottom: math.max(0, pad - (tl == null ? 2 * over : over)),
               ),
               child: Transform.translate(
-                offset: Offset(0, crumb && !stacked ? -14 : 0),
+                offset: Offset(0, -over),
                 child: rail,
               ),
             ),
@@ -531,20 +535,11 @@ class KitMasthead extends StatelessWidget {
               child: titleWidget ??
                   Semantics(
                     header: true,
-                    child: Text.rich(
-                      TextSpan(
-                        style: titleStyle,
-                        children: [
-                          for (var i = 0; i < parts.length; i++)
-                            TextSpan(
-                              text: parts[i],
-                              style: i.isOdd && parts.length >= 3
-                                  ? emStyle
-                                  : null,
-                            ),
-                        ],
-                      ),
-                    ),
+                    // Its lines are of about one length on every page but a
+                    // source's own (`.dp .ed-title`).
+                    child: crumbStacks
+                        ? Text(title, style: titleStyle)
+                        : KitBalance(child: Text(title, style: titleStyle)),
                   ),
             ),
             if ((stand ?? '').isNotEmpty || standLink != null)
@@ -554,9 +549,10 @@ class KitMasthead extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
-                      maxWidth: 72 * KitText.ch(context, standStyle),
+                      maxWidth: 68 * KitText.ch(context, standStyle),
                     ),
-                    child: standLink == null
+                    child: KitBalance(
+                      child: standLink == null
                         ? Text(stand!, style: standStyle)
                         : Text.rich(TextSpan(
                             style: standStyle,
@@ -568,23 +564,27 @@ class KitMasthead extends StatelessWidget {
                               WidgetSpan(
                                 alignment: PlaceholderAlignment.baseline,
                                 baseline: TextBaseline.alphabetic,
-                                child: _StandLink(standLink!, standStyle),
+                                child: _StandLink(
+                                  standLink!,
+                                  (stand ?? '').isEmpty
+                                      ? standStyle.copyWith(color: t.link)
+                                      : standStyle,
+                                ),
                               ),
                             ],
                           )),
+                    ),
                   ),
                 ),
               ),
             ?byline,
-            Container(
-              key: const ValueKey('d-mast-rule'),
-              height: 6,
-              margin: EdgeInsets.only(top: short ? 14 : (phone ? 22 : 30)),
-              decoration: BoxDecoration(
-                border: Border(
-                  top: BorderSide(color: t.fg, width: 2),
-                  bottom: BorderSide(color: t.fg, width: 1),
-                ),
+            // Where the page's line starts (§54): 12 of room and no rule.
+            Padding(
+              padding: EdgeInsets.only(top: short ? 14 : (phone ? 22 : 24)),
+              child: SizedBox(
+                key: ruleKey,
+                height: 12,
+                child: const SizedBox.expand(key: ValueKey('d-mast-rule')),
               ),
             ),
           ],
@@ -611,14 +611,9 @@ class _StandLink extends StatelessWidget {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: link.onTap,
-          child: Text(
-            link.label,
-            style: style.copyWith(
-              color: t.link,
-              decoration: TextDecoration.underline,
-              decorationColor: t.linkDecor,
-              decorationThickness: 1,
-            ),
+          child: KitUnderline(
+            color: t.linkDecor,
+            child: Text(link.label, style: style),
           ),
         ),
       ),
@@ -668,7 +663,7 @@ class KitPageToolbar extends StatelessWidget {
 }
 
 /// §27's Search: a control shaped like a field (not an input) that opens quick
-/// search — a leading glyph and the italic serif placeholder. This client
+/// search — a leading glyph and the placeholder in the sans. This client
 /// binds no keys, so it draws no `⌘K` hint (touch copy, CLAUDE.md).
 class KitSearchField extends StatelessWidget {
   final VoidCallback onOpen;
@@ -698,7 +693,6 @@ class KitSearchField extends StatelessWidget {
             color: focus ? t.accent : (hover ? t.borderStrong : t.border),
             width: focus ? 2 : 1,
           ),
-          boxShadow: hover ? AppShadows.s2 : null,
         ),
         child: Row(
           children: [
@@ -709,10 +703,10 @@ class KitSearchField extends StatelessWidget {
                 placeholder,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: KitText.lede(
-                  context,
-                  fontSize: 16,
-                  height: 20,
+                style: TextStyle(
+                  fontFamily: AppTheme.fontSans,
+                  fontSize: 14.5,
+                  height: 1.4,
                   color: t.fgSubtle,
                 ),
               ),
@@ -747,14 +741,14 @@ class KitActionButton extends StatelessWidget {
           height: 44,
           padding: const EdgeInsets.fromLTRB(14, 0, 16, 0),
           decoration: BoxDecoration(
-            color: hover ? t.accentHover : t.accent,
+            color: hover ? t.solidHover : t.solid,
             borderRadius: AppRadius.controlR(44),
-            border: focus ? Border.all(color: t.fg, width: 2) : null,
+            border: focus ? Border.all(color: t.accent, width: 2) : null,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              KitGlyph(action.icon, size: 15, color: t.accentFg),
+              KitGlyph(action.icon, size: 15, color: t.solidFg),
               const SizedBox(width: 8),
               Text(
                 action.label,
@@ -763,10 +757,10 @@ class KitActionButton extends StatelessWidget {
                   fontFamily: AppTheme.fontSans,
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
-                  color: t.accentFg,
+                  color: t.solidFg,
                 ),
               ),
-              if (action.busy) KitBusyMark(size: 14, color: t.accentFg),
+              if (action.busy) KitBusyMark(size: 14, color: t.solidFg),
             ],
           ),
         ),
@@ -834,8 +828,8 @@ class KitToolButton extends StatelessWidget {
 }
 
 /// §27's page settings: a gear named by the settings' label. It never
-/// navigates — it opens the page's §28 panel. Open: the glyph and its ring go
-/// accent. Held: the whole control at `--held-opacity`, no pointer events.
+/// navigates — it opens the page's §28 panel. Open: the glyph and its ring wear
+/// the part's color. Held: the whole control at `--held-opacity`, no pointer events.
 /// [chrome]: the app header's 36px form on the plum chrome (§30), raised while
 /// the panel is open.
 class KitSettingsButton extends StatelessWidget {
@@ -843,8 +837,8 @@ class KitSettingsButton extends StatelessWidget {
   final bool chrome;
 
   /// The phone's bar form (§30.1, ADR-309): a 40 square on the paper, its
-  /// glyph 22 `--fg`, raised `--hover-strong` and the glyph accent while the
-  /// panel is open; a finger dims it as it does any glyph.
+  /// glyph 22 `--fg`, raised `--hover-strong` while the panel is open; a
+  /// finger dims it as it does any glyph.
   final bool bar;
 
   const KitSettingsButton({
@@ -879,7 +873,7 @@ class KitSettingsButton extends StatelessWidget {
             child: KitIcon(
               settings.icon,
               size: 22,
-              color: settings.open ? t.accent : t.fg,
+              color: t.fg,
             ),
           );
         }
@@ -890,15 +884,15 @@ class KitSettingsButton extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: settings.open
-                  ? t.chromeRaised
-                  : (hover ? t.chromeActive : null),
+                  ? t.chromeFill
+                  : (hover ? t.chromeHoverStrong : null),
               borderRadius: AppRadius.smR,
               border: focus ? Border.all(color: t.chromeFg, width: 2) : null,
             ),
             child: KitIcon(
               settings.icon,
               size: 20,
-              color: settings.open || hover ? t.chromeFg : t.chromeControl,
+              color: settings.open || hover ? t.chromeFg : t.chromeMuted,
             ),
           );
         }
@@ -1101,6 +1095,12 @@ class KitDSheet {
   /// (§30.1).
   final bool namesPage;
 
+  /// The sheet only names the page's own sections, or holds what the page
+  /// draws itself on a computer: wider than 1024 nothing stands beside the
+  /// column, which is the page's width (Home, the Library, Shelves, Letters,
+  /// Study — ADR-319).
+  final bool phoneOnly;
+
   const KitDSheet({
     required this.label,
     required this.peek,
@@ -1108,6 +1108,7 @@ class KitDSheet {
     this.foldOnPick = false,
     this.foot,
     this.namesPage = false,
+    this.phoneOnly = false,
   });
 }
 
@@ -1295,13 +1296,24 @@ class KitSections extends ChangeNotifier {
         ? have.first
         : (_ids.isEmpty ? null : _ids.first);
     for (final id in have) {
-      if (_top(id)! <= 160) on = id;
+      if (_top(id)! <= 160 + _inset) on = id;
     }
     final p = sc.position;
     if (have.isNotEmpty &&
         p.pixels >= p.maxScrollExtent - 4 &&
         p.maxScrollExtent > 0) {
       on = have.last;
+    }
+    // The section a jump chose, while the page rests where the jump left it. A
+    // short page ends before a late section reaches the line, so its foot would
+    // name the last one: whoever chose the second of three was told the third.
+    final held = _held;
+    if (held != null && have.contains(held)) {
+      final to = (p.pixels + _top(held)! - 24 - _inset).clamp(
+        p.minScrollExtent,
+        p.maxScrollExtent,
+      );
+      if ((to - p.pixels).abs() <= 2) on = held;
     }
     if (on != _current) {
       _current = on;
@@ -1370,7 +1382,7 @@ class KitContentsItem {
 }
 
 /// §29's lead where the page has sections — **Contents**: one row per section,
-/// its italic numeral, its title in serif, an optional count; the current one
+/// its upright numeral, its title in serif, an optional count; the current one
 /// `--fg` 600 with a 6px accent dot in its leading margin. A row scrolls the
 /// page to its section (and folds the running head where the page asked).
 class KitContents extends StatelessWidget {
@@ -1434,8 +1446,6 @@ class KitContents extends StatelessWidget {
                             bottom: (dock ? 11 : 9) + 1,
                           ),
                           child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.baseline,
-                            textBaseline: TextBaseline.alphabetic,
                             children: [
                               SizedBox(
                                 width: 24,
@@ -1447,11 +1457,11 @@ class KitContents extends StatelessWidget {
                                   softWrap: false,
                                   overflow: TextOverflow.visible,
                                   style: AppTheme.serif(
-                                    SerifRole.aside,
+                                    on ? SerifRole.title : SerifRole.reading,
                                     t,
                                     fontSize: 15,
-                                    fontStyle: FontStyle.italic,
-                                    color: t.accentText,
+                                    height: 24 / 15,
+                                    color: t.fgMuted,
                                   ),
                                 ),
                               ),
@@ -1466,6 +1476,7 @@ class KitContents extends StatelessWidget {
                                     on ? SerifRole.title : SerifRole.reading,
                                     t,
                                     fontSize: 16,
+                                    height: 24 / 16,
                                     color: on || hover ? t.fg : t.fgMuted,
                                   ),
                                   child: Text(it.label),
@@ -1473,6 +1484,9 @@ class KitContents extends StatelessWidget {
                               ),
                               if (it.count != null)
                                 Container(
+                                  // The name keeps its room: a long one takes
+                                  // a second line, never the count's place.
+                                  margin: const EdgeInsets.only(left: 12),
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 6,
                                     vertical: 2,
@@ -1487,9 +1501,12 @@ class KitContents extends StatelessWidget {
                                   ),
                                   child: Text(
                                     it.count!,
-                                    style: AppTheme.mono(
-                                      fontSize: 9.5,
-                                      letterSpacing: 0.08 * 9.5,
+                                    // The count of the current one is bold
+                                    // with it.
+                                    style: KitText.count(
+                                      context,
+                                      height: 2,
+                                      weight: (on ? SerifRole.title : SerifRole.reading).weight(t),
                                       color: t.fgMuted,
                                     ),
                                   ),
@@ -1548,9 +1565,9 @@ class _Dot extends StatelessWidget {
 }
 
 /// The running head's line for a Contents sheet (web `SecPeek`):
-/// `§ II · Recently added · 2 of 4` — the numeral in accent serif, the
-/// section's title in serif, an optional mono caps [meta], the count in mono
-/// with ` of {n}` subtler.
+/// `§ II · Recently added · 2 of 4` — the numeral in muted serif, the
+/// section's title in serif, an optional [meta], the count in the sans with
+/// ` of {n}` subtler.
 class KitSecPeek extends StatelessWidget {
   final List<KitContentsItem> items;
   final KitSections sections;
@@ -1584,7 +1601,7 @@ class KitSecPeek extends StatelessWidget {
                 t,
                 fontSize: 16.5,
                 letterSpacing: 0.06 * 16.5,
-                color: t.accentText,
+                color: t.fgMuted,
               ),
             ),
             const SizedBox(width: 9),
@@ -1613,13 +1630,13 @@ class KitSecPeek extends StatelessWidget {
                     const SizedBox(width: 9),
                     Flexible(
                       child: Text(
-                        meta!.toUpperCase(),
+                        meta!,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTheme.mono(
-                          fontSize: 10.5,
-                          letterSpacing: 0.12 * 10.5,
+                        style: KitText.ui(
+                          context,
                           color: t.fgMuted,
+                          weight: FontWeight.w500,
                         ),
                       ),
                     ),
@@ -1631,11 +1648,16 @@ class KitSecPeek extends StatelessWidget {
             Text.rich(
               TextSpan(
                 text: '${i + 1}',
-                style: AppTheme.mono(fontSize: 11.5, color: t.fg),
+                style: KitText.count(
+                  context,
+                  color: t.fg,
+                  fontSize: 13,
+                  weight: FontWeight.w500,
+                ),
                 children: [
                   TextSpan(
                     text: ' of ${items.length}',
-                    style: AppTheme.mono(fontSize: 11.5, color: t.fgSubtle),
+                    style: TextStyle(color: t.fgSubtle),
                   ),
                 ],
               ),
@@ -1653,11 +1675,20 @@ class KitFacetItem {
   final String label;
   final String? count;
   final bool disabled;
-  const KitFacetItem(this.id, this.label, {this.count, this.disabled = false});
+
+  /// Drawn before the name in a [KitPickRow] (a shelf's mark).
+  final Widget? mark;
+  const KitFacetItem(
+    this.id,
+    this.label, {
+    this.count,
+    this.disabled = false,
+    this.mark,
+  });
 }
 
 /// §29's lead where the page narrows what it shows — **Filters**: an optional
-/// mono caps label, then one serif row per choice with an optional mono count;
+/// label, then one serif row per choice with an optional count in the sans;
 /// exactly one chosen (`--fg` 600, the accent dot). A choice may be held.
 /// Pressing the chosen one does nothing. A stacked sheet and the dropped
 /// running head run the rows as lines.
@@ -1725,7 +1756,10 @@ class KitFacet extends StatelessWidget {
                   const SizedBox(width: 10),
                   Text(
                     it.count!,
-                    style: AppTheme.mono(fontSize: 11, color: t.fgSubtle),
+                    style: KitText.count(
+                      context,
+                      weight: (on ? SerifRole.title : SerifRole.reading).weight(t),
+                    ),
                   ),
                 ],
               ],
@@ -1780,12 +1814,161 @@ class KitFacet extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (label != null)
-            KitDLabel(label!, first: first, top: dock ? 16 : 22),
-          Padding(
-            // The chosen dot sits 16 into the margin; a line's first dot
-            // needs that room inside the sheet.
-            padding: EdgeInsets.only(left: lines ? 16 : 0),
-            child: rows,
+            KitDLabel(
+              label!,
+              first: first,
+              top: dock ? 16 : 22,
+              bottom: dock ? 0 : 8,
+            ),
+          // The words start on the label's edge; the chosen dot hangs in the
+          // margin beside them.
+          rows,
+        ],
+      ),
+    );
+  }
+}
+
+/// §29.1 — the filters over a listing, on a computer (web `PickRow`): one row
+/// of names to each choice (Kind, Shelf), its label in a column of 62 at the
+/// left; the chosen one in `--fg` 600 with a straight 2px line in the part's
+/// color under it. A phone's sheet has the same choices as lists ([KitFacet]).
+/// Pressing the chosen one does nothing. [child] stands in the options' place:
+/// words, for a row that only says something.
+class KitPickRow extends StatelessWidget {
+  final String label;
+  final List<KitFacetItem> items;
+  final String value;
+  final ValueChanged<String>? onChanged;
+  final Widget? child;
+
+  const KitPickRow({
+    super.key,
+    required this.label,
+    this.items = const [],
+    this.value = '',
+    this.onChanged,
+    this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    TextStyle type(bool on, Color color) => TextStyle(
+      fontFamily: AppTheme.fontSans,
+      fontSize: 14.5,
+      height: 1.3,
+      fontWeight: on ? FontWeight.w600 : FontWeight.w500,
+      color: color,
+    );
+    Widget option(KitFacetItem it) {
+      final on = it.id == value;
+      return Opacity(
+        opacity: it.disabled ? AppSpacing.heldOpacity : 1,
+        child: KitDTap(
+          key: ValueKey('d-pick-$label-${it.id}'),
+          // §49's words face: a name of the row lifts as its own words.
+          lift: KitLiftFace.ghost,
+          liftRadius: BorderRadius.circular(3),
+          label: it.label,
+          selected: on,
+          enabled: !it.disabled,
+          onTap: on ? () {} : () => onChanged?.call(it.id),
+          builder: (context, hover, focus) => Container(
+            constraints: const BoxConstraints(minHeight: 32),
+            decoration: focus
+                ? BoxDecoration(
+                    border: Border.all(
+                      color: t.accent,
+                      width: 2,
+                      strokeAlign: BorderSide.strokeAlignOutside,
+                    ),
+                    borderRadius: BorderRadius.circular(3),
+                  )
+                : null,
+            child: Stack(
+              alignment: Alignment.centerLeft,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (it.mark != null) ...[
+                      it.mark!,
+                      const SizedBox(width: 7),
+                    ],
+                    Flexible(
+                      child: Text(
+                        it.label,
+                        style: type(on, on || hover ? t.fg : t.fgMuted),
+                      ),
+                    ),
+                    if (it.count != null) ...[
+                      const SizedBox(width: 7),
+                      Text(
+                        it.count!,
+                        style: KitText.count(
+                          context,
+                          height: 1,
+                          weight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                if (on)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 1,
+                    height: 2,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: t.partLine,
+                        borderRadius: BorderRadius.circular(1),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: label,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 62,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 32),
+              alignment: Alignment.centerLeft,
+              child: Text(label, style: KitText.label(context)),
+            ),
+          ),
+          Expanded(
+            child: child == null
+                ? Wrap(
+                    spacing: 20,
+                    runSpacing: 4,
+                    children: [for (final it in items) option(it)],
+                  )
+                : Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 5),
+                    child: DefaultTextStyle.merge(
+                      style: TextStyle(
+                        fontFamily: AppTheme.fontSans,
+                        fontSize: 14.5,
+                        height: 1.5,
+                        color: t.fgMuted,
+                      ),
+                      child: child!,
+                    ),
+                  ),
           ),
         ],
       ),
@@ -1794,8 +1977,8 @@ class KitFacet extends StatelessWidget {
 }
 
 /// A filter page's running head (web `FigurePeek`): `41 sources · 6 shelves` —
-/// each figure in italic serif accent, its noun in sans; a null figure is left
-/// out, never drawn as 0.
+/// each figure in the serif, upright in `--fg`, its noun in sans; a null figure
+/// is left out, never drawn as 0.
 class KitFigurePeek extends StatelessWidget {
   final List<(String?, String)> items;
   const KitFigurePeek({super.key, required this.items});
@@ -1825,8 +2008,7 @@ class KitFigurePeek extends StatelessWidget {
                 t,
                 fontSize: 21,
                 height: 1,
-                fontStyle: FontStyle.italic,
-                color: t.accentText,
+                color: t.fg,
               ),
             ),
             TextSpan(text: shown[i].$2, style: noun),
@@ -1839,7 +2021,7 @@ class KitFigurePeek extends StatelessWidget {
   }
 }
 
-/// One row of [KitFigures]: a mono caps [term] beside a serif [value]; [of]
+/// One row of [KitFigures]: a [term] beside a serif [value]; [of]
 /// is a subtler tail on the value (` of 64`); [meter] a hairline under the
 /// row filled in the accent to one count over its own total (the source
 /// page's *Passages read 20 of 64*) — never a share of counts that overlap.
@@ -1857,7 +2039,7 @@ class KitFigureRow {
   const KitFigureRow(this.term, this.value, {this.of, this.meter, this.child});
 }
 
-/// §29's **Figures** — a small ledger of facts about what is open: a mono caps
+/// §29's **Figures** — a small ledger of facts about what is open: a `label`
 /// term beside a serif value, ruled. Every value is a measurement (ADR-109):
 /// pass `'—'` for unmeasured, and leave out a row the page cannot support.
 /// [ledger] takes the rows that carry a tail or a meter (W2's Figures meter).
@@ -1866,30 +2048,30 @@ class KitFigures extends StatelessWidget {
   final List<KitFigureRow>? ledger;
   final String? label;
 
-  /// 28 under the lead (`.d-figs`); 0 where the figures ARE the sheet's lead
-  /// or follow their own label (a session's *This session* and *Keys*, the
-  /// program editor's *This program* — F-145).
-  final double top;
+  /// The room above: by default a [label]'s 26 (`.d-l`), and none without one,
+  /// where the figures follow a label of their own. 0 where they ARE the
+  /// sheet's lead; 28 in web's `.d-figs`.
+  final double? top;
 
-  const KitFigures({super.key, required this.rows, this.label, this.top = 28})
+  const KitFigures({super.key, required this.rows, this.label, this.top})
     : ledger = null;
 
   const KitFigures.ledger({
     super.key,
     required List<KitFigureRow> this.ledger,
     this.label,
-    this.top = 28,
+    this.top,
   }) : rows = const [];
 
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     final all = ledger ?? [for (final r in rows) KitFigureRow(r.$1, r.$2)];
-    final valueStyle = AppTheme.serif(SerifRole.reading, t, fontSize: 15.5, color: t.fg).copyWith(
+    final valueStyle = AppTheme.serif(SerifRole.reading, t, fontSize: 15.5, height: 24 / 15.5, color: t.fg).copyWith(
       fontFeatures: const [FontFeature.tabularFigures()],
     );
     return Padding(
-      padding: EdgeInsets.only(top: top),
+      padding: EdgeInsets.only(top: top ?? (label == null ? 0 : 26)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1903,42 +2085,37 @@ class KitFigures extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.end,
-                    spacing: 12,
-                    runSpacing: 4,
-                    children: [
-                      Text(
-                        r.term.toUpperCase(),
-                        style: AppTheme.mono(
-                          fontSize: 10.5,
-                          letterSpacing: 0.12 * 10.5,
-                          color: t.fgSubtle,
-                        ),
-                      ),
-                      if (r.child != null)
-                        DefaultTextStyle.merge(style: valueStyle, child: r.child!)
-                      else
-                      Text.rich(
-                        TextSpan(
-                          text: r.value,
-                          children: [
-                            if (r.of != null)
+                  _FigureLine(
+                    term: Text(
+                      r.term,
+                      style: KitText.label(context, color: t.fgSubtle),
+                    ),
+                    value: r.child != null
+                        ? DefaultTextStyle.merge(
+                            style: valueStyle,
+                            child: r.child!,
+                          )
+                        : KitPretty(
+                            child: Text.rich(
                               TextSpan(
-                                text: r.of,
-                                style: AppTheme.serif(
-                                  SerifRole.reading,
-                                  t,
-                                  fontSize: 14,
-                                  color: t.fgSubtle,
-                                ),
+                                text: r.value,
+                                children: [
+                                  if (r.of != null)
+                                    TextSpan(
+                                      text: r.of,
+                                      style: AppTheme.serif(
+                                        SerifRole.reading,
+                                        t,
+                                        fontSize: 14,
+                                        color: t.fgSubtle,
+                                      ),
+                                    ),
+                                ],
                               ),
-                          ],
-                        ),
-                        style: valueStyle,
-                      ),
-                    ],
+                              textAlign: TextAlign.end,
+                              style: valueStyle,
+                            ),
+                          ),
                   ),
                   if (r.meter != null)
                     Padding(
@@ -1970,6 +2147,110 @@ class KitFigures extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A figure's term and its value: beside each other on one baseline while both
+/// fit, else the value under its term — at the line's end where it takes
+/// several lines of its own (`.rx-ledger>div`, a flex line that wraps).
+class _FigureLine extends MultiChildRenderObjectWidget {
+  _FigureLine({required Widget term, required Widget value})
+    : super(children: [term, value]);
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderFigureLine();
+}
+
+class _FigureLineData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderFigureLine extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _FigureLineData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _FigureLineData> {
+  static const _beside = 12.0;
+  static const _under = 4.0;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _FigureLineData) {
+      child.parentData = _FigureLineData();
+    }
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) => math.max(
+    firstChild!.getMinIntrinsicWidth(height),
+    lastChild!.getMinIntrinsicWidth(height),
+  );
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      firstChild!.getMaxIntrinsicWidth(height) +
+      _beside +
+      lastChild!.getMaxIntrinsicWidth(height);
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      getDryLayout(BoxConstraints(maxWidth: width)).height;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      computeMinIntrinsicHeight(width);
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final loose = BoxConstraints(maxWidth: constraints.maxWidth);
+    final term = firstChild!.getDryLayout(loose);
+    final value = lastChild!.getDryLayout(loose);
+    final one = term.width + _beside + value.width;
+    return constraints.constrain(
+      one <= constraints.maxWidth
+          ? Size(one, math.max(term.height, value.height))
+          : Size(
+              math.max(term.width, value.width),
+              term.height + _under + value.height,
+            ),
+    );
+  }
+
+  @override
+  void performLayout() {
+    final width = constraints.maxWidth;
+    final loose = BoxConstraints(maxWidth: width);
+    final term = firstChild!..layout(loose, parentUsesSize: true);
+    final value = lastChild!..layout(loose, parentUsesSize: true);
+    final termAt = term.parentData! as _FigureLineData;
+    final valueAt = value.parentData! as _FigureLineData;
+    final double height;
+    if (term.size.width + _beside + value.size.width <= width) {
+      const line = TextBaseline.alphabetic;
+      final a = term.getDistanceToBaseline(line)!;
+      final b = value.getDistanceToBaseline(line)!;
+      final base = math.max(a, b);
+      termAt.offset = Offset(0, base - a);
+      valueAt.offset = Offset(width - value.size.width, base - b);
+      height = math.max(
+        base - a + term.size.height,
+        base - b + value.size.height,
+      );
+    } else {
+      final lines = value.getMaxIntrinsicWidth(double.infinity) > width;
+      termAt.offset = Offset.zero;
+      valueAt.offset = Offset(
+        lines ? width - value.size.width : 0,
+        term.size.height + _under,
+      );
+      height = valueAt.offset.dy + value.size.height;
+    }
+    size = constraints.constrain(Size(width, height));
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
 }
 
 /// §29's **Also** — the page's quieter actions under *Also*, as full-width
@@ -2021,9 +2302,11 @@ class KitAlsoButton extends StatelessWidget {
       child: KitRowHover(
         onTap: onTap,
         label: label,
+        // A sheet is as narrow as 192 on a tablet: the words take a second line
+        // there.
         child: Container(
-          height: 40,
-          padding: const EdgeInsets.symmetric(horizontal: 4),
+          constraints: const BoxConstraints(minHeight: 40),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
           decoration: BoxDecoration(
             border: Border(bottom: BorderSide(color: t.rule)),
           ),
@@ -2042,11 +2325,11 @@ class KitAlsoButton extends StatelessWidget {
                 Flexible(
                 child: Text(
                   label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontFamily: AppTheme.fontSans,
                     fontSize: 13.5,
+                    height: 18 / 13.5,
+                    fontWeight: FontWeight.w500,
                     color: danger ? t.criticalText : t.fgMuted,
                   ),
                 ),),
@@ -2078,6 +2361,9 @@ class KitSheetCard extends StatelessWidget {
   /// scroller, which on web took a sticky `top`.
   final Widget? head;
 
+  /// [head] is showing: 20 from its rule to the body, not the card's own 26.
+  final bool headed;
+
   const KitSheetCard({
     super.key,
     required this.label,
@@ -2085,6 +2371,7 @@ class KitSheetCard extends StatelessWidget {
     this.maxHeight,
     this.narrow = false,
     this.head,
+    this.headed = false,
   });
 
   Widget _scrolling(Widget body) => maxHeight == null
@@ -2097,10 +2384,12 @@ class KitSheetCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    final body = Padding(
+    final body = AnimatedPadding(
+      duration: KitD.dur(context, AppMotion.durBase),
+      curve: AppMotion.easeQuill,
       padding: narrow
           ? const EdgeInsets.symmetric(horizontal: 18, vertical: 22)
-          : const EdgeInsets.fromLTRB(24, 26, 24, 24),
+          : EdgeInsets.fromLTRB(24, headed ? 20 : 26, 24, 24),
       child: child,
     );
     return Semantics(
@@ -2206,16 +2495,15 @@ class _KitSheetBackState extends State<KitSheetBack> {
               child: Container(
                 key: const ValueKey('d-sheet-back'),
                 width: double.infinity,
-                padding: EdgeInsets.fromLTRB(side - 8, 0, side, 0),
+                // Web's row starts 12 inside the card and keeps 14 round a
+                // line of 16: the control's own 44, under that 12.
+                padding: EdgeInsets.fromLTRB(side - 8, 12, side, 0),
                 decoration: BoxDecoration(
                   color: t.surface,
                   border: Border(bottom: BorderSide(color: t.rule)),
                 ),
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  // The control's 44px hit area IS the row's height: its 14
-                  // above and below is the row's own padding (web `padding:
-                  // 14px 24px` around a 16px line).
                   child: KitDBackControl(
                     b.label,
                     onTap: b.onTap,
@@ -2553,9 +2841,13 @@ class _KitPhoneBarState extends State<KitPhoneBar> {
                   width: 7,
                   height: 7,
                   decoration: BoxDecoration(
-                    color: t.accent,
+                    color: t.solid,
                     shape: BoxShape.circle,
-                    border: Border.all(color: t.surface, width: 1.5),
+                    border: Border.all(
+                      color: t.bg,
+                      width: 1.5,
+                      strokeAlign: BorderSide.strokeAlignOutside,
+                    ),
                   ),
                 ),
               ),
@@ -2564,7 +2856,7 @@ class _KitPhoneBarState extends State<KitPhoneBar> {
       ),
     );
 
-    final title = widget.title.replaceAll('*', '');
+    final title = widget.title;
     final on = widget.titleOn || _open;
     // The title's row, and the line's under it. A line that already names the
     // page stands alone, so the first row keeps to its controls. While the
@@ -2785,8 +3077,8 @@ class _KitPhoneBarState extends State<KitPhoneBar> {
       curve: _open ? AppMotion.easeQuill : kitLeaveCurve,
       decoration: BoxDecoration(
         color: _open || widget.solid
-            ? t.surface
-            : t.surface.withValues(alpha: 0.86 * under),
+            ? t.bg
+            : t.bg.withValues(alpha: 0.86 * under),
         borderRadius: radius,
         boxShadow: _open ? AppShadows.s3 : null,
       ),
@@ -2875,7 +3167,7 @@ class _KitPhoneBarState extends State<KitPhoneBar> {
                     key: const ValueKey('d-bar-scrim'),
                     behavior: HitTestBehavior.opaque,
                     onTap: _fold,
-                    child: ColoredBox(color: t.scrimSheet),
+                    child: ColoredBox(color: t.scrim),
                   ),
                 ),
               ),
@@ -2996,6 +3288,11 @@ class _KitDPageState extends State<KitDPage> {
   final GlobalKey _grid = GlobalKey(debugLabel: 'd-grid');
   final GlobalKey _crumb = GlobalKey(debugLabel: 'd-crumb');
   final GlobalKey _title = GlobalKey(debugLabel: 'd-title');
+  final GlobalKey _rule = GlobalKey(debugLabel: 'd-rule');
+  final GlobalKey _main = GlobalKey(debugLabel: 'd-main');
+
+  /// What stands in the main column that the page's line goes by (§54).
+  final PageMarkList _marks = PageMarkList();
   bool _open = false;
 
   /// §30.1 (ADR-309): how far the page has run under the phone's bar (0 → 1
@@ -3039,7 +3336,10 @@ class _KitDPageState extends State<KitDPage> {
   bool _crumbGone = false;
   ScrollController? _watched;
 
-  bool get _watch => widget.back != null && widget.sheet != null;
+  bool get _watch =>
+      widget.back != null &&
+      widget.sheet != null &&
+      !widget.sheet!.phoneOnly;
 
   void _rewatch() {
     final next = _watch ? _sc : null;
@@ -3239,7 +3539,7 @@ class _KitDPageState extends State<KitDPage> {
               key: const ValueKey('d-panel-scrim'),
               behavior: HitTestBehavior.opaque,
               onTap: close,
-              child: ColoredBox(color: t.scrimPanel),
+              child: ColoredBox(color: t.scrimSoft),
             ),
           ),
         ),
@@ -3331,6 +3631,7 @@ class _KitDPageState extends State<KitDPage> {
             growTools: widget.field != null,
             crumbKey: _crumb,
             titleKey: _title,
+            ruleKey: _rule,
           );
           // The way back at the sheet's head, while the crumb is off the
           // screen (§29 + §39). A stacked sheet scrolls away with the crumb,
@@ -3352,10 +3653,17 @@ class _KitDPageState extends State<KitDPage> {
           // A sideways scroller in the column runs to the screen's edge
           // through the gutter (§1.4, [KitBleed]): both gutters where the
           // column spans the frame, the trailing one beside the sheet.
-          final spans = KitBleedScope(left: padH, right: padH, child: main);
+          Widget column(double left) => KeyedSubtree(
+                key: _main,
+                child: PageMarks(
+                  list: _marks,
+                  child: KitBleedScope(left: left, right: padH, child: main),
+                ),
+              );
+          double? beside;
           Widget grid;
-          if (sheet == null || chrome) {
-            grid = spans;
+          if (sheet == null || chrome || sheet.phoneOnly) {
+            grid = column(padH);
           } else if (cw <= KitD.stackMax) {
             grid = Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3366,7 +3674,7 @@ class _KitDPageState extends State<KitDPage> {
                   child: KitSheetScope(lines: true, child: sheet.body),
                 ),
                 const SizedBox(height: 32),
-                spans,
+                column(padH),
               ],
             );
           } else {
@@ -3376,6 +3684,7 @@ class _KitDPageState extends State<KitDPage> {
             final tight = cw <= KitD.tightMax;
             final sheetW = tight ? 240.0 : (0.24 * cw).clamp(272.0, 340.0);
             final gap = (0.034 * cw).clamp(tight ? 24.0 : 32.0, 56.0);
+            beside = padH + sheetW;
             grid = Row(
               key: _grid,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -3392,17 +3701,19 @@ class _KitDPageState extends State<KitDPage> {
                       head: way == null
                           ? null
                           : KitSheetBack(on: _crumbGone, back: way),
+                      headed: way != null && _crumbGone,
                       child: KitSheetScope(child: sheet.body),
                     ),
                   ),
                 ),
                 SizedBox(width: gap),
-                Expanded(
-                  child: KitBleedScope(left: 0, right: padH, child: main),
-                ),
+                Expanded(child: column(0)),
               ],
             );
           }
+          final over = chrome ? KitPhoneBar.extent(context) : 0.0;
+          final margin =
+              math.max(0.0, (c.maxWidth - sides.horizontal - 1760) / 2);
           final content = Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
@@ -3410,7 +3721,17 @@ class _KitDPageState extends State<KitDPage> {
               // The gutter is this padding: a touch there reaches the bleed
               // drawn in it (§1.4).
               child: KitBleedHost(
-                child: Padding(
+                child: KitPageLine(
+                  controller: _sc,
+                  window: c.maxHeight,
+                  over: over,
+                  left: margin + sides.left,
+                  right: margin + sides.right,
+                  rule: _rule,
+                  column: _main,
+                  beside: beside,
+                  marks: _marks,
+                  child: Padding(
                   padding: EdgeInsets.fromLTRB(
                     padH,
                     // a short screen's masthead is the phone's tightened (§26);
@@ -3419,7 +3740,8 @@ class _KitDPageState extends State<KitDPage> {
                         ? (chrome ? 4 : 16)
                         : (chrome ? (mast ? 10 : 24) : 40),
                     padH,
-                    mast ? 40 : 88,
+                    // room for the page line's quill to come to rest in (§54)
+                    chrome ? 150 : 190,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3429,6 +3751,7 @@ class _KitDPageState extends State<KitDPage> {
                       SizedBox(height: mast ? 26 : widget.gridTop),
                       grid,
                     ],
+                  ),
                   ),
                 ),
               ),
@@ -3443,7 +3766,7 @@ class _KitDPageState extends State<KitDPage> {
               // content paints past that edge and runs under the bar (§30.1).
               Padding(
                 padding: EdgeInsets.only(
-                  top: chrome ? KitPhoneBar.extent(context) : 0,
+                  top: over,
                   left: sides.left,
                   right: sides.right,
                 ),
@@ -3479,7 +3802,9 @@ class _KitDPageState extends State<KitDPage> {
                     solid: panelOpen,
                     back: widget.back,
                     attention: shell?.attention ?? false,
-                    onSearch: widget.field == null ? shell?.openSearch : null,
+                    onSearch: widget.search && widget.field == null
+                        ? shell?.openSearch
+                        : null,
                     settings: handle,
                     sheet: sheet,
                     maxBodyHeight: math.max(
@@ -3636,9 +3961,7 @@ class _DockColumnState extends State<_DockColumn> {
     final t = Tokens.of(context);
     // The page's own paper, faded in over the 32 above the dock and its 14 of
     // head: what scrolls under the composer dissolves, and nothing is drawn
-    // where there is nothing to cover. It was `--bg` at 72% over a blur on a
-    // page painted `--surface`: a square-cornered box behind the card, darker
-    // than the page (Xavier, 2026-12-26).
+    // where there is nothing to cover.
     final ground = Stack(
       clipBehavior: Clip.none,
       children: [
@@ -3656,8 +3979,8 @@ class _DockColumnState extends State<_DockColumn> {
                 stops: [0, math.min(1, 46 / math.max(46, r.height))],
               ).createShader(r),
               child: ColoredBox(
-                color: t.surface,
-                child: const KitGround(child: SizedBox.expand()),
+                color: t.bg,
+                child: const SizedBox.expand(),
               ),
             ),
           ),

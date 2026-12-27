@@ -14,7 +14,6 @@ import 'package:flutter/widgets.dart';
 
 import '../../models/newsletter.dart';
 import '../../widgets/kit/kit.dart';
-import 'delivery.dart';
 
 class LetterHost extends StatelessWidget {
   final Newsletter letter;
@@ -33,25 +32,11 @@ class LetterHost extends StatelessWidget {
   Widget build(BuildContext context) {
     final n = letter;
     if (n.hasLetterhead) return KitLetterPaper(n.htmlBody, headKey: headKey);
-    // A record with no `chunk_ids` draws no count rather than a `0` (ADR-109).
-    final figures = n.chunkIdsKnown
-        ? '${n.chunkIds.length} '
-              '${n.chunkIds.length == 1 ? 'passage' : 'passages'}'
-        : null;
+    // Its lede, its passages and what became of it are said beside it, by the
+    // page or the preview that hosts it.
     return KitLetterSheet(
       title: 'A Letter.',
       marker: n.subject,
-      standfirst: n.lede.isEmpty ? null : n.lede,
-      sealText: [
-        ?figures,
-        // The delivery axis has the last word about the mail (INV-23), and
-        // `sent` is never rendered as "Delivered".
-        letterBadge(
-          status: n.status,
-          deliveryState: n.delivery?.state,
-          trigger: n.trigger,
-        ).text,
-      ].join(' · '),
       inset: inset,
       children: [KitLetterBody(n.htmlBody)],
     );

@@ -141,13 +141,14 @@ Future<void> _pump(WidgetTester tester, Widget page,
 const _on = NewsletterSettings(enabled: true);
 const _off = NewsletterSettings(enabled: false);
 
-Finder _chip(String caps) => find.byWidgetPredicate(
-    (w) => w is KitStatusPill && w.label.toUpperCase() == caps);
+Finder _chip(String words) =>
+    find.byWidgetPredicate((w) => w is KitStatusPill && w.label == words);
 
 void main() {
   setUp(() {
     KitPageTools.instance.reset();
-    SharedPreferences.setMockInitialValues({'nl-onboard-dismissed': true});
+    SharedPreferences.setMockInitialValues(
+        {'nl-onboard-dismissed': true, LocalFlags.sourceViewKey: 'list'});
     LocalFlags.resetForTest();
     LocalFlags.onboardDismissed.value = true;
     LocalFlags.sourceView.value = 'list';
@@ -196,15 +197,15 @@ void main() {
       expect(find.byType(KitShelfCatalogue), findsOneWidget);
       expect(
           find.descendant(
-              of: find.byType(KitShelfCatalogue), matching: _chip('LEAD')),
+              of: find.byType(KitShelfCatalogue), matching: _chip('Lead')),
           findsOneWidget);
       expect(
           find.descendant(
-              of: find.byType(KitShelfCatalogue), matching: _chip('MUTED')),
+              of: find.byType(KitShelfCatalogue), matching: _chip('Muted')),
           findsOneWidget);
       // At the mark line's trailing edge: right of the shelf's numeral.
       final col = find.byKey(const ValueKey('cat-lead'));
-      final chip = find.descendant(of: col, matching: _chip('LEAD'));
+      final chip = find.descendant(of: col, matching: _chip('Lead'));
       final numeral = find.descendant(of: col, matching: find.text('§ I'));
       expect(tester.getTopLeft(chip).dx,
           greaterThan(tester.getTopRight(numeral).dx));
@@ -223,12 +224,12 @@ void main() {
       expect(
           find.descendant(
               of: find.byKey(const ValueKey('cvs-lead')),
-              matching: _chip('LEAD')),
+              matching: _chip('Lead')),
           findsOneWidget);
       expect(
           find.descendant(
               of: find.byKey(const ValueKey('cvs-muted')),
-              matching: _chip('MUTED')),
+              matching: _chip('Muted')),
           findsOneWidget);
       expect(
           find.descendant(
@@ -239,15 +240,15 @@ void main() {
 
     testWidgets('no chip while the letter is off', (tester) async {
       await _pump(tester, const LibraryPage(), settings: _off);
-      expect(_chip('LEAD'), findsNothing);
-      expect(_chip('MUTED'), findsNothing);
+      expect(_chip('Lead'), findsNothing);
+      expect(_chip('Muted'), findsNothing);
     });
 
     testWidgets('no chip before the settings read has answered',
         (tester) async {
       await _pump(tester, const LibraryPage());
-      expect(_chip('LEAD'), findsNothing);
-      expect(_chip('MUTED'), findsNothing);
+      expect(_chip('Lead'), findsNothing);
+      expect(_chip('Muted'), findsNothing);
     });
   });
 
@@ -294,15 +295,15 @@ void main() {
       expect(find.byType(KitShelfCatalogue), findsOneWidget);
       expect(
           find.descendant(
-              of: find.byType(KitShelfCatalogue), matching: _chip('LEAD')),
+              of: find.byType(KitShelfCatalogue), matching: _chip('Lead')),
           findsOneWidget);
       expect(
           find.descendant(
-              of: find.byType(KitShelfCatalogue), matching: _chip('MUTED')),
+              of: find.byType(KitShelfCatalogue), matching: _chip('Muted')),
           findsOneWidget);
       // At the mark line's trailing edge: right of the shelf's numeral.
       final col = find.byKey(const ValueKey('cat-lead'));
-      final chip = find.descendant(of: col, matching: _chip('LEAD'));
+      final chip = find.descendant(of: col, matching: _chip('Lead'));
       final numeral = find.descendant(of: col, matching: find.text('§ I'));
       expect(tester.getTopLeft(chip).dx,
           greaterThan(tester.getTopRight(numeral).dx));
@@ -310,8 +311,8 @@ void main() {
 
     testWidgets('no chip while the letter is off', (tester) async {
       await _pump(tester, const ShelvesPage(), settings: _off);
-      expect(_chip('LEAD'), findsNothing);
-      expect(_chip('MUTED'), findsNothing);
+      expect(_chip('Lead'), findsNothing);
+      expect(_chip('Muted'), findsNothing);
     });
   });
 }

@@ -17,21 +17,22 @@ import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_lift.dart';
 import 'kit_d_frame.dart' show KitContentsItem, KitSections;
+import 'kit_d_covers.dart' show KitLetterCovers;
 import 'kit_d_letter.dart';
 import 'kit_d_parts.dart';
 import 'kit_d_shelf.dart' show KitDNote;
 import 'kit_failure.dart' show KitFailureInline, kitRevealNearest;
-import 'kit_letter.dart' show KitLetterBadge;
+import 'kit_icon.dart' show KitIcon;
+import 'kit_letter.dart' show KitLetterBadge, KitVersal;
 import 'kit_text.dart' show KitText;
 import 'kit_busy_mark.dart';
 import 'kit_letter_compact.dart';
 
 // ── Letters: the latest letter ──────────────────────────────────────────────
 
-/// `.ed-kicker` — the latest letter's line on Letters (Home draws a letterhead
-/// instead): mono 11/0.16em caps in `--fg-muted`, [lead] 500 in
-/// `--accent-text` (`The letter · No. {n}`), the [day], and [right] at the
-/// trailing edge in `--fg-subtle` (the figures). Wraps `6px 16px`.
+/// The latest letter's line on Letters (Home draws a letterhead instead), a
+/// label: [lead] in `--fg` (`The letter · No. {n}`), the [day], and [right] at
+/// the trailing edge in `--fg-subtle` (the figures). Wraps `6px 14px`.
 class KitLetterKicker extends StatelessWidget {
   final String lead;
   final String? day;
@@ -42,33 +43,24 @@ class KitLetterKicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    TextStyle s(Color c, {FontWeight w = FontWeight.w400}) => AppTheme.mono(
-      fontSize: 11,
-      height: 16 / 11,
-      fontWeight: w,
-      letterSpacing: 0.16 * 11,
-      color: c,
-    );
-    final lead = Text(
-      this.lead.toUpperCase(),
-      style: s(t.accentText, w: FontWeight.w500),
-    );
+    final lead = Text(this.lead, style: KitText.label(context, color: t.fg));
     final day = this.day == null
         ? null
-        : Text(this.day!.toUpperCase(), style: s(t.fgMuted));
+        : Text(this.day!, style: KitText.label(context));
     final right = this.right == null
         ? null
-        : Text(this.right!.toUpperCase(), style: s(t.fgSubtle));
-    final head = Wrap(
-      spacing: 16,
+        : Text(this.right!, style: KitText.label(context, color: t.fgSubtle));
+    Widget line(List<Widget> kids) => Wrap(
+      spacing: 14,
       runSpacing: 6,
       crossAxisAlignment: WrapCrossAlignment.end,
-      children: [lead, ?day],
+      children: kids,
     );
+    final head = line([lead, ?day]);
     if (right == null) return head;
     // `margin-left: auto` on the figures: they keep the line's trailing edge
-    // beside the lead when they fit, and drop to a line of their own — still
-    // trailing — when they do not (the phone's kicker).
+    // beside the lead when they fit, and drop to a line of their own when they
+    // do not; in a card 520 or narrower they follow the day where it ends.
     final scaler = MediaQuery.textScalerOf(context);
     double width(Text x) {
       final tp = TextPainter(
@@ -83,14 +75,16 @@ class KitLetterKicker extends StatelessWidget {
     }
 
     final need =
-        width(lead) + (day == null ? 0 : 16 + width(day)) + 16 + width(right);
+        width(lead) + (day == null ? 0 : 14 + width(day)) + 14 + width(right);
     return LayoutBuilder(
-      builder: (context, c) => need <= c.maxWidth
+      builder: (context, c) => c.maxWidth <= 520
+          ? line([lead, ?day, right])
+          : need <= c.maxWidth
           ? Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Expanded(child: head),
-                const SizedBox(width: 16),
+                const SizedBox(width: 14),
                 right,
               ],
             )
@@ -168,10 +162,10 @@ class KitLatestLetter extends StatelessWidget {
 
 /// `.dp-send-line` — what Send now answered, under the masthead (beside where
 /// the action is pressed: the rail, a phone's tab bar): [note] — queued, or
-/// the cooldown's calm caption — in serif italic 15/23 `--fg-lede`, or
-/// [failure] as §14.2. 18 under the rule, at most 72ch. **Brought into view
-/// when it arrives** (web `scrollIntoView({block: 'nearest'})`): a refusal a
-/// screen above the reader's place is one nobody sees (ADR-056).
+/// the cooldown's calm caption — said at 14.5/1.5, or [failure] as §14.2. 18
+/// under the rule, at most 72ch. **Brought into view when it arrives** (web
+/// `scrollIntoView({block: 'nearest'})`): a refusal a screen above the reader's
+/// place is one nobody sees (ADR-056).
 class KitSendLine extends StatefulWidget {
   final String? note;
   final String? failure;
@@ -197,8 +191,8 @@ class _KitSendLineState extends State<KitSendLine> {
 
   @override
   Widget build(BuildContext context) {
-    final t = Tokens.of(context);
     final f = widget.failure;
+    final said = KitText.said(context, fontSize: 14.5, height: 1.5);
     return Semantics(
       liveRegion: true,
       child: Padding(
@@ -206,20 +200,10 @@ class _KitSendLineState extends State<KitSendLine> {
         child: Align(
           alignment: Alignment.centerLeft,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 72 * 15 * 0.5),
+            constraints: BoxConstraints(maxWidth: 72 * KitText.ch(context, said)),
             child: f != null
                 ? KitFailureInline(f)
-                : Text(
-                    widget.note!,
-                    style: AppTheme.serif(
-                      SerifRole.aside,
-                      t,
-                      fontSize: 15,
-                      height: 23 / 15,
-                      fontStyle: FontStyle.italic,
-                      color: t.fgLede,
-                    ),
-                  ),
+                : Text(widget.note!, style: said),
           ),
         ),
       ),
@@ -229,9 +213,10 @@ class _KitSendLineState extends State<KitSendLine> {
 
 // ── Letters: the archive by month ───────────────────────────────────────────
 
-/// `.lx-reg-h` over a month of letters: `{Month YYYY}` serif `heading` 22/1.2 over a
-/// 1px `--fg` rule, its [count] in mono 11 `--fg-subtle`. [first]: no space
-/// above (straight under *Sent*'s head); otherwise 42 (`34 + 8`).
+/// `.lx-reg-h` over a month of letters: `{Month YYYY}` serif `heading` 22/1.2
+/// over a 1px `--border` rule, its [count] in the sans at 12 `--fg-subtle`, on
+/// the month's baseline. [first]: no space above (straight under *Sent*'s
+/// head); otherwise 34.
 class KitLetterMonthHead extends StatelessWidget {
   final String label;
   final String count;
@@ -247,37 +232,37 @@ class KitLetterMonthHead extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
+    final heading = AppTheme.serif(
+      SerifRole.heading,
+      t,
+      fontSize: 22,
+      height: 1.2,
+      color: t.fg,
+    );
     return Container(
-      margin: EdgeInsets.only(top: first ? 0 : 42),
+      margin: EdgeInsets.only(top: first ? 0 : 34),
       padding: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.fg)),
+        border: Border(bottom: BorderSide(color: t.border)),
       ),
       child: Semantics(
         header: true,
-        child: Wrap(
-          spacing: 12,
-          crossAxisAlignment: WrapCrossAlignment.end,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
           children: [
-            Text(
-              label,
-              style: AppTheme.serif(
-                SerifRole.heading,
-                t,
-                fontSize: 22,
-                height: 1.2,
-                color: t.fg,
-              ),
+            Flexible(
+              child: Text(label, style: heading),
             ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 3),
-              child: Text(
-                count,
-                style: AppTheme.mono(
-                  fontSize: 11,
-                  letterSpacing: 0.04 * 11,
-                  color: t.fgSubtle,
-                ),
+            const SizedBox(width: 12),
+            // Inside the heading, so in its tracking and its line.
+            Text(
+              count,
+              maxLines: 1,
+              softWrap: false,
+              style: KitText.small(context, color: t.fgSubtle).copyWith(
+                height: heading.height,
+                letterSpacing: heading.letterSpacing,
               ),
             ),
           ],
@@ -287,140 +272,355 @@ class KitLetterMonthHead extends StatelessWidget {
   }
 }
 
-/// `.dp-lrow` — one sent letter in the archive (§36's row hover): its [no]
-/// (italic serif 24 `--accent-text`, right in a 52 cell; blank for a letter
-/// without one), the [title] (serif `name` 17.5/23, one line) over its [lede]
-/// (italic serif 14.5/21 `--fg-lede`, one line), the [figures] and the [date]
-/// (mono 11 `--fg-subtle`), and the pill badge — `gap: 4px 18px`, a `--rule`
-/// under. In a column 700 or narrower: the number (20, a 40 cell), the text
-/// with the badge under it, the date — no figures. [onTap] null: an
-/// informational row (generating, empty, failed — ADR-011), no hover.
-class KitLetterArchiveRow extends StatelessWidget {
-  final String no;
+/// `.dp-lrow` — one letter in the archive, the daily one and the readings one
+/// alike (§36's row hover): its [number] (serif `figure` 24 `--fg-muted`, right
+/// in a 52 cell; blank for a letter without one), the [title] (serif `name`
+/// 17.5/23, underlined under a pointer) over its [lede] (what it said, or what
+/// became of it: 14/1.45, one line), the covers of what it drew from
+/// ([KitLetterCovers]), the [figures] and the [date] (sans 12 `--fg-subtle`),
+/// and the badge, 18 between them and a `--rule` under.
+///
+/// In a column 700 or narrower: the number (20, a 40 cell), the text (its title
+/// on two lines at most) and the date, then the covers under the text with the
+/// badge at the trailing edge. No figures there. [onTap] null: an informational
+/// row (generating, empty, failed — ADR-011), no hover.
+class KitLetterRow extends StatelessWidget {
+  final int? number;
   final String title;
   final String? lede;
+
+  /// The sources it drew from ([kitLetterDocIds]): their covers, three at most.
+  final List<String> docIds;
   final String? figures;
   final String date;
   final String badge;
   final bool settled;
   final VoidCallback? onTap;
 
-  const KitLetterArchiveRow({
+  const KitLetterRow({
     super.key,
-    required this.no,
+    required this.number,
     required this.title,
     required this.date,
     required this.badge,
     required this.settled,
     this.lede,
+    this.docIds = const [],
     this.figures,
     this.onTap,
   });
 
   @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) => KitRowHover(
+      onTap: onTap,
+      label: title,
+      builder: (context, hover) =>
+          _row(context, c.maxWidth <= 700, hover && onTap != null),
+    ),
+  );
+
+  Widget _row(BuildContext context, bool narrow, bool hover) {
+    final t = Tokens.of(context);
+    const gap = SizedBox(width: 18);
+    final aside = KitText.count(context, height: 2);
+    final number = SizedBox(
+      width: narrow ? 40 : 52,
+      child: this.number == null
+          ? null
+          : Text(
+              '${this.number}',
+              textAlign: TextAlign.right,
+              maxLines: 1,
+              softWrap: false,
+              style: AppTheme.serif(
+                SerifRole.figure,
+                t,
+                fontSize: narrow ? 20 : 24,
+                height: 1,
+                color: t.fgMuted,
+              ),
+            ),
+    );
+    final said = lede;
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          maxLines: narrow ? 2 : 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppTheme.serif(
+            SerifRole.name,
+            t,
+            fontSize: 17.5,
+            height: 23 / 17.5,
+            color: t.fg,
+          ).copyWith(
+            decoration: hover ? TextDecoration.underline : null,
+            decorationColor: t.linkDecor,
+          ),
+        ),
+        if (said != null && said.isNotEmpty) ...[
+          const SizedBox(height: 3),
+          Text(
+            said,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: KitText.said(context, fontSize: 14, height: 1.45),
+          ),
+        ],
+      ],
+    );
+    final date = Text(
+      this.date,
+      maxLines: 1,
+      softWrap: false,
+      textAlign: TextAlign.right,
+      style: aside,
+    );
+    final badge = KitLetterBadge(this.badge, settled: settled);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(0, 14, 8, 14),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: t.rule)),
+      ),
+      child: narrow
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(children: [number, gap, Expanded(child: body), gap, date]),
+                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.only(left: 58),
+                  child: Row(
+                    children: [KitLetterCovers(docIds), const Spacer(), badge],
+                  ),
+                ),
+              ],
+            )
+          : Row(
+              children: [
+                number,
+                gap,
+                Expanded(child: body),
+                gap,
+                KitLetterCovers(docIds),
+                gap,
+                if (figures case final f?)
+                  Text(f, maxLines: 1, softWrap: false, style: aside),
+                gap,
+                SizedBox(width: 64, child: date),
+                gap,
+                badge,
+              ],
+            ),
+    );
+  }
+}
+
+/// A list of [KitLetterRow]s under a head that has no rule of its own
+/// (`.dp-rsent .dp-lrows`): a 1px `--border` over the first.
+class KitLetterRows extends StatelessWidget {
+  final List<Widget> rows;
+  const KitLetterRows({super.key, required this.rows});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      border: Border(top: BorderSide(color: Tokens.of(context).border)),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: rows,
+    ),
+  );
+}
+
+/// `.next-letter.rl-card` — the readings letter while it is on: a card
+/// (`--surface`, a 1px `--border`, `--r-lg`, `--shadow-1`) of its [status] (a
+/// label behind the part's dot), its [title] in the versal lockup with its
+/// [date], the day it is for ([line]), its [readings] under a `--rule` (each a
+/// label, its reference and how many passages answered, the lead one in full
+/// ink) and the [meta], with its [actions] at the trailing edge. On a phone the
+/// actions share a row under the words, half each.
+class KitReadingsCard extends StatelessWidget {
+  final String status;
+  final String title;
+  final String? date;
+  final String line;
+  final List<({String label, String ref, int count, bool lead})> readings;
+  final String? meta;
+  final List<Widget> actions;
+
+  const KitReadingsCard({
+    super.key,
+    required this.status,
+    required this.title,
+    required this.date,
+    required this.line,
+    required this.readings,
+    required this.meta,
+    required this.actions,
+  });
+
+  @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    return LayoutBuilder(
-      builder: (context, c) {
-        final narrow = c.maxWidth <= 700;
-        final mono = AppTheme.mono(
-          fontSize: 11,
-          height: 16 / 11,
-          letterSpacing: 0.03 * 11,
-          color: t.fgSubtle,
-        );
-        final number = SizedBox(
-          width: narrow ? 40 : 52,
-          child: Text(
-            no,
-            textAlign: TextAlign.right,
-            maxLines: 1,
-            softWrap: false,
-            style: AppTheme.serif(
-              SerifRole.figure,
-              t,
-              fontSize: narrow ? 20 : 24,
-              height: 1,
-              fontStyle: FontStyle.italic,
-              color: t.accentText,
-            ),
-          ),
-        );
-        final badge = KitLetterBadge(this.badge, settled: settled, lineBox: 24);
-        final body = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTheme.serif(
-                SerifRole.name,
-                t,
-                fontSize: 17.5,
-                height: 23 / 17.5,
-                color: t.fg,
-              ),
-            ),
-            if (lede != null && lede!.isNotEmpty) ...[
-              const SizedBox(height: 3),
-              Text(
-                lede!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTheme.serif(
-                  SerifRole.aside,
-                  t,
-                  fontSize: 14.5,
-                  height: 21 / 14.5,
-                  fontStyle: FontStyle.italic,
-                  color: t.fgLede,
+    final phone = KitD.phone(context);
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 4.4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                margin: const EdgeInsets.only(top: 5.6, right: 8),
+                decoration: BoxDecoration(
+                  color: t.accent,
+                  shape: BoxShape.circle,
                 ),
               ),
+              Expanded(child: Text(status, style: KitText.label(context))),
             ],
-            if (narrow) ...[const SizedBox(height: 4), badge],
+          ),
+        ),
+        const SizedBox(height: 13),
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          crossAxisAlignment: WrapCrossAlignment.end,
+          children: [
+            Padding(
+              padding: EdgeInsets.only(bottom: phone ? 0 : 5),
+              child: KitVersal(title, fontSize: 25, line: 24),
+            ),
+            if (date case final d?)
+              Text(
+                d,
+                maxLines: 1,
+                softWrap: false,
+                style: KitText.count(context, color: t.fgMuted, height: 2),
+              ),
           ],
-        );
-        final date = Text(
-          this.date,
-          maxLines: 1,
-          softWrap: false,
-          textAlign: TextAlign.right,
-          style: mono,
-        );
-        final row = Container(
-          padding: const EdgeInsets.fromLTRB(0, 14, 8, 14),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: t.rule)),
+        ),
+        const SizedBox(height: 9),
+        Text(
+          line,
+          style: KitText.said(
+            context,
+            fontSize: 13,
+            height: 1.5,
+            color: t.fgMuted,
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: narrow
-                ? [
-                    number,
-                    const SizedBox(width: 18),
-                    Expanded(child: body),
-                    const SizedBox(width: 18),
-                    date,
-                  ]
-                : [
-                    number,
-                    const SizedBox(width: 18),
-                    Expanded(child: body),
-                    if (figures != null) ...[
-                      const SizedBox(width: 18),
-                      Text(figures!, maxLines: 1, softWrap: false, style: mono),
+        ),
+        SizedBox(height: readings.isEmpty ? 13 : 14),
+        if (readings.isNotEmpty) ...[
+          Container(
+            constraints: const BoxConstraints(maxWidth: 460),
+            padding: const EdgeInsets.only(top: 12),
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: t.rule)),
+            ),
+            child: Column(
+              children: [
+                for (final (i, r) in readings.indexed) ...[
+                  if (i > 0) const SizedBox(height: 7),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Text(
+                        r.label,
+                        style: KitText.label(
+                          context,
+                          color: r.lead ? t.fg : t.fgSubtle,
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Text(
+                          r.ref,
+                          style: KitText.note(context).copyWith(
+                            height: 24 / 12.5,
+                            fontWeight: r.lead ? FontWeight.w600 : null,
+                            color: r.lead ? t.fg : t.fgMuted,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minWidth: 14),
+                        child: Text(
+                          r.count == 0 ? '—' : '${r.count}',
+                          textAlign: TextAlign.right,
+                          style: KitText.count(
+                            context,
+                            height: 2,
+                            color: r.lead ? t.fg : t.fgSubtle,
+                          ),
+                        ),
+                      ),
                     ],
-                    const SizedBox(width: 18),
-                    SizedBox(width: 64, child: date),
-                    const SizedBox(width: 18),
-                    badge,
-                  ],
+                  ),
+                ],
+              ],
+            ),
           ),
-        );
-        return KitRowHover(onTap: onTap, label: title, child: row);
-      },
+          const SizedBox(height: 12),
+        ],
+        if (meta case final m?)
+          Text(m, style: KitText.ui(context, color: t.fgMuted, height: 24)),
+      ],
+    );
+    return Container(
+      padding: phone
+          ? const EdgeInsets.all(20)
+          : const EdgeInsets.symmetric(horizontal: 26, vertical: 24),
+      decoration: BoxDecoration(
+        color: t.surface,
+        borderRadius: AppRadius.lgR,
+        border: Border.all(color: t.border),
+        boxShadow: AppShadows.s1,
+      ),
+      child: phone
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                words,
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    for (final (i, a) in actions.indexed) ...[
+                      if (i > 0) const SizedBox(width: 8),
+                      Expanded(child: a),
+                    ],
+                  ],
+                ),
+              ],
+            )
+          : Row(
+              children: [
+                Expanded(child: words),
+                const SizedBox(width: 26),
+                SizedBox(
+                  width: 152,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final (i, a) in actions.indexed) ...[
+                        if (i > 0) const SizedBox(height: 8),
+                        a,
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
     );
   }
 }
@@ -482,8 +682,8 @@ class KitLiftedLetter extends StatelessWidget {
 
 /// A letter's running head on a phone (screens/letters.md §Composition *A
 /// letter*): `№ {n} · {passage} · {i} of {n}` — the letter's number (just
-/// `№` without one) in accent serif, the passage the reader is in, and where
-/// it stands; before the letter's passages are read (or for a letter with
+/// `№` without one) muted, the passage the reader is in, and where it stands
+/// (sans 500 13); before the letter's passages are read (or for a letter with
 /// none) its [title] and `{count} passages`.
 class KitLetterPeek extends StatelessWidget {
   final String? no;
@@ -528,7 +728,7 @@ class KitLetterPeek extends StatelessWidget {
           children: [
             Text(
               no == null ? '№' : '№ $no',
-              style: serif.copyWith(color: t.accentText),
+              style: serif.copyWith(color: t.fgMuted),
             ),
             const SizedBox(width: 9),
             Expanded(
@@ -544,11 +744,15 @@ class KitLetterPeek extends StatelessWidget {
               Text.rich(
                 TextSpan(
                   text: tail.$1,
-                  style: AppTheme.mono(fontSize: 11.5, color: t.fg),
+                  style: KitText.ui(
+                    context,
+                    weight: FontWeight.w500,
+                    color: t.fg,
+                  ),
                   children: [
                     TextSpan(
                       text: tail.$2,
-                      style: AppTheme.mono(fontSize: 11.5, color: t.fgSubtle),
+                      style: TextStyle(color: t.fgSubtle),
                     ),
                   ],
                 ),
@@ -563,9 +767,10 @@ class KitLetterPeek extends StatelessWidget {
 
 // ── Letters' sheet: pinned for the next letter ──────────────────────────────
 
-/// `.pinned` on the Letters sheet (§Pinned sources): the mono caps label, what
-/// the next letter carries ([sentence], serif italic 14/21 — absent while the
-/// cap is unread), the [rows], and a refused unpin as §14.2 under them.
+/// `.pinned` on Letters (§Pinned sources; under the letter on a computer, in the
+/// sheet on a phone): its label, what the next letter carries ([sentence], said
+/// at 14/21 — absent while the cap is unread), the [rows], and a refused unpin
+/// as §14.2 under them.
 class KitPinnedBlock extends StatelessWidget {
   final String? sentence;
   final List<Widget> rows;
@@ -585,7 +790,15 @@ class KitPinnedBlock extends StatelessWidget {
       key: const ValueKey('d-pinned'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const KitDLabel('Pinned for the next letter'),
+        const SizedBox(height: 26),
+        Semantics(
+          header: true,
+          child: Text(
+            'Pinned for the next letter',
+            style: KitText.label(context),
+          ),
+        ),
+        const SizedBox(height: 6),
         if (sentence != null) KitDNote(sentence!, top: 0),
         const SizedBox(height: 6),
         for (var i = 0; i < rows.length; i++)
@@ -608,11 +821,11 @@ class KitPinnedBlock extends StatelessWidget {
   }
 }
 
-/// `.pinned-row` — the source's title (serif 15.5/22, one line; `--fg-muted`
-/// when it is carried to the letter after — dimmed, never struck through — or
-/// [failed]), under it its [note] (mono 10.5 `--fg-subtle`; `--critical-text`
-/// when [failed], the Library's *Couldn’t be read* ink), and the labelled
-/// *Unpin*.
+/// `.pinned-row` — the source's title (serif `name` 15.5/22, one line;
+/// `--fg-muted` when it is carried to the letter after — dimmed, never struck
+/// through — or [failed]), under it its [note] (sans 12/15 `--fg-subtle`;
+/// `--critical-text` when [failed], the Library's *Couldn’t be read* ink), and
+/// the labeled *Unpin*.
 class KitPinnedRow extends StatelessWidget {
   final String title;
   final String? note;
@@ -668,10 +881,9 @@ class KitPinnedRow extends StatelessWidget {
               if (note != null)
                 Text(
                   note!,
-                  style: AppTheme.mono(
-                    fontSize: 10.5,
-                    height: 15 / 10.5,
-                    letterSpacing: 0.04 * 10.5,
+                  style: KitText.small(
+                    context,
+                    height: 15,
                     color: failed ? t.criticalText : t.fgSubtle,
                   ),
                 ),
@@ -687,9 +899,9 @@ class KitPinnedRow extends StatelessWidget {
 
 /// `.pinned-unpin` — the only undo a pin has, so a labelled control at a real
 /// hit target: 32 tall, `0 12 0 10`, a 1px `--border` on `--surface`, the
-/// height's radius, a 13px × and mono 11/0.04em `--fg-muted`. **Held** while
-/// its write is in flight (§6.1, ruled 2026-10-14): *Unpinning*, steady at
-/// `--held-opacity`, no pointer events — never Material's disabled grey.
+/// height's radius, a 13px × and sans 12 `--fg-muted`. **Held** while its write
+/// is in flight (§6.1): *Unpinning*, steady at `--held-opacity`, no pointer
+/// events.
 class KitUnpinButton extends StatelessWidget {
   final String title;
   final bool busy;
@@ -734,17 +946,13 @@ class KitUnpinButton extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.close, size: 13, color: fg),
-                      const SizedBox(width: 6),
-                      Text(
-                        busy ? 'Unpinning' : 'Unpin',
-                      style: AppTheme.mono(
-                        fontSize: 11,
-                        letterSpacing: 0.04 * 11,
-                        color: fg,
-                      ),
+                    KitIcon(Icons.close, size: 13, color: fg),
+                    const SizedBox(width: 6),
+                    Text(
+                      busy ? 'Unpinning' : 'Unpin',
+                      style: KitText.small(context, color: fg),
                     ),
-                      if (busy) KitBusyMark(size: 11, color: fg),
+                    if (busy) KitBusyMark(size: 11, color: fg),
                   ],
                 ),
               );
@@ -837,10 +1045,10 @@ class KitOptInPanel extends StatelessWidget {
 }
 
 /// What a lectionary letter carries, named and never cited (`.rl-optin-side`:
-/// `.rl-optin-cap`, `.lect`, `.rl-cal-note`; F-189): the small-caps
-/// [caption], then the [labels] in a bordered list on `--surface` (`.lect`,
-/// `--r-md`, 13/14 in, rows 7 apart), each a `.lect-lbl` in `--fg-subtle` —
-/// the [lead] one in `--accent-text` — then the [note] under it, gap 9.
+/// `.rl-optin-cap`, `.lect`, `.rl-cal-note`; F-189): the [caption], a label,
+/// then the [labels] in a bordered list on `--surface` (`.lect`, `--r-md`,
+/// 13/14 in, rows 7 apart), each a `.lect-lbl` in `--fg-subtle` — the [lead]
+/// one in `--fg` — then the [note] under it, gap 9.
 /// Labels only: a client asserting today's citations would be authoring
 /// lectionary knowledge (letters.md).
 class KitLectList extends StatelessWidget {
@@ -863,8 +1071,7 @@ class KitLectList extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(caption.toUpperCase(),
-            style: KitText.monoCaps(context, letterSpacing: 0.12)),
+        Text(caption, style: KitText.label(context, color: t.fgSubtle)),
         const SizedBox(height: 9),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
@@ -879,10 +1086,11 @@ class KitLectList extends StatelessWidget {
               for (var i = 0; i < labels.length; i++) ...[
                 if (i > 0) const SizedBox(height: 7),
                 Text(
-                  labels[i].toUpperCase(),
-                  style: KitText.monoCaps(context,
-                      letterSpacing: 0.12,
-                      color: i == lead ? t.accentText : t.fgSubtle),
+                  labels[i],
+                  style: KitText.label(
+                    context,
+                    color: i == lead ? t.fg : t.fgSubtle,
+                  ),
                 ),
               ],
             ],
@@ -890,7 +1098,11 @@ class KitLectList extends StatelessWidget {
         ),
         if (note != null) ...[
           const SizedBox(height: 9),
-          Text(note!, style: KitText.fine(context, color: t.fgSubtle)),
+          Text(
+            note!,
+            style: KitText.fine(context, color: t.fgSubtle)
+                .copyWith(fontSize: 11.5, height: 17 / 11.5),
+          ),
         ],
       ],
     );

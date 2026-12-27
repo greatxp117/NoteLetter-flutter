@@ -99,7 +99,7 @@ class CloudImportActivity extends StatelessWidget {
         children: [
           // No count: the figure is derived from a list nothing read, and
           // unread is not zero (§8, ADR-109).
-          const SectionHeader('Cloud imports'),
+          const KitCloudHead('Cloud imports'),
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: KitFailureInline(importStatusUnread(error)),
@@ -111,7 +111,7 @@ class CloudImportActivity extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(
+        KitCloudHead(
           error != null || jobs.isEmpty
               ? 'Cloud imports'
               : 'Cloud imports · ${jobs.length}',
@@ -131,7 +131,8 @@ class CloudImportActivity extends StatelessWidget {
                 // `.sync-prog`: §50 with no figure — how many files there
                 // are is what discovery is finding out.
                 const KitProgress(),
-                const KitProcNote('Discovering files…'),
+                const KitCloudNote('Discovering files…',
+                    padding: EdgeInsets.only(top: 8)),
               ],
             ),
           ),
@@ -227,43 +228,30 @@ class ImportHistorySection extends StatelessWidget {
         if (j.provider == provider) j,
     ];
     if (jobs.isEmpty) {
-      return KitProcNote('Nothing has come in from $name yet.',
-          padding: EdgeInsets.zero);
+      return KitCloudNote('Nothing has come in from $name yet.');
     }
     final byDay = <DateTime, List<ImportJob>>{};
     for (final j in jobs) {
       final d = DateTime.fromMillisecondsSinceEpoch(j.createdAt!);
       byDay.putIfAbsent(DateTime(d.year, d.month, d.day), () => []).add(j);
     }
-    final note = KitText.lede(context, fontSize: 13, height: 20)
-        .copyWith(color: Tokens.of(context).fgSubtle);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final e in byDay.entries) ...[
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text(
-                    '${_months[e.key.month - 1]} ${e.key.day}, ${e.key.year}',
-                    style: note),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(daySummary(e.value),
-                      textAlign: TextAlign.right, style: note),
-                ),
-              ],
-            ),
+          KitCloudHead(
+            '${_months[e.key.month - 1]} ${e.key.day}, ${e.key.year}',
+            note: daySummary(e.value),
+            day: true,
+            top: e.key == byDay.keys.first ? 0 : 10,
           ),
           importJobList(e.value, lookup, from: from),
         ],
         // The window's real size: 50, or what a kickoff widened it to.
         if (cloud.jobs.length >= cloud.jobsWindow)
-          KitProcNote(
-              'Showing the most recent ${cloud.jobsWindow} import jobs.'),
+          KitCloudNote(
+              'Showing the most recent ${cloud.jobsWindow} import jobs.',
+              padding: const EdgeInsets.only(top: 8)),
       ],
     );
   }
@@ -393,10 +381,9 @@ class _ImportJobRowState extends State<ImportJobRow> {
       mark: KitCoverLead(
         id: doc?.id ?? job.id,
         type: doc?.type ?? job.sourceType,
-        shelf: home == null
-            ? null
-            : AppColors.shelfColor(home.color, dark: t.isDark),
+        shelf: home?.color,
       ),
+      lead: KitCoverLeadSize.row.width,
       title: title,
       underTitle: shelves == null
           ? null
@@ -449,7 +436,7 @@ class _ImportJobRowState extends State<ImportJobRow> {
           if (job.status == 'skipped' &&
               job.errorMessage != null &&
               !job.isDismissed)
-            KitProcNote(job.errorMessage!,
+            KitCloudNote(job.errorMessage!,
                 padding: const EdgeInsets.only(bottom: 12)),
           for (final w in [
             ?kitRefusalSlot(retryWait, _retryError, dense: true),

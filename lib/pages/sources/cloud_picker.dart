@@ -45,7 +45,7 @@ class CloudPickerPanel extends StatelessWidget {
 }
 
 /// The crumbs as `.set-link`s (`Root` › …), the current one inert, with the
-/// selection counter as a `.proc-note` at the right of the same row.
+/// selection counter as a [KitCloudNote] at the right of the same row.
 class CloudPickerCrumbs extends StatelessWidget {
   final List<String> labels;
   final void Function(int index) onJump;
@@ -81,7 +81,7 @@ class CloudPickerCrumbs extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          KitProcNote(counter, padding: EdgeInsets.zero),
+          KitCloudNote(counter),
         ],
       ),
     );
@@ -151,10 +151,14 @@ class CloudPickerFolderRow extends StatelessWidget {
       children: [
         check,
         const SizedBox(width: 8),
+        // *What's in here?* follows the name; what it answers takes the lines
+        // under them.
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
+              // The line's own 24.
+              const SizedBox(height: 24),
               KitSettingLink(name, onTap: onOpen),
               FolderContents(
                 key: ValueKey('scan-$folderId'),
@@ -185,13 +189,17 @@ class CloudPickerLoadMore extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 4),
-    child: Align(
-      alignment: Alignment.centerLeft,
-      child: KitSettingLink(
-        loading ? 'Loading' : 'Load more…',
-        icon: null,
-        busy: loading,
-        onTap: loading ? null : onTap,
+    child: KitReach(
+      child: Row(
+        children: [
+          const SizedBox(height: 24),
+          KitSettingLink(
+            loading ? 'Loading' : 'Load more…',
+            icon: null,
+            busy: loading,
+            onTap: loading ? null : onTap,
+          ),
+        ],
       ),
     ),
   );

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:flutter_app/theme/app_theme.dart';
+import 'package:flutter_app/theme/tokens.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 
 /// Goldens over the kit — the standard, now that every screen above F-17 is
@@ -15,6 +16,9 @@ import 'package:flutter_app/widgets/kit/kit.dart';
 /// pair against the web frame is their gate, and a screen golden would only
 /// agree with itself.
 ///
+/// Each set stands in a part of the library, whose bright color it wears
+/// (component-kit §1.6); the type roles stand in none, in ink, as Settings does.
+///
 /// The bundled faces are loaded, so a golden is the real type and not the
 /// test font's boxes. Pixels differ across machines and engine versions: the
 /// files are this Mac's. A change you meant is
@@ -22,13 +26,7 @@ import 'package:flutter_app/widgets/kit/kit.dart';
 /// every PNG it rewrote before committing it.
 Future<void> _loadFonts() async {
   const faces = {
-    'Geist': [
-      'Geist-Light.ttf',
-      'Geist-Regular.ttf',
-      'Geist-Medium.ttf',
-      'Geist-SemiBold.ttf',
-      'Geist-Bold.ttf',
-    ],
+    'Geist': ['Geist-Variable.ttf'],
     'Geist Mono': ['GeistMono-Regular.ttf', 'GeistMono-Medium.ttf'],
     'Source Serif 4': [
       'SourceSerif4-Variable.ttf',
@@ -55,6 +53,7 @@ void main() {
     String name,
     Widget child, {
     Size size = const Size(720, 480),
+    AppPart? part,
   }) async {
     for (final brightness in Brightness.values) {
       tester.view.physicalSize = size;
@@ -68,10 +67,13 @@ void main() {
         MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: brightness == Brightness.dark ? AppTheme.dark : AppTheme.light,
-          home: Scaffold(
-            body: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Align(alignment: Alignment.topLeft, child: child),
+          home: PartScope(
+            part: part,
+            child: Scaffold(
+              body: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Align(alignment: Alignment.topLeft, child: child),
+              ),
             ),
           ),
         ),
@@ -94,11 +96,11 @@ void main() {
           children: [
             Text('Heading three', style: KitText.h3(context)),
             Text('Heading four', style: KitText.h4(context)),
-            const Eyebrow('Recently read · 12 sources'),
+            const KitLabel('Recently read · 12 sources'),
             const Lede('Your daily reading, drawn from your library.'),
             Text('Body — the UI default.', style: KitText.body(context)),
             Text('Meta — a date, a count.', style: KitText.meta(context)),
-            Text('CAPS LABEL', style: KitText.capsLabel(context)),
+            Text('Small label', style: KitText.labelSmall(context)),
             Text('ui — a panel sentence', style: KitText.ui(context)),
             Text('small — a secondary line', style: KitText.small(context)),
             Text('fine — a count beside a control',
@@ -122,7 +124,7 @@ void main() {
         children: [
           ChapterOpening(
             folio: 'Deep study · 3 programs',
-            title: 'On the *nature* of doctrine',
+            title: 'On the nature of doctrine',
             standfirst: 'A reading drawn from your library.',
             actions: [KitButton.primary('New program', onPressed: () {})],
           ),
@@ -135,6 +137,7 @@ void main() {
         ],
       ),
       size: const Size(900, 520),
+      part: AppPart.study,
     );
   });
 
@@ -167,6 +170,7 @@ void main() {
         ],
       ),
       size: const Size(720, 200),
+      part: AppPart.library,
     );
   });
 
@@ -186,7 +190,7 @@ void main() {
             ),
           ),
           KitHeroCard(
-            title: "Today's *letter*",
+            title: "Today's letter",
             marker: 'No. 128',
             standfirst: 'Drawn from what you added this week.',
             stats: const [KitStat('7', 'sources'), KitStat('12m', 'read')],
@@ -195,6 +199,7 @@ void main() {
         ],
       ),
       size: const Size(720, 720),
+      part: AppPart.letters,
     );
   });
 
@@ -216,6 +221,7 @@ void main() {
         ],
       ),
       size: const Size(720, 240),
+      part: AppPart.study,
     );
   });
 }

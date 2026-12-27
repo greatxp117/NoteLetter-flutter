@@ -64,8 +64,14 @@ void main() {
     expect(find.text('This shelf could not be read.'), findsOneWidget);
     expect(find.text('Shelf Not Found'), findsNothing);
     expect(find.text('This shelf may have been deleted.'), findsNothing);
-    // Direction D: the frame's title is *Shelf* over the §14.1 block.
-    expect(find.text('Shelf'), findsOneWidget);
+    // Direction D: the frame's title is *Shelf*, as its folio is, over the
+    // §14.1 block.
+    expect(find.text('Shelf'), findsNWidgets(2));
+    expect(
+        tester
+            .widgetList<Text>(find.text('Shelf'))
+            .map((w) => w.style?.fontFamily),
+        contains(AppTheme.fontSerif));
   });
 
   testWidgets('a read without the shelf is still not found', (tester) async {

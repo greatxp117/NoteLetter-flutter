@@ -101,24 +101,25 @@ class _FolderContentsState extends State<FolderContents> {
   @override
   Widget build(BuildContext context) {
     if (!_open) {
-      return KitSettingLink('What’s in here?', icon: null, onTap: _run);
+      return KitSettingLink('What’s in here?',
+          icon: null, fontSize: 12, onTap: _run);
     }
     final t = Tokens.of(context);
     TextStyle note(double size) =>
-        KitText.lede(context, fontSize: size, height: size * 1.5)
-            .copyWith(color: t.fgSubtle);
+        KitCloudNote.styleOf(context, fontSize: size);
     final s = _scan;
     final children = <Widget>[];
 
     if (_busy) {
       children.add(Row(mainAxisSize: MainAxisSize.min, children: [
-        Text('Counting', style: note(12)),
+        Text('Counting', style: note(14)),
         KitBusyMark(size: 12, color: Tokens.of(context).fgMuted),
       ]));
     } else if (_error != null) {
       children
-        ..add(KitFailureInline(_error!, dense: true))
-        ..add(KitSettingLink('Try again', icon: null, onTap: _run));
+        ..add(KitFailureInline(_error!))
+        ..add(KitSettingLink('Try again',
+            icon: null, fontSize: 12, onTap: _run));
     } else if (s != null) {
       final scanned = (s['scanned'] as Map?) ?? const {};
       final files = (scanned['files'] as num?)?.toInt() ?? 0;
@@ -147,7 +148,7 @@ class _FolderContentsState extends State<FolderContents> {
             readable.isNotEmpty
                 ? '$floor$readable'
                 : 'Nothing in here NoteLetter can read.',
-            style: KitText.ui(context),
+            style: KitText.ui(context, height: 24),
           ),
         ));
       }
@@ -160,7 +161,7 @@ class _FolderContentsState extends State<FolderContents> {
           padding: const EdgeInsets.only(top: 4),
           child: Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 6,
+            spacing: 4,
             children: [
               Text(
                 [
@@ -190,6 +191,7 @@ class _FolderContentsState extends State<FolderContents> {
     }
 
     return Container(
+      width: double.infinity,
       margin: const EdgeInsets.only(top: 4),
       padding: const EdgeInsets.only(left: 10),
       decoration: BoxDecoration(

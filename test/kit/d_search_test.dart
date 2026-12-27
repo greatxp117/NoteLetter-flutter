@@ -11,6 +11,7 @@ import 'package:flutter_app/models/cohesive_reading.dart';
 import 'package:flutter_app/models/document.dart';
 import 'package:flutter_app/models/search_result.dart';
 import 'package:flutter_app/models/tag.dart';
+import 'package:flutter_app/pages/search/result_d.dart';
 import 'package:flutter_app/pages/search_page.dart';
 import 'package:flutter_app/services/firestore_service.dart';
 import 'package:flutter_app/shared/local_flags.dart';
@@ -200,8 +201,8 @@ Future<void> _ask(WidgetTester tester, String q) async {
   await _frames(tester);
 }
 
-/// The folio as the masthead draws it: caps, the separator's no-break space.
-String _folio(String s) => kitFolioText(s).toUpperCase();
+/// The folio as the masthead draws it: the separator's no-break space.
+String _folio(String s) => kitFolioText(s);
 
 const _idle = 'Ask in plain language. Your library is searched by meaning, so '
     'the words do not have to match.';
@@ -211,7 +212,7 @@ const _idle = 'Ask in plain language. Your library is searched by meaning, so '
 /// they fit on a device.
 Future<void> _loadFonts() async {
   const faces = {
-    'Geist': ['Geist-Regular.ttf', 'Geist-Medium.ttf', 'Geist-SemiBold.ttf'],
+    'Geist': ['Geist-Variable.ttf'],
     'Geist Mono': ['GeistMono-Regular.ttf', 'GeistMono-Medium.ttf'],
     'Source Serif 4': [
       'SourceSerif4-Variable.ttf',
@@ -396,7 +397,7 @@ void main() {
   // Kind stands alone either way).
   group('the sheet leads with its switches', () {
     List<String> order(WidgetTester tester) {
-      final labels = ['READ AS', 'BREADTH', 'KIND']
+      final labels = ['Read as', 'Breadth', 'Kind']
           .where((l) => find.text(l).evaluate().isNotEmpty)
           .toList();
       labels.sort((a, b) => tester
@@ -409,10 +410,10 @@ void main() {
     testWidgets('Read as, then Breadth while Cohesive, then Kind',
         (tester) async {
       await _pump(tester, _Search(), _Reads(docs: const []));
-      expect(order(tester), ['READ AS', 'KIND']);
+      expect(order(tester), ['Read as', 'Kind']);
       await tester.tap(find.text('Cohesive'));
       await _frames(tester);
-      expect(order(tester), ['READ AS', 'BREADTH', 'KIND']);
+      expect(order(tester), ['Read as', 'Breadth', 'Kind']);
     });
 
     testWidgets('with generative AI off there is only Kind', (tester) async {
@@ -421,7 +422,7 @@ void main() {
       final ai = AiSettingsNotifier(subscribe: () => ctl.stream)..start();
       ctl.add({'generativeAI': false});
       await _pump(tester, _Search(), _Reads(docs: const []), ai: ai);
-      expect(order(tester), ['KIND']);
+      expect(order(tester), ['Kind']);
     });
   });
 
@@ -429,7 +430,7 @@ void main() {
     testWidgets('Kind, and Read as over its note; Breadth only while '
         'Cohesive', (tester) async {
       await _pump(tester, _Search(), _Reads(docs: const []));
-      expect(find.text('KIND'), findsOneWidget);
+      expect(find.text('Kind'), findsOneWidget);
       expect(find.byType(KitFacet), findsOneWidget);
       for (final (_, label) in searchKinds) {
         expect(find.text(label), findsOneWidget, reason: label);
@@ -438,16 +439,16 @@ void main() {
           tester.getRect(find.text('All sources')).top,
           lessThan(tester.getRect(find.text('Books & PDFs')).top));
       // shellAiOn is true today (F-144 wires the setting): Read as is drawn.
-      expect(find.text('READ AS'), findsOneWidget);
+      expect(find.text('Read as'), findsOneWidget);
       expect(find.text('Passages'), findsOneWidget);
       expect(find.text('Cohesive'), findsOneWidget);
       expect(find.text('Each passage on its own, the closest first.'),
           findsOneWidget);
-      expect(find.text('BREADTH'), findsNothing);
+      expect(find.text('Breadth'), findsNothing);
 
       await tester.tap(find.text('Cohesive'));
       await _frames(tester);
-      expect(find.text('BREADTH'), findsOneWidget);
+      expect(find.text('Breadth'), findsOneWidget);
       for (final l in ['Tighter', 'Normal', 'Broader']) {
         expect(find.text(l), findsOneWidget);
       }
@@ -478,7 +479,7 @@ void main() {
       expect(peek, findsOneWidget);
       expect(find.descendant(of: peek, matching: find.text('All sources')),
           findsOneWidget);
-      expect(find.descendant(of: peek, matching: find.text('PASSAGES')),
+      expect(find.descendant(of: peek, matching: find.text('Passages')),
           findsOneWidget);
       expect(find.descendant(of: peek, matching: findKitIcon(Icons.tune)),
           findsOneWidget);
@@ -491,8 +492,16 @@ void main() {
   });
 
   group('a result', () {
+    // The mark is the box painted behind the passage's lines.
+    bool marked(WidgetTester tester, int n) => find
+        .ancestor(
+            of: find.byKey(ValueKey('search-passage-$n')),
+            matching: find.byType(SearchMark))
+        .evaluate()
+        .isNotEmpty;
+
     testWidgets('its anatomy: rank, title, kind label, shelf, score, the '
-        'marked passage, the two links', (tester) async {
+        'passage in plain ink, the two links', (tester) async {
       final search = _Search()..next = [_result('c1'), _result('c2',
           title: 'Pasta Fundamentals', type: 'article', score: 0.1, tags: [])];
       await _pump(tester, search, _Reads(docs: const [], tags: [_fin]));
@@ -500,26 +509,17 @@ void main() {
       expect(find.text('Two passages, ranked by meaning.'), findsOneWidget);
       expect(find.text('01'), findsOneWidget);
       expect(find.text('02'), findsOneWidget);
-      expect(find.text(kitTypeLabel('pdf').toUpperCase()), findsOneWidget);
-      expect(find.text(kitTypeLabel('article').toUpperCase()), findsOneWidget);
+      expect(find.text(kitTypeLabel('pdf')), findsOneWidget);
+      expect(find.text(kitTypeLabel('article')), findsOneWidget);
       expect(find.text('Finance'), findsOneWidget,
           reason: 'the first row\'s shelf; the second has none');
       expect(find.text('0.85'), findsOneWidget);
       expect(find.text('0.10'), findsOneWidget);
-      expect(findKitIcon(Icons.menu_book_outlined), findsNWidgets(2),
-          reason: 'Open source wears the book');
+      expect(findKitIcon(KitPassageAction.openSource(onTap: () {}).icon),
+          findsNWidgets(2), reason: 'Open source wears the book');
       expect(find.text('Read it in context'), findsNWidgets(2));
-      final mark = find.byKey(const ValueKey('search-passage-1'));
-      final rich = tester.widget<RichText>(
-          find.descendant(of: mark, matching: find.byType(RichText)).first);
-      // `visitChildren` only visits spans that carry text; the mark is a span
-      // of spans, so the tree is walked by hand.
-      bool marks(InlineSpan span) =>
-          span.style?.backgroundColor != null ||
-          (span is TextSpan && (span.children ?? const []).any(marks));
-      final marked = marks(rich.text);
-      expect(marked, isTrue,
-          reason: 'the matched passage is marked (--highlight)');
+      expect(marked(tester, 1), isFalse,
+          reason: 'every folded row is a match: a mark on each says nothing');
     });
 
     testWidgets('opens in place among its neighbours; one row at a time; '
@@ -550,6 +550,9 @@ void main() {
           find.text('The passage before it.', findRichText: true));
       final match = tester.getRect(find.byKey(const ValueKey('search-passage-1')));
       expect(before.bottom, lessThanOrEqualTo(match.top));
+      expect(marked(tester, 1), isTrue,
+          reason: 'among its neighbors the match is marked (--highlight)');
+      expect(marked(tester, 2), isFalse);
 
       // The second row's title opens it and folds the first.
       await tester.tap(find.byKey(const ValueKey('search-title-2')));

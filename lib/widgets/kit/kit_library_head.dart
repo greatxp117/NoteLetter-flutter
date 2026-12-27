@@ -136,7 +136,7 @@ class KitSetupChecklist extends StatelessWidget {
         Flexible(
           child: Text('$done of ${steps.length} set up',
               style: KitText.ui(context, color: t.fgMuted)
-                  .copyWith(fontSize: 14)),
+                  .copyWith(fontSize: 14, height: 16 / 14)),
         ),
       ]);
       // No bottom margin: the search row's 22 above it is the gap. CSS
@@ -164,7 +164,6 @@ class KitSetupChecklist extends StatelessWidget {
               if (!expanded && remaining.isNotEmpty) ...[
                 const SizedBox(height: AppSpacing.s3),
                 pills,
-                const SizedBox(height: AppSpacing.s2),
               ],
             ] else
               Row(children: [
@@ -343,8 +342,8 @@ class _SetupPill extends StatelessWidget {
             borderRadius: BorderRadius.circular(999),
           ),
           child: Text(label,
-              style: KitText.ui(context, color: t.fgMuted)
-                  .copyWith(fontSize: large ? 14 : 12)),
+              style: KitText.ui(context, color: t.fgMuted).copyWith(
+                  fontSize: large ? 14 : 12, height: large ? 16 / 14 : 14 / 12)),
         ),
       ),
     );
@@ -353,9 +352,9 @@ class _SetupPill extends StatelessWidget {
 
 /// `.lib-actions` — the Library's search field and its Add a source button.
 /// The field is a button that opens search (`Search your library by
-/// meaning…`, italic serif, the `Vector` mode pill and the ⌘K hint on a wide
-/// screen); Add a source is the accent primary. Below the compact width they
-/// stack — the field, then Add a source full width and centred.
+/// meaning…` in the reading face, and the `Vector` mode pill on a wide
+/// screen); Add a source is the solid primary. Below the compact width they
+/// stack — the field, then Add a source full width and centered.
 class KitLibraryActions extends StatelessWidget {
   final VoidCallback onSearch;
   final VoidCallback onAdd;
@@ -395,10 +394,9 @@ class KitLibraryActions extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.serif(
-                    SerifRole.aside,
+                    SerifRole.reading,
                     t,
                     fontSize: phone ? 16 : 18,
-                    fontStyle: FontStyle.italic,
                     color: t.fgSubtle,
                   ),
                 ),
@@ -412,11 +410,8 @@ class KitLibraryActions extends StatelessWidget {
                     color: t.accentSoft,
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  child: Text('VECTOR',
-                      style: AppTheme.mono(
-                          fontSize: 10,
-                          letterSpacing: 0.8,
-                          color: t.accentText)),
+                  child: Text('Vector',
+                      style: KitText.labelSmall(context, color: t.accentText)),
                 ),
               ],
             ],
@@ -437,7 +432,7 @@ class KitLibraryActions extends StatelessWidget {
               ? const EdgeInsets.symmetric(horizontal: 16, vertical: 13)
               : const EdgeInsets.fromLTRB(16, 0, 18, 0),
           decoration: BoxDecoration(
-            color: t.accent,
+            color: t.solid,
             borderRadius: AppRadius.lgR,
             boxShadow: AppShadows.s1,
           ),
@@ -445,10 +440,10 @@ class KitLibraryActions extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              KitIcon(Icons.add, size: 16, color: t.accentFg),
+              KitIcon(Icons.add, size: 16, color: t.solidFg),
               const SizedBox(width: 9),
               Text('Add a source',
-                  style: KitText.ui(context, color: t.accentFg).copyWith(
+                  style: KitText.ui(context, color: t.solidFg).copyWith(
                       fontSize: 14, fontWeight: FontWeight.w500)),
             ],
           ),

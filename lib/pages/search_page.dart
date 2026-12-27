@@ -235,6 +235,13 @@ class _SearchPageState extends State<SearchPage> {
       return;
     }
 
+    // The parser reads the canon from an asset, once; until it is in, nothing
+    // is a citation.
+    if (LocalFlags.scripture.value) {
+      await ScriptureCanon.load();
+      if (!mounted) return;
+    }
+
     // The client parse decides WHICH QUESTION is being asked, cheaply enough
     // to have been the reason ADR-027 §2 keeps parsing client-side at all.
     // `looksLikeCitation` is the free prefilter; a false positive costs
@@ -772,6 +779,9 @@ class _FiltersSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A finger's options in the sheet that drops from the bar.
+    final tall =
+        (KitSheetScope.maybeOf(context)?.dock ?? false) ? 36.0 : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -786,6 +796,7 @@ class _FiltersSheet extends StatelessWidget {
             child: KitSlideSwitch<String>(
               key: const ValueKey('search-mode'),
               label: 'Result mode',
+              height: tall,
               value: cohesive ? 'cohesive' : 'passages',
               onChanged: onMode,
               options: const [
@@ -804,6 +815,7 @@ class _FiltersSheet extends StatelessWidget {
               child: KitSlideSwitch<String>(
                 key: const ValueKey('search-breadth'),
                 label: 'Breadth',
+                height: tall,
                 value: breadth,
                 onChanged: onBreadth,
                 options: [
@@ -812,10 +824,10 @@ class _FiltersSheet extends StatelessWidget {
               ),
             ),
           ],
+          const SizedBox(height: 26),
         ],
         KitFacet(
           label: 'Kind',
-          first: !aiOn,
           value: filter,
           onChanged: onFilter,
           items: [
@@ -841,10 +853,17 @@ class _ScriptureSheet extends StatelessWidget {
         const KitDLabel('Scripture', first: true),
         const KitDNote(
             'A citation is read verse by verse, beside the passages on your '
-            'shelves that answer it.'),
-        Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: KitHxLink('Search everything instead', onTap: onLeave),
+            'shelves that answer it.',
+            top: KitDNote.underLabel),
+        KitReach(
+          child: Row(
+            children: [
+              const SizedBox(height: 24),
+              Flexible(
+                child: KitHxLink('Search everything instead', onTap: onLeave),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -854,8 +873,8 @@ class _ScriptureSheet extends StatelessWidget {
 // ── No query ────────────────────────────────────────────────────────────────
 
 /// What the column holds before a search: a small SectionHead (§31) *Try
-/// searching for*, then the suggestions as italic serif prompts, each led by
-/// an accent arrow; one runs that search (web `.dp-try .hx-prompts`).
+/// searching for*, then the suggestions as serif prompts, each led by an
+/// accent arrow; one runs that search (web `.dp-try .hx-prompts`).
 class _TrySearching extends StatelessWidget {
   final ValueChanged<String> onPick;
   const _TrySearching({required this.onPick});
@@ -876,9 +895,10 @@ class _TrySearching extends StatelessWidget {
   }
 }
 
-/// `.hx-prompt` — `6px 2px` (and 8 of side room), the arrow (sans 13 `--accent-text`) 9 before
-/// the italic serif 17/24 in `--fg-muted`, `--fg` under a fine pointer; a 2px
-/// accent focus ring.
+/// `.hx-prompt` — `6px 2px` (and 8 of side room), the arrow (sans 13
+/// `--accent-text`) 9 before a question a reader might ask, so in the reading
+/// serif: 17/24 in `--fg-muted`, `--fg` under a fine pointer; a 2px accent
+/// focus ring.
 class _Prompt extends StatelessWidget {
   final String text;
   final VoidCallback onTap;
@@ -907,16 +927,17 @@ class _Prompt extends StatelessWidget {
           textBaseline: TextBaseline.alphabetic,
           children: [
             ExcludeSemantics(
-              child: Text('→', style: KitText.ui(context, color: t.accentText)),
+              // On the question's line height, as web's: the two share a
+              // baseline, and the row is the 26 that takes.
+              child: Text('→',
+                  style: KitText.ui(context, color: t.accentText, height: 24)),
             ),
             const SizedBox(width: 9),
             Flexible(
               child: Text(
                 text,
-                style: KitText.lede(context,
-                    fontSize: 17,
-                    height: 24,
-                    color: hover ? t.fg : t.fgMuted),
+                style: KitText.bodyReading(context,
+                    fontSize: 17, height: 24, color: hover ? t.fg : t.fgMuted),
               ),
             ),
           ],

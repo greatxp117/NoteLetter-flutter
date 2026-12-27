@@ -9,6 +9,7 @@ import 'kit_d_parts.dart' show KitShelfTag;
 import 'kit_failure.dart' show KitFailureInline;
 import '../../theme/app_motion.dart';
 import 'kit_icon.dart';
+import 'kit_text.dart' show KitPretty;
 
 /// The **letter configuration form** — the reference's `.cfg-*` groups
 /// (`LetterSettings.jsx`, `app-responsive.css` `.cfg-*`, `app-scripture.css`
@@ -71,16 +72,16 @@ class KitConfigToggle extends StatelessWidget {
           duration: AppMotion.durFast,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           decoration: BoxDecoration(
-            color: value ? t.accentChipBg : t.surfaceSunken,
+            color: value ? t.surface : t.surfaceSunken,
             borderRadius: AppRadius.mdR,
-            border: Border.all(color: value ? t.accentChipBorder : t.border),
+            border: Border.all(color: t.border),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
                 padding: const EdgeInsets.only(top: 1),
-                child: KitIcon(icon, size: 17, color: t.accentText),
+                child: KitIcon(icon, size: 17, color: t.fgMuted),
               ),
               const SizedBox(width: 11),
               Expanded(
@@ -92,18 +93,21 @@ class KitConfigToggle extends StatelessWidget {
                       style: TextStyle(
                         fontFamily: AppTheme.fontSans,
                         fontSize: 13.5,
+                        height: 24 / 13.5,
                         fontWeight: FontWeight.w600,
                         color: t.fg,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      description,
-                      style: TextStyle(
-                        fontFamily: AppTheme.fontSans,
-                        fontSize: 12,
-                        height: 18 / 12,
-                        color: value ? t.fgLede : t.fgMuted,
+                    KitPretty(
+                      child: Text(
+                        description,
+                        style: TextStyle(
+                          fontFamily: AppTheme.fontSans,
+                          fontSize: 12,
+                          height: 18 / 12,
+                          color: value ? t.fgLede : t.fgMuted,
+                        ),
                       ),
                     ),
                   ],
@@ -214,6 +218,7 @@ class KitConfigField extends StatelessWidget {
                   style: TextStyle(
                     fontFamily: AppTheme.fontSans,
                     fontSize: 12.5,
+                    height: 24 / 12.5,
                     fontWeight: FontWeight.w600,
                     color: t.fg,
                   ),
@@ -275,7 +280,6 @@ class KitConfigFoot extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     return Container(
-      margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.only(top: 14),
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: t.rule)),
@@ -301,7 +305,13 @@ class KitConfigStatic extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text,
-    style: AppTheme.serif(SerifRole.reading, Tokens.of(context), fontSize: 15, color: Tokens.of(context).fg),
+    style: AppTheme.serif(
+      SerifRole.reading,
+      Tokens.of(context),
+      fontSize: 15,
+      height: 24 / 15,
+      color: Tokens.of(context).fg,
+    ),
   );
 }
 
@@ -362,7 +372,9 @@ class KitSourceToggle extends StatelessWidget {
             children: [
               Expanded(
                 child: Wrap(
-                  spacing: 8,
+                  // 4 after the path, which the shelf's name completes, and 8
+                  // before the note (`.df-path`).
+                  spacing: 4,
                   runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
@@ -371,7 +383,11 @@ class KitSourceToggle extends StatelessWidget {
                       title: label,
                       color: AppColors.shelfColor(colorToken, dark: t.isDark), // pair-ok: a shelf's stored colour is a fixed data token
                     ),
-                    if (note != null) Text(note!, style: aside),
+                    if (note != null)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4),
+                        child: Text(note!, style: aside),
+                      ),
                   ],
                 ),
               ),

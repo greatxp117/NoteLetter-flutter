@@ -84,7 +84,7 @@ void main() {
 
     testWidgets('every required part, in order', (tester) async {
       await pump(tester);
-      final label = top(tester, 'PRIORITY');
+      final label = top(tester, 'Priority');
       final track = tester.getTopLeft(find.byType(KitSlideSwitch<String>)).dy;
       final sentence = top(tester, KitAddPriority.sentence);
       final pin = top(tester, KitAddPriority.pinTitle);

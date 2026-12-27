@@ -154,6 +154,9 @@ final Map<IconData, String> _webFor = {
   // §53's sync mark (5.118.0, ADR-311): web's turn and cloud.
   Icons.sync_rounded: 'IcoSync',
   Icons.cloud_outlined: 'IcoCloud',
+  Icons.archive_outlined: 'IcoArchive',
+  Icons.style_outlined: 'IcoCards',
+  Icons.person_outline: 'IcoUser',
 };
 
 /// [Icon], drawn in web's hand where web has the glyph (see the file's head).
@@ -195,10 +198,17 @@ class KitIcon extends StatelessWidget {
     final theme = IconTheme.of(context);
     final s = size ?? theme.size ?? 24;
     final c = color ?? theme.color ?? Theme.of(context).colorScheme.onSurface;
+    // Laid out as [Icon] lays out: a box of its own size, and the glyph at that
+    // size in the middle of whatever a parent makes the box fill.
     final glyph = SizedBox.square(
       dimension: s,
-      child: CustomPaint(
-        painter: KitWebIconPainter(shapes, c, filled: kitWebIconFilled(i)),
+      child: Center(
+        child: SizedBox.square(
+          dimension: s,
+          child: CustomPaint(
+            painter: KitWebIconPainter(shapes, c, filled: kitWebIconFilled(i)),
+          ),
+        ),
       ),
     );
     if (semanticLabel == null) return ExcludeSemantics(child: glyph);

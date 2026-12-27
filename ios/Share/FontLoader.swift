@@ -1,7 +1,7 @@
 import CoreText
 import Foundation
 
-/// Registers the bundled Source Serif 4 / Geist / Geist Mono variable fonts
+/// Registers the bundled Source Serif 4 and Geist variable fonts
 /// at runtime so they don't require UIAppFonts entries in Info.plist.
 enum FontLoader {
     static func registerBundledFonts() {
@@ -10,8 +10,7 @@ enum FontLoader {
             // into the extension's bundle by its Resources phase.
             "SourceSerif4-Variable",
             "SourceSerif4-Italic-Variable",
-            "Geist-Light", "Geist-Regular", "Geist-Medium", "Geist-SemiBold", "Geist-Bold",
-            "GeistMono-Regular", "GeistMono-Medium",
+            "Geist-Variable",
         ]
         for name in names {
             guard let url = Bundle.main.url(forResource: name, withExtension: "ttf") else { continue }

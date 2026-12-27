@@ -110,8 +110,7 @@ class _SyllabusPlanEditorState extends State<SyllabusPlanEditor> {
   /// Web's `.st-card` (F-235): the editor is one card — the sentence, the
   /// topics as `.st-plan-row`s of sunken UI-sans fields with the date beside
   /// (under, on a phone) and the bordered remove, the add row, the
-  /// assessments, the fine print, and Apply — not KitTextField's mono data
-  /// face laid on the sheet with a text-button date.
+  /// assessments, the fine print, and Apply.
   @override
   Widget build(BuildContext context) {
     final notes = (widget.proposal['notes'] as String?) ?? '';

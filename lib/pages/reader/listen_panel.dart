@@ -305,25 +305,21 @@ class _ListenPanelState extends State<ListenPanel> {
       // is the wrong result, not a slower one (reader.md §Listen; F-184).
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         ui.intro('Listen', _note),
-        ui.empty(
-          KitQuill.icon,
+        ReaderEmpty(
           'No narration yet.',
           'Generate an audio reading of this source.',
+          around: const EdgeInsets.only(top: 4, bottom: 16),
           action: KitButton.primary(
             _generating ? 'Generating' : 'Generate audio',
             icon: Icons.auto_awesome,
             busy: _generating,
             onPressed: _generating ? null : _generate,
           ),
+          // §14.2 — the inline rejection at the control that asked; the
+          // PLAN_LIMIT refusal (4.79.0) is the server's sentence and reads
+          // exactly as it does everywhere else.
+          failure: shownError,
         ),
-        if (shownError != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            // §14.2 — the inline rejection at the control that asked, in the
-            // kit's widget (F-36); the PLAN_LIMIT refusal (4.79.0) is the
-            // server's sentence and reads exactly as it does everywhere else.
-            child: Center(child: KitFailureInline(shownError)),
-          ),
       ]);
     }
 
@@ -358,15 +354,14 @@ class _ListenPanelState extends State<ListenPanel> {
         player: widget.player,
         child: ListenPlayerCard(
           seal: KitQuill(size: 24, color: t.seal),
-          eyebrow: 'NOW READING',
+          eyebrow: 'Now reading',
           title: widget.doc.title.isEmpty ? 'Untitled' : widget.doc.title,
           view: view,
           error: shownError,
         ),
       ),
       const SizedBox(height: 30),
-      ui.eyebrow('Transcript'),
-      const SizedBox(height: 12),
+      ui.textHead(context, 'Transcript'),
       // `.lt-line` — the reading serif at 18/30 in `--fg-muted`, `--fg-lede`
       // once spoken, and `--fg` on `--accent-chip-bg` with an accent rule at
       // its left edge while it is the line playing. A tapped line starts this
@@ -392,10 +387,12 @@ class _ListenPanelState extends State<ListenPanel> {
                     color: isActive ? t.accent : Colors.transparent),
               ),
             ),
-            child: Text(
-              widget.paras[i],
-              style: KitText.bodyReading(context,
-                  color: isActive ? t.fg : (spoken ? t.fgLede : t.fgMuted)),
+            child: KitPretty(
+              child: Text(
+                widget.paras[i],
+                style: KitText.bodyReading(context,
+                    color: isActive ? t.fg : (spoken ? t.fgLede : t.fgMuted)),
+              ),
             ),
           ),
         );

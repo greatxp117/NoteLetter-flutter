@@ -85,6 +85,9 @@ class ShelfAlso extends StatefulWidget {
   /// Opens §Deleting a shelf's confirmation; nothing is deleted from here.
   final VoidCallback onDelete;
 
+  /// In a §15 sheet's form, whose parts stand 14 apart: the label too.
+  final bool form;
+
   const ShelfAlso({
     super.key,
     required this.shelf,
@@ -92,6 +95,7 @@ class ShelfAlso extends StatefulWidget {
     required this.canBackfill,
     required this.onDelete,
     this.held = false,
+    this.form = false,
   });
 
   @override
@@ -157,6 +161,7 @@ class _ShelfAlsoState extends State<ShelfAlso> {
     final held = widget.held;
     return KitSheetAlso(
       children: [
+        if (widget.form) const SizedBox(height: 14),
         if (widget.canBackfill && !_found)
           KitAlsoButton(
             _finding ? 'Asking' : 'Find sources for this shelf',

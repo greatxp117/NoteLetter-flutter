@@ -17,12 +17,14 @@ import '../../theme/tokens.dart';
 import 'kit_controls.dart' show KitCheckRow;
 import 'kit_d_parts.dart'
     show KitDScope, KitShelfTag, KitSlideOption, KitSlideSwitch, KitSlideVariant;
+import 'kit_dash.dart';
 import 'kit_failure.dart';
 import 'kit_keyboard.dart' show KitKeyboardRegion;
 import 'kit_busy_mark.dart';
 import '../../theme/app_motion.dart';
 import 'kit_icon.dart';
 import 'kit_leave.dart';
+import 'kit_text.dart';
 
 /// One chip in a §20 row: the shelf, and whether the item has it only because
 /// its document does (the muted weight).
@@ -40,8 +42,8 @@ class KitShelfChip {
 /// until the host's call resolves and it rebuilds with new chips. While a write
 /// is in flight ([busy]) every control is disabled.
 ///
-/// Required parts: an optional mono caps [label] ·
-/// one chip per shelf — a 6px dot in its stored colour, hairline-bordered, the
+/// Required parts: an optional [label] ·
+/// one chip per shelf — a 6px dot in its stored color, hairline-bordered, the
 /// title, a remove control whose accessible name says what comes off what · the
 /// dashed `+ Shelf` add control, **always present** · the §14.2 inline
 /// rejection in its dense form beside the row.
@@ -132,7 +134,7 @@ class _KitShelfChipEditorState extends State<KitShelfChipEditor>
     final label = widget.label;
     // Direction D (kit §35, the Filing form; web `.hx-d .ms-shelves`): on a D
     // page every chip is §35's cloth label with its remove control inside, and
-    // the add control is the label's height, dashed, italic `+ Shelf`.
+    // the add control is the label's height, dashed, `+ Shelf` in its serif.
     final d = KitDScope.of(context);
     return Wrap(
       spacing: d ? 8 : 5,
@@ -142,8 +144,8 @@ class _KitShelfChipEditorState extends State<KitShelfChipEditor>
         if (label != null)
           Padding(
             padding: const EdgeInsets.only(right: 5),
-            child: Text(label.toUpperCase(),
-                style: d ? _labelStyleD(t) : _labelStyle(t)),
+            child: Text(label,
+                style: KitText.label(context, color: t.fgSubtle)),
           ),
         for (final c in widget.chips)
           d ? _tag(context, t, c) : _chip(context, t, c),
@@ -327,7 +329,7 @@ class KitShelvesRead extends InheritedWidget {
 /// §20.3 · Shelves at add (5.73.0, ADR-238) — §20 over a LOCAL choice, for a
 /// host that adds something that does not exist yet (web `shared/AddShelves.jsx`).
 ///
-/// Required parts: the caps label *Shelves* · the §20 row, with §20.1's picker
+/// Required parts: the label *Shelves* · the §20 row, with §20.1's picker
 /// and its create row · [sentence], verbatim, or at [max] chosen [sentenceFull]
 /// with the add control held · the host's own §14.2 line, which this does not
 /// draw · a refused tags read's line ([KitShelvesRead]) in the sentence's
@@ -381,9 +383,8 @@ class KitAddShelves extends StatelessWidget {
           children: [
             // The label sits above the row here (`.add-shelves-l`), not beside
             // it as the reader's does, so it is not the editor's own [label].
-            Text('SHELVES',
-                style: AppTheme.mono(
-                    fontSize: 10, letterSpacing: 1.3, color: t.fgSubtle)),
+            Text('Shelves',
+                style: KitText.label(context, color: t.fgSubtle)),
             const SizedBox(height: 6),
             KitShelfChipEditor(
               chips: [for (final s in chosen.chips) KitShelfChip(s)],
@@ -405,11 +406,7 @@ class KitAddShelves extends StatelessWidget {
               KitFailureInline(refused)
             else
               Text(full ? sentenceFull : sentence,
-                  style: TextStyle(
-                      fontFamily: AppTheme.fontSans,
-                      fontSize: 12,
-                      height: 16 / 12,
-                      color: t.fgMuted)),
+                  style: KitText.small(context, height: 16)),
           ],
         );
       },
@@ -419,7 +416,7 @@ class KitAddShelves extends StatelessWidget {
 
 /// Kit §20.4 — Priority and pin at add (5.101.0, ADR-294; web
 /// `shared/AddPriority.jsx`). Drawn under [KitAddShelves] in its column, by the
-/// host that holds [chosen]: the caps label, §34's switch in its priority
+/// host that holds [chosen]: the label, §34's switch in its priority
 /// variant (Default · Low · Normal · High), the sentence, and §6.10's check
 /// row. A draft: the switch moves with the press and the box ticks at once —
 /// nothing is written until the host adds, which reads [ChosenWeight.weight].
@@ -448,9 +445,8 @@ class KitAddPriority extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           // §20.3's label (`.add-shelves-l`), 6 above the switch.
-          Text('PRIORITY',
-              style: AppTheme.mono(
-                  fontSize: 10, letterSpacing: 1.3, color: t.fgSubtle)),
+          Text('Priority',
+              style: KitText.label(context, color: t.fgSubtle)),
           const SizedBox(height: 6),
           // At its own width, from the leading edge (`justify-items: start`).
           // A column narrower than the track — a large text scale on the
@@ -473,12 +469,7 @@ class KitAddPriority extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           // §20.3's sentence (`.add-shelves-s`).
-          Text(sentence,
-              style: TextStyle(
-                  fontFamily: AppTheme.fontSans,
-                  fontSize: 12,
-                  height: 16 / 12,
-                  color: t.fgMuted)),
+          Text(sentence, style: KitText.small(context, height: 16)),
           // `.add-priority .add-pin { margin-top: 4px }` over the block's 6.
           const SizedBox(height: 10),
           KitCheckRow(
@@ -874,22 +865,15 @@ class KitFixedShelfRow extends StatelessWidget {
       );
 }
 
-TextStyle _labelStyle(Tokens t) => AppTheme.mono(
-    fontSize: 10, letterSpacing: 1, color: t.fgSubtle);
-
 TextStyle _chipStyle(Color c) =>
     TextStyle(fontFamily: AppTheme.fontSans, fontSize: 11, color: c);
 
-/// The D page's row label (web `.rx .doc-shelves-label`): mono 10.5, `.12em`.
-TextStyle _labelStyleD(Tokens t) => AppTheme.mono(
-    fontSize: 10.5, letterSpacing: 0.12 * 10.5, color: t.fgSubtle);
-
 /// The add control beside §35's labels (web `.hx-d .ms-shelf-plus`): serif
-/// 15/1, italic, `--fg-muted`.
+/// 15/1 at `--fg-muted`.
 TextStyle _tagStyleD(Tokens t) => AppTheme.serif(
     SerifRole.reading,
     t,
-    fontSize: 15, height: 1, fontStyle: FontStyle.italic, color: t.fgMuted);
+    fontSize: 15, height: 1, color: t.fgMuted);
 
 /// §20.1's panel. A combobox: focus stays in the search field, one row is
 /// active, ↑/↓ move it through the list and on to the create row (stopping at
@@ -1123,7 +1107,11 @@ class _ShelfPickerPanelState extends State<_ShelfPickerPanel> {
                         if (st.empty != null)
                           Padding(
                             padding: const EdgeInsets.fromLTRB(8, 7, 8, 8),
-                            child: Text(st.empty!, style: _emptyStyle(t)),
+                            child: Text(st.empty!,
+                                style: KitText.said(context,
+                                    fontSize: 13.5,
+                                    height: 1.45,
+                                    color: t.fgMuted)),
                           ),
                         // `.shelf-pick-fail { padding: 7px 8px 8px }`.
                         if (refused != null)
@@ -1202,11 +1190,10 @@ class _ShelfPickerPanelState extends State<_ShelfPickerPanel> {
                     contentPadding: EdgeInsets.zero,
                     hintText: 'Find or create a shelf…',
                     hintStyle: AppTheme.serif(
-                        SerifRole.aside,
+                        SerifRole.reading,
                         t,
                         fontSize: 16,
                         height: 22 / 16,
-                        fontStyle: FontStyle.italic,
                         color: t.fgSubtle),
                   ),
                 ),
@@ -1291,11 +1278,11 @@ class _ShelfPickerPanelState extends State<_ShelfPickerPanel> {
         ),
         // Only a stored count is a figure (ADR-109). `--fg-muted`, not
         // `--fg-subtle`: it sits on the active row's `--hover-strong`, where
-        // the quieter tier measured under the 11px text floor on the web.
+        // the quieter tier measured under the small-text floor on the web.
         if (r.shelf.documentCountStored) ...[
           const SizedBox(width: 9),
           Text('${r.shelf.documentCount}',
-              style: AppTheme.mono(fontSize: 11, color: t.fgMuted)),
+              style: KitText.count(context, color: t.fgMuted)),
         ],
         if (widget.selected == r.shelf.id) ..._check(t),
       ],
@@ -1328,6 +1315,7 @@ class _ShelfPickerPanelState extends State<_ShelfPickerPanel> {
           Container(
             width: 18,
             height: 18,
+            alignment: Alignment.center,
             decoration:
                 BoxDecoration(color: t.accentSoft, shape: BoxShape.circle),
             child: KitIcon(Icons.add, size: 12, color: t.accentText),
@@ -1354,11 +1342,6 @@ class _ShelfPickerPanelState extends State<_ShelfPickerPanel> {
 
 TextStyle _rowStyle(Tokens t) => TextStyle(
     fontFamily: AppTheme.fontSans, fontSize: 13, height: 1.3, color: t.fg);
-
-TextStyle _emptyStyle(Tokens t) => AppTheme.serif(
-    SerifRole.aside,
-    t,
-    fontSize: 14, height: 20 / 14, fontStyle: FontStyle.italic, color: t.fgMuted);
 
 /// A shelf's dot — its stored colour with the hairline every swatch carries
 /// (§6.2), because a legacy hex can sit anywhere, the dark page included.
@@ -1510,163 +1493,6 @@ class _DashedPainter extends BoxPainter {
       ..color = d.color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
-    for (final metric in path.computeMetrics()) {
-      for (var at = 0.0; at < metric.length; at += 5) {
-        canvas.drawPath(metric.extractPath(at, at + 3), paint);
-      }
-    }
-  }
-}
-
-/// The shelf page's breadcrumb (5.28.0, ADR-185 — library.md §Nested
-/// shelves): each ancestor, root first, as a link in `--fg-muted` (`--fg` on
-/// hover), each followed by a `›`.
-class KitShelfCrumbs extends StatelessWidget {
-  final List<Tag> crumbs;
-  final ValueChanged<String> onOpen;
-  const KitShelfCrumbs({super.key, required this.crumbs, required this.onOpen});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Tokens.of(context);
-    final style = TextStyle(
-        fontFamily: AppTheme.fontSans, fontSize: 13, color: t.fgMuted);
-    return Semantics(
-      container: true,
-      label: 'Inside',
-      child: Wrap(
-        spacing: 6,
-        runSpacing: 4,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          for (final c in crumbs) ...[
-            _CrumbLink(c.title.isEmpty ? 'Untitled' : c.title,
-                onTap: () => onOpen(c.id)),
-            Text('›', style: style),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _CrumbLink extends StatefulWidget {
-  final String label;
-  final VoidCallback onTap;
-  const _CrumbLink(this.label, {required this.onTap});
-  @override
-  State<_CrumbLink> createState() => _CrumbLinkState();
-}
-
-class _CrumbLinkState extends State<_CrumbLink> {
-  bool _hover = false;
-  @override
-  Widget build(BuildContext context) {
-    final t = Tokens.of(context);
-    return Semantics(
-      button: true,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hover = true),
-        onExit: (_) => setState(() => _hover = false),
-        child: GestureDetector(
-          onTap: widget.onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 220),
-            child: Text(widget.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontFamily: AppTheme.fontSans,
-                    fontSize: 13,
-                    color: _hover ? t.fg : t.fgMuted)),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// One chip of the shelf page's *Sub-shelves* row (5.28.0, ADR-185): the
-/// child's §6.2 dot, its title and its rolled-up volume count (mono, null
-/// draws `—`); [isNew] is the row's closing *New sub-shelf* chip. 32 high,
-/// `--r-c-32`, `--surface` with a 1px `--border`, `--hover` on hover — web
-/// `.shelf-sub-chip`.
-class KitSubShelfChip extends StatefulWidget {
-  final Tag? shelf;
-  final int? count;
-  final VoidCallback onTap;
-  final bool isNew;
-  const KitSubShelfChip(
-      {super.key, required this.shelf, required this.count, required this.onTap})
-      : isNew = false;
-  const KitSubShelfChip.create({super.key, required this.onTap})
-      : shelf = null,
-        count = null,
-        isNew = true;
-
-  @override
-  State<KitSubShelfChip> createState() => _KitSubShelfChipState();
-}
-
-class _KitSubShelfChipState extends State<KitSubShelfChip> {
-  bool _hover = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Tokens.of(context);
-    final s = widget.shelf;
-    final label = widget.isNew
-        ? 'New sub-shelf'
-        : (s!.title.isEmpty ? 'Untitled' : s.title);
-    return Semantics(
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hover = true),
-        onExit: (_) => setState(() => _hover = false),
-        child: GestureDetector(
-          onTap: widget.onTap,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 32),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: _hover ? t.hover : t.surface,
-              borderRadius: BorderRadius.circular(AppRadius.control(32)),
-              border: Border.all(color: t.border),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (widget.isNew)
-                  KitIcon(Icons.add, size: 12, color: t.fgMuted)
-                else
-                  _Dot(
-                      size: 9,
-                      color: AppColors.shelfColor(s!.color, dark: t.isDark) ?? t.fgSubtle, // pair-ok: a shelf's stored colour is a fixed data token
-                      hairline: t.border),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontFamily: AppTheme.fontSans,
-                          fontSize: 13,
-                          color: widget.isNew ? t.fgMuted : t.fg)),
-                ),
-                if (!widget.isNew) ...[
-                  const SizedBox(width: 8),
-                  Text(widget.count == null ? '—' : '${widget.count}',
-                      style: AppTheme.mono(fontSize: 11, color: t.fgMuted)),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+    drawDashed(canvas, path, paint);
   }
 }

@@ -267,7 +267,7 @@ void main() {
       uploadAcceptHelp,
       KitQaLinkRow.placeholder,
       'Add an image set (up to 20)',
-      'OR CONNECT A SERVICE',
+      'or connect a service',
       'Google Drive',
       'OneDrive',
       'Notion',
@@ -284,7 +284,7 @@ void main() {
       lastY = y;
     }
     // Nothing is going yet, and Add is held on an empty field.
-    expect(find.text('GOING TO YOUR LIBRARY'), findsNothing);
+    expect(find.text('Going to your library'), findsNothing);
     expect(
         tester
             .widget<KitDTap>(find.ancestor(
@@ -443,11 +443,11 @@ void main() {
     await tester.tap(find.text('Drop files, or tap to add one'));
     await tester.pump();
     expect(find.text('Add these 3 images as one source?'), findsOneWidget);
-    expect(find.text('GOING TO YOUR LIBRARY'), findsOneWidget);
+    expect(find.text('Going to your library'), findsOneWidget);
     expect(find.text('main.py'), findsOneWidget);
     expect(find.text('Source code files aren’t supported (.py).'),
         findsOneWidget);
-    expect(find.text('ERROR'), findsOneWidget);
+    expect(find.text('Error'), findsOneWidget);
     expect(find.text('0 of 1 filed'), findsOneWidget);
     expect(wire.sent, isEmpty, reason: 'nothing is sent before the answer');
 
@@ -509,7 +509,7 @@ void main() {
     expect(wire.sent.single.path, endsWith('fn_ingest_url'));
     expect(find.text('example.com/essay'), findsOneWidget);
     expect(find.text('added — indexing will begin shortly'), findsOneWidget);
-    expect(find.text('FILED'), findsOneWidget);
+    expect(find.text('Filed'), findsOneWidget);
     expect(find.text('1 of 1 filed'), findsOneWidget);
     expect(tester.widget<TextField>(_linkField).controller!.text,
         isEmpty);
@@ -525,7 +525,7 @@ void main() {
     expect(wire.sent, isEmpty);
     expect(find.textContaining('That doesn’t look like a link NoteLetter can read'),
         findsOneWidget);
-    expect(find.text('ERROR'), findsOneWidget);
+    expect(find.text('Error'), findsOneWidget);
   });
 
   group('Write a note (5.105.0, ADR-297, F-220; a capture since 5.114.0, F-239)', () {
@@ -606,12 +606,12 @@ void main() {
       expect(wire.sent.where((r) => r.path.contains('fn_')), isEmpty);
       expect(tester.widget<TextField>(noteField()).controller!.text, isEmpty,
           reason: 'the write landed: the words leave the field');
-      expect(find.text('FILING'), findsOneWidget);
+      expect(find.text('Filing'), findsOneWidget);
       expect(find.text('filing…'), findsOneWidget);
       final id = captureId();
       fs.streams[id]!.add({'status': 'filing'});
       await tester.pump();
-      expect(find.text('FILING'), findsOneWidget);
+      expect(find.text('Filing'), findsOneWidget);
       fs.notes[id] = {
         'tag_ids': ['b'],
         'chosen_tag_ids': <String>[],
@@ -621,7 +621,7 @@ void main() {
       fs.streams[id]!.add({'status': 'filed', 'note_id': id});
       await settle(tester);
       expect(find.text('Filed on Birds.'), findsOneWidget);
-      expect(find.text('FILED'), findsOneWidget);
+      expect(find.text('Filed'), findsOneWidget);
     });
 
     testWidgets('refused: the row is Error with the capture\'s sentence, and '
@@ -641,7 +641,7 @@ void main() {
       });
       await settle(tester);
       expect(find.text('Write something to save as a note.'), findsOneWidget);
-      expect(find.text('ERROR'), findsOneWidget);
+      expect(find.text('Error'), findsOneWidget);
       expect(tester.widget<TextField>(noteField()).controller!.text, 'x');
     });
 
@@ -654,7 +654,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Save note'));
       await settle(tester);
-      expect(find.text('ERROR'), findsOneWidget);
+      expect(find.text('Error'), findsOneWidget);
       expect(tester.widget<TextField>(noteField()).controller!.text, 'x');
       expect(wire.sent.where((r) => r.path.contains('fn_')), isEmpty);
     });
@@ -697,7 +697,7 @@ void main() {
       expect(sent.data, {'text': 'Herons stand still to fish.'},
           reason: 'no shelves chosen: no tagIds key at all');
       expect(find.text('Filed on Birds.'), findsOneWidget);
-      expect(find.text('FILED'), findsOneWidget);
+      expect(find.text('Filed'), findsOneWidget);
       expect(tester.widget<TextField>(noteField()).controller!.text, isEmpty);
     });
 
@@ -712,7 +712,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       expect(find.text('A note needs words.'), findsOneWidget);
-      expect(find.text('ERROR'), findsOneWidget);
+      expect(find.text('Error'), findsOneWidget);
       expect(tester.widget<TextField>(noteField()).controller!.text, 'x');
     });
 
@@ -812,8 +812,8 @@ void main() {
       await pumpBody(tester);
       await addLink(tester, 'https://example.com/a');
       final link = tester.getTopLeft(find.byType(KitQaLinkRow)).dy;
-      final row = tester.getTopLeft(find.text('SHELVES')).dy;
-      final going = tester.getTopLeft(find.text('GOING TO YOUR LIBRARY')).dy;
+      final row = tester.getTopLeft(find.text('Shelves')).dy;
+      final going = tester.getTopLeft(find.text('Going to your library')).dy;
       expect(link, lessThan(row));
       expect(row, lessThan(going));
       expect(tags.starts, 1, reason: 'quick add can open over any page');
@@ -1046,12 +1046,12 @@ void main() {
       await tester.tap(find.byTooltip('Close'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text('SHELVES'), findsNothing, reason: 'closed');
+      expect(find.text('Shelves'), findsNothing, reason: 'closed');
 
       await tester.tap(find.text('open'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text('SHELVES'), findsOneWidget);
+      expect(find.text('Shelves'), findsOneWidget);
       expect(find.text('Attention'), findsNothing,
           reason: 'closing the host drops the choice');
       await addLink(tester, 'https://example.com/one');
@@ -1090,8 +1090,8 @@ void main() {
     testWidgets('the block stands under the shelves, Default lit and off',
         (tester) async {
       await pumpBody(tester);
-      final shelves = tester.getTopLeft(find.text('SHELVES')).dy;
-      final label = tester.getTopLeft(find.text('PRIORITY')).dy;
+      final shelves = tester.getTopLeft(find.text('Shelves')).dy;
+      final label = tester.getTopLeft(find.text('Priority')).dy;
       expect(shelves, lessThan(label));
       expect(
           tester

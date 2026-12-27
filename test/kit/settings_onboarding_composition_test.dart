@@ -4,7 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:flutter_app/theme/app_colors.dart';
+import 'package:flutter_app/theme/tokens.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 import '../support/kit_icon_finder.dart';
@@ -57,7 +57,7 @@ void main() {
     const head = ChapterOpening(
       onboarding: true,
       folio: 'Setting up',
-      title: 'Welcome to *your library.*',
+      title: 'Welcome to your library.',
       standfirst: 'Four steps and it’s yours.',
     );
 
@@ -73,7 +73,7 @@ void main() {
       final dash = find.byWidgetPredicate((w) =>
           w is Container &&
           w.decoration is BoxDecoration &&
-          (w.decoration as BoxDecoration).color == AppColors.obRuleDash);
+          (w.decoration as BoxDecoration).color == Tokens.light.borderStrong);
       expect(dash, findsOneWidget);
       expect(tester.getSize(dash), const Size(38, 2));
     });

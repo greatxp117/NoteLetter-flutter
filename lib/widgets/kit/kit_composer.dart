@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../../theme/app_radius.dart';
 import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
-import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import '../../shared/cooldown.dart' show waitSuffix;
 import 'kit_failure.dart';
@@ -13,6 +12,7 @@ import 'kit_keyboard.dart' show KitKeyboard;
 import 'kit_wait.dart' show KitWaitNote;
 import 'kit_busy_mark.dart';
 import 'kit_icon.dart';
+import 'kit_text.dart';
 
 /// §10 — the composer dock: a persistent input anchored to the bottom of a
 /// scrolling pane.
@@ -168,8 +168,9 @@ class KitComposerDock extends StatelessWidget {
                       border: Border.all(color: t.border),
                       boxShadow: AppShadows.s3,
                     ),
+                    // The border stands inside the padding: 64 at one line.
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 12, 14, 12),
+                      padding: const EdgeInsets.fromLTRB(21, 13, 15, 13),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
@@ -184,14 +185,7 @@ class KitComposerDock extends StatelessWidget {
                               maxLines: maxLines,
                               maxLength: maxLength,
                               textInputAction: TextInputAction.newline,
-                              style: AppTheme.serif(
-                                SerifRole.aside,
-                                t,
-                                fontSize: 17,
-                                height: 24 / 17,
-                                fontStyle: FontStyle.italic,
-                                color: t.fg,
-                              ),
+                              style: KitText.body(context),
                               decoration: InputDecoration(
                                 isDense: true,
                                 border: InputBorder.none,
@@ -200,14 +194,8 @@ class KitComposerDock extends StatelessWidget {
                                 counterText: '',
                                 contentPadding: EdgeInsets.zero,
                                 hintText: placeholder,
-                                hintStyle: AppTheme.serif(
-                                  SerifRole.aside,
-                                  t,
-                                  fontSize: 17,
-                                  height: 24 / 17,
-                                  fontStyle: FontStyle.italic,
-                                  color: t.fgSubtle,
-                                ),
+                                hintStyle: KitText.body(context)
+                                    .copyWith(color: t.fgSubtle),
                               ),
                             ),
                           ),
@@ -263,7 +251,7 @@ class _SendControl extends StatelessWidget {
           // Held is the SAME control at `--held-opacity` (component-kit §6.1
           // State — Held; ruled again 2026-10-13, F-103), not a different,
           // grey one: a grey disc read as a secondary button, and the
-          // reference's send is accent whether or not it can fire. Empty,
+          // reference's send is solid whether or not it can fire. Empty,
           // waiting AND busy are held — the reference disables its send while
           // a turn is in flight. It was 0.45 (`.sup-send`'s old figure) and
           // full strength while busy.
@@ -274,13 +262,13 @@ class _SendControl extends StatelessWidget {
               height: 38,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: t.accent,
+                color: t.solid,
                 shape: BoxShape.circle,
               ),
               child: busy
-                  ? KitBusyMark(size: 16, color: t.accentFg, solo: true)
+                  ? KitBusyMark(size: 16, color: t.solidFg, solo: true)
                   // `IcoSend` is a right arrow (`M5 12h14M13 5l7 7-7 7`).
-                  : KitIcon(Icons.arrow_forward, size: 17, color: t.accentFg),
+                  : KitIcon(Icons.arrow_forward, size: 17, color: t.solidFg),
             ),
           ),
         ),

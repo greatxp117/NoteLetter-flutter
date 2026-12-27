@@ -48,7 +48,7 @@ struct LetterWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: LetterProvider()) { entry in
             FamilyView(entry: entry)
-                .containerBackground(Theme.bg, for: .widget)
+                .containerBackground(LetterSheet.ground, for: .widget)
         }
         .configurationDisplayName("The letter")
         .description("Your latest letter, Search, and the letter read aloud.")

@@ -192,10 +192,9 @@ class KitSyncFigure extends StatelessWidget {
 
 /// The Original bar's provenance line (reader.md §Source freshness; web
 /// `.ufs-sync`): §53's mark, then the sentence that says whether the source
-/// stays in sync — in web's `.panel-note`, the italic serif 15/23 at
-/// `--fg-lede`, the mark 2 down and 7 before the words. Until
-/// 5.118.0 this line was the UI sans here, a standfirst in the body face.
-/// Follows the integrations read.
+/// stays in sync — in web's `.panel-note`, the sans 14.5/1.5 at 450,
+/// `--fg-lede`, the mark 2 down and 7 before the words. Follows the
+/// integrations read.
 class KitSyncSentence extends StatelessWidget {
   final Document doc;
 
@@ -228,7 +227,7 @@ class KitSyncSentence extends StatelessWidget {
             ),
             TextSpan(text: sentence),
           ]),
-          style: KitText.lede(context, fontSize: 15, height: 23),
+          style: KitText.said(context, fontSize: 14.5, height: 1.5),
         );
       },
     );

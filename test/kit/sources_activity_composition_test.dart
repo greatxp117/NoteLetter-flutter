@@ -22,7 +22,7 @@ Future<void> _pump(WidgetTester tester, Widget w, {double width = 402}) async {
 }
 
 void main() {
-  testWidgets('the drop zone draws the upload tray at its leading edge',
+  testWidgets('the drop zone draws the upload tray over the middle of its words',
       (tester) async {
     await _pump(
         tester,
@@ -32,8 +32,8 @@ void main() {
             help: 'PDF'));
     final glyph = tester.getRect(find.byType(KitUploadGlyph));
     final zone = tester.getRect(find.byType(KitDropZone));
-    expect(glyph.left - zone.left, lessThan(40),
-        reason: '`.dz-feather` is a block `text-align` does not centre');
+    expect(glyph.center.dx, closeTo(zone.center.dx, 1),
+        reason: '`.dz-feather` stands between auto margins');
     expect(find.byType(KitIcon), findsNothing,
         reason: 'the stroked tray, not Material\'s filled arrow');
   });
@@ -79,7 +79,7 @@ void main() {
           KitTimelineRow(
             icon: Icons.check,
             tone: KitNodeTone.sage,
-            chip: 'INDEXED',
+            chip: 'Indexed',
             subject: 'Quarterly Tax Summary',
             time: 'Just now',
           ),

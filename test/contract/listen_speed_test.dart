@@ -117,7 +117,7 @@ void main() {
       expect([for (final o in sw.options) o.label],
           ['0.75×', '1×', '1.25×', '1.5×', '1.75×', '2×']);
       expect(sw.value, 1);
-      expect(find.text('SPEED'), findsOneWidget);
+      expect(find.text('Speed'), findsOneWidget);
       expect(
           tester.getTopLeft(find.byType(KitSlideSwitch<double>)).dy,
           greaterThan(tester.getTopLeft(find.byTooltip('Play')).dy),

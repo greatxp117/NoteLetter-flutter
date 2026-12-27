@@ -155,7 +155,7 @@ class StudyHowPage extends StatelessWidget {
               KitFormSection(
                 eyebrow: 'What a program does with them',
                 children: [
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 6),
                   KitRowList(rows: [
                     for (final (i, s) in studyHowSteps.indexed)
                       KitFormRow(

@@ -81,102 +81,95 @@ class _KitLetterLengthState extends State<KitLetterLength> {
     final value = widget.value.clamp(1, max);
     final ring = _focus.hasFocus &&
         FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
-    return ConstrainedBox(
-      // `.d-len { max-width: 440px }`.
-      constraints: const BoxConstraints(maxWidth: 440),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // `.d-len-min`: serif `heading` 20/26, tabular, `--fg`.
-          Text(
-            'About $value min',
-            style: AppTheme.serif(
-              SerifRole.heading,
-              t,
-              fontSize: 20,
-              height: 26 / 20,
-              color: t.fg,
-            ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-          ),
-          const SizedBox(height: 6),
-          // `.d-len-range`: the pattern's width, 24 tall, the accent;
-          // focus is a 2px accent outline at 2px.
-          DecoratedBox(
-            position: DecorationPosition.foreground,
-            decoration: BoxDecoration(
-              border: ring ? Border.all(color: t.accent, width: 2) : null,
-              borderRadius: BorderRadius.circular(4),
+    final ends = KitText.small(context, color: t.fgSubtle, height: 14);
+    final note = KitText.ui(context, color: t.fgMuted, height: 19);
+    // `.d-len { max-width: 440px }`, at the start of a column that stretches
+    // what it holds.
+    return Align(
+      alignment: AlignmentDirectional.topStart,
+      heightFactor: 1,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 440),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // `.d-len-min`: serif `heading` 20/26, tabular, `--fg`.
+            Text(
+              'About $value min',
+              style: AppTheme.serif(
+                SerifRole.heading,
+                t,
+                fontSize: 20,
+                height: 26 / 20,
+                color: t.fg,
+              ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
             ),
-            child: Semantics(
-              label: 'Letter length',
-              child: SliderTheme(
-                data: SliderThemeData(
-                  trackHeight: 8,
-                  activeTrackColor: t.accent,
-                  inactiveTrackColor: t.surface,
-                  thumbColor: t.accent,
-                  overlayShape: SliderComponentShape.noOverlay,
-                  tickMarkShape: SliderTickMarkShape.noTickMark,
-                  showValueIndicator: ShowValueIndicator.never,
-                  thumbShape: const _LengthThumb(),
-                  trackShape: _LengthTrack(t.borderStrong),
-                  padding: EdgeInsets.zero,
-                ),
-                child: Slider(
-                  focusNode: _focus,
-                  value: value.toDouble(),
-                  min: 1,
-                  max: max.toDouble(),
-                  divisions: max - 1,
-                  semanticFormatterCallback: (v) =>
-                      kitLengthValueText(v.round()),
-                  onChanged: (v) {
-                    final n = v.round();
-                    if (n != widget.value) widget.onSlide(n);
-                  },
+            const SizedBox(height: 6),
+            // `.d-len-range`: the pattern's width, 24 tall, the accent;
+            // focus is a 2px accent outline at 2px.
+            DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                border: ring ? Border.all(color: t.accent, width: 2) : null,
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Semantics(
+                label: 'Letter length',
+                child: SliderTheme(
+                  data: SliderThemeData(
+                    trackHeight: 8,
+                    activeTrackColor: t.accent,
+                    inactiveTrackColor: t.surface,
+                    thumbColor: t.accent,
+                    overlayShape: SliderComponentShape.noOverlay,
+                    tickMarkShape: SliderTickMarkShape.noTickMark,
+                    showValueIndicator: ShowValueIndicator.never,
+                    thumbShape: const _LengthThumb(),
+                    trackShape: _LengthTrack(t.borderStrong),
+                    padding: EdgeInsets.zero,
+                  ),
+                  child: Slider(
+                    focusNode: _focus,
+                    value: value.toDouble(),
+                    min: 1,
+                    max: max.toDouble(),
+                    divisions: max - 1,
+                    semanticFormatterCallback: (v) =>
+                        kitLengthValueText(v.round()),
+                    onChanged: (v) {
+                      final n = v.round();
+                      if (n != widget.value) widget.onSlide(n);
+                    },
+                  ),
                 ),
               ),
             ),
-          ),
-          // `.d-len-ends`: mono 11/14, 0.08em, `--fg-subtle`.
-          ExcludeSemantics(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('1 min', style: _ends(context, t)),
-                Text('$max min', style: _ends(context, t)),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          // `.d-len-note`: sans 13/19 `--fg-muted`, at most 52ch.
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 52 * 7.15),
-              child: Text(
-                kitLengthNote,
-                style: TextStyle(
-                  fontFamily: AppTheme.fontSans,
-                  fontSize: 13,
-                  height: 19 / 13,
-                  color: t.fgMuted,
-                ),
+            // `.d-len-ends`: sans 12/14, `--fg-subtle`.
+            ExcludeSemantics(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('1 min', style: ends),
+                  Text('$max min', style: ends),
+                ],
               ),
             ),
-          ),
-        ],
+            const SizedBox(height: 8),
+            // `.d-len-note`: sans 13/19 `--fg-muted`, at most 52ch.
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: ConstrainedBox(
+                constraints:
+                    BoxConstraints(maxWidth: 52 * KitText.ch(context, note)),
+                child: Text(kitLengthNote, style: note),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  TextStyle _ends(BuildContext context, Tokens t) => KitText.monoMeta(
-        context,
-        fontSize: 11,
-        letterSpacing: 0.08,
-        height: 14 / 11,
-        color: t.fgSubtle,
-      );
 }
 
 /// A native range's thumb: a 16 accent disc in a 24-tall slot, so the

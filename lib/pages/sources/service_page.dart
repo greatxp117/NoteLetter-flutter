@@ -219,7 +219,7 @@ class _ServicePageState extends State<ServicePage> {
           children: [
             const KitDLabel('Contents', first: true),
             KitContents(items: secs, sections: _sec),
-            KitFigures(label: name, rows: facts),
+            KitFigures(label: name, top: 28, rows: facts),
           ],
         ),
       ),
@@ -244,12 +244,13 @@ class _ServicePageState extends State<ServicePage> {
                 integration: i),
           ],
           KitSecHead(
+            above: 56,
             key: _sec.keyOf('history'),
             n: sectionOf('history'),
             title: 'Import history',
             actions: [
               if (_historyCount(cloud) > 0)
-                KitProcNote(kitCounted(_historyCount(cloud), 'import'),
+                KitCloudNote(kitCounted(_historyCount(cloud), 'import'),
                     padding: EdgeInsets.zero),
             ],
           ),
@@ -381,6 +382,7 @@ class _BringInState extends State<_BringIn> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         KitSecHead(
+          above: 56,
           n: 0,
           title: 'Bring in',
           actions: [
@@ -414,23 +416,19 @@ class _BringInState extends State<_BringIn> {
         if (picked && _addFail != null)
           KitFailureInline(_addFail!, dense: true),
         if (needsReconnect) ...[
-          KitReconnectBanner(
-            icon: Icons.link_off,
-            text: '${widget.name} needs to be reconnected — its sign-in '
-                'has expired.${i.statusReason != null ? '\n${i.statusReason}' : ''}',
-            action: KitSettingLink(
-              _reconnecting ? 'Reconnecting' : 'Reconnect',
-              icon: null,
-              busy: _reconnecting,
-              onTap: _reconnecting ? null : _reconnect,
-            ),
+          KitReconnect(
+            '${widget.name} needs to be reconnected — its sign-in has '
+            'expired.',
+            reason: i.statusReason,
+            busy: _reconnecting,
+            onReconnect: _reconnect,
           ),
           if (_reconnectFail != null)
             KitFailureInline(_reconnectFail!, dense: true),
         ],
         // What a Notion page brings (5.57.0, ADR-210) — the section's line on
         // Notion, word for word with the reference.
-        KitProcNote(
+        KitCloudNote(
           notion
               ? 'Notion pages keep their headings, lists, tables, pictures and links. A PDF, video or file stored in Notion becomes a link to it there.'
               : regrant
@@ -443,7 +441,6 @@ class _BringInState extends State<_BringIn> {
                       'your Drive.'
                   : 'Choose what belongs in your library. Nothing is copied '
                       'from ${widget.name} until you say so.',
-          padding: const EdgeInsets.only(bottom: 10),
         ),
         if (browsing && !needsReconnect)
           _PickerPanel(onQueued: () {
@@ -454,7 +451,7 @@ class _BringInState extends State<_BringIn> {
           }),
         // What the import queued, said here, where it was asked for.
         if (_notice != null)
-          KitProcNote(_notice!, padding: const EdgeInsets.only(top: 10)),
+          KitCloudNote(_notice!, padding: const EdgeInsets.only(top: 10)),
         if (cloud.reviewOutcome != null)
           ReviewOutcomeNotes(outcome: cloud.reviewOutcome!),
         ImportReviewQueue(
@@ -531,6 +528,7 @@ class _SyncSectionState extends State<_SyncSection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         KitSecHead(
+          above: 56,
           n: 1,
           title: 'Sync settings',
           actions: [
@@ -544,7 +542,7 @@ class _SyncSectionState extends State<_SyncSection> {
           ],
         ),
         if (noFolders && !needsReconnect)
-          const KitProcNote(_noFolders, padding: EdgeInsets.only(bottom: 4)),
+          const KitCloudNote(_noFolders, padding: EdgeInsets.only(bottom: 4)),
         // A wait is calm copy; a refusal is §14.2; a kickoff says what it
         // started (§6.1, 4.108.0, ADR-145).
         if (wait.sentence != null)
@@ -558,7 +556,7 @@ class _SyncSectionState extends State<_SyncSection> {
                     child: KitFailureInline(_syncNote!, dense: true),
                   ),
                 )
-              : KitProcNote(_syncNote!,
+              : KitCloudNote(_syncNote!,
                   padding: const EdgeInsets.only(bottom: 4)),
         SyncSettingsPanel(
           providerId: widget.provider,
@@ -596,6 +594,7 @@ class _Filing extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         KitSecHead(
+          above: 56,
           n: 2,
           title: 'Filing',
           actions: [
@@ -606,7 +605,7 @@ class _Filing extends StatelessWidget {
           ],
         ),
         if (!on)
-          KitProcNote(
+          KitCloudNote(
             'NoteLetter files what comes in from $name on your shelves as it '
             'reads it. Organizing the folders in $name itself is off.',
             padding: EdgeInsets.zero,
@@ -692,13 +691,14 @@ class _Connection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        KitSecHead(n: n, title: 'Connection'),
+        KitSecHead(n: n, title: 'Connection', above: 56),
         KitServiceRow(
           provider: provider,
           name: name,
           account: i.providerEmail,
           connected: true,
           expired: i.needsReconnect,
+          alone: true,
           action: KitLibAct('Disconnect', onTap: () => _disconnect(context)),
         ),
       ],
@@ -766,6 +766,7 @@ class _PickerPanelState extends State<_PickerPanel> {
     final items = listing?.items ?? const <CloudFile>[];
 
     return CloudPickerPanel(
+      margin: const EdgeInsets.only(top: 14),
       children: [
         // What a Notion page brings is §Bring in's own line now, above the
         // picker (5.59.0, ADR-213), as the reference draws it.
@@ -784,12 +785,12 @@ class _PickerPanelState extends State<_PickerPanel> {
             child: KitFailureInline(error),
           ),
         if (_capNote != null)
-          KitProcNote(_capNote!, padding: const EdgeInsets.only(bottom: 8)),
+          KitCloudNote(_capNote!, padding: const EdgeInsets.only(bottom: 8)),
         // ADR-026 §3: standing guidance on every rendered Notion listing —
         // Notion never reports what it withheld, so this is never phrased as
         // a finding about THIS connection.
         if (provider == 'notion' && cloud.browseError == null && !cloud.browsing)
-          const KitProcNote(
+          const KitCloudNote(
             'Notion passes along only the pages you ticked — to bring more '
             'in, grant access in Notion and return.',
             padding: EdgeInsets.only(bottom: 8),
@@ -803,9 +804,9 @@ class _PickerPanelState extends State<_PickerPanel> {
         // ADR-026 §2: empty is a CLAIM about a listing that answered — over a
         // failed request it is a hole drawn as a zero.
         if (!cloud.browsing && cloud.browseError == null && items.isEmpty)
-          const KitProcNote('Nothing here.', padding: EdgeInsets.zero),
+          const KitCloudNote('Nothing here.'),
         if (cloud.browsing)
-          const KitProcNote('Loading…', padding: EdgeInsets.zero),
+          const KitCloudNote('Loading…'),
         if (listing?.nextPageToken != null)
           CloudPickerLoadMore(
               loading: cloud.loadingMore, onTap: cloud.loadMore),
@@ -888,15 +889,15 @@ class _FileRow extends StatelessWidget {
                 Text(file.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: KitText.ui(context)),
+                    style: KitText.body(context)),
                 if (refusal != null)
-                  KitProcNote(refusal, padding: EdgeInsets.zero),
+                  KitCloudNote(refusal, fontSize: 12),
               ],
             ),
           ),
           if (note.isNotEmpty) ...[
             const SizedBox(width: 8),
-            KitProcNote(note, padding: EdgeInsets.zero),
+            KitCloudNote(note),
           ],
         ],
       ),

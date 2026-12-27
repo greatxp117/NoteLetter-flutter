@@ -17,6 +17,7 @@ import 'package:flutter_app/models/background_task.dart';
 import 'package:flutter_app/pages/review/task_copy.dart' show proposalLine;
 import 'package:flutter_app/pages/tags/shelf_sheet.dart';
 import 'package:flutter_app/theme/app_theme.dart';
+import 'package:flutter_app/theme/tokens.dart';
 
 Map<String, dynamic> _c(int i) =>
     {'documentId': 'd$i', 'title': 'Piece $i', 'reason': 'It is funny.'};
@@ -132,8 +133,8 @@ void main() {
           'Nothing in your library looks like it belongs on Humor yet.');
     });
 
-    testWidgets('the numbers and the shelf keep their em spans',
-        (tester) async {
+    testWidgets('the numbers and the shelf stand out of the line by their '
+        'weight, upright', (tester) async {
       await _lede(tester, {
         'scanned': 494,
         'asked': 150,
@@ -142,10 +143,11 @@ void main() {
       final rich = tester.widgetList<RichText>(find.byType(RichText)).first;
       final ems = <String>[];
       rich.text.visitChildren((span) {
-        if (span is TextSpan &&
-            span.text != null &&
-            span.style?.fontStyle == FontStyle.italic) {
-          ems.add(span.text!);
+        if (span is TextSpan && span.text != null) {
+          expect(span.style?.fontStyle, isNot(FontStyle.italic));
+          if (span.style?.fontWeight == SerifRole.title.weight(Tokens.light)) {
+            ems.add(span.text!);
+          }
         }
         return true;
       });

@@ -234,12 +234,12 @@ class _SyncFolderPickerState extends State<SyncFolderPicker> {
             child: KitFailureInline(_error!),
           ),
         if (_capNote != null)
-          KitProcNote(_capNote!, padding: const EdgeInsets.only(bottom: 8)),
+          KitCloudNote(_capNote!, padding: const EdgeInsets.only(bottom: 8)),
         // ADR-026 §3: standing guidance on every rendered Notion listing —
         // Notion never reports what it withheld, so this is never phrased
         // as a finding about THIS connection.
         if (widget.provider == 'notion' && _error == null && !_loading)
-          const KitProcNote(
+          const KitCloudNote(
             'Notion passes along only the pages you ticked — to bring '
             'more in, grant access in Notion and return.',
             padding: EdgeInsets.only(bottom: 8),
@@ -265,8 +265,8 @@ class _SyncFolderPickerState extends State<SyncFolderPicker> {
         // Empty is a CLAIM about a listing that answered (ADR-026 §2). Over
         // a failed request it is the §14 defect — a hole drawn as a zero.
         if (!_loading && _error == null && _items.isEmpty)
-          const KitProcNote('No subfolders here.', padding: EdgeInsets.zero),
-        if (_loading) const KitProcNote('Loading…', padding: EdgeInsets.zero),
+          const KitCloudNote('No subfolders here.'),
+        if (_loading) const KitCloudNote('Loading…'),
         if (_pageToken != null)
           CloudPickerLoadMore(
             loading: _loading,

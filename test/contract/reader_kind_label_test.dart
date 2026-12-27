@@ -116,23 +116,23 @@ void main() {
     });
     tearDown(ApiService.instance.resetTestSeams);
 
-    testWidgets('an image set reads ORIGINAL · NOTE', (tester) async {
+    testWidgets('an image set reads Original · NOTE', (tester) async {
       await _pumpPanel(tester, _doc('image_set'));
-      expect(find.text('ORIGINAL · NOTE'), findsOneWidget);
+      expect(find.text('Original · NOTE'), findsOneWidget);
       expect(find.textContaining('IMAGE_SET'), findsNothing);
     });
 
     testWidgets('a deck is a note too, not PPTX', (tester) async {
       await _pumpPanel(tester, _doc('pptx', gcsPath: 'raw/u/d.pptx'));
-      expect(find.text('ORIGINAL · NOTE'), findsOneWidget);
+      expect(find.text('Original · NOTE'), findsOneWidget);
       expect(find.textContaining('PPTX'), findsNothing);
     });
 
     testWidgets('a link with no host falls back to its kind, not its type',
         (tester) async {
       await _pumpPanel(tester, _doc('youtube', sourceUrl: 'not a url'));
-      expect(find.text('ORIGINAL · YT'), findsOneWidget);
-      expect(find.textContaining('YOUTUBE'), findsNothing);
+      expect(find.text('Original · YT'), findsOneWidget);
+      expect(find.textContaining('Youtube'), findsNothing);
     });
   });
 }

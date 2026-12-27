@@ -1,6 +1,6 @@
 // Web's `.lx-cloud` (`app-library.css`), the scope around what a connected
 // service brings in. F-160's first frame drew an import row as `.proc-row`'s
-// card, with a filled pill and a sans eyebrow, while every test was green: the
+// card, with a filled pill, while every test was green: the
 // scope was never ported, because a scope is a fact about the HOST.
 //
 // Both directions are held: inside it the row is flat, and outside it the same
@@ -41,10 +41,10 @@ void main() {
       .first);
 
   Text pillWords(WidgetTester tester) => tester.widget<Text>(find.descendant(
-      of: find.byType(KitProcPill), matching: find.text('WAITING')));
+      of: find.byType(KitProcPill), matching: find.text('Waiting')));
 
   Text head(WidgetTester tester) =>
-      tester.widget<Text>(find.text('CLOUD IMPORTS · 1'));
+      tester.widget<Text>(find.text('Cloud imports · 1'));
 
   group('outside the scope, the card stands', () {
     testWidgets('a row is `.proc-row`: surface, a whole border, a shadow',
@@ -61,12 +61,6 @@ void main() {
       await pump(tester, card());
       expect(pillBox(tester).decoration, isNotNull);
       expect(pillBox(tester).padding, isNot(EdgeInsets.zero));
-      expect(pillWords(tester).style!.letterSpacing, closeTo(0.6, 0.001));
-    });
-
-    testWidgets('the eyebrow is not the scope\'s', (tester) async {
-      await pump(tester, const SectionHeader('Cloud imports · 1'));
-      expect(head(tester).style!.fontFamily, isNot(AppTheme.fontMono));
     });
   });
 
@@ -94,47 +88,93 @@ void main() {
       expect((rowDecoration(tester).border! as Border).bottom.color, t.rule);
     });
 
-    testWidgets('a pill is its words: no fill, no padding, .12em',
+    testWidgets('a pill is its words: no fill, no padding, the small label',
         (tester) async {
       await pump(tester, KitCloudScope(child: card()));
       expect(pillBox(tester).decoration, isNull);
       expect(pillBox(tester).padding, EdgeInsets.zero);
-      expect(pillWords(tester).style!.letterSpacing, closeTo(1.2, 0.001));
+      final want = KitText.labelSmall(tester.element(find.byType(KitProcPill)),
+          color: Tokens.of(tester.element(find.byType(KitProcPill))).fgMuted);
+      expect(pillWords(tester).style, want);
+      expect(want.fontFamily, AppTheme.fontSans);
+      expect(want.fontSize, 12);
     });
 
-    testWidgets('the eyebrow is mono 11/500 at .16em, in --fg', (tester) async {
-      await pump(
-          tester, const KitCloudScope(child: SectionHeader('Cloud imports · 1')));
-      final s = head(tester).style!;
-      expect(s.fontFamily, AppTheme.fontMono);
-      expect(s.fontSize, 11);
-      expect(s.fontWeight, FontWeight.w500);
-      expect(s.letterSpacing, closeTo(1.76, 0.001));
+    testWidgets('a sentence is the app\'s own voice, upright', (tester) async {
+      await pump(tester,
+          const KitCloudScope(child: KitCloudNote('0 of 1 imported')));
+      final s = tester.widget<Text>(find.text('0 of 1 imported')).style!;
+      expect(s.fontFamily, AppTheme.fontSans);
+      expect(s.fontSize, 14);
+      expect(s.fontStyle, isNot(FontStyle.italic));
       expect(s.color,
-          Tokens.of(tester.element(find.byType(SectionHeader))).fg);
+          Tokens.of(tester.element(find.byType(KitCloudNote))).fgLede);
     });
+  });
 
-    Border? headEdge(WidgetTester tester) {
-      final c = find.descendant(
-          of: find.byType(SectionHeader), matching: find.byType(Container));
-      if (c.evaluate().isEmpty) return null;
-      final d = tester.widget<Container>(c.first).decoration as BoxDecoration?;
-      return d?.border as Border?;
+  // Web `:is(.lx-cloud, .dp-svc) .lib-section-h`.
+  group('the head over a list', () {
+    Border? edge(WidgetTester tester) {
+      final box = tester.widget<Container>(find
+          .descendant(
+              of: find.byType(KitCloudHead), matching: find.byType(Container))
+          .first);
+      return (box.decoration as BoxDecoration?)?.border as Border?;
     }
 
-    testWidgets('the Library rules over the head', (tester) async {
+    double over(WidgetTester tester) =>
+        tester.getTopLeft(find.text('Cloud imports · 1')).dy -
+        tester.getTopLeft(find.byType(KitCloudHead)).dy;
+
+    testWidgets('is a label in the ink, its note in the app\'s words',
+        (tester) async {
       await pump(
-          tester, const KitCloudScope(child: SectionHeader('Cloud imports · 1')));
-      final t = Tokens.of(tester.element(find.byType(SectionHeader)));
-      expect(headEdge(tester)!.top.color, t.fg);
+          tester,
+          const KitCloudScope(
+              child: KitCloudHead('Cloud imports · 1', note: '0 of 1 imported')));
+      final context = tester.element(find.byType(KitCloudHead));
+      final t = Tokens.of(context);
+      expect(head(tester).style, KitText.label(context, color: t.fg));
+      expect(tester.widget<Text>(find.text('0 of 1 imported')).style,
+          KitCloudNote.styleOf(context));
+      expect(tester.getTopRight(find.text('0 of 1 imported')).dx,
+          tester.getTopRight(find.byType(KitCloudHead)).dx,
+          reason: 'the note stands at the far end');
+    });
+
+    testWidgets('the Library rules it off, in the quiet line', (tester) async {
+      await pump(
+          tester, const KitCloudScope(child: KitCloudHead('Cloud imports · 1')));
+      final t = Tokens.of(tester.element(find.byType(KitCloudHead)));
+      expect(edge(tester)!.top.color, t.border);
+      expect(over(tester), closeTo(18 + 1 + 12, .6));
     });
 
     testWidgets('a service\'s page does not', (tester) async {
       await pump(
           tester,
           const KitCloudScope(
-              ruled: false, child: SectionHeader('Cloud imports · 1')));
-      expect(headEdge(tester), isNull);
+              ruled: false, child: KitCloudHead('Cloud imports · 1')));
+      expect(edge(tester), isNull);
+      expect(over(tester), closeTo(18 + 14, .6));
+    });
+
+    testWidgets('a day of Import history is a sentence, not a label',
+        (tester) async {
+      await pump(
+          tester,
+          const KitCloudScope(
+              ruled: false,
+              child: KitCloudHead('Dec 26, 2026', day: true, top: 10)));
+      expect(
+          tester.widget<Text>(find.text('Dec 26, 2026')).style,
+          KitCloudNote.styleOf(tester.element(find.byType(KitCloudHead))));
+    });
+
+    testWidgets('outside the scope it is the plain section head',
+        (tester) async {
+      await pump(tester, const KitCloudHead('Cloud imports · 1'));
+      expect(find.byType(SectionHeader), findsOneWidget);
     });
   });
 }

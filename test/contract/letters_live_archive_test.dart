@@ -48,7 +48,7 @@ Newsletter _building(String id) => lettersLetter(id, {
 
 Finder _row(String id) => find.byKey(ValueKey('d-lrow-$id'));
 Finder _pendingRow() => find.byWidgetPredicate((w) =>
-    w is KitLetterArchiveRow &&
+    w is KitLetterRow &&
     (w.key as ValueKey<String>?)?.value.startsWith('d-lrow-pending-') == true);
 
 // A mutant that reads once leaves a test waiting on a snapshot that never

@@ -100,12 +100,12 @@ void main() {
             'Here is the source itself, and below it the page as NoteLetter '
             'captured it.'),
         findsOneWidget);
-    expect(find.text('THE PAGE AS WE CAPTURED IT'), findsOneWidget);
+    expect(find.text('The page as we captured it'), findsOneWidget);
     expect(_says('The first paragraph we read.'), findsOneWidget);
     expect(_says('A second, plainer one.'), findsOneWidget,
         reason: 'a chunk with no html is drawn from its text');
     expect(find.text('Open on example.com'), findsOneWidget);
-    expect(find.textContaining('RAW EXTRACTED TEXT'), findsNothing,
+    expect(find.textContaining('Raw extracted text'), findsNothing,
         reason: 'raw text only where the render is not the text');
   });
 
@@ -117,7 +117,7 @@ void main() {
         _says('The source exactly as it arrived. NoteLetter keeps the '
             'original file alongside the text it extracted.'),
         findsOneWidget);
-    expect(find.text('THE DOCUMENT AS WE READ IT'), findsOneWidget);
+    expect(find.text('The document as we read it'), findsOneWidget);
     expect(_says('The first paragraph we read.'), findsOneWidget);
   });
 
@@ -131,9 +131,9 @@ void main() {
           'source_image_url': 'https://img.example.com/shot.png',
         }),
         chunks: _chunks);
-    expect(find.text('THE ARTICLE IT RESOLVED TO'), findsOneWidget);
+    expect(find.text('The article it resolved to'), findsOneWidget);
     expect(_says('The first paragraph we read.'), findsOneWidget);
-    final raw = find.textContaining('RAW EXTRACTED TEXT');
+    final raw = find.textContaining('Raw extracted text');
     expect(raw, findsOneWidget);
     expect(find.text('9 words'), findsOneWidget);
     // Collapsed: the stored text is not drawn until it is opened.
@@ -175,7 +175,7 @@ void main() {
         }),
         chunks: _chunks,
         size: const Size(390, 4000));
-    await tester.tap(find.textContaining('RAW EXTRACTED TEXT'));
+    await tester.tap(find.textContaining('Raw extracted text'));
     await tester.pump();
     expect(tester.takeException(), isNull);
     expect(find.byType(KitExtractionPreview), findsOneWidget);
@@ -203,7 +203,7 @@ void main() {
       };
       await _pump(tester, recipe(), chunks: _chunks);
       expect(asked, 'https://storage.example.com/orig.txt');
-      expect(find.text('THE FULL TEXT, BEFORE THE RECIPE'), findsOneWidget);
+      expect(find.text('The full text, before the recipe'), findsOneWidget);
       expect(_says('Para one of the original.'), findsOneWidget,
           reason: 'plain text becomes paragraphs (web asHtml)');
       expect(_says('The first paragraph we read.'), findsNothing,
@@ -243,12 +243,12 @@ void main() {
         OriginalPanel.fetchOriginal = (_) => out.future;
         await _pump(tester, _doc({...recipeJson, ...extra}),
             chunks: _chunks);
-        expect(find.text('THE FULL TEXT, BEFORE THE RECIPE'), findsOneWidget);
+        expect(find.text('The full text, before the recipe'), findsOneWidget);
         expect(_says(loading), findsOneWidget);
         expect(_says('The first paragraph we read.'), findsNothing,
             reason: 'the recipe is not its own original');
         expect(_says('A second, plainer one.'), findsNothing);
-        expect(find.textContaining('RAW EXTRACTED TEXT'), findsNothing,
+        expect(find.textContaining('Raw extracted text'), findsNothing,
             reason: 'the raw block waits for the text');
         out.complete('Para one of the original.');
         for (var i = 0; i < 3; i++) {
@@ -267,7 +267,7 @@ void main() {
         expect(_says(loading), findsNothing);
         expect(_says('The first paragraph we read.'), findsNothing);
         expect(_says('A second, plainer one.'), findsNothing);
-        expect(find.textContaining('RAW EXTRACTED TEXT'), findsNothing);
+        expect(find.textContaining('Raw extracted text'), findsNothing);
         expect(find.text('Full original text'), findsOneWidget,
             reason: 'the link below is where it is');
       });

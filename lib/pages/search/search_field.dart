@@ -15,8 +15,8 @@ import '../../widgets/kit/kit.dart';
 /// standfirst, above the rule. The page decides the slot; this is the field.
 ///
 /// Required parts, in order: the search glyph (17, `--fg-muted`), a serif 17
-/// input with the italic `--fg-subtle` placeholder *Ask your library in plain
-/// language…*, and — only while the field holds text — a round 30px clear
+/// input with the `--fg-subtle` placeholder *Ask your library in plain
+/// language…* in the same face, and — only while the field holds text — a round 30px clear
 /// control *Clear the search* (15px cross, `--fg-subtle`; `--hover` and `--fg`
 /// under a fine pointer). 44 tall, `0 9px 0 15px`, `--surface` inside a 1px
 /// `--border` at the 44px control radius; a hover raises the border to
@@ -26,7 +26,7 @@ import '../../widgets/kit/kit.dart';
 ///
 /// Lives beside the page rather than in `widgets/kit/` because no other page
 /// has one (kit §27: Search is the only page that passes `field`); its type is
-/// the kit's ([KitText.bodyReading], [KitText.lede]).
+/// the kit's ([KitText.bodyReading]).
 class SearchQueryField extends StatefulWidget {
   final TextEditingController controller;
   final ValueChanged<String> onSubmitted;
@@ -148,10 +148,8 @@ class _SearchQueryFieldState extends State<SearchQueryField> {
                       focusedBorder: InputBorder.none,
                       hintText: 'Ask your library in plain language…',
                       hintMaxLines: 1,
-                      hintStyle: KitText.lede(context,
-                          fontSize: 17,
-                          height: 22,
-                          color: t.fgSubtle),
+                      hintStyle: KitText.bodyReading(context,
+                          fontSize: 17, height: 22, color: t.fgSubtle),
                     ),
                   ),
                 ),

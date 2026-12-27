@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../models/document.dart';
 import '../../theme/app_radius.dart';
-import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_headers.dart';
 import 'kit_cards.dart';
+import 'kit_d_reader.dart';
 import 'kit_text.dart';
 import 'kit_icon.dart';
 
@@ -110,42 +110,36 @@ class _KitRecipeBodyState extends State<KitRecipeBody> {
       if (r.totalTime != null) KitStat(r.totalTime!, 'Total'),
     ];
 
+    final t = Tokens.of(context);
+
+    // The reference's recipe stands inside the manuscript's `.ms-body`, whose
+    // heading, list and figure rules outrank its own: the title is the
+    // manuscript's first-level heading, a list sits 26 in, a figure has 14
+    // under it. Margins that meet become the larger of the two, so a section
+    // head is 32 under whatever comes before it.
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // §5.4: "Title serif 28/1.15/500 (the header's scale)" — not the
-        // page `.h1`, which set a recipe's name at twice the reader's own.
+        const SizedBox(height: 22),
         Text(r.title,
-            style: AppTheme.serif(
-              SerifRole.heading,
-              Tokens.of(context),
-              fontSize: 28,
-              height: 1.15,
-              color: Tokens.of(context).fg,
-            )),
+            style: AppTheme.serif(SerifRole.heading, t,
+                fontSize: 26, height: 1.25, color: t.fg)),
         if (lead != null) ...[
-          const SizedBox(height: AppSpacing.s4),
+          const SizedBox(height: 12),
           KitFigure(
-              url: lead.url,
-              caption: lead.caption,
-              onOpen: widget.onOpenImage == null
-                  ? null
-                  : () => widget.onOpenImage!(lead),
-            ),
+            url: lead.url,
+            caption: lead.caption,
+            onOpen: widget.onOpenImage == null
+                ? null
+                : () => widget.onOpenImage!(lead),
+          ),
         ],
         if (stats.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.s4),
-          // The `--ruled` modifier, and this is the surface it is FOR: a
-          // full-width report band across the measure, not a header inside a
-          // frame (§8, corrected at 4.46.0).
+          SizedBox(height: lead == null ? 12 : 14),
+          // Ruled: a band across the whole measure, not a header inside a
+          // frame (§8).
           KitStatCluster(stats: stats, ruled: true),
         ],
-        // §5.4 names these a §3 **Section header**, whose one required part is
-        // a caps eyebrow — and §5.4's own reference metrics say nothing about
-        // the heading at all. The web draws `.rc-h`, serif 20/500, which is a
-        // different type role from the one the pattern names; this client
-        // follows the spec, by Xavier's decision (2026-09-14), and the web's
-        // spelling is booked as the half to reconcile.
         const SectionHeader('Ingredients'),
         for (var gi = 0; gi < r.ingredients.length; gi++)
           _Group(
@@ -162,7 +156,8 @@ class _KitRecipeBodyState extends State<KitRecipeBody> {
             }),
           ),
         const SectionHeader('Method'),
-        for (var si = 0; si < r.steps.length; si++)
+        for (var si = 0; si < r.steps.length; si++) ...[
+          if (si > 0) const SizedBox(height: 20),
           _Step(
             index: si,
             step: r.steps[si],
@@ -172,52 +167,102 @@ class _KitRecipeBodyState extends State<KitRecipeBody> {
             onOpenLink: widget.onOpenLink,
             onOpenImage: widget.onOpenImage,
           ),
+        ],
         if (r.notes.isNotEmpty) ...[
           const SectionHeader('Notes'),
-          for (final n in r.notes) _Bullet(n),
+          for (final (i, n) in r.notes.indexed) ...[
+            if (i > 0) const SizedBox(height: 6),
+            KitDiscItem(n,
+                indent: _listIndent,
+                style: AppTheme.sans(
+                    fontSize: 15, height: 26 / 15, color: t.fgLede)),
+          ],
         ],
         if (rest.isNotEmpty) ...[
           const SectionHeader('Photos'),
-          for (final im in rest) ...[
-            KitFigure(
-              url: im.url,
-              caption: im.caption,
-              onOpen: widget.onOpenImage == null
-                  ? null
-                  : () => widget.onOpenImage!(im),
-            ),
-            const SizedBox(height: AppSpacing.s3),
-          ],
+          _Gallery(rest, onOpen: widget.onOpenImage),
         ],
+        // What a list has under it, over the 8 the passage's foot stands off.
+        if (rest.isEmpty) SizedBox(height: r.notes.isEmpty ? 12 : 6),
       ],
     );
   }
 }
 
-/// A figure, at the measure. Captioned where the extractor captioned it — the
-/// caption is the machine's, and it is the `<img alt>` too.
+/// `.ms-body ul, .ms-body ol { padding-left: 26px }`.
+const double _listIndent = 26;
+
+/// `.rc-gallery` — as many columns of at least 180 as fit, 14 apart, never
+/// more than there are pictures.
+class _Gallery extends StatelessWidget {
+  final List<RecipeImage> images;
+  final void Function(RecipeImage image)? onOpen;
+  const _Gallery(this.images, {this.onOpen});
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, box) {
+          final fit = ((box.maxWidth + 14) / 194).floor();
+          final columns = fit.clamp(1, images.length);
+          final width = (box.maxWidth - 14 * (columns - 1)) / columns;
+          return Wrap(
+            spacing: 14,
+            runSpacing: 14,
+            children: [
+              for (final im in images)
+                SizedBox(
+                  width: width,
+                  child: KitFigure(
+                    url: im.url,
+                    caption: im.caption,
+                    onOpen: onOpen == null ? null : () => onOpen!(im),
+                  ),
+                ),
+            ],
+          );
+        },
+      );
+}
+
+/// A figure, at the measure (`.rc-fig`): the picture in a 1px `--border` at
+/// `--r-md`, and 6 under it its caption, sans 12 at `--fg-muted`. Captioned
+/// where the extractor captioned it — the caption is the machine's, and it is
+/// the `<img alt>` too.
 ///
 /// Shared rather than private to §5.4: the Original panel draws the captured
-/// screenshot with exactly this anatomy, and two spellings of "an image with a
-/// line under it" is the split every other pattern here exists to prevent.
+/// screenshot with this anatomy too.
 class KitFigure extends StatelessWidget {
   final String url;
   final String caption;
   final VoidCallback? onOpen;
+  final BorderRadius radius;
 
-  const KitFigure({super.key, required this.url, this.caption = '', this.onOpen});
+  const KitFigure({
+    super.key,
+    required this.url,
+    this.caption = '',
+    this.onOpen,
+    this.radius = AppRadius.mdR,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final picture = ClipRRect(
-      borderRadius: AppRadius.mdR,
-      child: Image.network(
-        url,
-        fit: BoxFit.cover,
-        // A picture that will not load is not a broken frame with a caption
-        // under it: the caption still says what the picture was.
-        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+    final t = Tokens.of(context);
+    final picture = Image.network(
+      url,
+      width: double.infinity,
+      fit: BoxFit.fitWidth,
+      // The edge comes with the picture: a picture that will not load leaves
+      // its caption, which still says what it was, and no empty frame.
+      frameBuilder: (_, child, __, ___) => Container(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          border: Border.all(color: t.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: child,
       ),
+      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -227,9 +272,9 @@ class KitFigure extends StatelessWidget {
             : GestureDetector(onTap: onOpen, child: picture),
         if (caption.isNotEmpty) ...[
           const SizedBox(height: 6),
-          // `.rc-fig figcaption`: sans 12 at --fg-muted (F-77 9) — it was
-          // §3's 14 at --fg-subtle, a meta line rather than a caption.
-          Text(caption, style: KitText.small(context)),
+          Text(caption,
+              style: AppTheme.sans(
+                  fontSize: 12, height: 1.68, color: t.fgMuted)),
         ],
       ],
     );
@@ -239,7 +284,7 @@ class KitFigure extends StatelessWidget {
 class _Group extends StatelessWidget {
   final RecipeGroup group;
 
-  /// The first group: no `.rc-group + .rc-group` space above its key.
+  /// The first group: no `.rc-group + .rc-group` space above it.
   final bool first;
   final bool showLabel;
   final bool Function(int) isChecked;
@@ -256,23 +301,18 @@ class _Group extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    // The reference's list sits INSIDE the manuscript's `.ms-body`, whose
-    // `ul { padding-left: 26px; margin-bottom: 14px }` outranks `.rc-ings`'s
-    // zero: the items are indented 26 under the eyebrow and the group's own
-    // key (`.rc-group-k`, 8 above the list) is not — "To finish" outdented
-    // (F-77 (9), the 2026-10-07 recipe pair). `.rc-group + .rc-group` adds 18.
+    // The group's key (`.rc-group-k`) stands flush with the section's head, 8
+    // above its list; a second group is 18 under the first.
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (!first) const SizedBox(height: 18),
         if (showLabel) ...[
-          if (!first) const SizedBox(height: 18),
-          Text(group.group!.toUpperCase(),
-              style: KitText.capsLabel(context,
-                  fontSize: 10, letterSpacing: 0.1, color: t.fgSubtle)),
+          Text(group.group!, style: KitText.label(context, color: t.fgSubtle)),
           const SizedBox(height: 8),
         ],
         Padding(
-          padding: const EdgeInsets.only(left: 26, bottom: 14),
+          padding: const EdgeInsets.only(left: _listIndent),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -281,6 +321,7 @@ class _Group extends StatelessWidget {
                   text: group.items[i],
                   on: isChecked(i),
                   first: i == 0,
+                  last: i == group.items.length - 1,
                   onTap: () => onToggle(i),
                 ),
             ],
@@ -292,29 +333,30 @@ class _Group extends StatelessWidget {
 }
 
 /// One ingredient line: a tick, then the item. The `--rule` runs BETWEEN
-/// items (`.rc-ings li + li { border-top }`), never under the last one — a
-/// rule under every item drew a closing line the reference has not (F-77 9).
+/// items (`.rc-ings li + li { border-top }`), never under the last one.
 class _Ingredient extends StatelessWidget {
   final String text;
   final bool on;
   final bool first;
+  final bool last;
   final VoidCallback onTap;
 
   const _Ingredient(
       {required this.text,
       required this.on,
       required this.first,
+      required this.last,
       required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    // `.rc-ings li { padding: 5px 0 }` with `.ms-body li`'s 6 under each
-    // item, the rule on the NEXT item's top — 5 above the text and 11 below.
+    // `.rc-ings li { padding: 5px 0 }` with `.ms-body li`'s 6 between items,
+    // the rule on the NEXT item's top — 5 above the text and 11 below.
     return InkWell(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.only(top: 5, bottom: 11),
+        padding: EdgeInsets.only(top: 5, bottom: last ? 5 : 11),
         decoration: first
             ? null
             : BoxDecoration(border: Border(top: BorderSide(color: t.rule))),
@@ -340,7 +382,7 @@ class _Ingredient extends StatelessWidget {
             Expanded(
               child: Text(
                 text,
-                // `.rc-ings li`: sans 15/26 — the body's 16 was a size up.
+                // `.rc-ings li`: sans 15/26.
                 style: KitText.body(context).copyWith(
                   fontSize: 15,
                   height: 26 / 15,
@@ -382,38 +424,40 @@ class _Step extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // `.ms-body ol { padding-left: 26px }` outranks `.rc-steps`'s 32
-          // on the reference, as the list's indent does above.
-          SizedBox(
-            width: 26,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // The number hangs before its step as a list's marker does: its stop
+        // a word space from the text, a longer number reaching further out.
+        SizedBox(
+          width: _listIndent,
+          child: Padding(
+            padding: const EdgeInsets.only(right: 4),
             child: Text(
               '${index + 1}.',
               softWrap: false,
               overflow: TextOverflow.visible,
-              style: AppTheme.serif(
-                SerifRole.title,
-                t,
-                fontSize: 18,
-                color: t.fgMuted,
-              ),
+              textAlign: TextAlign.end,
+              style: AppTheme.serif(SerifRole.title, t,
+                  fontSize: 18, height: 30 / 18, color: t.fgMuted),
             ),
           ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text.rich(
-                  TextSpan(children: [
-                    if (step.start != null)
-                      WidgetSpan(
-                        alignment: PlaceholderAlignment.middle,
+        ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              KitPretty(child: Text.rich(
+                TextSpan(children: [
+                  if (step.start != null)
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.baseline,
+                      baseline: TextBaseline.alphabetic,
+                      // `.rc-time { vertical-align: 2px; margin-right: 9px }`
+                      child: Transform.translate(
+                        offset: const Offset(0, -2),
                         child: Padding(
-                          padding: const EdgeInsets.only(right: 8),
+                          padding: const EdgeInsets.only(right: 9),
                           child: _StepTime(
                             start: step.start!,
                             onSeek: onSeek,
@@ -422,30 +466,30 @@ class _Step extends StatelessWidget {
                           ),
                         ),
                       ),
-                    TextSpan(text: step.text),
-                  ]),
-                  style: KitText.bodyReading(context),
+                    ),
+                  TextSpan(text: step.text),
+                ]),
+                style: KitText.bodyReading(context),
+              )),
+              if (image != null) ...[
+                const SizedBox(height: 12),
+                KitFigure(
+                  url: image!.url,
+                  caption: image!.caption,
+                  onOpen: onOpenImage == null
+                      ? null
+                      : () => onOpenImage!(image!),
                 ),
-                if (image != null) ...[
-                  const SizedBox(height: AppSpacing.s3),
-                  KitFigure(
-                    url: image!.url,
-                    caption: image!.caption,
-                    onOpen: onOpenImage == null
-                        ? null
-                        : () => onOpenImage!(image!),
-                  ),
-                ],
               ],
-            ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
 
-/// The optional time chip — mono caps in the `.meta` role, leading the step.
+/// The optional time chip (`.rc-time`) — `label small`, leading the step.
 ///
 /// Its target is decided by what the document actually HAS, in the order
 /// `screens/reader.md` §Step jump sets out: real audio → seek the Listen
@@ -475,14 +519,10 @@ class _StepTime extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     final label = fmt(start);
-    // §5.4's metrics say `--seal` here, and the reference draws `--accent-text`
-    // (`.rc-time.is-live`). The gate settles it: `--seal` is floored as a
-    // GRAPHIC at 3.0 and this is text, so seal on a live chip fails the
-    // small-text floor — a token's floor is a claim about what it is for.
-    final live = KitText.capsLabel(context,
-        fontSize: 11, letterSpacing: 0.04, color: t.accentText);
-    final inert = KitText.capsLabel(context,
-        fontSize: 11, letterSpacing: 0.04, color: t.fgSubtle);
+    // A live chip takes `--accent-text` (`.rc-time.is-live`), never `--seal`:
+    // that one is floored as a graphic, and this is small text.
+    final live = KitText.labelSmall(context, color: t.accentText);
+    final inert = KitText.labelSmall(context, color: t.fgSubtle);
 
     if (onSeek != null) {
       return _chip(Icons.headset_outlined, label, live, () => onSeek!(start));
@@ -507,31 +547,4 @@ class _StepTime extends StatelessWidget {
           ],
         ),
       );
-}
-
-class _Bullet extends StatelessWidget {
-  final String text;
-  const _Bullet(this.text);
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Tokens.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 8, right: 10),
-            child: Container(
-              width: 5,
-              height: 5,
-              decoration: BoxDecoration(color: t.fgSubtle, shape: BoxShape.circle),
-            ),
-          ),
-          Expanded(child: Text(text, style: KitText.body(context))),
-        ],
-      ),
-    );
-  }
 }

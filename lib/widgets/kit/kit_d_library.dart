@@ -16,31 +16,39 @@ import 'package:flutter/material.dart'
         TextField,
         TextInputAction,
         TextInputType;
+import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:flutter/widgets.dart';
 
 import '../../theme/app_motion.dart';
 import '../../theme/app_radius.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/oklab.dart';
 import '../../theme/tokens.dart';
 import 'kit_lift.dart';
-import 'kit_controls.dart' show KitProcTone;
+import 'kit_controls.dart' show KitCloudNote, KitCloudScope, KitProcTone;
 import 'kit_d_frame.dart' show KitSheetScope;
 import 'kit_d_home.dart' show KitHxLink;
+import 'kit_d_pages.dart' show KitDGroupHeads;
 import 'kit_d_parts.dart';
 import 'kit_d_shelf.dart' show KitShelfRow, KitShelfRows;
+import 'kit_dash.dart';
+import 'kit_headers.dart' show SectionHeader;
 import 'kit_provider_logo.dart';
+import 'kit_rows.dart' show KitReach, KitSettingLink;
 import 'kit_shell.dart' show KitGlyph;
 import 'kit_wait.dart' show kitWaitLabel;
 import 'kit_busy_mark.dart';
 import 'kit_progress.dart';
 import 'kit_icon.dart';
+import 'kit_text.dart';
+import 'kit_underline.dart';
 
 // ── The cloud notices (`.lx-notices`, `.lx-notice`) ─────────────────────────
 
 /// One cloud notice: a sentence on a 2px rule — `--positive`, or `--accent`
-/// for a reason banner ([warn]) — set in the standfirst's italic serif
-/// (17/26 `--fg-lede`), with a trailing *Dismiss* where it can be dismissed.
+/// for a reason banner ([warn]) — in the app's own voice ([KitText.said],
+/// 16/1.5), with a trailing *Dismiss* where it can be dismissed.
 /// [status] announces it (the claim in flight).
 class KitLibNotice extends StatelessWidget {
   final String text;
@@ -59,15 +67,10 @@ class KitLibNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    final sentence = Text(
-      text,
-      style: AppTheme.serif(
-        SerifRole.aside,
-        t,
-        fontSize: 17,
-        height: 26 / 17,
-        fontStyle: FontStyle.italic,
-        color: t.fgLede,
+    final sentence = KitPretty(
+      child: Text(
+        text,
+        style: KitText.said(context, fontSize: 16, height: 1.5),
       ),
     );
     final dismiss = onDismiss == null
@@ -161,18 +164,24 @@ class KitLibNote extends StatelessWidget {
 
 /// A processing row's or a service row's action as quiet underlined text:
 /// sans 12.5/18 `--fg-muted`, underlined `--border-strong`; [strong] (Retry,
-/// Index it anyway, Connect) in `--fg` 500 underlined `--link-decor`. Hover
+/// Index it anyway, Connect) in `--fg` 500 underlined `--link-decor`, and
+/// [medium] (the source itself: *View file*, *Open the link*) at 500. Hover
 /// `--fg`; held at `--held-opacity` while [onTap] is null or [wait] runs, the
-/// wait's ` · m:ss` after the label (§6.1).
+/// wait's ` · m:ss` after the label (§6.1). It lays out as its own line, 18 (the
+/// source 32, `.proc-view`), and answers a touch 12 past it ([KitReach]).
 class KitLibAct extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
   final IconData? icon;
   final bool strong;
+  final bool medium;
   final int wait;
 
   /// §6.1 Busy (ADR-237): this control's own request is in flight.
   final bool busy;
+
+  /// Words in a control's place ([KitLibAct.said]).
+  final bool _said;
 
   const KitLibAct(
     this.label, {
@@ -180,75 +189,110 @@ class KitLibAct extends StatelessWidget {
     this.onTap,
     this.icon,
     this.strong = false,
+    this.medium = false,
     this.wait = 0,
     this.busy = false,
-  });
+  }) : _said = false;
+
+  /// `.proc-view-none` — a source with nothing to open says so in the place of
+  /// its action: the same words' size at 500, with no underline and no glyph,
+  /// and not held, for it offers nothing.
+  const KitLibAct.said(this.label, {super.key})
+    : onTap = null,
+      icon = null,
+      strong = false,
+      medium = true,
+      wait = 0,
+      busy = false,
+      _said = true;
 
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    final held = onTap == null || wait > 0 || busy;
-    return Opacity(
-      opacity: held ? AppSpacing.heldOpacity : 1,
-      child: KitDTap(
-        lift: KitLiftFace.type,
-        label: label,
-        enabled: !held,
-        onTap: held ? null : onTap,
-        builder: (context, hover, focus) {
-          final fg = strong || hover ? t.fg : t.fgMuted;
-          final line = strong || hover ? t.linkDecor : t.borderStrong;
-          // Its own width, never the line's: a Container with an alignment
-          // fills what it is given, so in a phone's KitLibActs (a Wrap) each
-          // action took a whole line and the row stacked them (F-207's
-          // retry-wait pair; web runs them in one row).
-          return Container(
-            constraints: const BoxConstraints(minHeight: 24),
-            decoration: focus
-                ? BoxDecoration(
-                    border: Border.all(color: t.accent, width: 2),
-                    borderRadius: BorderRadius.circular(3),
-                  )
-                : null,
-            // In a narrow arrival the label takes a second line, as web's
-            // wraps: three covers to a row, *Index it anyway* lost its last
-            // word. Beside a service row it takes its own width.
-            child: LayoutBuilder(
-              builder: (context, c) {
-                final text = kitWaitLabel(
-                  label,
-                  wait,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: AppTheme.fontSans,
-                    fontSize: 12.5,
-                    height: 18 / 12.5,
-                    fontWeight: strong ? FontWeight.w500 : FontWeight.w400,
-                    color: fg,
-                    decoration: TextDecoration.underline,
-                    decorationColor: line,
-                  ),
-                );
-                return Align(
-                  alignment: Alignment.centerLeft,
-                  widthFactor: 1,
-                  child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (icon != null) ...[
-                        KitGlyph(icon!, size: 13, color: fg),
-                        const SizedBox(width: 5),
-                      ],
-                    c.maxWidth.isFinite ? Flexible(child: text) : text,
-                    if (busy) KitBusyMark(size: 13, color: fg),
-                  ],
-                  ),
-                );
-              },
+    if (_said) {
+      return SizedBox(
+        height: 32,
+        child: Align(
+          alignment: Alignment.centerLeft,
+          widthFactor: 1,
+          child: Text(
+            label,
+            style: AppTheme.sans(
+              fontSize: 12.5,
+              height: 18 / 12.5,
+              fontWeight: FontWeight.w500,
+              color: t.fgMuted,
             ),
-          );
-        },
+          ),
+        ),
+      );
+    }
+    final held = onTap == null || wait > 0 || busy;
+    return KitReach(
+      child: Opacity(
+        opacity: held ? AppSpacing.heldOpacity : 1,
+        child: KitDTap(
+          lift: KitLiftFace.type,
+          label: label,
+          enabled: !held,
+          onTap: held ? null : onTap,
+          builder: (context, hover, focus) {
+            final fg = strong || hover ? t.fg : t.fgMuted;
+            final line = strong || hover ? t.linkDecor : t.borderStrong;
+            // Its own width, never the line's: a Container with an alignment
+            // fills what it is given, and in a phone's KitLibActs (a Wrap) each
+            // action would take a whole line.
+            return Container(
+              constraints: BoxConstraints(minHeight: medium ? 32 : 18),
+              decoration: focus
+                  ? BoxDecoration(
+                      border: Border.all(color: t.accent, width: 2),
+                      borderRadius: BorderRadius.circular(3),
+                    )
+                  : null,
+              // A label too long for its arrival takes a second line. Beside a
+              // service row it takes its own width.
+              child: LayoutBuilder(
+                builder: (context, c) {
+                  final text = KitUnderline(
+                    color: line,
+                    child: kitWaitLabel(
+                      label,
+                      wait,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: AppTheme.fontSans,
+                        fontSize: 12.5,
+                        height: 18 / 12.5,
+                        fontWeight: strong || medium
+                            ? FontWeight.w500
+                            : FontWeight.w400,
+                        color: fg,
+                      ),
+                    ),
+                  );
+                  return Align(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: 1,
+                    heightFactor: 1,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (icon != null) ...[
+                          KitGlyph(icon!, size: 13, color: fg),
+                          const SizedBox(width: 5),
+                        ],
+                        c.maxWidth.isFinite ? Flexible(child: text) : text,
+                        if (busy) KitBusyMark(size: 13, color: fg),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -267,14 +311,34 @@ class KitLibActs extends StatelessWidget {
     this.alignment = WrapAlignment.start,
   });
 
+  /// How far an arrival's label may run into the 14 beside its cell before it
+  /// wraps: web's never wraps, and *Index it anyway* is a hair wider than a
+  /// phone's cell.
+  static const double _overrun = 10;
+
   @override
-  Widget build(BuildContext context) => Wrap(
-    alignment: alignment,
-    crossAxisAlignment: WrapCrossAlignment.center,
-    spacing: tight ? 12 : 14,
-    runSpacing: tight ? 2 : 4,
-    children: children,
-  );
+  Widget build(BuildContext context) {
+    final line = Wrap(
+      alignment: alignment,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: tight ? 12 : 14,
+      runSpacing: tight ? 2 : 4,
+      children: children,
+    );
+    return KitReach(
+      child: !tight
+          ? line
+          : LayoutBuilder(
+              builder: (context, c) => OverflowBox(
+                fit: OverflowBoxFit.deferToChild,
+                alignment: Alignment.topLeft,
+                minWidth: 0,
+                maxWidth: c.maxWidth + _overrun,
+                child: line,
+              ),
+            ),
+    );
+  }
 }
 
 // ── Correspondence: the services (`.lx-svc`) ────────────────────────────────
@@ -310,6 +374,10 @@ class KitServiceRow extends StatelessWidget {
   final bool expired;
   final bool on;
   final bool critical;
+
+  /// The row under *Connection* on the service's own page (web `.svc-conn`):
+  /// no list to rule off, and its line is quiet whatever it says.
+  final bool alone;
   final Widget? action;
   final Widget? failure;
 
@@ -324,6 +392,7 @@ class KitServiceRow extends StatelessWidget {
     this.expired = false,
     this.on = false,
     this.critical = false,
+    this.alone = false,
     this.action,
     this.failure,
   });
@@ -335,7 +404,9 @@ class KitServiceRow extends StatelessWidget {
       fontFamily: AppTheme.fontSans,
       fontSize: 12,
       height: 17 / 12,
-      color: connected && expired
+      color: alone
+          ? t.fgMuted
+          : connected && expired
           ? t.warning
           : connected || on
           ? t.positiveText
@@ -377,81 +448,265 @@ class KitServiceRow extends StatelessWidget {
         : connected
         ? (account != null && account!.isNotEmpty ? account! : 'Connected')
         : line;
+    final offer = _ServiceOffer.of(context);
+    // Two across, a service says its name and *Connect*; the line of a row
+    // that has something to say about itself stays.
+    final said = offer == _Offer.stacked && !connected && !on && !critical
+        ? null
+        : shown;
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppTheme.serif(
+            SerifRole.name,
+            t,
+            fontSize: 16,
+            height: 21 / 16,
+            color: t.fg,
+          ),
+        ),
+        if (said != null)
+          Row(
+            children: [
+              if ((connected || on) && !alone) ...[
+                Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: connected && expired ? t.warning : t.positive,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 6),
+              ],
+              Flexible(
+                child: Text(
+                  said,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  style: lineStyle,
+                ),
+              ),
+            ],
+          ),
+        if (offer == _Offer.stacked) ?action,
+      ],
+    );
+    final gap = offer == _Offer.stacked ? 11.0 : 12.0;
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            mark,
+            SizedBox(width: gap),
+            Expanded(child: words),
+            if (action != null && offer != _Offer.stacked) ...[
+              const SizedBox(width: 12),
+              action!,
+            ],
+          ],
+        ),
+        if (failure != null)
+          Padding(
+            padding: EdgeInsets.only(left: 32 + gap, top: 4),
+            child: failure!,
+          ),
+      ],
+    );
+    if (offer != null) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: body,
+      );
+    }
+    if (alone) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 6, bottom: 11),
+        child: body,
+      );
+    }
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 11),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: t.rule)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: body,
+    );
+  }
+}
+
+/// A connected service whose sign-in has expired, said under *Bring in* (web
+/// `.import-reconnect`): the alert glyph, the sentence, what the provider
+/// answered under it, and *Reconnect* at the far end — all in the soft
+/// accent's own ink, on the soft accent.
+class KitReconnect extends StatelessWidget {
+  final String text;
+
+  /// The provider's own words (`status_reason`), a line of their own.
+  final String? reason;
+  final bool busy;
+  final VoidCallback? onReconnect;
+
+  const KitReconnect(
+    this.text, {
+    super.key,
+    this.reason,
+    this.busy = false,
+    this.onReconnect,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: t.accentSoft,
+        borderRadius: AppRadius.lgR,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              mark,
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTheme.serif(
-                        SerifRole.name,
-                        t,
-                        fontSize: 16,
-                        height: 21 / 16,
-                        color: t.fg,
-                      ),
-                    ),
-                    if (shown != null)
-                      Row(
-                        children: [
-                          if (connected || on) ...[
-                            Container(
-                              width: 6,
-                              height: 6,
-                              decoration: BoxDecoration(
-                                color: connected && expired
-                                    ? t.warning
-                                    : t.positive,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                          ],
-                          Flexible(
-                            child: Text(
-                              shown,
-                              maxLines: 1,
-                              softWrap: false,
-                              overflow: TextOverflow.ellipsis,
-                              style: lineStyle,
-                            ),
-                          ),
-                        ],
-                      ),
-                  ],
-                ),
-              ),
-              if (action != null) ...[const SizedBox(width: 12), action!],
-            ],
-          ),
-          if (failure != null)
-            Padding(
-              padding: const EdgeInsets.only(left: 44, top: 4),
-              child: failure!,
+          Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: KitGlyph(
+              Icons.warning_amber_rounded,
+              size: 13,
+              color: t.accentChipFg,
             ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  text,
+                  style: KitText.ui(context, color: t.accentChipFg, height: 24),
+                ),
+                if (reason != null && reason!.isNotEmpty)
+                  KitCloudNote(reason!, padding: const EdgeInsets.only(top: 2)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          KitSettingLink(
+            busy ? 'Reconnecting' : 'Reconnect',
+            icon: null,
+            busy: busy,
+            ink: t.accentChipFg,
+            onTap: busy ? null : onReconnect,
+          ),
         ],
       ),
     );
   }
 }
 
-/// The services as a list (nothing connected: a column at most 680 wide) or,
-/// with a service connected, a compact grid of `minmax(300px, 1fr)` columns
-/// 36 apart, 36 above the cloud panels.
+/// The head over a list in a connected service's sections (web
+/// `:is(.lx-cloud, .dp-svc) .lib-section-h`): its [label] in ink, then its
+/// [note] in the app's words or its [tools] at the far end, under the label
+/// where the two do not fit. The Library rules it off, 12 over the words; a
+/// service's own page draws no rule and keeps 14. 10 under the words, and 6
+/// to the list.
+///
+/// A page that sets its groups' heads itself (For your review), and any
+/// surface outside a service's scope, draws [SectionHeader].
+class KitCloudHead extends StatelessWidget {
+  final String label;
+  final String? note;
+  final Widget? tools;
+
+  /// Before the label, 7 from it: the service's own mark.
+  final Widget? lead;
+
+  /// The label is a day of Import history, in the note's own voice.
+  final bool day;
+
+  /// The air over the head.
+  final double top;
+
+  const KitCloudHead(
+    this.label, {
+    super.key,
+    this.note,
+    this.tools,
+    this.lead,
+    this.day = false,
+    this.top = 18,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = KitCloudScope.maybeOf(context);
+    if (scope == null || KitDGroupHeads.maybeOf(context) != null) {
+      return SectionHeader(label, note: note, tools: tools);
+    }
+    final t = Tokens.of(context);
+    final said = KitCloudNote.styleOf(context);
+    return Container(
+      width: double.infinity,
+      margin: EdgeInsets.only(top: top, bottom: 6),
+      padding: EdgeInsets.only(top: scope.ruled ? 12 : 14, bottom: 10),
+      decoration: scope.ruled
+          ? BoxDecoration(border: Border(top: BorderSide(color: t.border)))
+          : null,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 16,
+        runSpacing: 6,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (lead != null) ...[lead!, const SizedBox(width: 7)],
+              Flexible(
+                child: Text(
+                  label,
+                  style: day ? said : KitText.label(context, color: t.fg),
+                ),
+              ),
+            ],
+          ),
+          if (note != null) Text(note!, style: said),
+          ?tools,
+        ],
+      ),
+    );
+  }
+}
+
+/// How the services stand while none is connected: [stacked] two across at a
+/// window of 1024 or less, *Connect* under the name; [spread] as many as fit
+/// wider, each with its line.
+enum _Offer { stacked, spread }
+
+/// The offer a [KitServiceRow] stands in, or null in a ruled list.
+class _ServiceOffer extends InheritedWidget {
+  final _Offer kind;
+  const _ServiceOffer({required this.kind, required super.child});
+
+  static _Offer? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_ServiceOffer>()?.kind;
+
+  @override
+  bool updateShouldNotify(_ServiceOffer old) => old.kind != kind;
+}
+
+/// The services: with one connected ([compact]), ruled rows in columns of at
+/// least 300, 36 apart, 36 above the cloud panels. With nothing connected they
+/// are an offer (web `.lx-svcs-offer`), with no rule between them: two across
+/// at a window of 1024 or less (14 between rows, 16 between columns), and wider
+/// as many columns of at least 215 as fit, 8 and 36 apart.
 class KitServiceList extends StatelessWidget {
   final List<Widget> rows;
   final bool compact;
@@ -460,22 +715,32 @@ class KitServiceList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!compact) {
-      return Align(
-        alignment: Alignment.centerLeft,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 680),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: rows,
-          ),
-        ),
+    if (compact) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 36),
+        child: KitLibGrid(
+            min: 300, colGap: 36, rowGap: 0, covers: false, children: rows),
       );
     }
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 36),
-      child: KitLibGrid(
-          min: 300, colGap: 36, rowGap: 0, covers: false, children: rows),
+    if (!KitD.chrome(context)) {
+      return _ServiceOffer(
+        kind: _Offer.spread,
+        child: KitLibGrid(
+            min: 215, colGap: 36, rowGap: 8, covers: false, children: rows),
+      );
+    }
+    return _ServiceOffer(
+      kind: _Offer.stacked,
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final w = (c.maxWidth - 16) / 2;
+          return Wrap(
+            spacing: 16,
+            runSpacing: 14,
+            children: [for (final r in rows) SizedBox(width: w, child: r)],
+          );
+        },
+      ),
     );
   }
 }
@@ -578,12 +843,11 @@ class KitLibGrid extends StatelessWidget {
 
 // ── Being catalogued: the stage and the bar (`.lx-stage`, `.lx-bar`) ────────
 
-/// A document's stage in the pipeline: mono 10.5/`.12em` caps — `work` with
-/// a pulsing dot in `--fg-muted`, `wait` in `--fg-subtle`, `fail` in
-/// `--critical-text` with the alert glyph, `done` in `--positive-text`, `hold`
-/// (a proposal that needs the reader, *Needs you*) in `--warning` (web
-/// `.lx-stage.hold`; F-234 — it had drawn in `--fg-muted`, the colour of work
-/// that needs nobody). The dot holds still under reduced motion.
+/// A document's stage in the pipeline, a `label`: `work` with a pulsing dot in
+/// `--fg-muted`, `wait` in `--fg-subtle`, `fail` in `--critical-text` with the
+/// alert glyph, `done` in `--positive-text`, `hold` (a proposal that needs the
+/// reader, *Needs you*) in `--warning` (web `.lx-stage`). The dot holds still
+/// under reduced motion.
 class KitLibStage extends StatefulWidget {
   final String label;
   final KitProcTone tone;
@@ -663,15 +927,11 @@ class _KitLibStageState extends State<KitLibStage>
         ],
         Flexible(
           child: Text(
-            widget.label.toUpperCase(),
+            widget.label,
             maxLines: 1,
             softWrap: false,
             overflow: TextOverflow.ellipsis,
-            style: AppTheme.mono(
-              fontSize: 10.5,
-              letterSpacing: 0.12 * 10.5,
-              color: fg,
-            ),
+            style: KitText.label(context, color: fg),
           ),
         ),
       ],
@@ -697,8 +957,8 @@ class KitLibBar extends StatelessWidget {
   );
 }
 
-/// `.lx-proc-msg` — the detail sentence of a row that needs the reader: serif
-/// italic 14/20 `--fg-lede` (an arrival's 13/18).
+/// `.lx-proc-msg` — the detail sentence of a row that needs the reader, in the
+/// app's own voice: 14/1.45 `--fg-lede` (an arrival's 13/18).
 class KitLibProcMessage extends StatelessWidget {
   final String text;
   final bool small;
@@ -707,13 +967,10 @@ class KitLibProcMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text,
-    style: AppTheme.serif(
-      SerifRole.aside,
-      Tokens.of(context),
+    style: KitText.said(
+      context,
       fontSize: small ? 13 : 14,
-      height: small ? 18 / 13 : 20 / 14,
-      fontStyle: FontStyle.italic,
-      color: Tokens.of(context).fgLede,
+      height: small ? 18 / 13 : 1.45,
     ),
   );
 }
@@ -721,7 +978,7 @@ class KitLibProcMessage extends StatelessWidget {
 // ── Being catalogued: the row (`.lx-proc`) ──────────────────────────────────
 
 /// A source in the pipeline as a register row: the cover's [word] for its
-/// type (mono caps `--fg-subtle`), the [title] (serif `name` 16.5/22), its
+/// type (a `label`, `--fg-subtle`), the [title] (serif `name` 16.5/22), its
 /// [stage], a 32px [bar] — or, when it needs the reader ([attention]), the
 /// detail [message] — then its [wait] sentence, its [refusal] and its
 /// [actions]. A container 720 or wider runs it as
@@ -774,15 +1031,11 @@ class KitLibProcRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     final wordText = Text(
-      word.toUpperCase(),
+      word,
       maxLines: 1,
       softWrap: false,
       overflow: TextOverflow.ellipsis,
-      style: AppTheme.mono(
-        fontSize: 10.5,
-        letterSpacing: 0.12 * 10.5,
-        color: t.fgSubtle,
-      ),
+      style: KitText.label(context, color: t.fgSubtle),
     );
     final Widget name = titleWidget ??
         Text(
@@ -967,6 +1220,8 @@ class KitLibProcRow extends StatelessWidget {
 /// with its [word], [title] and [author] and its [bar] — or, when it needs the
 /// reader ([attention]), a [stamp] (*Couldn’t be read*, *Stalled*) — then its
 /// [stage], [message], wait, refusal and [actions] under the slip, 7 apart.
+/// The word and the stamp are printed on the slip, as a cover's are: spaced
+/// monospace capitals.
 ///
 /// A stamped slip says its state once, on the stamp: the [stage] under it read
 /// the same words again, so it is drawn only when there is no [stamp] (web
@@ -993,6 +1248,9 @@ class KitArrivalSlip extends StatelessWidget {
   /// A quiet line under the [message] (5.51.0, [KitProcOriginLine]).
   final Widget? note;
 
+  /// A line of the slip's small print, whatever its size.
+  static const double _printLine = 24;
+
   const KitArrivalSlip({
     super.key,
     required this.word,
@@ -1013,8 +1271,9 @@ class KitArrivalSlip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    // color-mix(in oklab, --critical 45%, --border), mixed in sRGB.
-    final edge = attention && !muted ? Color.lerp(t.border, t.critical, 0.45)! : t.border;
+    // color-mix(in oklab, --critical 45%, --border), weighed by opacity as
+    // CSS weighs it: the hairline is translucent, and a plain lerp drew it pale.
+    final edge = attention && !muted ? mixOklab(t.critical, t.border, 0.45) : t.border;
     final stampInk = muted ? t.fgMuted : t.criticalText;
     final slip = AspectRatio(
       aspectRatio: 7 / 10,
@@ -1049,25 +1308,28 @@ class KitArrivalSlip extends StatelessWidget {
                         overflow: TextOverflow.clip,
                         style: AppTheme.mono(
                           fontSize: 0.58 * em,
+                          height: _printLine / (0.58 * em),
                           letterSpacing: 0.18 * 0.58 * em,
                           color: t.fgSubtle,
                         ),
                       ),
-                      SizedBox(height: 0.6 * em),
-                      Text(
-                        title,
-                        maxLines: 5,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.serif(
-                          SerifRole.title,
-                          t,
-                          fontSize: 1.08 * em,
-                          height: 1.18,
-                          color: t.fgMuted,
+                      SizedBox(height: 0.6 * 1.08 * em),
+                      KitBalance(
+                        child: Text(
+                          title,
+                          maxLines: 5,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.serif(
+                            SerifRole.title,
+                            t,
+                            fontSize: 1.08 * em,
+                            height: 1.18,
+                            color: t.fgMuted,
+                          ),
                         ),
                       ),
                       if (author != null && author!.isNotEmpty) ...[
-                        SizedBox(height: 0.35 * em),
+                        SizedBox(height: 0.35 * 0.8 * em),
                         Text(
                           author!,
                           maxLines: 1,
@@ -1076,6 +1338,7 @@ class KitArrivalSlip extends StatelessWidget {
                             SerifRole.aside,
                             t,
                             fontSize: 0.8 * em,
+                            height: _printLine / (0.8 * em),
                             fontStyle: FontStyle.italic,
                             color: t.fgSubtle,
                           ),
@@ -1093,8 +1356,8 @@ class KitArrivalSlip extends StatelessWidget {
                       angle: -5 * math.pi / 180,
                       child: Container(
                         padding: EdgeInsets.symmetric(
-                          vertical: 0.35 * 0.58 * em * 1.6,
-                          horizontal: 0.4 * 0.58 * em * 1.6,
+                          vertical: 0.35 * 0.58 * em,
+                          horizontal: 0.4 * 0.58 * em,
                         ),
                         decoration: BoxDecoration(
                           color: t.surface.withValues(alpha: 0.88),
@@ -1107,6 +1370,7 @@ class KitArrivalSlip extends StatelessWidget {
                           maxLines: 2,
                           style: AppTheme.mono(
                             fontSize: 0.58 * em,
+                            height: _printLine / (0.58 * em),
                             letterSpacing: 0.14 * 0.58 * em,
                             color: stampInk,
                           ),
@@ -1204,6 +1468,29 @@ class _RuledSlip extends CustomPainter {
 
 // ── The sheet: the Shelf facet (`.lx-shelf`) ────────────────────────────────
 
+/// The label over a filter's choices: 8 above them beside the column, right on
+/// them in a phone's sheet, where each choice brings its own room.
+class _FacetLabel extends StatelessWidget {
+  final String text;
+  final bool first;
+  const _FacetLabel(this.text, {this.first = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final dock = KitSheetScope.maybeOf(context)?.dock ?? false;
+    return Padding(
+      padding: EdgeInsets.only(
+        top: first ? 0 : (dock ? 16 : 22),
+        bottom: dock ? 0 : 8,
+      ),
+      child: Semantics(
+        header: true,
+        child: Text(text, style: KitText.label(context)),
+      ),
+    );
+  }
+}
+
 /// One row of [KitShelfFacet]: a shelf in tree order ([depth] > 0 is nested),
 /// its colour (resolved for the theme; null draws `--border-strong`) and its
 /// subtree's complete volumes.
@@ -1223,10 +1510,9 @@ class KitShelfFacetItem {
   });
 }
 
-/// The sheet's Shelf facet: *Every shelf*, then every shelf in tree order —
-/// serif 16 `--fg-muted`, `8px 0`, a 1px `--rule`, an 8×11 swatch of its
-/// colour, a nested one 18 in and italic, the count mono 11 `--fg-subtle`, the
-/// chosen row `--fg` 600 with the 6px accent dot 16 to its left. Stacked or
+/// The sheet's Shelf facet: *Every shelf*, then every shelf in tree order,
+/// each a [KitShelfRow] — its mark, its name, its count, a nested one 18 in,
+/// the chosen row in `--fg` with the 6px accent dot 16 to its left. Stacked or
 /// docked the rows run as wrapping lines (a nested one not indented). Absent
 /// with no shelves. Pressing the chosen row does nothing. With
 /// [onAllShelves] its label carries *All shelves →* at the trailing edge,
@@ -1255,7 +1541,6 @@ class KitShelfFacet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
-    final dock = KitSheetScope.maybeOf(context)?.dock ?? false;
 
     // The row is the kit's `.lx-shelf` ([KitShelfRow]); a facet's chosen row
     // is inert, and a choice folds the running head.
@@ -1282,13 +1567,13 @@ class KitShelfFacet extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (onAllShelves == null)
-            KitDLabel('Shelf', top: dock ? 16 : 22)
+            const _FacetLabel('Shelf')
           else
             Row(
               crossAxisAlignment: CrossAxisAlignment.baseline,
               textBaseline: TextBaseline.alphabetic,
               children: [
-                Expanded(child: KitDLabel('Shelf', top: dock ? 16 : 22)),
+                const Expanded(child: _FacetLabel('Shelf')),
                 const SizedBox(width: 12),
                 KitHxLink('All shelves →', onTap: onAllShelves),
               ],
@@ -1302,9 +1587,9 @@ class KitShelfFacet extends StatelessWidget {
 
 // ── The sheet: Order (`.lx-order-f`) ─────────────────────────────────────────
 
-/// The sheet's *Order* group: its mono label, then a §34 Switch named *Order
-/// by* filling the sheet's width — 36 tall on a phone. It moves only when
-/// [value] moves.
+/// The sheet's *Order* group: its label, then a §34 Switch named *Order by*
+/// filling the sheet's width — 36 tall on a phone. It moves only when [value]
+/// moves. A page with no sheet has the same Switch in its catalog's head.
 class KitLibOrder extends StatelessWidget {
   final List<(String, String)> options;
   final String value;
@@ -1323,15 +1608,15 @@ class KitLibOrder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dock = KitSheetScope.maybeOf(context)?.dock ?? false;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        KitDLabel('Order', first: first, top: dock ? 16 : 22),
+        _FacetLabel('Order', first: first),
         KitSlideSwitch<String>(
           label: 'Order by',
           fill: true,
-          height: KitD.phone(context) ? 36 : null,
+          // The dropped sheet's, on a phone and a tablet (`.d-dock .hx-sw`).
+          height: KitD.chrome(context) ? 36 : null,
           value: value,
           onChanged: onChanged,
           options: [for (final o in options) KitSlideOption(o.$1, o.$2)],
@@ -1416,12 +1701,12 @@ class KitJumpLetters extends StatelessWidget {
 // ── The running head's line (`LibPeek`, Add a source's peek) ─────────────────
 
 /// The Library's and Add a source's phone peek: a glyph, the [title] (serif
-/// `title` 16.5/22), an optional mono caps [meta], and at the trailing edge a
-/// [count] in mono with its [tail] subtler (` of 7`, ` of 3 ready`). Every
-/// ported D page whose sheet is not a Contents peek draws this line too
-/// (F-145: Activity's sliders, the program editor's cards, a session's
-/// `№ 2` mark, and For your review's bare *For your review · Nothing
-/// waiting*, which leads with nothing).
+/// `title` 16.5/22), an optional [meta] (sans 13/500 `--fg-muted`), and at the
+/// trailing edge a [count] in the same sans, tabular and in `--fg`, with its
+/// [tail] subtler (` of 7`, ` of 3 ready`). Every page whose sheet is not a
+/// Contents peek draws this line too (Activity's sliders, the program editor's
+/// cards, a session's `№ 2` mark, and For your review's bare *For your review ·
+/// Nothing waiting*, which leads with nothing).
 class KitLibPeek extends StatelessWidget {
   final IconData? icon;
 
@@ -1475,13 +1760,13 @@ class KitLibPeek extends StatelessWidget {
             meta: meta == null || meta!.isEmpty
                 ? null
                 : Text(
-                    meta!.toUpperCase(),
+                    meta!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTheme.mono(
-                      fontSize: 10.5,
-                      letterSpacing: 0.12 * 10.5,
+                    style: KitText.ui(
+                      context,
                       color: t.fgMuted,
+                      weight: FontWeight.w500,
                     ),
                   ),
           ),
@@ -1491,12 +1776,17 @@ class KitLibPeek extends StatelessWidget {
           Text.rich(
             TextSpan(
               text: count,
-              style: AppTheme.mono(fontSize: 11.5, color: t.fg),
+              style: KitText.count(
+                context,
+                fontSize: 13,
+                weight: FontWeight.w500,
+                color: t.fg,
+              ),
               children: [
                 if (tail != null)
                   TextSpan(
                     text: tail,
-                    style: AppTheme.mono(fontSize: 11.5, color: t.fgSubtle),
+                    style: TextStyle(color: t.fgSubtle),
                   ),
               ],
             ),
@@ -1553,8 +1843,8 @@ class _TitleFirst extends StatelessWidget {
 
 /// `.lx-dz-card` — the empty catalogue's drop zone, a keyboard-operable
 /// control named [label]: the upload glyph (22, `--accent`), [title] (serif
-/// `heading` 20/1.2) and [sub] (sans 12.5/18 `--fg-muted`) on a 1.5px dashed
-/// `--border-strong` card; hover `--accent` and `--hover`.
+/// `title` 20/1.2) and [sub] (sans 12.5/18 `--fg-muted`) on a 1.5px dashed
+/// `--border-strong` card, `--r-lg`; hover `--accent` and `--hover`.
 class KitDropCard extends StatelessWidget {
   final String title;
   final String sub;
@@ -1584,7 +1874,8 @@ class KitDropCard extends StatelessWidget {
         ),
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+          // `22px 20px 20px` inside the 1.5 of the edge.
+          padding: const EdgeInsets.fromLTRB(21.5, 23.5, 21.5, 21.5),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1593,7 +1884,7 @@ class KitDropCard extends StatelessWidget {
               Text(
                 title,
                 style: AppTheme.serif(
-                  SerifRole.heading,
+                  SerifRole.title,
                   t,
                   fontSize: 20,
                   height: 1.2,
@@ -1625,24 +1916,14 @@ class _DashedCard extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final rr = RRect.fromRectAndRadius(
-      Offset.zero & size,
-      const Radius.circular(2),
-    );
+    final rr = AppRadius.lgR.toRRect(Offset.zero & size);
     if (fill != null) canvas.drawRRect(rr, Paint()..color = fill!);
     final paint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
     final path = Path()..addRRect(rr.deflate(0.75));
-    for (final m in path.computeMetrics()) {
-      var d = 0.0;
-      while (d < m.length) {
-        final next = math.min(d + 4.5, m.length);
-        canvas.drawPath(m.extractPath(d, next), paint);
-        d = next + 4.5;
-      }
-    }
+    drawDashed(canvas, path, paint);
   }
 
   @override
@@ -1651,8 +1932,8 @@ class _DashedCard extends CustomPainter {
 }
 
 /// `.lx-link` — the empty catalogue's link field: the link glyph, a 42-tall
-/// serif 16 field over a 1px `--border-strong` rule (`--accent` in focus), the
-/// placeholder italic `--fg-subtle`, and *Add link* (30 tall, `--r-c-32`,
+/// serif 16 field over a 1px `--border-strong` rule (`--accent` in focus), its
+/// placeholder in the same face at `--fg-subtle`, and *Add link* (30 tall, `--r-c-32`,
 /// `--secondary`), held on an empty field.
 class KitLibLinkField extends StatelessWidget {
   final TextEditingController controller;
@@ -1708,16 +1989,14 @@ class KitLibLinkField extends StatelessWidget {
                         onSubmitted: (_) => onSubmit(),
                         decoration: InputDecoration(
                           isCollapsed: true,
+                          contentPadding: EdgeInsets.zero,
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
                           focusedBorder: InputBorder.none,
                           filled: false,
                           hintText: placeholder,
                           hintMaxLines: 1,
-                          hintStyle: style.copyWith(
-                            fontStyle: FontStyle.italic,
-                            color: t.fgSubtle,
-                          ),
+                          hintStyle: style.copyWith(color: t.fgSubtle),
                         ),
                       ),
                     ),

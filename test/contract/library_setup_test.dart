@@ -287,21 +287,21 @@ void main() {
   });
 
   group('List / Grid (§32)', () {
-    testWidgets('List by default; Grid is written before it moves, and both '
+    testWidgets('Grid by default; List is written before it moves, and both '
         'listings follow it', (tester) async {
       SharedPreferences.setMockInitialValues({'nl-onboard-dismissed': true});
       await _pump(tester, settings: const NewsletterSettings());
       // One toggle per listing, one choice.
       expect(find.byType(KitViewToggle), findsNWidgets(2));
-      expect(find.byType(KitRegisterRow), findsNWidgets(3));
-      expect(find.byType(KitShelfCatalogue), findsOneWidget);
-      await tester.tap(find.bySemanticsLabel('Grid').first);
-      await pumpFrames(tester, 4);
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('nl-source-view'), 'grid');
       expect(find.byType(KitCoverStrip), findsOneWidget);
       expect(find.byType(KitShelfCovers), findsOneWidget);
       expect(find.byType(KitRegisterRow), findsNothing);
+      await tester.tap(find.bySemanticsLabel('List').first);
+      await pumpFrames(tester, 4);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('nl-source-view'), 'list');
+      expect(find.byType(KitRegisterRow), findsNWidgets(3));
+      expect(find.byType(KitShelfCatalogue), findsOneWidget);
     });
 
     testWidgets('no toggle before a volume is complete', (tester) async {

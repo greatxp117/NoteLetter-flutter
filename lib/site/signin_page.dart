@@ -7,7 +7,7 @@ import '../services/auth_service.dart';
 import '../theme/app_radius.dart';
 import '../theme/tokens.dart';
 import '../widgets/kit/kit_failure.dart';
-import '../widgets/kit/kit_ground.dart';
+import '../widgets/kit/kit_text.dart';
 import 'auth_modal.dart';
 import 'site_sheet.dart';
 
@@ -230,7 +230,7 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-/// `.si-aside` — the case, on the raised grain.
+/// `.si-aside` — the case, on a raised leaf.
 class _Aside extends StatelessWidget {
   const _Aside();
 
@@ -239,36 +239,23 @@ class _Aside extends StatelessWidget {
     final t = Tokens.of(context);
     final type = SiteType(t);
     final wide = MediaQuery.sizeOf(context).width > 900;
-    final h2 = type.asideHeading;
     return Container(
       decoration: BoxDecoration(
         color: t.surfaceRaised,
         border: Border.all(color: t.border),
-        borderRadius: AppRadius.mdR,
+        borderRadius: AppRadius.lgR,
       ),
-      child: ClipRRect(
-        borderRadius: AppRadius.mdR,
-        child: KitGround(
-          lattice: false,
-          child: Padding(
+      child: Padding(
             padding: wide
                 ? const EdgeInsets.fromLTRB(32, 30, 32, 28)
                 : const EdgeInsets.fromLTRB(24, 26, 24, 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Why NoteLetter'.toUpperCase(), style: type.asideEyebrow),
+                Text('Why NoteLetter', style: type.asideEyebrow),
                 const SizedBox(height: 14),
-                Text.rich(
-                  TextSpan(
-                    style: h2,
-                    children: [
-                      const TextSpan(text: 'Everything you’ve read, '),
-                      TextSpan(text: 'coming back to you', style: type.em(h2)),
-                      const TextSpan(text: '.'),
-                    ],
-                  ),
-                ),
+                Text('Everything you’ve read, coming back to you.',
+                    style: type.asideHeading),
                 const SizedBox(height: 22),
                 for (final (n, lead, body) in _points)
                   Container(
@@ -300,8 +287,6 @@ class _Aside extends StatelessWidget {
                   ),
               ],
             ),
-          ),
-        ),
       ),
     );
   }
@@ -338,7 +323,6 @@ class _FormPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final type = SiteType.of(context);
-    final h = type.heading(width);
     // `.si-form`, `.si-or`, `.si-alt`, `.si-note` — all max-width 400.
     Widget column(Widget child) => Align(
       alignment: Alignment.centerLeft,
@@ -350,24 +334,17 @@ class _FormPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('§ Sign in'.toUpperCase(), style: type.folio),
+        Text('§ Sign in', style: type.folio),
         const SizedBox(height: 14),
-        Text.rich(
-          TextSpan(
-            style: h,
-            children: [
-              const TextSpan(text: 'Welcome back to '),
-              TextSpan(text: 'your library', style: type.em(h)),
-              const TextSpan(text: '.'),
-            ],
-          ),
-        ),
+        // `.si-h em` is `nowrap`: a headline that has to break does it before
+        // the words that matter.
+        Text('Welcome back to your\u00A0library.', style: type.heading(width)),
         const SizedBox(height: 14),
         Align(
           alignment: Alignment.centerLeft,
           child: ConstrainedBox(
-            // 38ch of the lede's italic serif.
-            constraints: const BoxConstraints(maxWidth: 340),
+            constraints: BoxConstraints(
+                maxWidth: 38 * KitText.ch(context, type.lede)),
             child: Text(
               'Your passages are where you left them, and the next letter is '
               'already set.',
@@ -375,7 +352,7 @@ class _FormPanel extends StatelessWidget {
             ),
           ),
         ),
-        const SiteDash(),
+        const SizedBox(height: 34),
         column(
           AutofillGroup(
             child: Column(

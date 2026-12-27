@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../theme/app_colors.dart';
+import '../theme/tokens.dart';
 import '../widgets/kit/kit_text.dart';
 
 class NotFoundPage extends StatelessWidget {
@@ -8,9 +8,7 @@ class NotFoundPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final primary = isDark ? AppColors.primaryDark : AppColors.primary;
+    final t = Tokens.of(context);
 
     return Scaffold(
       body: Center(
@@ -19,30 +17,21 @@ class NotFoundPage extends StatelessWidget {
           children: [
             Text(
               '404',
-              style: KitText.title(context,
-                  role: SerifRole.display,
-                  fontSize: 80,
-                  color: primary.withValues(alpha: 0.3)),
+              style: KitText.title(context, role: SerifRole.display, fontSize: 80, color: t.fgSubtle),
             ),
             const SizedBox(height: 8),
             Text(
               'Page not found',
-              style: KitText.title(context,
-                  role: SerifRole.heading,
-                  fontSize: 24,
-                  color: theme.colorScheme.onSurface),
+              style: KitText.title(context, role: SerifRole.heading, fontSize: 24),
             ),
             const SizedBox(height: 8),
             Text(
               'The page you\'re looking for doesn\'t exist.',
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: isDark ? AppColors.mutedForegroundDark : AppColors.mutedForeground,
-              ),
+              style: KitText.said(context, fontSize: 16),
             ),
             const SizedBox(height: 24),
             FilledButton(
               onPressed: () => context.go('/'),
-              style: FilledButton.styleFrom(backgroundColor: primary),
               child: const Text('Go to Dashboard'),
             ),
           ],

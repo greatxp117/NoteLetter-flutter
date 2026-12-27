@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
+import '../theme/tokens.dart';
 import '../widgets/kit/kit.dart';
 import '../theme/app_radius.dart';
 
@@ -9,8 +10,7 @@ class BrandingPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final primary = isDark ? AppColors.primaryDark : AppColors.primary;
+    final t = Tokens.of(context);
 
     return KitScrollView(
       child: Column(
@@ -25,10 +25,10 @@ class BrandingPage extends StatelessWidget {
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(
-                    color: primary.withValues(alpha: 0.1),
+                    color: t.hoverStrong,
                     borderRadius: AppRadius.controlR(48),
                   ),
-                  child: KitIcon(Icons.edit_note, color: primary, size: 24),
+                  child: KitIcon(Icons.edit_note, color: t.fg, size: 24),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -37,16 +37,11 @@ class BrandingPage extends StatelessWidget {
                     children: [
                       Text(
                         'NoteLetter Design System',
-                        style: KitText.title(context,
-                            role: SerifRole.heading,
-                            fontSize: 24,
-                            color: theme.colorScheme.onSurface),
+                        style: KitText.title(context, role: SerifRole.heading, fontSize: 24, color: theme.colorScheme.onSurface),
                       ),
                       Text(
                         'Visual language and design tokens that define the NoteLetter experience.',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: isDark ? AppColors.mutedForegroundDark : AppColors.mutedForeground,
-                        ),
+                        style: KitText.said(context, fontSize: 14),
                       ),
                     ],
                   ),
@@ -62,9 +57,7 @@ class BrandingPage extends StatelessWidget {
               children: [
                 Text(
                   'Core Principles',
-                  style: KitText.title(context,
-                      fontSize: 18,
-                      color: theme.colorScheme.onSurface),
+                  style: KitText.title(context, fontSize: 18, color: theme.colorScheme.onSurface),
                 ),
                 const SizedBox(height: 16),
                 LayoutBuilder(
@@ -81,23 +74,18 @@ class BrandingPage extends StatelessWidget {
                       children: const [
                         _PrincipleCard(
                           icon: Icons.spa_outlined,
-                          // pair-ok: a principle card demonstrating the light step
-                          color: AppColors.positive,
                           title: 'Clarity',
                           description:
                               'Every element serves a purpose. Remove noise, amplify signal.',
                         ),
                         _PrincipleCard(
                           icon: Icons.auto_awesome_outlined,
-                          color: AppColors.secondaryAccent,
                           title: 'Warmth',
                           description:
                               'Approachable yet authoritative. Knowledge should feel inviting.',
                         ),
                         _PrincipleCard(
                           icon: Icons.speed_outlined,
-                          // pair-ok: a principle card demonstrating the light step
-                          color: AppColors.primary,
                           title: 'Efficiency',
                           description:
                               'Respect the user\'s time. Every interaction should feel effortless.',
@@ -117,9 +105,7 @@ class BrandingPage extends StatelessWidget {
               children: [
                 Text(
                   'Typography',
-                  style: KitText.title(context,
-                      fontSize: 18,
-                      color: theme.colorScheme.onSurface),
+                  style: KitText.title(context, fontSize: 18, color: theme.colorScheme.onSurface),
                 ),
                 const SizedBox(height: 16),
                 LayoutBuilder(
@@ -155,9 +141,7 @@ class BrandingPage extends StatelessWidget {
               children: [
                 Text(
                   'Color Palette',
-                  style: KitText.title(context,
-                      fontSize: 18,
-                      color: theme.colorScheme.onSurface),
+                  style: KitText.title(context, fontSize: 18, color: theme.colorScheme.onSurface),
                 ),
                 const SizedBox(height: 16),
                 LayoutBuilder(
@@ -174,16 +158,14 @@ class BrandingPage extends StatelessWidget {
                       physics: const NeverScrollableScrollPhysics(),
                       childAspectRatio: 1.0,
                       children: [
-                        // This grid's subject IS the two halves, shown side by
-                        // side and labelled as such. Reaching them through the
-                        // theme would draw the same swatch twice and make the
-                        // page say something false — so each names its half.
-                        _ColorSwatch(color: AppColors.primary, label: 'Primary', hex: '#9D352D'), // pair-ok: labelled swatch
-                        _ColorSwatch(color: AppColors.primaryDark, label: 'Primary Dark', hex: '#EE7B62'), // pair-ok: labelled swatch
-                        _ColorSwatch(color: AppColors.backgroundLight, label: 'BG Light', hex: '#FAFAF7'), // pair-ok: labelled swatch
-                        _ColorSwatch(color: AppColors.backgroundDark, label: 'BG Dark', hex: '#14171F'), // pair-ok: labelled swatch
-                        _ColorSwatch(color: AppColors.foregroundLight, label: 'FG Light', hex: '#14171F'), // pair-ok: labelled swatch
-                        _ColorSwatch(color: AppColors.foregroundDark, label: 'FG Dark', hex: '#FAFAF7'), // pair-ok: labelled swatch
+                        _ColorSwatch(color: t.bg, label: 'The page'),
+                        _ColorSwatch(color: t.fg, label: 'Ink'),
+                        _ColorSwatch(color: t.chrome, label: 'The plum'),
+                        for (final p in AppPart.values)
+                          _ColorSwatch(
+                            color: Tokens.forPart(p, dark: t.isDark).part,
+                            label: '${p.name[0].toUpperCase()}${p.name.substring(1)}',
+                          ),
                       ],
                     );
                   },
@@ -199,9 +181,7 @@ class BrandingPage extends StatelessWidget {
               children: [
                 Text(
                   'Design Language',
-                  style: KitText.title(context,
-                      fontSize: 18,
-                      color: theme.colorScheme.onSurface),
+                  style: KitText.title(context, fontSize: 18, color: theme.colorScheme.onSurface),
                 ),
                 const SizedBox(height: 16),
                 LayoutBuilder(
@@ -255,13 +235,11 @@ class BrandingPage extends StatelessWidget {
 
 class _PrincipleCard extends StatelessWidget {
   final IconData icon;
-  final Color color;
   final String title;
   final String description;
 
   const _PrincipleCard({
     required this.icon,
-    required this.color,
     required this.title,
     required this.description,
   });
@@ -269,7 +247,7 @@ class _PrincipleCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final t = Tokens.of(context);
 
     return Card(
       child: Padding(
@@ -280,10 +258,10 @@ class _PrincipleCard extends StatelessWidget {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
+                color: t.hoverStrong,
                 borderRadius: AppRadius.controlR(36),
               ),
-              child: KitIcon(icon, color: color, size: 18),
+              child: KitIcon(icon, color: t.fg, size: 18),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -291,13 +269,11 @@ class _PrincipleCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title,
-                      style: KitText.title(context,
-                          fontSize: 14,
-                          color: theme.colorScheme.onSurface)),
+                      style: KitText.title(context, fontSize: 14, color: theme.colorScheme.onSurface)),
                   Text(
                     description,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: isDark ? AppColors.mutedForegroundDark : AppColors.mutedForeground,
+                      color: t.fgMuted,
                       height: 1.4,
                     ),
                     maxLines: 2,
@@ -321,10 +297,10 @@ class _TypographyCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final t = Tokens.of(context);
 
-    final name = isSerif ? 'Libre Baskerville' : 'Inter';
-    final role = isSerif ? 'Headings & Display' : 'Body & UI';
+    final name = isSerif ? AppTheme.fontSerif : AppTheme.fontSans;
+    final role = isSerif ? 'What somebody wrote' : 'What the app says';
 
     return Card(
       child: Padding(
@@ -335,10 +311,7 @@ class _TypographyCard extends StatelessWidget {
             Text(
               name,
               style: (isSerif
-                  ? KitText.title(context,
-                      role: SerifRole.heading,
-                      fontSize: 22,
-                      color: theme.colorScheme.onSurface)
+                  ? KitText.title(context, role: SerifRole.heading, fontSize: 22, color: theme.colorScheme.onSurface)
                   // kit-ok: a type specimen draws the raw face on purpose
                   : TextStyle(fontFamily: 'Geist', 
                       fontSize: 22, fontWeight: FontWeight.w700, color: theme.colorScheme.onSurface)),
@@ -347,7 +320,7 @@ class _TypographyCard extends StatelessWidget {
             Text(
               role,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: isDark ? AppColors.mutedForegroundDark : AppColors.mutedForeground,
+                color: t.fgMuted,
               ),
             ),
             const SizedBox(height: 16),
@@ -360,9 +333,7 @@ class _TypographyCard extends StatelessWidget {
                   child: Text(
                     s.$1,
                     style: isSerif
-                        ? KitText.title(context,
-                                fontSize: 14,
-                                color: theme.colorScheme.onSurface)
+                        ? KitText.title(context, fontSize: 14, color: theme.colorScheme.onSurface)
                             .copyWith(fontWeight: s.$2, fontStyle: s.$3)
                         // kit-ok: a type specimen draws the raw face on purpose
                         : TextStyle(fontFamily: 'Geist', 
@@ -382,14 +353,16 @@ class _TypographyCard extends StatelessWidget {
 class _ColorSwatch extends StatelessWidget {
   final Color color;
   final String label;
-  final String hex;
 
-  const _ColorSwatch({required this.color, required this.label, required this.hex});
+  const _ColorSwatch({required this.color, required this.label});
+
+  String get _hex =>
+      '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final t = Tokens.of(context);
 
     return Card(
       child: Column(
@@ -415,9 +388,9 @@ class _ColorSwatch extends StatelessWidget {
                       style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w600),
                       overflow: TextOverflow.ellipsis),
                   Text(
-                    hex,
+                    _hex,
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: isDark ? AppColors.mutedForegroundDark : AppColors.mutedForeground,
+                      color: t.fgMuted,
                       fontSize: 10,
                     ),
                     overflow: TextOverflow.ellipsis,
@@ -441,7 +414,7 @@ class _DesignLanguageCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final t = Tokens.of(context);
 
     return Card(
       child: Padding(
@@ -450,9 +423,7 @@ class _DesignLanguageCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(title,
-                style: KitText.title(context,
-                    fontSize: 16,
-                    color: theme.colorScheme.onSurface)),
+                style: KitText.title(context, fontSize: 16, color: theme.colorScheme.onSurface)),
             const SizedBox(height: 12),
             ...points.map((p) => Padding(
                   padding: const EdgeInsets.only(bottom: 8),
@@ -464,14 +435,14 @@ class _DesignLanguageCard extends StatelessWidget {
                         height: 4,
                         margin: const EdgeInsets.only(top: 7, right: 10),
                         decoration: BoxDecoration(
-                          color: isDark ? AppColors.mutedForegroundDark : AppColors.mutedForeground,
+                          color: t.fgMuted,
                           shape: BoxShape.circle,
                         ),
                       ),
                       Expanded(
                         child: Text(p,
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: isDark ? AppColors.mutedForegroundDark : AppColors.mutedForeground,
+                              color: t.fgMuted,
                             )),
                       ),
                     ],

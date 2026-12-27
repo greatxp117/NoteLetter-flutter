@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/widgets.dart';
 import '../../theme/app_radius.dart';
-import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_lift.dart';
 import 'kit_cards.dart' show kitFigure;
-import 'kit_ground.dart';
 import 'kit_text.dart';
 import 'kit_provider_logo.dart';
+import 'kit_nav_pen.dart';
 import 'kit_icon.dart';
 
 /// §1.1 — the app shell: a **chrome rail** and an inset **main pane**.
@@ -36,18 +35,10 @@ class KitShell extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(0, AppSpacing.shellInset,
                   AppSpacing.shellInset, AppSpacing.shellInset),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: t.surface,
-                  borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(AppRadius.lg)),
-                  boxShadow: AppShadows.s1,
-                ),
-                child: ClipRRect(
-                  borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(AppRadius.lg)),
-                  child: KitGround(child: child),
-                ),
+              child: ClipRRect(
+                borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(AppRadius.lg)),
+                child: ColoredBox(color: t.bg, child: child),
               ),
             ),
           ),
@@ -58,13 +49,7 @@ class KitShell extends StatelessWidget {
 }
 
 /// The compact (phone) form of the shell: the rail becomes a drawer and the
-/// pane goes full-bleed, but **the ground and the chrome surface stay**.
-///
-/// The pane paints `--surface` under the ground exactly as the wide one does.
-/// [KitGround] draws only the texture — it is transparent by design, since it
-/// also overlays surfaces that bring their own colour — so a compact pane that
-/// omitted the fill let the Scaffold's chrome plum through the whole body:
-/// every screen rendered its page text, at correct `--fg`, on the desk colour.
+/// pane goes full-bleed, painting its own `--bg` as the wide one does.
 ///
 /// A phone on its side gives its sides to the sensor housing and the rounded
 /// corners (the safe area's left and right insets; F-240, ADR-308). Safari
@@ -104,10 +89,8 @@ class KitShellCompact extends StatelessWidget {
       child: inset ? child : _Sides(sides: sides, child: child),
     );
     return ColoredBox(
-      color: Tokens.of(context).surface,
-      child: KitGround(
-        child: inset ? Padding(padding: sides, child: handed) : handed,
-      ),
+      color: Tokens.of(context).bg,
+      child: inset ? Padding(padding: sides, child: handed) : handed,
     );
   }
 }
@@ -138,10 +121,9 @@ class KitChromeRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    // §49: on the plum chrome a lift casts the chrome pair.
-    return KitLiftChrome(
-      child: _rail(t),
-    );
+    // §49: on the plum chrome a lift casts the chrome pair. §55: one quill goes
+    // between everything in it, the foot's rows included.
+    return KitLiftChrome(child: KitNavPen(child: _rail(t)));
   }
 
   Widget _rail(Tokens t) {
@@ -158,6 +140,7 @@ class KitChromeRail extends StatelessWidget {
             ),
             Expanded(
               child: SingleChildScrollView(
+                padding: const EdgeInsets.only(top: 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -169,17 +152,7 @@ class KitChromeRail extends StatelessWidget {
                 ),
               ),
             ),
-            if (footer != null) ...[
-              const SizedBox(height: 6),
-              Container(
-                padding: const EdgeInsets.only(top: 10),
-                decoration: BoxDecoration(
-                  border:
-                      Border(top: BorderSide(color: t.chromeBorder)),
-                ),
-                child: footer!,
-              ),
-            ],
+            if (footer != null) ...[const SizedBox(height: 12), footer!],
           ],
         ),
       ),
@@ -475,8 +448,9 @@ class _UploadPainter extends CustomPainter {
 }
 
 /// The reference's `IcoStack` — three stacked layers (a diamond and two
-/// chevrons under it), stroked at 1.75 on a 24 grid: the shelf glyph. Material's
-/// `layers` is two (F-81 (6)).
+/// chevrons under it), stroked at 1.75 on a 24 grid: a set, a stack of cards. A
+/// shelf's own glyph is `Icons.shelves` (web's `IcoShelf`). Material's `layers`
+/// is two (F-81 (6)).
 class KitStackGlyph extends StatelessWidget {
   final double size;
   final Color color;
@@ -724,11 +698,11 @@ class _KitAppBarButtonState extends State<KitAppBarButton> {
               height: 36,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: _hover ? t.chromeActive : const Color(0x00000000),
+                color: _hover ? t.chromeHoverStrong : const Color(0x00000000),
                 borderRadius: AppRadius.smR,
               ),
               child: KitIcon(widget.icon,
-                  size: 20, color: _hover ? t.chromeFg : t.chromeControl),
+                  size: 20, color: _hover ? t.chromeFg : t.chromeMuted),
             ),
           ),
         ),
@@ -737,7 +711,7 @@ class _KitAppBarButtonState extends State<KitAppBarButton> {
   }
 }
 
-/// A mono caps group label in the rail.
+/// A group label in the rail: the label role at 12.5.
 ///
 /// [onAdd] puts the reference's `.sb-group-add` beside it — a 22px `+` in the
 /// chrome's subtle foreground, announced by [addLabel]. The Shelves group's
@@ -756,13 +730,9 @@ class KitRailGroupLabel extends StatelessWidget {
     final text = Padding(
       padding: const EdgeInsets.fromLTRB(10, 12, 10, AppSpacing.s1),
       child: Text(
-        label.toUpperCase(),
-        style: AppTheme.mono(
-          fontSize: 10,
-          letterSpacing: 0.14 * 10,
-          // Direction D: every small label on the rail is .54 (kit §1.2).
-          color: t.chromeLabel,
-        ),
+        label,
+        style: KitText.label(context, color: t.chromeSubtle)
+            .copyWith(fontSize: 12.5),
       ),
     );
     final add = onAdd;
@@ -818,13 +788,14 @@ class _KitRailAddButtonState extends State<KitRailAddButton> {
               height: 22,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: _hover ? t.chromeActive : const Color(0x00000000),
+                color: _hover ? t.chromeHoverStrong : const Color(0x00000000),
                 borderRadius: AppRadius.smR,
               ),
+              // Web's 14 in a 22 button that keeps 6 at its sides: drawn at 10.
               child: KitIcon(
                 Icons.add,
-                size: 14,
-                color: _hover ? t.chromeFg : t.chromeLabel,
+                size: 10,
+                color: _hover ? t.chromeFg : t.chromeSubtle,
               ),
             ),
           ),
@@ -851,15 +822,17 @@ String? kitAttentionLabel(int? count) => count == null
 
 /// A rail nav item.
 ///
-/// The **active item is marked by a 2px accent bar in the leading margin** plus
-/// a raised fill — never by colour alone.
+/// The **page you are on has a line under its name, and the quill that drew it**
+/// at the line's end (§55, [KitNavLabel]) with the name in 600: no fill, no bar.
+/// The line is in [part]'s color, or the chrome's ink for a page with no part.
 class KitNavItem extends StatefulWidget {
   final IconData icon;
   final String label;
+  final AppPart? part;
   final bool active;
   final VoidCallback? onTap;
 
-  /// §1.2's optional trailing count, mono, in the chrome's own foregrounds.
+  /// §1.2's optional trailing count, in the chrome's own foregrounds.
   final String? count;
 
   /// The **unread badge** (`screens/activity.md` §Toasts and unread) — the
@@ -870,14 +843,15 @@ class KitNavItem extends StatefulWidget {
   final String? badge;
 
   /// §1.2's **attention count** whose read failed or has not answered
-  /// (INV-30): [badge] (the em dash) is drawn in the same pill at the label's
-  /// alpha, without the accent fill — a failed read is not work waiting.
+  /// (INV-30): [badge] (the em dash) is drawn in the same pill, quieter — a
+  /// failed read is not work waiting.
   final bool badgeUnmeasured;
 
   const KitNavItem({
     super.key,
     required this.icon,
     required this.label,
+    this.part,
     this.active = false,
     this.onTap,
     this.count,
@@ -903,67 +877,63 @@ class _KitNavItemState extends State<KitNavItem> {
       onExit: (_) => setState(() => _hover = false),
       child: GestureDetector(
         onTap: widget.onTap,
-        // §49: a rail item lifts with its accent bar, casting the chrome pair.
+        // §49: a rail item lifts whole, casting the chrome pair.
         child: KitLift(
           radius: AppRadius.smR,
           enabled: widget.onTap != null,
-          child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-              decoration: BoxDecoration(
-                color: widget.active
-                    ? t.chromeActive
-                    : (_hover ? t.chromeHover : const Color(0x00000000)),
-                borderRadius: AppRadius.smR,
-              ),
-              child: Row(
-                children: [
-                  KitGlyph(widget.icon, size: 16, color: fg),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      widget.label,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: AppTheme.fontSans,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        color: fg,
-                      ),
-                    ),
-                  ),
-                  if (widget.badge != null)
-                    _KitNavBadge(widget.badge!,
-                        unmeasured: widget.badgeUnmeasured)
-                  else if (widget.count != null)
-                    Text(
-                      widget.count!,
-                      style: AppTheme.mono(
-                        fontSize: 11,
-                        color: widget.active ? t.chromeFg : t.chromeLabel,
-                      ),
-                    ),
-                ],
-              ),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 32),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: _hover ? t.chromeHover : const Color(0x00000000),
+              borderRadius: AppRadius.smR,
             ),
-            if (widget.active)
-              Positioned(
-                left: -8,
-                top: 8,
-                bottom: 8,
-                child: Container(
-                  width: 2,
-                  decoration: BoxDecoration(
-                    color: t.chromeAccentBar,
-                    borderRadius: BorderRadius.circular(1),
+            child: Row(
+              children: [
+                KitGlyph(widget.icon, size: 17, color: fg),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 7),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      heightFactor: 1,
+                      child: PartScope(
+                        part: widget.part,
+                        child: KitNavLabel(
+                          on: widget.active,
+                          chrome: true,
+                          child: Text(
+                            widget.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTheme.sans(
+                              fontSize: 14,
+                              height: 18 / 14,
+                              fontWeight: widget.active
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                              color: fg,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              ),
-          ],
-        ),
+                if (widget.badge != null)
+                  _KitNavBadge(widget.badge!,
+                      unmeasured: widget.badgeUnmeasured)
+                else if (widget.count != null)
+                  Text(
+                    widget.count!,
+                    style: KitText.count(context,
+                        color: widget.active ? t.chromeFg : t.chromeSubtle,
+                        weight: FontWeight.w500),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -972,10 +942,8 @@ class _KitNavItemState extends State<KitNavItem> {
 
 /// The filled pill a [KitNavItem] wears when something is unread.
 ///
-/// Direction D draws it as web's `.count.attn`: `--accent` under `--accent-fg`,
-/// reached through the theme ([Tokens.of]), so it takes the theme's own step —
-/// never a frozen light half, which is what once froze the drawer's avatar.
-/// Unmeasured: white .10 under the rail label's .54 (kit §1.2).
+/// Web's `.count.attn`: the chrome's ink on `--chrome-fill`. Unmeasured, the
+/// quieter ink on `--chrome-hover` (kit §1.2).
 class _KitNavBadge extends StatelessWidget {
   final String label;
   final bool unmeasured;
@@ -986,22 +954,21 @@ class _KitNavBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     return Container(
-      constraints: const BoxConstraints(minWidth: 16),
+      constraints: const BoxConstraints(minWidth: 18),
       margin: const EdgeInsets.only(left: AppSpacing.s2),
       padding: const EdgeInsets.symmetric(horizontal: 6),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        // Unmeasured: `rgba(255,255,255,.10)` under the label's `.54`.
-        color: unmeasured ? t.chromeBorder : t.accent,
+        color: unmeasured ? t.chromeHover : t.chromeFill,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         label,
         textAlign: TextAlign.center,
-        style: AppTheme.mono(
-            fontSize: 11,
-            height: 16 / 11,
-            color: unmeasured ? t.chromeLabel : t.accentFg),
+        style: KitText.count(context,
+            height: 18 / 12,
+            weight: FontWeight.w500,
+            color: unmeasured ? t.chromeSubtle : t.chromeFg),
       ),
     );
   }
@@ -1010,8 +977,9 @@ class _KitNavBadge extends StatelessWidget {
 /// The rail's **library card** (web `.sb-libcard`): the corpus at a glance, and
 /// the place a newly added source visibly lands.
 ///
-/// A card, not a row, because it carries figures. Same active treatment as
-/// [KitNavItem] — 2px accent bar plus a raised fill.
+/// A card, not a row, because it carries figures. The line and the quill are
+/// under its name, as a [KitNavItem]'s are; the card is raised a step while it
+/// is the page.
 ///
 /// NOTE: this pattern is in the web reference but was **missing from
 /// `component-kit.md` §1.2** when the kit was transcribed. Recorded as owed
@@ -1020,6 +988,7 @@ class _KitNavBadge extends StatelessWidget {
 class KitRailCard extends StatefulWidget {
   final IconData icon;
   final String label;
+  final AppPart? part;
   final List<KitRailFigure> figures;
   final bool active;
   final VoidCallback? onTap;
@@ -1028,6 +997,7 @@ class KitRailCard extends StatefulWidget {
     super.key,
     required this.icon,
     required this.label,
+    this.part,
     required this.figures,
     this.active = false,
     this.onTap,
@@ -1056,98 +1026,76 @@ class _KitRailCardState extends State<KitRailCard> {
           child: KitLift(
           radius: AppRadius.mdR,
           enabled: widget.onTap != null,
-          child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
-              decoration: BoxDecoration(
-                color: widget.active
-                    ? const Color(0x1AFFFFFF)
-                    : (_hover
-                        ? const Color(0x17FFFFFF)
-                        : const Color(0x0DFFFFFF)),
-                borderRadius: AppRadius.mdR,
-                border: Border.all(
-                    color: _hover
-                        ? const Color(0x29FFFFFF)
-                        : t.chromeBorder),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      KitIcon(widget.icon, size: 15, color: t.chromeFg),
-                      const SizedBox(width: 10),
-                      Text(
-                        widget.label,
-                        style: TextStyle(
-                          fontFamily: AppTheme.fontSans,
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w500,
-                          color: t.chromeFg,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      for (final f in widget.figures)
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                kitFigure(f.value).text,
-                                style: AppTheme.mono(
-                                  fontSize: 16,
-                                  height: 1,
-                                  // The highlight is a state the VALUE decides,
-                                  // so it cannot fire on a dash (ADR-109).
-                                  color: !kitFigure(f.value).measured
-                                      ? t.chromeLabel
-                                      : f.highlight
-                                          // --chrome-unread (direction D).
-                                          ? t.chromeUnread
-                                          : t.chromeFg,
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                f.label.toUpperCase(),
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTheme.mono(
-                                  fontSize: 9,
-                                  letterSpacing: 0.1 * 9,
-                                  color: t.chromeLabel,
-                                ),
-                              ),
-                            ],
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+            decoration: BoxDecoration(
+              color: widget.active || _hover
+                  ? t.chromeHoverStrong
+                  : t.chromeHover,
+              borderRadius: AppRadius.mdR,
+              border: Border.all(color: t.chromeLine),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    KitIcon(widget.icon, size: 16, color: t.chromeFg),
+                    const SizedBox(width: 10),
+                    PartScope(
+                      part: widget.part,
+                      child: KitNavLabel(
+                        on: widget.active,
+                        chrome: true,
+                        child: Text(
+                          widget.label,
+                          style: AppTheme.sans(
+                            fontSize: 14,
+                            height: 20 / 14,
+                            fontWeight: widget.active
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                            color: t.chromeFg,
                           ),
                         ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            if (widget.active)
-              Positioned(
-                left: -9,
-                top: 10,
-                bottom: 10,
-                child: Container(
-                  width: 2,
-                  decoration: BoxDecoration(
-                    color: t.chromeAccentBar,
-                    borderRadius: BorderRadius.circular(1),
-                  ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-          ],
-        ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    for (final f in widget.figures)
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              kitFigure(f.value).text,
+                              style: KitText.figure(context).copyWith(
+                                fontSize: 17,
+                                height: 1,
+                                color: kitFigure(f.value).measured
+                                    ? t.chromeFg
+                                    : t.chromeSubtle,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              f.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: KitText.labelSmall(context,
+                                  color: t.chromeSubtle),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
           ),
         ),
       ),
@@ -1155,15 +1103,13 @@ class _KitRailCardState extends State<KitRailCard> {
   }
 }
 
-/// One figure in a [KitRailCard]. [highlight] paints the numeral in
-/// `--chrome-unread` (direction D) — used for a non-zero unread count.
+/// One figure in a [KitRailCard].
 class KitRailFigure {
   /// Null means NOT MEASURED — drawn by [kitFigure], the one rule (ADR-109).
   final String? value;
   final String label;
-  final bool highlight;
 
-  const KitRailFigure(this.value, this.label, {this.highlight = false});
+  const KitRailFigure(this.value, this.label);
 }
 
 /// The rail's footer identity block: initials avatar, name, secondary line.
@@ -1190,7 +1136,7 @@ class KitRailFooter extends StatelessWidget {
             height: 28,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: t.accent,
+              color: t.chromeFill,
               shape: BoxShape.circle,
             ),
             child: Text(
@@ -1223,11 +1169,7 @@ class KitRailFooter extends StatelessWidget {
                   Text(
                     secondary!,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTheme.mono(
-                      fontSize: 10,
-                      letterSpacing: 0.06 * 10,
-                      color: t.chromeSubtle,
-                    ),
+                    style: KitText.labelSmall(context, color: t.chromeSubtle),
                   ),
               ],
             ),
@@ -1238,10 +1180,10 @@ class KitRailFooter extends StatelessWidget {
   }
 }
 
-/// §1.3 — the utility rail at the top of the main pane: a mono caps breadcrumb,
+/// §1.3 — the utility rail at the top of the main pane: a breadcrumb,
 /// a flexible gap, then trailing controls. 48px, closed by a `--rule`.
-/// The narrowest a crumb may be and still be one — about a dozen mono caps
-/// at 10.5px. Under it the bar draws none.
+/// The narrowest a crumb may be and still be one — about a dozen letters.
+/// Under it the bar draws none.
 const double _crumbFloor = 108;
 
 class KitUtilityBar extends StatelessWidget {
@@ -1297,15 +1239,10 @@ class KitUtilityBar extends StatelessWidget {
                     return const SizedBox.shrink();
                   }
                   return Text(
-                    crumb!.toUpperCase(),
+                    crumb!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: KitText.capsLabel(
-                      context,
-                      fontSize: 10.5,
-                      letterSpacing: 0.13,
-                      color: t.fgSubtle,
-                    ),
+                    style: KitText.labelSmall(context, color: t.fgSubtle),
                   );
                 },
               ),

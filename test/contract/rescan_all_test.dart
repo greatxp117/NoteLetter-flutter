@@ -96,10 +96,10 @@ Widget _panel() => ChangeNotifierProvider<OrgNotifier>(
 Finder _link(String label) => find.widgetWithText(KitSettingLink, label);
 KitSettingLink _linkOf(WidgetTester t, String label) =>
     t.widget<KitSettingLink>(_link(label));
-/// An organized folder's rescan — the reference's `.proc-cancel` icon control,
+/// An organized folder's rescan — the reference's round `.proc-cancel` control,
 /// its title `Rescan this folder` carrying the wait (`· m:ss`), F-90 (6).
 Finder _folderRescan([String suffix = '']) => find.byWidgetPredicate(
-    (w) => w is KitIconButton && w.tooltip == 'Rescan this folder$suffix');
+    (w) => w is KitFolderRescan && w.tooltip == 'Rescan this folder$suffix');
 
 void main() {
   late DateTime now;
@@ -130,7 +130,7 @@ void main() {
 
     // The header over the folders, as the reference's `.lib-section-h`: the
     // provider's name in the eyebrow and Rescan all on its line (F-90 (6)).
-    final eyebrow = find.text('ORGANIZED FOLDERS · NOTION');
+    final eyebrow = find.text('Organized folders · Notion');
     expect(eyebrow, findsOneWidget);
     expect(
         (tester.getCenter(_link('Rescan all')).dy -
@@ -180,7 +180,7 @@ void main() {
     expect(_link('Rescan all'), findsNothing);
     expect(_linkOf(tester, 'Scanning').onTap, isNull,
         reason: 'held while its own request is in flight');
-    expect(tester.widget<KitIconButton>(_folderRescan()).onPressed, isNull,
+    expect(tester.widget<KitFolderRescan>(_folderRescan()).onPressed, isNull,
         reason: 'one scan at a time, as the reference\'s one `rescanning` '
             'flag holds every rescan control');
     expect(find.textContaining('0:'), findsNothing,
@@ -189,7 +189,7 @@ void main() {
     api.release();
     await tester.pumpAndSettle();
     expect(_linkOf(tester, 'Rescan all').onTap, isNotNull);
-    expect(tester.widget<KitIconButton>(_folderRescan()).onPressed, isNotNull);
+    expect(tester.widget<KitFolderRescan>(_folderRescan()).onPressed, isNotNull);
   });
 
   testWidgets(
@@ -345,7 +345,7 @@ void main() {
     expect(_link('Rescan all'), findsNothing);
     expect(_link('Scanning'), findsNWidgets(2),
         reason: 'the reference\'s one flag reads Scanning on every Rescan all');
-    for (final b in tester.widgetList<KitIconButton>(_folderRescan())) {
+    for (final b in tester.widgetList<KitFolderRescan>(_folderRescan())) {
       expect(b.onPressed, isNull, reason: 'and holds every folder\'s rescan');
     }
 

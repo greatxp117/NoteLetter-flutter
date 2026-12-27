@@ -25,8 +25,7 @@ final class WidgetFramesTests: XCTestCase {
         guard !Self.fontsRegistered else { return }
         Self.fontsRegistered = true
         let root = Bundle.main.bundleURL
-        let names = ["SourceSerif4-Variable", "SourceSerif4-Italic-Variable", "Geist-Regular",
-                     "Geist-Medium", "Geist-SemiBold", "GeistMono-Regular", "GeistMono-Medium"]
+        let names = ["SourceSerif4-Variable", "SourceSerif4-Italic-Variable", "Geist-Variable"]
         let walker = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)
         while let url = walker?.nextObject() as? URL {
             guard url.pathExtension == "ttf", names.contains(url.deletingPathExtension().lastPathComponent)
@@ -75,7 +74,7 @@ final class WidgetFramesTests: XCTestCase {
                     let view = LetterWidgetView(entry: LetterEntry(date: Date(), state: s), family: family)
                         .padding(16)
                         .frame(width: size.width, height: size.height)
-                        .background(Theme.bg)
+                        .background(LetterSheet.ground)
                         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                         .environment(\.colorScheme, scheme)
                     let renderer = ImageRenderer(content: view)

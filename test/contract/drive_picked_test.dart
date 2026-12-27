@@ -320,11 +320,11 @@ void main() {
           find.text('Google Drive is connected, but the files you picked were '
               'not brought in.'),
           findsOneWidget);
-      // The folio is the Connected/Already views', set in capitals with D's
-      // no-break space before each dot.
-      expect(find.textContaining('CONNECTED\u00a0· '), findsOneWidget);
-      expect(find.textContaining('READER@EXAMPLE.COM'), findsOneWidget);
-      expect(find.textContaining('RETURNED FROM'), findsNothing);
+      // The folio is the Connected/Already views', with D's no-break space
+      // before each dot.
+      expect(find.textContaining('Connected\u00a0· '), findsOneWidget);
+      expect(find.textContaining('reader@example.com'), findsOneWidget);
+      expect(find.textContaining('Returned from'), findsNothing);
       final block = find.byType(KitFailureBlock);
       expect(
           find.descendant(

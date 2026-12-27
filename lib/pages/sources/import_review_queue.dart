@@ -49,7 +49,7 @@ class ReviewOutcomeNotes extends StatelessWidget {
           // connected is `skipped` too, and the response does not say which —
           // so the note names both causes and asserts neither.
           if (skipped > 0)
-            KitProcNote(reviewSkippedNote(skipped), padding: EdgeInsets.zero),
+            KitCloudNote(reviewSkippedNote(skipped)),
           if (failed.isNotEmpty)
             Padding(
               padding: EdgeInsets.only(top: skipped > 0 ? 6 : 0),
@@ -81,15 +81,18 @@ class ReviewOutcomeNotes extends StatelessWidget {
 /// moves here until the write lands. A control that moves first hides the
 /// failure completely, and this one acts on files that may be scrolled out of
 /// sight.
+///
+/// The head carries *Import all* and *Dismiss all*, the standing sentence
+/// stands over the list, so one *Dismiss* is not silent about being permanent,
+/// and each held file is an import's own row ([KitProcCard]).
 class ImportReviewQueue extends StatefulWidget {
   final List<ImportJob> held;
 
   /// The provider's `review_rules`, so a size hold can name its threshold.
   final Map<String, ReviewRule> Function(String provider) rulesFor;
   /// For your review's form (`screens/review.md` §Files waiting to import):
-  /// the section eyebrow carries [eyebrow] and the count, and every row names
-  /// its provider, because that screen holds every integration's holds at
-  /// once. Null: the Sources form, "{n} files waiting for you".
+  /// the section's label carries [eyebrow] and the count. Null: the Sources
+  /// form, "{n} files waiting for you".
   final String? eyebrow;
 
   const ImportReviewQueue(
@@ -134,93 +137,83 @@ class _ImportReviewQueueState extends State<ImportReviewQueue> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(
+        KitCloudHead(
           widget.eyebrow != null
               ? '${widget.eyebrow} · ${held.length}'
               : '${held.length} ${held.length == 1 ? 'file' : 'files'} waiting for you',
-        ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            KitButton.primary('Import all',
+          tools: Row(mainAxisSize: MainAxisSize.min, children: [
+            KitSettingLink('Import all',
+                icon: null,
                 busy: _busy && _pressed == 'all',
-                onPressed: _busy ? null : () => _run(ids, 'approve', all: true)),
-            // §18 on **"Dismiss all" only**, and the asymmetry is the decision
-            // rather than an omission: a reader dismissing one row has just
-            // read that row, while this control acts on files that may be
-            // scrolled out of sight. Both are undoable from Import history, so
-            // a panel on every row would make a triage queue slower without
-            // making anything safer.
-            KitButton.ghost('Dismiss all', onPressed: _busy
-                ? null
-                : () async {
-                    final done = await KitConfirm.show(
-                      context,
-                      title: 'Dismiss ${held.length} '
-                          '${held.length == 1 ? 'file' : 'files'}?',
-                      body: 'They will not be offered again, even if they '
-                          'change at the provider. Nothing is deleted where it '
-                          'lives. You can undo this with Import again on the '
-                          'dismissed row in your import history.',
-                      confirmLabel: 'Dismiss them',
-                      cancelLabel: 'Keep waiting',
-                      onConfirm: () => context
-                          .read<CloudNotifier>()
-                          .reviewJobs(ids, 'dismiss', names: {
-                            for (final j in held) j.id: j.providerFileName
-                          }),
-                    );
-                    if (done == true && mounted) setState(() => _error = null);
-                  }),
-          ],
+                onTap: _busy ? null : () => _run(ids, 'approve', all: true)),
+            const SizedBox(width: 12),
+            KitSettingLink('Dismiss all',
+                icon: null, onTap: _busy ? null : () => _dismissAll(held)),
+          ]),
+        ),
+        const KitCloudNote(
+          'Dismissing a file means it will not be offered again, even if it '
+          'changes at the provider. Import again on the dismissed row undoes '
+          'it.',
+          padding: EdgeInsets.only(bottom: 8),
         ),
         if (_error != null) ...[
+          KitFailureInline(_error!, dense: true),
           const SizedBox(height: 8),
-          KitFailureInline(_error!),
         ],
-        const SizedBox(height: 10),
-        KitRowList(
-          rows: [
-            for (final j in held)
-              _HeldRow(
-                  job: j,
-                  rules: widget.rulesFor(j.provider),
-                  onRun: _run,
-                  pressed: _busy ? _pressed : null,
-                  nameProvider: widget.eyebrow != null),
-          ],
-        ),
-        // The standing sentence the per-row control keeps above the list, so a
-        // single Dismiss is not silent about being permanent.
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Text(
-            'Dismissing a file means it will not be offered again, even if it '
-            'changes at the provider. Import again on the dismissed row undoes '
-            'it.',
-            style: KitText.meta(context),
-          ),
-        ),
+        for (final j in held)
+          _HeldRow(
+              job: j,
+              rules: widget.rulesFor(j.provider),
+              onRun: _run,
+              pressed: _pressed,
+              busy: _busy),
       ],
     );
   }
+
+  /// §18 on **"Dismiss all" only**, and the asymmetry is the decision rather
+  /// than an omission: a reader dismissing one row has just read that row,
+  /// while this control acts on files that may be scrolled out of sight. Both
+  /// are undoable from Import history, so a panel on every row would make a
+  /// triage queue slower without making anything safer.
+  Future<void> _dismissAll(List<ImportJob> held) async {
+    final done = await KitConfirm.show(
+      context,
+      title: 'Dismiss ${held.length} '
+          '${held.length == 1 ? 'file' : 'files'}?',
+      body: 'They will not be offered again, even if they '
+          'change at the provider. Nothing is deleted where it '
+          'lives. You can undo this with Import again on the '
+          'dismissed row in your import history.',
+      confirmLabel: 'Dismiss them',
+      cancelLabel: 'Keep waiting',
+      onConfirm: () => context.read<CloudNotifier>().reviewJobs(
+          [for (final j in held) j.id], 'dismiss',
+          names: {for (final j in held) j.id: j.providerFileName}),
+    );
+    if (done == true && mounted) setState(() => _error = null);
+  }
 }
 
-/// A held row: the progress-row anatomy, plus the **size** and the **reason**.
+/// A held row: an import's own row — the cover the file will become, its name,
+/// `{mark} {provider} · {path}` — with the **size** and the **reason** under
+/// it, then *Import*, *Dismiss* and the *Needs you* pill.
 class _HeldRow extends StatelessWidget {
   final ImportJob job;
   final Map<String, ReviewRule> rules;
   final Future<void> Function(List<String> ids, String action) onRun;
-  final bool nameProvider;
+
+  /// A batch is out, and which control sent it.
+  final bool busy;
   final String? pressed;
 
   const _HeldRow(
       {required this.job,
       required this.rules,
       required this.onRun,
-      this.pressed,
-      this.nameProvider = false});
+      required this.busy,
+      this.pressed});
 
   /// "PDF · 42 MB — over your 5 MB review size" / "PPTX — you asked about
   /// every one". **Named by size, never by length**: there is no page count to
@@ -245,30 +238,33 @@ class _HeldRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return KitSourceRow(
+    KitSettingLink act(String label, String action) => KitSettingLink(label,
+        icon: null,
+        busy: busy && pressed == '$action:${job.id}',
+        onTap: busy ? null : () => onRun([job.id], action));
+    return KitProcCard(
       // §33's Cover lead (5.59.0, ADR-213): a held file has no document
       // yet, so its object is what the file will become.
-      leading: KitCoverLead(id: job.id, type: job.sourceType),
+      mark: KitCoverLead(id: job.id, type: job.sourceType),
+      lead: KitCoverLeadSize.row.width,
       title: job.providerFileName.isEmpty
           ? '(fetching name…)'
           : job.providerFileName,
+      subtitleLeading: KitProviderLogo(provider: job.provider, size: 12),
       subtitle: [
-        if (nameProvider) cloudProviderName(job.provider),
-        _reason(),
+        cloudProviderName(job.provider),
         if (job.providerPath.isNotEmpty) job.providerPath,
       ].join(' · '),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          KitButton.ghost('Import',
-              busy: pressed == 'approve:${job.id}',
-              onPressed: () => onRun([job.id], 'approve')),
-          const SizedBox(width: 4),
-          KitButton.ghost('Dismiss',
-              busy: pressed == 'dismiss:${job.id}',
-              onPressed: () => onRun([job.id], 'dismiss')),
-        ],
-      ),
+      infoExtra: [
+        const SizedBox(height: 2),
+        Text(_reason(),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: KitText.count(context, height: 2)),
+      ],
+      actions: [act('Import', 'approve'), act('Dismiss', 'dismiss')],
+      pill: const KitProcPill('Needs you', tone: KitProcTone.hold),
+      foot: const SizedBox.shrink(),
     );
   }
 }

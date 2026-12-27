@@ -21,6 +21,7 @@ import 'package:flutter_app/services/sweep_ledger.dart';
 import 'package:flutter_app/services/sweep_words.dart';
 import 'package:flutter_app/state/camera_sweep_host.dart';
 import 'package:flutter_app/theme/app_theme.dart';
+import 'package:flutter_app/theme/tokens.dart';
 
 import 'sweep_fakes.dart';
 
@@ -427,12 +428,18 @@ void main() {
           ..bridge.accessNow = SweepAccess.denied
           ..bridge.promptAnswers = SweepAccess.limited;
       });
-      await pump(tester, r.host, library());
+      await pump(tester, r.host,
+          PartScope(part: AppPart.library, child: library()));
       await tester.tap(find.text('Connect'));
       await frames(tester);
       // 1 · what it does
-      expect(find.text('CAMERA ROLL · 1 OF 4'), findsOneWidget);
+      expect(find.text('Camera roll · 1 of 4'), findsOneWidget);
       expect(find.text(CameraRollCopy.introTitle), findsOneWidget);
+      expect(
+          Tokens.of(tester.element(find.text(CameraRollCopy.introTitle)))
+              .partName,
+          AppPart.library,
+          reason: 'the flow opens over the whole app and stays the Library\'s');
       for (final (t, d) in CameraRollCopy.introRows) {
         expect(find.text(t), findsOneWidget);
         expect(find.text(d), findsOneWidget);
@@ -441,7 +448,7 @@ void main() {
       await tapText(tester, CameraRollCopy.continueLabel);
       await frames(tester);
       // 2 · access: the prompt fires on Allow access, and only there
-      expect(find.text('CAMERA ROLL · 2 OF 4'), findsOneWidget);
+      expect(find.text('Camera roll · 2 of 4'), findsOneWidget);
       expect(find.text(CameraRollCopy.accessStand), findsOneWidget);
       await tester.runAsync(() async {
         await tester.tap(find.text(CameraRollCopy.allowAccess));
@@ -460,7 +467,7 @@ void main() {
       });
       await frames(tester);
       // 3 · what to take in: no kind switches; each reach counted
-      expect(find.text('CAMERA ROLL · 3 OF 4'), findsOneWidget);
+      expect(find.text('Camera roll · 3 of 4'), findsOneWidget);
       expect(find.text(CameraRollCopy.keptCards), findsOneWidget);
       expect(find.textContaining('never uploaded'), findsOneWidget,
           reason: 'only the standfirst\'s "the rest are never uploaded"');
@@ -473,7 +480,7 @@ void main() {
       await tapText(tester, CameraRollCopy.continueLabel);
       await frames(tester);
       // 4 · where it goes: the mode, never a confidence
-      expect(find.text('CAMERA ROLL · 4 OF 4'), findsOneWidget);
+      expect(find.text('Camera roll · 4 of 4'), findsOneWidget);
       expect(find.text(CameraRollCopy.automatically), findsOneWidget);
       expect(find.text(CameraRollCopy.askFirst), findsOneWidget);
       expect(find.text(CameraRollCopy.askNote), findsOneWidget,
@@ -501,15 +508,15 @@ void main() {
           reason: 'the look back waits for review even in Automatic mode');
       expect(r.endpoints.sessions, isEmpty, reason: 'nothing sent unreviewed');
       // Looking back, stopped: the figures and Review it now
-      expect(find.text('CAMERA ROLL · LOOKING BACK'), findsOneWidget);
+      expect(find.text('Camera roll · Looking back'), findsOneWidget);
       expect(find.text('Looking Through the Last Month'), findsOneWidget);
-      expect(find.text('THE LAST MONTH · 1 PHOTO'), findsOneWidget);
+      expect(find.text('The last month · 1 photo'), findsOneWidget);
       expect(find.text('1'), findsWidgets);
       expect(find.text('of 1 photos'), findsOneWidget);
       expect(find.text(CameraRollCopy.forReview), findsOneWidget);
       expect(find.text(CameraRollCopy.passedOver), findsOneWidget);
       expect(find.text('waiting for iCloud'), findsOneWidget);
-      expect(find.text(CameraRollCopy.justFound.toUpperCase()), findsOneWidget);
+      expect(find.text(CameraRollCopy.justFound), findsOneWidget);
       expect(find.text(CameraRollCopy.photoWithText), findsOneWidget);
       expect(find.text('taken in'), findsNothing,
           reason: 'a look back files nothing until it is reviewed');
@@ -572,7 +579,7 @@ void main() {
       await frames(tester);
       expect(find.text(CameraSweepHost.notSaved), findsOneWidget);
       expect(host.ledger!.enabled, isFalse);
-      expect(find.text('CAMERA ROLL · 4 OF 4'), findsOneWidget, reason: 'it did not move');
+      expect(find.text('Camera roll · 4 of 4'), findsOneWidget, reason: 'it did not move');
     });
 
     testWidgets('Escape closes the flow', (tester) async {
@@ -624,9 +631,9 @@ void main() {
       await pump(tester, r.host, library());
       await tester.tap(find.text('Review'));
       await frames(tester);
-      expect(find.text('CAMERA ROLL · REVIEW · 1 OF 2'), findsOneWidget);
+      expect(find.text('Camera roll · Review · 1 of 2'), findsOneWidget);
       expect(find.text('Filed 0 · Waiting 2 · Passed over 1'), findsOneWidget);
-      expect(find.text('SCREENSHOT'), findsOneWidget);
+      expect(find.text('Screenshot'), findsOneWidget);
       expect(find.textContaining('Taken on '), findsOneWidget);
       expect(find.text(CameraRollCopy.lookBackKeeps), findsOneWidget);
       expect(find.text(CameraRollCopy.filingLine), findsOneWidget);
@@ -640,10 +647,10 @@ void main() {
       await frames(tester);
       expect(r.host.ledger!.verdict('a'), LedgerVerdict.dismissed);
       expect(r.endpoints.sessions, isEmpty, reason: 'passing over sends nothing');
-      expect(find.text('CAMERA ROLL · REVIEW · 2 OF 2'), findsOneWidget);
+      expect(find.text('Camera roll · Review · 2 of 2'), findsOneWidget);
       expect(find.text('Filed 0 · Waiting 1 · Passed over 2'), findsOneWidget);
       expect(find.text(CameraRollCopy.alreadyIn), findsOneWidget);
-      expect(find.text('PHOTO WITH TEXT'), findsOneWidget);
+      expect(find.text('Photo with text'), findsOneWidget);
       expect(find.text('File all 1'), findsNothing, reason: 'only while more than one waits');
       await tester.runAsync(() async {
         await tapText(tester, CameraRollCopy.fileIt);
@@ -654,7 +661,7 @@ void main() {
       expect(r.endpoints.sessions, hasLength(1));
       expect(r.endpoints.puts, isEmpty, reason: 'already in: nothing uploads');
       expect(find.text(CameraRollCopy.endTitle), findsOneWidget);
-      expect(find.text('CORRESPONDENCE · CAMERA ROLL · ON'), findsOneWidget);
+      expect(find.text('Correspondence · Camera roll · On'), findsOneWidget);
       expect(
           find.text('1 photo is in your library and 2 were passed over. '
               '${CameraRollCopy.endAsk}'),

@@ -180,7 +180,7 @@ void main() {
 
     testWidgets('its parts, in order, and the sentence verbatim', (tester) async {
       await pump(tester);
-      final label = tester.getTopLeft(find.text('SHELVES'));
+      final label = tester.getTopLeft(find.text('Shelves'));
       final row = tester.getTopLeft(find.byType(KitShelfChipEditor));
       final said = tester.getTopLeft(find.text(
           'Optional. NoteLetter still adds its own as it reads.'));

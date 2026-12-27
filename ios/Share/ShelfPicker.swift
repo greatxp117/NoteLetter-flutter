@@ -107,7 +107,7 @@ struct ShelfPicker: View {
                 "",
                 text: Binding(get: { q }, set: { q = $0; active = 0 }),
                 prompt: Text("Find or create a shelf…")
-                    .font(.serifItalic(16))
+                    .font(.serif(16))
                     .foregroundColor(Theme.fgSubtle)
             )
             .font(.serif(16))
@@ -178,7 +178,7 @@ struct ShelfPicker: View {
 
     private func sentence(_ text: String) -> some View {
         Text(text)
-            .font(.serifItalic(14))
+            .font(.sans(13.5, weight: 450))
             .foregroundStyle(Theme.fgMuted)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -214,7 +214,7 @@ struct ShelfPicker: View {
             // `--fg-subtle`: it can sit on the active row's `--hover-strong`.
             if let n = r.shelf.documentCount {
                 Text("\(n)")
-                    .font(.mono(11))
+                    .font(.figure(12))
                     .foregroundStyle(Theme.fgMuted)
             }
             if selected == r.shelf.id { check }
@@ -235,7 +235,7 @@ struct ShelfPicker: View {
         if let run = r.match.run {
             out = out
                 + Text(String(title[title.startIndex..<run.lowerBound])).font(.sans(13)).foregroundColor(Theme.fg)
-                + Text(String(title[run])).font(.sans(13, weight: .semibold)).foregroundColor(Theme.fg)
+                + Text(String(title[run])).font(.sans(13, weight: 600)).foregroundColor(Theme.fg)
                 + Text(String(title[run.upperBound..<title.endIndex])).font(.sans(13)).foregroundColor(Theme.fg)
         } else {
             out = out + Text(title).font(.sans(13)).foregroundColor(Theme.fg)
@@ -267,15 +267,15 @@ struct ShelfPicker: View {
         HStack(spacing: 9) {
             Image(systemName: "plus")
                 .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(Theme.accentText)
+                .foregroundStyle(Theme.accent)
                 .frame(width: 18, height: 18)
-                .background(Circle().fill(Theme.accentSoft))
+                .background(Circle().fill(Theme.accent.opacity(0.14)))
             Group {
                 if name.isEmpty {
                     Text("New shelf…").font(.sans(13))
                 } else {
                     Text("Create ").font(.sans(13))
-                        + Text("“\(name)”").font(.sans(13, weight: .semibold))
+                        + Text("“\(name)”").font(.sans(13, weight: 600))
                 }
             }
             .foregroundStyle(Theme.fg)

@@ -6,6 +6,7 @@ import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_dash.dart';
 import 'kit_failure.dart';
 import 'kit_text.dart';
 import 'kit_icon.dart';
@@ -90,9 +91,8 @@ class KitInspectorRail extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      title.toUpperCase(),
-                      style: KitText.capsLabel(context,
-                          color: t.fgMuted, letterSpacing: 0.14),
+                      title,
+                      style: KitText.label(context, color: t.fgMuted),
                     ),
                   ),
                   if (onClose != null)
@@ -128,11 +128,8 @@ class KitInspectorRail extends StatelessWidget {
                         padding: const EdgeInsets.fromLTRB(AppSpacing.s3,
                             AppSpacing.s3, AppSpacing.s3, 5),
                         child: Text(
-                          g.label.toUpperCase(),
-                          style: KitText.capsLabel(context,
-                              color: t.fgSubtle,
-                              fontSize: 10,
-                              letterSpacing: 0.12),
+                          g.label,
+                          style: KitText.label(context, color: t.fgSubtle),
                         ),
                       ),
                       ...g.entries,
@@ -180,7 +177,7 @@ class KitRailEntryAction {
   });
 }
 
-/// One entry: a truncating serif title, a mono trailing time, and a 2-line
+/// One entry: a truncating serif title, a trailing time, and a 2-line
 /// preview. Active adds the 2px `--accent` bar and a raised `--surface` fill.
 ///
 /// The preview is a **required part of the entry as drawn**, and it has to be
@@ -200,10 +197,8 @@ class KitRailEntry extends StatefulWidget {
   final String? time;
   final String? preview;
 
-  /// §9.2 (4.62.0, ADR-098) — a mono caps label naming what this entry is
-  /// SCOPED to, in the title row before the time. Reuses the rail's own idiom:
-  /// the header title and the group labels are already mono caps, so a scope
-  /// reads as rail furniture and not as content.
+  /// §9.2 (4.62.0, ADR-098) — a small label naming what this entry is SCOPED
+  /// to, in the title row before the time.
   ///
   /// **Null renders nothing** — never "All", never "Library". An absent scope
   /// is not a value, and a label saying so would put a word on every entry to
@@ -386,14 +381,11 @@ class _KitRailEntryState extends State<KitRailEntry> {
                           const SizedBox(width: AppSpacing.s2),
                           Flexible(
                             child: Text(
-                              widget.scope!.toUpperCase(),
+                              widget.scope!,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: AppTheme.mono(
-                                fontSize: 9.5,
-                                letterSpacing: 0.1 * 9.5,
-                                color: t.accentText,
-                              ),
+                              style: KitText.labelSmall(context,
+                                  color: t.accentText),
                             ),
                           ),
                         ],
@@ -408,10 +400,7 @@ class _KitRailEntryState extends State<KitRailEntry> {
                           const SizedBox(width: AppSpacing.s2),
                           Text(
                             widget.time!,
-                            style: AppTheme.mono(
-                              fontSize: 10,
-                              color: widget.active ? t.accentText : t.fgSubtle,
-                            ),
+                            style: KitText.count(context),
                           ),
                         ],
                         if (widget.actions.isNotEmpty && !widget.renaming) ...[
@@ -571,15 +560,15 @@ class _RenameFieldState extends State<_RenameField> {
               const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
           border: OutlineInputBorder(
             borderRadius: AppRadius.smR,
-            borderSide: BorderSide(color: t.accentChipBorder),
+            borderSide: BorderSide(color: t.borderStrong),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: AppRadius.smR,
-            borderSide: BorderSide(color: t.accentChipBorder),
+            borderSide: BorderSide(color: t.borderStrong),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: AppRadius.smR,
-            borderSide: BorderSide(color: t.accentChipBorder),
+            borderSide: BorderSide(color: t.borderStrong),
           ),
         ),
       ),
@@ -696,17 +685,6 @@ class _DashedRailPainter extends BoxPainter {
       Radius.circular(radius),
     );
     final path = Path()..addRRect(rect);
-    const dash = 4.0;
-    const gap = 3.0;
-    for (final metric in path.computeMetrics()) {
-      var d = 0.0;
-      while (d < metric.length) {
-        canvas.drawPath(
-          metric.extractPath(d, (d + dash).clamp(0, metric.length)),
-          paint,
-        );
-        d += dash + gap;
-      }
-    }
+    drawDashed(canvas, path, paint);
   }
 }

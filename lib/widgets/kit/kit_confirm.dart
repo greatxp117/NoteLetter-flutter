@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../shared/cooldown.dart';
 import '../../theme/app_radius.dart';
+import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_controls.dart';
 import 'kit_leave.dart';
-import 'kit_text.dart';
 import 'kit_wait.dart';
 
 /// §18 — the **Confirmation**: a panel that stops a destructive action and asks
@@ -189,7 +189,19 @@ class _KitConfirmState extends State<KitConfirm> {
           borderRadius: AppRadius.xlR,
           side: BorderSide(color: t.border),
         ),
-        title: Text(widget.title, style: KitText.h4(context)),
+        titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+        contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+        actionsPadding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+        title: Text(
+          widget.title,
+          style: AppTheme.serif(
+            SerifRole.heading,
+            t,
+            fontSize: 22,
+            height: 24 / 22,
+            color: t.fg,
+          ),
+        ),
         content: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
           child: Column(
@@ -199,7 +211,19 @@ class _KitConfirmState extends State<KitConfirm> {
               if (widget.bodyWidget != null)
                 widget.bodyWidget!
               else if (widget.body != null)
-                Text(widget.body!, style: KitText.meta(context)),
+                // `.confirm-body p`: 8 between two paragraphs.
+                for (final (i, p) in widget.body!.split('\n\n').indexed)
+                  Padding(
+                    padding: EdgeInsets.only(top: i == 0 ? 0 : 8),
+                    child: Text(
+                      p,
+                      style: AppTheme.sans(
+                        fontSize: 14,
+                        height: 1.55,
+                        color: t.fgMuted,
+                      ),
+                    ),
+                  ),
               if (slot != null) ...[
                 const SizedBox(height: 12),
                 slot,

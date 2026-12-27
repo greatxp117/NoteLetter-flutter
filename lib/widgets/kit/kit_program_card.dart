@@ -7,15 +7,13 @@ import '../../theme/tokens.dart';
 import 'kit_cards.dart';
 import 'kit_d_parts.dart' show KitDScope;
 import 'kit_shell.dart' show KitGlyph;
+import 'kit_text.dart';
 
 /// A study program on /study — web's `.st-prog` (StudyView.jsx ProgramCard,
-/// app-study.css). Found 2026-10-14 by the study-wait frame against web's
-/// phone frame: this client drew the notice and the hint ABOVE the controls,
-/// the hint with no glyph and no rule, the chip on the title's right and a
-/// 4-high accent meter on the sunken ground.
+/// app-study.css).
 ///
 /// The body — the title and its [KitStudyChip] (`.st-prog-h`, wrapping), the
-/// measured figure in mono (`.st-prog-fig`), a [KitStudyMeter], the schedule
+/// measured figure in sans 13 (`.st-prog-fig`), a [KitStudyMeter], the schedule
 /// and, when off, what off keeps — beside a side column of the switch,
 /// [actions] in order (`.st-prog-side`, end-aligned, 12 apart). Below the one
 /// breakpoint the side folds under the body as a wrapping row: web's 900,
@@ -37,7 +35,7 @@ class KitProgramCard extends StatelessWidget {
   /// Said under the schedule when [on] is false (`.st-prog-due`).
   final String? offNote;
 
-  /// `.st-sw-lbl` — the stored state in mono caps (or `…` while it moves).
+  /// `.st-sw-lbl` — the stored state, *On* or *Off*, as a label.
   final String switchLabel;
   final Widget switchControl;
 
@@ -121,19 +119,17 @@ class KitProgramCard extends StatelessWidget {
                 text: ' passages introduced',
                 style: TextStyle(color: t.fgSubtle)),
           ]),
-          style: TextStyle(
-            fontFamily: AppTheme.fontMono,
-            fontSize: 12.5,
-            color: t.fg,
-          ),
+          style: AppTheme.sans(fontSize: 13, height: 24 / 13, color: t.fg),
         ),
         const SizedBox(height: 8),
         KitStudyMeter(n: introduced, of: units),
         const SizedBox(height: 12),
+        // A line of its own under each: 13, a paragraph's.
         Text(schedule, style: sans13),
+        const SizedBox(height: 13),
         if (!on && offNote != null) ...[
-          const SizedBox(height: 6),
           Text(offNote!, style: sans13.copyWith(color: t.fgLede)),
+          const SizedBox(height: 13),
         ],
       ],
     );
@@ -144,12 +140,7 @@ class KitProgramCard extends StatelessWidget {
         children: [
           Text(
             switchLabel,
-            style: TextStyle(
-              fontFamily: AppTheme.fontMono,
-              fontSize: 10,
-              letterSpacing: 0.12 * 10,
-              color: t.fgSubtle,
-            ),
+            style: KitText.label(context, color: t.fgSubtle),
           ),
           const SizedBox(width: 10),
           switchControl,
@@ -204,9 +195,9 @@ class KitProgramCard extends StatelessWidget {
             ),
           ],
           if (notice != null) ...[
-            // `.st-notice`'s -16 cancels the grid's row gap: 28 − 16 = 12
-            // beside a side column, 16 − 16 = 0 under a folded one.
-            SizedBox(height: wide ? 12 : 0),
+            // 12 under the program beside a side column, 16 under a folded
+            // one; the notice brings 12 of it.
+            SizedBox(height: wide ? 0 : 4),
             notice!,
           ],
           if (hasHint) ...[
@@ -248,8 +239,8 @@ class KitProgramCard extends StatelessWidget {
   }
 }
 
-/// `.st-chip`: every status in one neutral shell — sunken, mono caps — and
-/// only the dot carries meaning (active positive, maintenance the seal, any
+/// `.st-chip`: every status in one neutral shell — ink at 9%, a small label —
+/// and only the dot carries meaning (active positive, maintenance the seal, any
 /// other the subtle ink), so an unknown value is legible, not alarming.
 class KitStudyChip extends StatelessWidget {
   final String status;
@@ -269,7 +260,7 @@ class KitStudyChip extends StatelessWidget {
       height: 24,
       padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
-        color: t.surfaceSunken,
+        color: t.hoverStrong,
         borderRadius: AppRadius.controlR(24),
       ),
       child: Row(
@@ -282,13 +273,8 @@ class KitStudyChip extends StatelessWidget {
           ),
           const SizedBox(width: 7),
           Text(
-            label.toUpperCase(),
-            style: TextStyle(
-              fontFamily: AppTheme.fontMono,
-              fontSize: 10,
-              letterSpacing: 0.12 * 10,
-              color: t.fgMuted,
-            ),
+            label,
+            style: KitText.labelSmall(context, color: t.fgMuted),
           ),
         ],
       ),

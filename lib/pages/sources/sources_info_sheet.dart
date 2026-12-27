@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../guide/guide.dart';
-import '../../theme/app_colors.dart';
-import '../../theme/tokens.dart';
 import '../../widgets/kit/kit.dart';
 
 /// **What can I add?** — the reference sheet the Sources add panel's section
@@ -17,10 +15,10 @@ import '../../widgets/kit/kit.dart';
 /// copy, which had drifted: no Books row at all, Instagram read from its
 /// caption, a video keeping no pictures.
 ///
-/// Composed from the kit: the §15 Overlay sheet, a Section header (§3) per
-/// group with its note, and setting rows — a type's led by its §33 Cover lead
-/// in its Guide group's cloth, a special case by the sparkle plate. Its foot
-/// is *Back to adding* and *Read the guide*.
+/// Composed from the kit: the §15 Overlay sheet, a [KitSiSection] for each way
+/// in — a kind of source led by its §33 Cover lead in its Guide group's cloth,
+/// the services by their marks — and *Smart handling* on the soft accent. Its
+/// foot is *Back to adding* and *Read the guide*.
 class SourcesInfoSheet {
   SourcesInfoSheet._();
 
@@ -34,7 +32,8 @@ class SourcesInfoSheet {
       icon: Icons.auto_awesome_outlined,
       title: 'What can I add?',
       subtitle: 'Every kind of source NoteLetter reads, and the clever bits.',
-      width: 640,
+      width: 560,
+      heightFactor: 0.86,
       foot: Builder(
         builder: (ctx) => KitSiFoot(
           onBack: () => Navigator.of(ctx).pop(),
@@ -58,69 +57,62 @@ class _Body extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Tokens.of(context);
     // A type stands for itself here, not for a source: its cloth is its
     // Guide group's, as on the Guide's specimens (never a home shelf).
-    Widget typeRow(GuideType r) => KitSettingRow(
-          icon: Icons.description_outlined,
-          leading: KitCoverLead(
-            id: r.type,
-            type: r.type,
-            shelf: AppColors.shelfColor(g.clothOf(r.type), dark: t.isDark),
-          ),
-          title: r.name,
-          description: r.reads,
-        );
-    Widget group(
-      String title,
-      String? note,
-      List<Widget> rows, {
-      bool first = false,
-    }) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionHeader(title, first: first),
-        if (note != null) KitProcNote(note, padding: EdgeInsets.zero),
-        if (rows.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          KitRowList(rows: rows),
-        ],
-      ],
-    );
+    List<Widget> kinds(String via) => [
+          for (final r in g.types.where((r) => r.via == via))
+            KitSettingRow(
+              face: KitSettingFace.kind,
+              icon: Icons.description_outlined,
+              leading: KitCoverLead(
+                id: r.type,
+                type: r.type,
+                shelf: g.clothOf(r.type),
+              ),
+              title: r.name,
+              description: r.reads,
+            ),
+        ];
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          group(
-            'Paste a link',
-            'Type is detected automatically — one field for all of these.',
-            [for (final r in g.types.where((r) => r.via == 'link')) typeRow(r)],
-            first: true,
-          ),
-          group(
-            'Upload a file',
-            'Drop it in, or pick from your device. Up to 100 MB — 2 GB for '
-                'video.',
-            [for (final r in g.types.where((r) => r.via == 'file')) typeRow(r)],
-          ),
-          group(
-            'Connect a service',
-            'Import and keep in sync from your cloud: Google Drive, '
-                'OneDrive, Notion and Dropbox.',
-            const [],
-          ),
-          group('Smart handling', null, [
+    return KitSiBody(
+      children: [
+        KitSiSection(
+          icon: Icons.link,
+          title: 'Paste a link',
+          note: 'Type is detected automatically — one field for all of these.',
+          rows: kinds('link'),
+        ),
+        KitSiSection(
+          icon: KitUploadGlyph.icon,
+          title: 'Upload a file',
+          note: 'Drop it in, or pick from your device. Up to 100 MB — 2 GB for '
+              'video.',
+          rows: kinds('file'),
+        ),
+        const KitSiSection(
+          icon: Icons.layers_outlined,
+          title: 'Connect a service',
+          note: 'Import and keep in sync from your cloud.',
+          child: KitSiConnectors([
+            ('google_drive', 'Google Drive'),
+            ('onedrive', 'OneDrive'),
+            ('notion', 'Notion'),
+            ('dropbox', 'Dropbox'),
+          ]),
+        ),
+        KitSiSpecial(
+          'Smart handling',
+          rows: [
             for (final c in g.cases.where((c) => c.brief))
               KitSettingRow(
+                face: KitSettingFace.special,
                 icon: Icons.auto_awesome_outlined,
                 title: c.name,
                 description: c.text,
               ),
-          ]),
-        ],
-      ),
+          ],
+        ),
+      ],
     );
   }
 }

@@ -210,7 +210,7 @@ class _HistoryPanelState extends State<HistoryPanel> {
     // §7 only when BOTH halves answered and both are empty.
     if (h.rows.isEmpty) {
       return panel([
-        ui.empty(Icons.history, 'No history yet.',
+        const ReaderEmpty('No history yet.',
             'Open this source to start a reading history.'),
       ]);
     }
@@ -269,15 +269,15 @@ class _HistoryPanelState extends State<HistoryPanel> {
               _row(ui, shown[i], last: i == shown.length - 1),
           ]),
         ),
-      if (nothing) _note(ui, 'Nothing of this kind yet.'),
-      for (final n in notes) _note(ui, n),
+      if (nothing) _note('Nothing of this kind yet.'),
+      for (final n in notes) _note(n),
     ]);
   }
 
   /// The panel's note voice under the list, `18px 2px 0`.
-  Widget _note(ReaderUi ui, String text) => Padding(
-        padding: const EdgeInsets.fromLTRB(2, 10, 2, 0),
-        child: ui.note(text),
+  Widget _note(String text) => Padding(
+        padding: const EdgeInsets.fromLTRB(2, 18, 2, 0),
+        child: ReaderNote(text),
       );
 
   Widget _row(ReaderUi ui, HistoryRow e, {required bool last}) {
@@ -303,14 +303,14 @@ class _HistoryPanelState extends State<HistoryPanel> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(e.label, style: KitText.label(context)),
+                Text(e.label, style: KitText.rowLabel(context, height: 24 / 14)),
                 if (e.detail != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
                       e.detail!,
-                      style: KitText.lede(context,
-                          fontSize: 13, height: 18.2, color: t.fgMuted),
+                      style: KitText.said(context,
+                          fontSize: 13, height: 1.45, color: t.fgMuted),
                     ),
                   ),
               ],
@@ -324,7 +324,7 @@ class _HistoryPanelState extends State<HistoryPanel> {
           Padding(
             padding: const EdgeInsets.only(top: 2),
             child: Text(_fmtWhen(e.createdAt),
-                style: KitText.monoMeta(context, letterSpacing: 0)),
+                style: KitText.count(context, height: 24 / 12)),
           ),
         ],
       ),

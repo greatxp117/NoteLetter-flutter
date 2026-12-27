@@ -17,11 +17,9 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_radius.dart';
-import '../theme/app_shadows.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
-import '../widgets/kit/kit_ground.dart';
 import '../widgets/kit/kit_shell.dart';
 import '../widgets/kit/kit_busy_mark.dart';
 
@@ -31,14 +29,6 @@ class SiteType {
   const SiteType(this.t);
 
   static SiteType of(BuildContext context) => SiteType(Tokens.of(context));
-
-  TextStyle _mono(double size, double tracking, Color color) => TextStyle(
-    fontFamily: AppTheme.fontMono,
-    fontSize: size,
-    letterSpacing: tracking * size,
-    color: color,
-    height: 1.3,
-  );
 
   TextStyle _sans(
     double size,
@@ -56,34 +46,23 @@ class SiteType {
   /// `.si-back` — also the landing's quiet top-bar link.
   TextStyle get back => _sans(13.5, t.fgMuted);
 
-  /// `.si-folio` — `§ SIGN IN`.
-  TextStyle get folio => _mono(11, 0.16, t.fgSubtle);
+  /// `.si-folio` — *§ Sign in*.
+  TextStyle get folio => AppTheme.label(t.fgSubtle);
 
-  /// `.si-h` — serif `display` at `clamp(38px, 4.6vw, 50px)`, letterpressed.
+  /// `.si-h` — serif `display` at `clamp(38px, 4.6vw, 50px)`.
   TextStyle heading(double width) => AppTheme.serif(
     SerifRole.display,
     t,
     fontSize: (width * 0.046).clamp(38.0, 50.0),
     height: 1.04,
     color: t.fg,
-  ).copyWith(shadows: AppShadows.letterpress);
-
-  /// The `<em>` inside a heading: italic, in the accent.
-  TextStyle em(TextStyle base) =>
-      base.copyWith(fontStyle: FontStyle.italic, color: t.accent);
-
-  /// `.si-lede` — serif `aside` 17/26 at `--fg-lede`.
-  TextStyle get lede => AppTheme.serif(
-    SerifRole.aside,
-    t,
-    fontSize: 17,
-    height: 26 / 17,
-    fontStyle: FontStyle.italic,
-    color: t.fgLede,
   );
 
+  /// `.si-lede`.
+  TextStyle get lede => AppTheme.said(t.fgLede, fontSize: 16.5, height: 1.55);
+
   /// `.si-field label`.
-  TextStyle get label => _mono(10.5, 0.14, t.fgSubtle);
+  TextStyle get label => AppTheme.label(t.fgSubtle);
 
   /// `.si-field input`.
   TextStyle get input => _sans(15, t.fg);
@@ -93,10 +72,10 @@ class SiteType {
   TextStyle get forgot => _sans(12.5, t.fgMuted);
 
   /// `.si-submit`.
-  TextStyle get submit => _sans(15, t.accentFg, weight: FontWeight.w500);
+  TextStyle get submit => _sans(15, t.solidFg, weight: FontWeight.w500);
 
   /// `.si-or`.
-  TextStyle get or => _mono(10, 0.16, t.fgSubtle);
+  TextStyle get or => AppTheme.label(t.fgSubtle);
 
   /// `.si-ghost`.
   TextStyle get ghost => _sans(14.5, t.fg);
@@ -113,7 +92,7 @@ class SiteType {
   TextStyle get said => _sans(13, t.fgMuted, height: 19 / 13);
 
   /// `.si-aside .eb`.
-  TextStyle get asideEyebrow => _mono(10.5, 0.16, t.accentChipFg);
+  TextStyle get asideEyebrow => AppTheme.label(t.accentChipFg);
 
   /// `.si-aside h2` — serif `heading` 26/1.18.
   TextStyle get asideHeading => AppTheme.serif(
@@ -125,24 +104,21 @@ class SiteType {
   );
 
   /// `.si-aside .pts li b` — text, so `--accent-text`, not `--seal`.
-  TextStyle get pointNumber => _mono(10.5, 0.12, t.accentText);
+  TextStyle get pointNumber => _sans(12, t.accentText);
 
   /// `.si-aside .pts li span` and its `<i>` lead.
   TextStyle get pointBody => _sans(14, t.fgMuted, height: 21 / 14);
   TextStyle get pointLead => pointBody.copyWith(color: t.fg);
 }
 
-/// `.nsi` — the page ground: `--bg` under the grain, no halftone lattice.
+/// `.nsi` — the page ground: plain `--bg`.
 class SitePage extends StatelessWidget {
   final Widget child;
   const SitePage({super.key, required this.child});
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: Tokens.of(context).bg,
-      child: KitGround(lattice: false, child: child),
-    );
+    return ColoredBox(color: Tokens.of(context).bg, child: child);
   }
 }
 
@@ -216,27 +192,7 @@ class SiteTextButton extends StatelessWidget {
   }
 }
 
-/// `.si-dash` — a 44px rule, then the 9px seal tick.
-class SiteDash extends StatelessWidget {
-  const SiteDash({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Tokens.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: 26, bottom: 30),
-      child: Row(
-        children: [
-          Container(width: 44, height: 1, color: t.borderStrong),
-          const SizedBox(width: 6),
-          Container(width: 1, height: 9, color: t.seal),
-        ],
-      ),
-    );
-  }
-}
-
-/// `.si-field` — a mono caps label over a sunken input. [trailing] sits on
+/// `.si-field` — a label over an input. [trailing] sits on
 /// the label's row (`.si-pw-row`'s "Forgot it?").
 class SiteField extends StatefulWidget {
   final String label;
@@ -282,7 +238,7 @@ class _SiteFieldState extends State<SiteField> {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Expanded(
-              child: Text(widget.label.toUpperCase(), style: type.label),
+              child: Text(widget.label, style: type.label),
             ),
             if (widget.trailing != null) widget.trailing!,
           ],
@@ -302,7 +258,7 @@ class _SiteFieldState extends State<SiteField> {
           decoration: InputDecoration(
             isDense: true,
             filled: true,
-            fillColor: t.surfaceSunken,
+            fillColor: t.surface,
             hintText: widget.hint,
             hintStyle: type.placeholder,
             // `.si-field input { padding: 11px 13px }` — 13 drew the field
@@ -311,8 +267,8 @@ class _SiteFieldState extends State<SiteField> {
               horizontal: 13,
               vertical: 11,
             ),
-            enabledBorder: border(t.border),
-            border: border(t.border),
+            enabledBorder: border(t.borderStrong),
+            border: border(t.borderStrong),
             // `:focus` — the outline in the accent. CSS draws it OUTSIDE a
             // strong border; Flutter has one stroke, so it is the accent.
             focusedBorder: border(t.accent, 2),
@@ -323,7 +279,7 @@ class _SiteFieldState extends State<SiteField> {
   }
 }
 
-/// `.si-submit` — the accent fill, full width of the form column.
+/// `.si-submit` — ink, full width of the form column.
 class SiteSubmit extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -340,19 +296,13 @@ class SiteSubmit extends StatelessWidget {
     return Opacity(
       opacity: onPressed == null ? AppSpacing.heldOpacity : 1,
       child: Material(
-        color: t.accent,
+        color: t.solid,
         borderRadius: AppRadius.smR,
-        shadowColor: t.fg,
-        elevation: 0,
         child: InkWell(
           onTap: onPressed,
           borderRadius: AppRadius.smR,
-          hoverColor: t.accentHover,
+          hoverColor: t.solidHover,
           child: Container(
-            decoration: const BoxDecoration(
-              borderRadius: AppRadius.smR,
-              boxShadow: AppShadows.s1,
-            ),
             // `.si-submit { padding: 12px 16px }` (F-82 (2): was 13).
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             alignment: Alignment.center,
@@ -361,7 +311,7 @@ class SiteSubmit extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Flexible(child: Text(label, style: SiteType(t).submit)),
-                      KitBusyMark(size: 15, color: t.accentFg),
+                      KitBusyMark(size: 15, color: t.solidFg),
                     ],
                   )
                 : Text(label, style: SiteType(t).submit),
@@ -430,7 +380,7 @@ class SiteGhost extends StatelessWidget {
   }
 }
 
-/// `.si-or` — a caps word between two hairlines.
+/// `.si-or` — a word between two hairlines.
 class SiteOr extends StatelessWidget {
   final String word;
   const SiteOr({super.key, this.word = 'or'});
@@ -444,7 +394,7 @@ class SiteOr extends StatelessWidget {
         children: [
           Expanded(child: Container(height: 1, color: t.rule)),
           const SizedBox(width: 14),
-          Text(word.toUpperCase(), style: SiteType(t).or),
+          Text(word, style: SiteType(t).or),
           const SizedBox(width: 14),
           Expanded(child: Container(height: 1, color: t.rule)),
         ],

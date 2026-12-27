@@ -196,7 +196,7 @@ void main() {
       }
       expect(engine.loaded, ['https://x.test/l.mp3']);
       expect(engine.playing, isTrue, reason: 'pressed, it plays');
-      expect(find.text('THE LETTER, READ ALOUD'), findsOneWidget);
+      expect(find.text('The letter, read aloud'), findsOneWidget);
       expect(find.text('On braising'), findsOneWidget);
     });
 
@@ -370,7 +370,7 @@ void main() {
       await letters(tester, readAloud: true);
       await lettersFrames(tester);
       expect(find.byType(LetterListen), findsOneWidget);
-      expect(find.text('THE LETTER, READ ALOUD'), findsOneWidget);
+      expect(find.text('The letter, read aloud'), findsOneWidget);
       expect(find.text('Listen to this letter'), findsNothing);
       expect(find.text('Preparing the narration'), findsNothing,
           reason: 'held already: nothing is asked again');

@@ -147,28 +147,32 @@ void main() {
           ),
         );
 
-    testWidgets('wide: №, subject over lede, figures, date, badge',
+    testWidgets('wide: number, subject over lede, figures, date, badge',
         (tester) async {
       await _at(tester, 1200, row());
       for (final s in [
-        '№ 3',
+        '3',
         'On quiet rooms',
         'Three passages found each other today.',
         '3 passages · ~4 min',
         'Sep 10',
-        'SENT ON REQUEST',
+        'Sent on request',
       ]) {
         expect(find.text(s), findsOneWidget, reason: s);
       }
     });
 
-    testWidgets('phone: figures and date hide; number, text, badge stay',
-        (tester) async {
+    testWidgets('phone: the figures hide; the date stands at the end of the '
+        'title\'s line, the badge under it', (tester) async {
       await _at(tester, 390, row());
       expect(find.text('3 passages · ~4 min'), findsNothing);
-      expect(find.text('Sep 10'), findsNothing);
-      expect(find.text('№ 3'), findsOneWidget);
-      expect(find.text('SENT ON REQUEST'), findsOneWidget);
+      expect(find.text('3'), findsOneWidget);
+      final title = tester.getRect(find.text('On quiet rooms'));
+      final date = tester.getRect(find.text('Sep 10'));
+      final badge = tester.getRect(find.text('Sent on request'));
+      expect(date.left, greaterThan(title.right));
+      expect(date.top, lessThan(badge.top));
+      expect(badge.top, greaterThan(title.bottom));
     });
   });
 

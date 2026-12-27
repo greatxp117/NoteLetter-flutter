@@ -184,7 +184,7 @@ void main() {
       expect(find.byType(KitProgressRule), findsOneWidget);
       await tester.tap(find.text('Aa'));
       await tester.pump();
-      for (final l in ['TEXT SIZE', 'TYPEFACE', 'LINE WIDTH', 'READING STATS']) {
+      for (final l in ['Text size', 'Typeface', 'Line width', 'Reading stats']) {
         expect(find.text(l), findsOneWidget, reason: l);
       }
       await tester.tap(find.text('Large'));

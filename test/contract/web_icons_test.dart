@@ -41,6 +41,42 @@ void main() {
     }
   });
 
+  test('every kind of activity draws the glyph web draws for it', () {
+    // Seventeen of the forty-seven were Material's or another of web's until
+    // 2026-12-27: nothing compared the two tables.
+    final web = {
+      for (final m in RegExp(r"^\s*(\w+):\s*\{\s*family:.*icon:\s*(Ico\w+)",
+              multiLine: true)
+          .allMatches(File('../NoteLetter-web/src/shared/activityKinds.jsx')
+              .readAsStringSync()))
+        m.group(1)!: m.group(2)!,
+    };
+    final names = {
+      for (final m in RegExp(r"Icons\.(\w+):\s*'(Ico\w+)'").allMatches(
+          File('lib/widgets/kit/kit_icon.dart').readAsStringSync()))
+        m.group(1)!: m.group(2)!,
+    };
+    final app = {
+      for (final m in RegExp(r"'(\w+)': \(family: .*icon: Icons\.(\w+)\)")
+          .allMatches(
+              File('lib/pages/activity_page.dart').readAsStringSync()))
+        m.group(1)!: m.group(2)!,
+    };
+    expect(web.length, greaterThan(40), reason: 'the file was read');
+    expect(app.keys.toSet(), web.keys.toSet());
+    // By drawing, not by name: web's *Send* and *Arrow* are one arrow.
+    String drawn(String? ico) => [
+          for (final s in kitWebIcons[ico] ?? const <KitWebShape>[])
+            [s.d, s.x, s.y, s.w, s.h, s.rx, s.cx, s.cy, s.r, s.fill, s.stroke],
+        ].toString();
+    for (final MapEntry(key: kind, value: ico) in web.entries) {
+      final ours = names[app[kind]];
+      expect(ours, isNotNull,
+          reason: '$kind: Icons.${app[kind]} has no web glyph');
+      expect(drawn(ours), drawn(ico), reason: '$kind is $ico on web');
+    }
+  });
+
   testWidgets('a KitIcon with a web glyph paints it, in Icon\'s box',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(

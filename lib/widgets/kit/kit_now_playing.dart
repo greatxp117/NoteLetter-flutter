@@ -112,12 +112,11 @@ class _Bar extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(item.eyebrow.toUpperCase(),
+                          Text(item.eyebrow,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               softWrap: false,
-                              style: KitText.monoCaps(context,
-                                  letterSpacing: 0.14)),
+                              style: KitText.label(context, color: t.fgSubtle)),
                           const SizedBox(height: 2),
                           np.error != null
                               ? KitFailureInline(np.error!, oneLine: true)
@@ -126,8 +125,7 @@ class _Bar extends StatelessWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   softWrap: false,
-                                  style: KitText.title(context,
-                                      fontSize: 15, height: 1.25)),
+                                  style: KitText.title(context, fontSize: 15, height: 1.25)),
                         ],
                       ),
                     ),
@@ -265,8 +263,8 @@ class _Btn extends StatelessWidget {
       );
 }
 
-/// `.np-play` — 40×40, round, `--accent`, the glyph 18 in `--accent-fg`;
-/// the play triangle nudged right of its box's centre, as `.is-play`.
+/// `.np-play` — 40×40, round, `--solid`, the glyph 18 in `--solid-fg`;
+/// the play triangle nudged right of its box's center, as `.is-play`.
 class _Play extends StatelessWidget {
   const _Play({required this.playing, required this.onTap});
 
@@ -283,16 +281,16 @@ class _Play extends StatelessWidget {
       excludeSemantics: true,
       child: Tooltip(
         message: label,
-        // §49: the accent disc casts the lift shadow (ground).
+        // §49: the solid disc casts the lift shadow (ground).
         child: KitLift(
           radius: BorderRadius.circular(20),
           child: Material(
           key: const ValueKey('np-play'),
-          color: t.accent,
+          color: t.solid,
           shape: const CircleBorder(),
           child: InkWell(
             customBorder: const CircleBorder(),
-            hoverColor: t.accentHover,
+            hoverColor: t.solidHover,
             onTap: onTap,
             child: SizedBox(
               width: 40,
@@ -301,7 +299,7 @@ class _Play extends StatelessWidget {
                 child: Padding(
                   padding: EdgeInsets.only(left: playing ? 0 : 2),
                   child: KitIcon(playing ? Icons.pause : Icons.play_arrow,
-                      size: 18, color: t.accentFg),
+                      size: 18, color: t.solidFg),
                 ),
               ),
             ),

@@ -14,6 +14,7 @@ import '../state/newsletter_notifier.dart';
 import '../state/schedule.dart';
 import '../state/scripture_letter_notifier.dart';
 import '../state/settings_notifier.dart';
+import '../theme/tokens.dart';
 import '../widgets/kit/kit.dart';
 import 'letters/draw_from.dart';
 import 'letters/letter_preview.dart';
@@ -29,11 +30,10 @@ import '../services/auth_service.dart';
 String _signedInEmail() => AuthService.instance.currentUser?.email ?? '';
 
 /// Letter settings (`spec/screens/letters.md` §Composition, *Letter
-/// settings*; web `LetterSettings.jsx`) — `/letters/settings`, in direction
-/// D: the crumb back to *Letters*, the folio stating the schedule, the sheet's
-/// Contents and the latest letter's figures, and the settings as four
-/// numbered sections — *Delivery*, *Composition*, *The readings letter*, *The
-/// latest letter*.
+/// settings*; web `LetterSettings.jsx`) — `/letters/settings`: the way back,
+/// the folio stating the schedule, the sheet's Contents and the latest letter's
+/// figures, and the settings as four numbered sections — *Delivery*,
+/// *Composition*, *The readings letter*, *The latest letter*.
 ///
 /// Both letters are edited here and each saves into its own document through
 /// its own endpoint: `fn_newsletter_settings` and
@@ -524,7 +524,10 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
           ],
         ),
       ),
-      child: Column(
+      // A settings column: the first group under a head stands on the head's
+      // own spacing.
+      child: KitDSetScope(
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           KitDNumbered(
@@ -615,6 +618,7 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
             ],
           ),
         ],
+        ),
       ),
     );
   }
@@ -788,14 +792,27 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          KitStepper(
-            key: const ValueKey('lset-rest'),
-            value: _excludeRecentDays,
-            min: 0,
-            max: 90,
-            // 4.39.0 (ADR-077): a FLOOR, not the whole rule.
-            unit: restDaysLabel(_excludeRecentDays),
-            onChanged: (v) => _edit(() => _excludeRecentDays = v),
+          // `.stepper`: what the number means stands beside it, on as many
+          // lines as it takes.
+          Row(
+            children: [
+              KitStepper(
+                key: const ValueKey('lset-rest'),
+                value: _excludeRecentDays,
+                min: 0,
+                max: 90,
+                onChanged: (v) => _edit(() => _excludeRecentDays = v),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  // 4.39.0 (ADR-077): a FLOOR, not the whole rule.
+                  restDaysLabel(_excludeRecentDays),
+                  style: KitText.ui(context,
+                      color: Tokens.of(context).fgMuted, height: 24),
+                ),
+              ),
+            ],
           ),
           // The knob a "nothing new to send" result points at (2.2.0,
           // ADR-011): a shorter rest lets "Send now" resurface content.
@@ -823,10 +840,11 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
             key: const ValueKey('lset-purpose'),
             controller: _purposeCtrl,
             focusNode: _purposeFocus,
-            // §6.9: a sentence is the sans face, never the mono data face.
+            // §6.9: a sentence. Three lines while it is short, then as many as
+            // it needs, to web's 320.
             face: KitFieldFace.sans,
-            minLines: 2,
-            maxLines: 4,
+            minLines: 3,
+            maxLines: 16,
             maxLength: missionMax,
             // Held while Save's write is out (§6.9, write before you move).
             enabled: !_saving,
@@ -872,7 +890,7 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
           children: [
             KitConfigToggle(
               key: const ValueKey('lset-readings'),
-              icon: Icons.menu_book_outlined,
+              icon: Icons.book_outlined,
               title: 'The readings letter',
               description:
                   'The day’s Mass readings, with the passages from your '
@@ -899,12 +917,15 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
             if (cfg.enabled) ...[
               KitConfigField(
                 label: 'Arrives at',
+                top: 20,
                 error: refused('deliveryTime'),
                 child: KitConfigInline(
                   field: KitTextField(
                     controller: _rlTimeCtrl,
                     icon: Icons.schedule_outlined,
                     placeholder: '06:30',
+                    face: KitFieldFace.ui,
+                    sunken: true,
                   ),
                   // A client that sends `deliveryTime` sends `timezone` in the
                   // same call (2.29.0) — which is why one control saves both.
@@ -933,6 +954,8 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
                 error: refused('timezone'),
                 // Moves when the stored document does (write before you move).
                 child: KitSelect<String>(
+                  face: KitFieldFace.ui,
+                  sunken: true,
                   value: cfg.timezone.isEmpty ? deviceTimezone() : cfg.timezone,
                   options: timezoneOptions(cfg.timezone),
                   label: (z) => z.replaceAll('_', ' '),
@@ -953,8 +976,8 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
                 error: refused('emailEnabled'),
                 trailing: KitSwitch(
                   value: cfg.emailEnabled,
-              tooltip: 'Email the readings letter',
-              busy: held && _rlField == 'emailEnabled',
+                  tooltip: 'Email the readings letter',
+                  busy: held && _rlField == 'emailEnabled',
                   onChanged: held
                       ? null
                       : (v) => _rlWrite(
@@ -977,9 +1000,10 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
                 child: KitConfigInline(
                   field: KitTextField(
                     controller: _rlEmailCtrl,
-                    icon: Icons.mail_outline,
                     placeholder: 'your account address',
                     keyboardType: TextInputType.emailAddress,
+                    face: KitFieldFace.ui,
+                    sunken: true,
                     enabled: cfg.emailEnabled,
                   ),
                   action: KitButton(

@@ -17,8 +17,8 @@ import 'sidebar.dart';
 /// The app shell (`component-kit.md` §1.1, direction D §30).
 ///
 /// Wider than 1024: a plum **chrome rail** (the compact rail, kit §1.2) beside
-/// an **inset main pane** — rounded on its leading top corner, carrying the
-/// checker-and-grain ground, lifted by `--shadow-1`. D removes §1.3's utility
+/// an **inset main pane** — rounded on its leading top corner, lifted by
+/// `--shadow-1`. D removes §1.3's utility
 /// bar: every D page opens on its own masthead, whose rail carries the page's
 /// tools.
 ///

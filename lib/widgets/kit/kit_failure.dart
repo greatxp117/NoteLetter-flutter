@@ -3,6 +3,7 @@ import '../../theme/app_radius.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_controls.dart';
+import 'kit_text.dart';
 import '../../theme/app_motion.dart';
 
 /// §14 — Failure (4.33.0, ADR-070).
@@ -86,18 +87,10 @@ class KitFailureBlock extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          // Quoted speech, not our copy — the italic serif the failed source
-          // row has always used for exactly this.
-          Text(
-            detail,
-            style: AppTheme.serif(
-              SerifRole.aside,
-              t,
-              fontSize: 14,
-              height: 20 / 14,
-              fontStyle: FontStyle.italic,
-              color: t.fgLede,
-            ),
+          // `.fail-block-detail`: the reason, in the app's own voice.
+          KitPretty(
+            child: Text(detail,
+                style: KitText.said(context, fontSize: 14, height: 1.5)),
           ),
           if (requestId != null) ...[
             const SizedBox(height: 8),

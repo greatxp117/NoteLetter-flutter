@@ -196,7 +196,7 @@ Future<void> lettersFrames(WidgetTester tester, [int n = 6]) async {
 /// font (Ahem) draws every glyph a full em wide.
 Future<void> lettersFonts() async {
   const faces = {
-    'Geist': ['Geist-Regular.ttf', 'Geist-Medium.ttf', 'Geist-SemiBold.ttf'],
+    'Geist': ['Geist-Variable.ttf'],
     'Geist Mono': ['GeistMono-Regular.ttf', 'GeistMono-Medium.ttf'],
     'Source Serif 4': [
       'SourceSerif4-Variable.ttf',

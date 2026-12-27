@@ -192,9 +192,13 @@ void main() {
       // near-black ink in light mode, so a control distinguished only by colour
       // is invisible AS a control.
       await pumpShell(tester);
-      final control = tester.widget<Text>(find.text('Chat with support…'));
-      expect(control.style?.decoration, TextDecoration.underline);
-      expect(control.style?.decorationColor, isNotNull);
+      expect(
+        find.ancestor(
+          of: find.text('Chat with support…'),
+          matching: find.byType(KitUnderline),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('the unread count shows only when there is one',
@@ -465,7 +469,9 @@ void main() {
 
     test('every routed screen\'s file has a primary scroll container', () {
       final router = File('lib/router.dart').readAsStringSync();
-      final classes = RegExp(r'=>\s*(?:const\s+)?([A-Z]\w*Page)\(')
+      // A route's page stands in its part's color (`_in`, `_pushed`), or in a
+      // gate of its own.
+      final classes = RegExp(r'(?:=>|state,|child:)\s*(?:const\s+)?([A-Z]\w*Page)\(')
           .allMatches(router)
           .map((m) => m.group(1)!)
           .toSet()

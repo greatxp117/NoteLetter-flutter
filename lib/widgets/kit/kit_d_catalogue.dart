@@ -23,6 +23,7 @@ import 'kit_d_parts.dart';
 import 'kit_d_shelves.dart' show KitShelfNode;
 import 'kit_icon.dart' show KitShelfMark;
 import 'kit_shelf_chips.dart' show KitShelvesRead;
+import 'kit_text.dart';
 
 /// The catalogue's orders (web `SORTS`): Recent · A–Z · Longest. The last was
 /// *Most passages* until 2026-12-25, when words became the figure a listing
@@ -104,11 +105,11 @@ Color? _shelfColor(BuildContext context, KitShelfNode? home) => home == null
     : AppColors.shelfColor(home.color, dark: Tokens.of(context).isDark);
 
 /// §32 — List: §32's register rows under group heads that follow the order —
-/// the month added (serif `heading` 22 over a 1px `--fg` rule, the count in mono),
-/// or by initial under A–Z, a large italic accent letter (52; 36 in a column
-/// 600 or narrower) held beside its rows as they scroll, with a row of
-/// letters above that jumps to one; under Longest one run, each row's
-/// date cell its rank (`01`, `02`, …).
+/// the month added (serif `heading` 22 over a 1px `--border` rule, its count
+/// beside it), or by initial under A–Z, a large letter in the `figure` role
+/// (52; 36 in a column 600 or narrower) held beside its rows as they scroll,
+/// with a row of letters above that jumps to one; under Longest one run, each
+/// row's date cell its rank (`01`, `02`, …).
 class KitLibRegister extends StatefulWidget {
   final List<Document> items;
   final String sort;
@@ -196,8 +197,7 @@ class _KitLibRegisterState extends State<KitLibRegister> {
                 t,
                 fontSize: narrow ? 36 : 52,
                 height: 1,
-                fontStyle: FontStyle.italic,
-                color: t.accentText,
+                color: t.fg,
               ),
             );
             final key = _keyOf(g.key);
@@ -206,7 +206,7 @@ class _KitLibRegisterState extends State<KitLibRegister> {
                 key: key,
                 margin: const EdgeInsets.only(top: 22),
                 decoration: BoxDecoration(
-                  border: Border(top: BorderSide(color: t.fg)),
+                  border: Border(top: BorderSide(color: t.border)),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -235,10 +235,11 @@ class _KitLibRegisterState extends State<KitLibRegister> {
                 children: [
                   if (g.label != null)
                     Container(
-                      margin: EdgeInsets.only(top: gi == 0 ? 8 : 34),
+                      // The first stands on the list's own 8.
+                      margin: EdgeInsets.only(top: gi == 0 ? 0 : 34),
                       padding: const EdgeInsets.only(bottom: 10),
                       decoration: BoxDecoration(
-                        border: Border(bottom: BorderSide(color: t.fg)),
+                        border: Border(bottom: BorderSide(color: t.border)),
                       ),
                       child: Semantics(
                         header: true,
@@ -260,11 +261,7 @@ class _KitLibRegisterState extends State<KitLibRegister> {
                               padding: const EdgeInsets.only(bottom: 3),
                               child: Text(
                                 kitCounted(g.items.length, 'volume'),
-                                style: AppTheme.mono(
-                                  fontSize: 11,
-                                  letterSpacing: 0.04 * 11,
-                                  color: t.fgSubtle,
-                                ),
+                                style: KitText.count(context),
                               ),
                             ),
                           ],
@@ -389,8 +386,9 @@ class KitLibWall extends StatelessWidget {
                 return KitCoverItem(
                   key: ValueKey('wall-${v.id}'),
                   doc: v,
-                  shelf: color,
+                  shelf: home?.color,
                   width: double.infinity,
+                  gap: 8,
                   onOpen: onOpen == null ? null : () => onOpen!(v),
                   meta: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

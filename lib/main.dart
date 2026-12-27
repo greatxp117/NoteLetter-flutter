@@ -20,7 +20,6 @@ import 'app_providers.dart';
 import 'router.dart';
 import 'state/auth_notifier.dart';
 import 'state/camera_sweep_host.dart';
-import 'widgets/kit/kit_ground.dart';
 import 'widgets/kit/kit_opening.dart';
 
 void main() async {
@@ -62,8 +61,6 @@ void main() async {
   // Android's share target (F-123): the share that launched the app, if any,
   // then each one that arrives while it runs.
   ShareIntake.instance.start(router);
-
-  await KitGround.prepare();
 
   // Component kit §52: this launch draws the opening (`--dart-define=
   // NL_OPENING=off` leaves it out, for a run that shoots frames from the

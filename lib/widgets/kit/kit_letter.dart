@@ -13,22 +13,25 @@
 /// of both shapes render correctly, in either deploy order.
 library;
 
-import 'package:flutter/material.dart' show Icons;
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_html/flutter_html.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../../theme/app_colors.dart';
 import '../../theme/app_radius.dart';
 import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
-import 'kit_lift.dart';
+import 'kit_d_parts.dart' show KitDTap;
+import 'kit_lift.dart' show KitLiftFace;
 import 'kit_shell.dart' show KitQuill;
 import 'kit_text.dart';
-import 'kit_icon.dart';
+import 'kit_underline.dart';
 
-/// The letter's own colours, frozen.
+/// The letter's own colors, frozen.
 ///
 /// The sent letter's palette is **baked light hex** in the backend renderer,
 /// because no email client resolves a custom property
@@ -47,9 +50,9 @@ String _cssHex(Color c) =>
     '#${((c.r * 255).round() << 16 | (c.g * 255).round() << 8 | (c.b * 255).round()).toRadixString(16).padLeft(6, '0').toUpperCase()}';
 
 class _Paper {
-  // literal-ok: --paper-50, the letter's own page. It does not flip, for the
-  // same reason the letter's inlined colours do not (ADR-087).
-  static const ground = Color(0xFFFAFAF7);
+  /// The letter's own page: web's `--bg` by day, at any hour. It does not flip,
+  /// for the same reason the letter's inlined colors do not (ADR-087).
+  static const ground = AppColors.backgroundLight; // pair-ok: a sent letter's inlined colors are for a light page at any hour
 }
 
 /// A complete letter, hosted bare on its own paper — **in a web view**.
@@ -81,7 +84,7 @@ class KitLetterPaper extends StatefulWidget {
 
   /// The letter, wrapped in the minimum a document needs and **nothing else**.
   ///
-  /// No stylesheet of ours: every colour, face and metric in a letter is inline
+  /// No stylesheet of ours: every color, face and metric in a letter is inline
   /// (ADR-087 forbids a `<style>` block in the body for a second reason — the
   /// plain-text part is a naive tag strip that a `<style>` block survives). The
   /// viewport meta and the resets are what make a mail sheet fit a phone
@@ -282,14 +285,15 @@ class _KitLetterPaperState extends State<KitLetterPaper> {
 }
 
 /// The §11 letter sheet: the frame this client draws around a **frame-less**
-/// body.
+/// body — a daily letter with no letterhead of its own, and the readings letter.
 ///
-/// Required parts, in order — checkered page ground · centred paper · masthead
-/// (title + issue marker) closed by a `--border-strong` rule · standfirst ·
-/// body · seal footer above a `--border` top rule. The **actions bar sits
-/// outside the sheet** and is therefore not part of this widget.
+/// A centered paper (640 at most, `--surface`, `--r-md`, `--shadow-2`) with its
+/// masthead (the title and the issue [marker] on one baseline) closed by a
+/// `--border-strong` rule, a [standfirst], the body, and a seal above a
+/// `--border` rule. It keeps its italics: it is the letter as it was sent. The
+/// **actions sit outside the sheet**, so they are not part of this.
 class KitLetterSheet extends StatelessWidget {
-  /// The masthead's title. Set in the versal lockup the letter uses: uppercase
+  /// The masthead's title, set in the versal lockup the letter uses: uppercase
   /// serif with the opening capitals raised.
   final String title;
 
@@ -299,16 +303,19 @@ class KitLetterSheet extends StatelessWidget {
   /// The italic serif standfirst under the masthead rule.
   final String? standfirst;
 
-  /// The body, already composed: [RuledSectionLabel]s, [KitLetterProse] and
-  /// [KitLetterAttribution] rows.
+  /// The body, already composed.
   final List<Widget> children;
 
-  /// The seal footer's line. Italic serif, beside the mark.
-  final String sealText;
+  /// The seal's line, italic serif beside the mark. Null draws no seal: what
+  /// the page beside the letter says is not said again on it.
+  final String? sealText;
 
   /// The page gutter each side of the paper. False in a D column, which is
   /// already the page's width (web `.dp-letter-body>.letter-page{padding:0}`).
   final bool inset;
+
+  /// The [marker] keeps to one line, whatever the title needs (`.rl-paper`).
+  final bool markerWhole;
 
   const KitLetterSheet({
     super.key,
@@ -316,102 +323,179 @@ class KitLetterSheet extends StatelessWidget {
     this.marker,
     this.standfirst,
     this.children = const [],
-    required this.sealText,
+    this.sealText,
     this.inset = true,
+    this.markerWhole = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    final compact = MediaQuery.sizeOf(context).width < AppSpacing.compactWidth;
+    final narrow = MediaQuery.sizeOf(context).width <= 680;
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: AppSpacing.frameSheet),
         child: Container(
+          width: double.infinity,
           margin: EdgeInsets.symmetric(
             horizontal: !inset
                 ? 0
-                : compact
+                : narrow
                 ? AppSpacing.frameGutterCompact
                 : AppSpacing.frameGutter,
           ),
-          padding: EdgeInsets.fromLTRB(
-            compact ? AppSpacing.s5 : AppSpacing.s16,
-            compact ? AppSpacing.s8 : AppSpacing.s12 + AppSpacing.s2,
-            compact ? AppSpacing.s5 : AppSpacing.s16,
-            compact ? AppSpacing.s8 : AppSpacing.s16,
-          ),
+          padding: narrow
+              ? const EdgeInsets.fromLTRB(26, 32, 26, 40)
+              : const EdgeInsets.fromLTRB(64, 56, 64, 64),
           decoration: BoxDecoration(
             color: t.surface,
             borderRadius: AppRadius.mdR,
             boxShadow: AppShadows.s2,
           ),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // ── masthead, closed by the strong rule ──────────────────
               Container(
-                padding: const EdgeInsets.only(bottom: AppSpacing.s3),
+                padding: const EdgeInsets.only(bottom: 12),
                 decoration: BoxDecoration(
                   border: Border(bottom: BorderSide(color: t.borderStrong)),
                 ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Expanded(child: KitVersal(title)),
-                    if (marker != null && marker!.isNotEmpty) ...[
-                      const SizedBox(width: AppSpacing.s3),
-                      Flexible(
-                        child: Text(
-                          marker!.toUpperCase(),
-                          textAlign: TextAlign.end,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: KitText.capsLabel(
-                            context,
-                            fontSize: 11,
-                            letterSpacing: 0.1,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
+                child: _Masthead(
+                  title: title,
+                  marker: marker,
+                  markerWhole: markerWhole,
+                  fontSize: narrow ? 28 : 36,
                 ),
               ),
               const SizedBox(height: 22),
               if (standfirst != null && standfirst!.isNotEmpty) ...[
-                Lede(standfirst!, maxWidth: double.infinity),
-                const SizedBox(height: AppSpacing.s8 - 4),
+                Text(
+                  standfirst!,
+                  style: AppTheme.serif(
+                    SerifRole.aside,
+                    t,
+                    fontSize: 18,
+                    height: 28 / 18,
+                    fontStyle: FontStyle.italic,
+                    color: t.fgLede,
+                  ),
+                ),
+                const SizedBox(height: 28),
               ],
               ...children,
-              // ── seal footer ─────────────────────────────────────────
-              Container(
-                margin: const EdgeInsets.only(top: AppSpacing.s8),
-                padding: const EdgeInsets.only(top: AppSpacing.s6),
-                decoration: BoxDecoration(
-                  border: Border(top: BorderSide(color: t.border)),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // The seal's mark is the brand's quill (`.seal .mark`), so the letter
-                    // and the app bar carry one mark rather than two that drift.
-                    KitQuill(size: 22, color: t.seal),
-                    const SizedBox(width: AppSpacing.s2 + 2),
-                    Expanded(
-                      child: Text(
-                        sealText,
-                        style: KitText.lede(context, fontSize: 13, height: 19),
+              if (sealText case final seal?)
+                Container(
+                  margin: const EdgeInsets.only(top: 32),
+                  padding: const EdgeInsets.only(top: 24),
+                  decoration: BoxDecoration(
+                    border: Border(top: BorderSide(color: t.border)),
+                  ),
+                  child: Row(
+                    children: [
+                      // The page's one bright quill is its line's (§54).
+                      KitQuill(size: 22, color: t.fgSubtle),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          seal,
+                          style: AppTheme.serif(
+                            SerifRole.aside,
+                            t,
+                            fontSize: 13,
+                            height: 24 / 13,
+                            fontStyle: FontStyle.italic,
+                            color: t.fgMuted,
+                          ),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// How wide a line runs in this theme: its longest word, and whole.
+({double least, double whole}) _spanWidths(
+  BuildContext context,
+  InlineSpan span,
+) {
+  final p = TextPainter(
+    text: span,
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+  )..layout();
+  final w = (least: p.minIntrinsicWidth, whole: p.maxIntrinsicWidth);
+  p.dispose();
+  return w;
+}
+
+({double least, double whole}) _widths(
+  BuildContext context,
+  String text,
+  TextStyle style,
+) => _spanWidths(context, TextSpan(text: text, style: style));
+
+/// The sheet's masthead: the title and its marker on one baseline, apart. Where
+/// they do not fit side by side both give way, each by its share, and neither
+/// below its longest word.
+class _Masthead extends StatelessWidget {
+  final String title;
+  final String? marker;
+  final bool markerWhole;
+  final double fontSize;
+  const _Masthead({
+    required this.title,
+    required this.marker,
+    required this.markerWhole,
+    required this.fontSize,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final head = KitVersal(title, fontSize: fontSize);
+    final said = marker;
+    if (said == null || said.isEmpty) {
+      return Align(alignment: Alignment.centerLeft, child: head);
+    }
+    final style = KitText.label(context);
+    return LayoutBuilder(
+      builder: (context, c) {
+        final h = _spanWidths(
+          context,
+          KitVersal.spanOf(context, title, fontSize: fontSize),
+        );
+        final m = _widths(context, said, style);
+        final both = h.whole + m.whole;
+        final least = markerWhole ? m.whole : m.least;
+        final share = h.whole * math.min(1, c.maxWidth / both);
+        final width = math.min(
+          math.max(h.least, math.min(share, c.maxWidth - least)),
+          c.maxWidth,
+        );
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            SizedBox(width: width.ceilToDouble(), child: head),
+            Flexible(
+              child: Text(
+                said,
+                maxLines: markerWhole ? 1 : null,
+                softWrap: !markerWhole,
+                overflow: TextOverflow.visible,
+                style: style,
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -423,7 +507,7 @@ class KitLetterSheet extends StatelessWidget {
 /// **Which letters rise is not a detail.** The sent letter raised the O and the
 /// L for a whole release, so every letter read `NOteLETTER` (4.50.1).
 ///
-/// The site's own numbers ride along: the letter sheet and the Letters card
+/// The site's own numbers ride along: the letter sheet and the readings card
 /// track 0.08em with the capital at 1.2em; the Library hero's masthead
 /// (`.letter-hero .masthead-title.versal`) tracks 0.09em, raises its capitals
 /// to 1.22em and sets one line at 1.1 (F-71).
@@ -435,6 +519,10 @@ class KitVersal extends StatelessWidget {
   final double height;
   final int maxLines;
 
+  /// The line in pixels, for both sizes of letter (a host that states one in
+  /// pixels); null: [height] of each.
+  final double? line;
+
   const KitVersal(
     this.text, {
     super.key,
@@ -443,18 +531,20 @@ class KitVersal extends StatelessWidget {
     this.capScale = 1.2,
     this.height = 1,
     this.maxLines = 2,
+    this.line,
   });
 
-  @override
-  Widget build(BuildContext context) {
-    final base = AppTheme.serif(
-      fontSize >= 28 ? SerifRole.display : SerifRole.heading,
-      Tokens.of(context),
-      fontSize: fontSize,
-      height: height,
-      letterSpacing: tracking * fontSize,
-      color: Tokens.of(context).fg,
-    );
+  /// The lockup as a span, for the masthead that measures it.
+  static TextSpan spanOf(
+    BuildContext context,
+    String text, {
+    double fontSize = 36,
+    double tracking = 0.08,
+    double capScale = 1.2,
+    double height = 1,
+    double? line,
+  }) {
+    final t = Tokens.of(context);
     final spans = <TextSpan>[];
     var atWordStart = true;
     for (final ch in text.toUpperCase().split('')) {
@@ -464,24 +554,50 @@ class KitVersal extends StatelessWidget {
           text: ch,
           // `.versal .cap` — 1.2em, in the line's own weight.
           style: (atWordStart && isLetter)
-              ? TextStyle(fontSize: fontSize * capScale)
+              ? TextStyle(
+                  fontSize: fontSize * capScale,
+                  height: line == null ? null : line / (fontSize * capScale),
+                )
               : null,
         ),
       );
       if (isLetter) atWordStart = false;
       if (ch == ' ') atWordStart = true;
     }
-    return Text.rich(
-      TextSpan(style: base, children: spans),
-      maxLines: maxLines,
-      overflow: TextOverflow.ellipsis,
+    return TextSpan(
+      style: AppTheme.serif(
+        fontSize >= 28 ? SerifRole.display : SerifRole.heading,
+        t,
+        fontSize: fontSize,
+        height: line == null ? height : line / fontSize,
+        letterSpacing: tracking * fontSize,
+        color: t.fg,
+        // The two sizes share a line as the page of text sets it: half of what
+        // is left over each, and a word's capital no lower than its letters.
+      ).copyWith(leadingDistribution: TextLeadingDistribution.even),
+      children: spans,
     );
   }
+
+  @override
+  Widget build(BuildContext context) => Text.rich(
+    spanOf(
+      context,
+      text,
+      fontSize: fontSize,
+      tracking: tracking,
+      capScale: capScale,
+      height: height,
+      line: line,
+    ),
+    maxLines: maxLines,
+    overflow: TextOverflow.ellipsis,
+  );
 }
 
 /// A frame-less letter body, rendered inside [KitLetterSheet].
 ///
-/// Themed, unlike [KitLetterPaper]: this body carries no colours of its own —
+/// Themed, unlike [KitLetterPaper]: this body carries no colors of its own —
 /// it is the card list a pre-4.50.0 build wrote — so it takes the app's, and
 /// flips with the theme like the sheet around it.
 class KitLetterBody extends StatelessWidget {
@@ -503,14 +619,24 @@ class KitLetterBody extends StatelessWidget {
             margin: Margins.zero,
             padding: HtmlPaddings.zero,
             fontFamily: AppTheme.fontSerif,
-            fontSize: FontSize(17),
-            lineHeight: LineHeight(28 / 17),
+            fontSize: FontSize(16),
+            lineHeight: LineHeight(1.65),
             color: t.fg,
           ),
+          'p': Style(margin: Margins.only(bottom: 16)),
+          for (final h in const ['h1', 'h2', 'h3'])
+            h: Style(
+              fontFamily: AppTheme.fontSans,
+              lineHeight: LineHeight(1.25),
+              margin: Margins.only(
+                top: 1.4,
+                bottom: 0.4,
+                unit: Unit.em,
+              ),
+            ),
           // §11 — marked text in a letter is a SOLID fill, stronger than the
-          // reader's `--highlight` wash, deliberately. Both halves are frozen
-          // steps because the pair has to hold in both themes, and the letter's
-          // own mark is this exact pair.
+          // reader's `--highlight` wash, deliberately, and a letter shown as it
+          // was sent keeps the email's own pair, in both themes.
           'mark': Style(
             // literal-ok: --brick-500, §11's letter mark fill
             backgroundColor: const Color(0xFF9D352D),
@@ -520,15 +646,29 @@ class KitLetterBody extends StatelessWidget {
           'blockquote': Style(
             margin: Margins.only(left: 0, bottom: 12),
             padding: HtmlPaddings.only(left: 14),
-            border: Border(left: BorderSide(color: t.accent, width: 2)),
+            border: Border(left: BorderSide(color: t.border, width: 2)),
           ),
-          'a': Style(color: t.link),
+          'a': Style(color: t.accentText),
           'img': Style(width: Width(100, Unit.percent)),
         },
       ),
     );
   }
 }
+
+/// A block of a letter this client sets itself, and the room it asks for above
+/// and below ([kitLetterFlow]).
+typedef KitLetterPiece = ({Widget child, double top, double bottom});
+
+/// The blocks one under another. Where two margins meet the larger is drawn, as
+/// a page of text sets them; the first's top and the last's bottom are the
+/// sheet's own.
+List<Widget> kitLetterFlow(List<KitLetterPiece> blocks) => [
+  for (final (i, b) in blocks.indexed) ...[
+    if (i > 0) SizedBox(height: math.max(blocks[i - 1].bottom, b.top)),
+    b.child,
+  ],
+];
 
 /// A paragraph of the letter's body — serif 17/28, the reading size the sheet
 /// sets. `child` rather than a string so a passage can carry marked text and
@@ -538,376 +678,230 @@ class KitLetterProse extends StatelessWidget {
 
   const KitLetterProse({super.key, required this.child});
 
+  /// As a block: 12 above and below.
+  static KitLetterPiece block(Widget child) =>
+      (child: KitLetterProse(child: child), top: 0, bottom: 12);
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpacing.s3),
-    child: DefaultTextStyle(
-      style: AppTheme.serif(
-        SerifRole.reading,
-        Tokens.of(context),
-        fontSize: 17,
-        height: 28 / 17,
-        color: Tokens.of(context).fg,
-      ),
-      child: child,
-    ),
+  Widget build(BuildContext context) => DefaultTextStyle(
+    style: KitText.bodyReading(context, fontSize: 17, height: 28),
+    child: child,
   );
 }
 
-/// The line under a passage — its source, or the count it is part of.
+/// The line under a passage — its source, or the count it is part of (sans 12
+/// `--fg-muted`).
 class KitLetterAttribution extends StatelessWidget {
   final String text;
 
   const KitLetterAttribution(this.text, {super.key});
 
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpacing.s8 - 4),
-    child: Text(
-      text,
-      style: TextStyle(
-        fontFamily: AppTheme.fontSans,
-        fontSize: 12,
-        color: Tokens.of(context).fgMuted,
-      ),
-    ),
-  );
-}
-
-/// The Letters archive's **letter rows** (letters.md §Composition *Archive* at
-/// 4.98.0, ADR-131; web `.archive-list` / `.letter-row`) — one bordered
-/// `--surface`, rows split by `--rule`. Not §4.1 source rows: a letter is not
-/// a volume.
-///
-/// [register]: the card becomes a ruled register — no surface, border or
-/// radius, a 1px `--fg` rule over the rows (direction D's *Readings sent*,
-/// `.dp-letters .d-main .archive-list`).
-/// The rule under a row of [KitLetterRowList]; null under the last.
-class _LetterRowRule extends InheritedWidget {
-  final Color? rule;
-  const _LetterRowRule({required this.rule, required super.child});
-
-  static Color? of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_LetterRowRule>()?.rule;
+  static KitLetterPiece block(String text) =>
+      (child: KitLetterAttribution(text), top: 12, bottom: 28);
 
   @override
-  bool updateShouldNotify(_LetterRowRule old) => old.rule != rule;
+  Widget build(BuildContext context) =>
+      Text(text, style: KitText.small(context, height: 24));
 }
 
-class KitLetterRowList extends StatelessWidget {
-  final List<Widget> rows;
-  final bool register;
+/// `.rl-day` — the day a readings letter is for: a `--positive` dot, the day's
+/// [name] (serif reading 16 `--fg-lede`) and its [cycle] at the trailing edge
+/// (the small label, `--fg-subtle`; under the name where the two do not fit),
+/// over a `--rule`.
+class KitLetterDay extends StatelessWidget {
+  final String name;
+  final String cycle;
+  const KitLetterDay(this.name, {super.key, this.cycle = ''});
 
-  const KitLetterRowList({
-    super.key,
-    required this.rows,
-    this.register = false,
-  });
+  static KitLetterPiece block(String name, {String cycle = ''}) =>
+      (child: KitLetterDay(name, cycle: cycle), top: 0, bottom: 18);
 
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
+    final named = KitText.bodyReading(
+      context,
+      fontSize: 16,
+      height: 24,
+      color: t.fgLede,
+    );
+    final counted = KitText.labelSmall(context, color: t.fgSubtle);
+    final day = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          margin: const EdgeInsets.only(top: 10, right: 10),
+          decoration: BoxDecoration(color: t.positive, shape: BoxShape.circle),
+        ),
+        Flexible(child: Text(name, style: named)),
+      ],
+    );
     return Container(
-      decoration: register
-          ? BoxDecoration(
-              border: Border(top: BorderSide(color: t.fg)),
-            )
-          : BoxDecoration(
-              color: t.surface,
-              border: Border.all(color: t.border),
-              borderRadius: AppRadius.mdR,
-            ),
-      clipBehavior: register ? Clip.none : Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // The rule is each row's own (§49, F-227): a row that lifts takes
-          // it up with it and lets it give way to the edge.
-          for (var i = 0; i < rows.length; i++)
-            _LetterRowRule(
-              rule: i == rows.length - 1 ? null : t.rule,
-              child: rows[i],
-            ),
-        ],
+      padding: const EdgeInsets.only(bottom: 13),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: t.rule)),
       ),
+      child: cycle.isEmpty
+          ? day
+          : LayoutBuilder(
+              builder: (context, c) {
+                final beside =
+                    18 +
+                        _widths(context, name, named).whole +
+                        10 +
+                        _widths(context, cycle, counted).whole <=
+                    c.maxWidth;
+                final word = Text(cycle, style: counted);
+                return beside
+                    ? Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Expanded(child: day),
+                          const SizedBox(width: 10),
+                          word,
+                        ],
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          day,
+                          const SizedBox(height: 10),
+                          Align(alignment: Alignment.centerRight, child: word),
+                        ],
+                      );
+              },
+            ),
     );
   }
 }
 
-/// One `.letter-row`: `№ {n}` (mono 12 `--accent-text`), the subject (serif
-/// 16/600) over its lede (italic serif 13 `--fg-lede`, one line), the figures
-/// (mono 11 `--fg-subtle`), a date (sans 13 `--fg-muted`) and a pill badge
-/// (mono 9 caps; settled on the positive chip, open on the accent soft). Below
-/// the compact width the row keeps the number, the text and the badge, and the
-/// lede steps to 12. [onTap] null: an informational row (ADR-011).
-///
-/// **The readings letter's row is this row** (`.letter-row.rl-row`, web
-/// `ReadingsArchiveRow`), with two parts only it fills: [kind], the `.lr-kind`
-/// tag after the title (a book glyph and `READINGS`, on the accent chip), and
-/// [refs], which sets the second line as `.lr-refs` — the day's citations in
-/// mono 10.5 at `--fg-subtle`, wrapping on a phone — rather than as a lede.
-/// Until 2026-10-05 this client filed readings letters as §4.1 source rows.
-class KitLetterRow extends StatefulWidget {
-  final int number;
-  final String title;
-  final String lede;
-  final String? figures;
-  final String date;
-  final String badge;
-  final bool settled;
-  final VoidCallback? onTap;
+/// `.section-rule.rl-rule` — a reading's rule: its [label] (`--fg-muted`), a
+/// hairline that fills the line, and its [ref] (the small label).
+class KitReadingRule extends StatelessWidget {
+  final String label;
+  final String ref;
+  const KitReadingRule(this.label, {super.key, required this.ref});
 
-  /// `.lr-kind` — a tag after the title naming which letter this is.
-  final String? kind;
-
-  /// Set [lede] as `.lr-refs` (citations), not as the italic serif lede.
-  final bool refs;
-
-  const KitLetterRow({
-    super.key,
-    required this.number,
-    required this.title,
-    required this.lede,
-    this.figures,
-    required this.date,
-    required this.badge,
-    required this.settled,
-    this.onTap,
-    this.kind,
-    this.refs = false,
-  });
+  /// [key]: where a reader's *Passages* finds the reading.
+  static KitLetterPiece block(String label, {required String ref, Key? key}) =>
+      (child: KitReadingRule(label, key: key, ref: ref), top: 28, bottom: 14);
 
   @override
-  State<KitLetterRow> createState() => _KitLetterRowState();
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Row(
+      children: [
+        Flexible(flex: 0, child: Text(label, style: KitText.label(context))),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Container(height: 1, color: Tokens.of(context).border),
+        ),
+        const SizedBox(width: 12),
+        Text(
+          ref,
+          maxLines: 1,
+          softWrap: false,
+          style: KitText.labelSmall(context),
+        ),
+      ],
+    ),
+  );
 }
 
-class _KitLetterRowState extends State<KitLetterRow> {
+/// `.rl-none` — what a readings letter says where it has no passage to show
+/// (sans 13 `--fg-subtle`).
+class KitLetterNone extends StatelessWidget {
+  final String text;
+  const KitLetterNone(this.text, {super.key});
+
+  static KitLetterPiece block(String text) =>
+      (child: KitLetterNone(text), top: 12, bottom: 18);
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: KitText.ui(context, color: Tokens.of(context).fgSubtle, height: 24),
+  );
+}
+
+/// `.rl-seeall` — the readings letter's way to everything that answers its day:
+/// sans 13.5, underlined in `--link-decor`, on a line of its own.
+class KitLetterMore extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+  const KitLetterMore(this.label, {super.key, required this.onTap});
+
+  static KitLetterPiece block(String label, {required VoidCallback onTap}) =>
+      (child: KitLetterMore(label, onTap: onTap), top: 0, bottom: 0);
+
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    final compact = MediaQuery.sizeOf(context).width < AppSpacing.compactWidth;
-    final gap = SizedBox(width: compact ? 12 : 18);
-    final rule = _LetterRowRule.of(context);
-    final row = Container(
-      padding: compact
-          ? const EdgeInsets.symmetric(horizontal: 16, vertical: 14)
-          : const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
-      child: Row(
-        children: [
-          SizedBox(
-            width: compact ? 44 : 58,
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: KitDTap(
+        label: label,
+        lift: KitLiftFace.type,
+        onTap: onTap,
+        builder: (context, hover, focus) => Container(
+          padding: const EdgeInsets.only(top: 10, bottom: 4),
+          foregroundDecoration: focus
+              ? BoxDecoration(
+                  border: Border.all(color: t.accent, width: 2),
+                  borderRadius: AppRadius.xsR,
+                )
+              : null,
+          child: KitUnderline(
+            color: t.linkDecor,
+            thickness: hover ? 2 : 1,
             child: Text(
-              '№ ${widget.number}',
-              maxLines: 1,
-              softWrap: false,
-              style: AppTheme.mono(
-                fontSize: 12,
-                letterSpacing: 0.03 * 12,
-                color: t.accentText,
+              label,
+              style: TextStyle(
+                fontFamily: AppTheme.fontSans,
+                fontSize: 13.5,
+                height: 18 / 13.5,
+                color: t.link,
               ),
             ),
           ),
-          gap,
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (widget.kind == null)
-                  Text(
-                    widget.title,
-                    style: AppTheme.serif(
-                      SerifRole.title,
-                      t,
-                      fontSize: 16,
-                      height: 1.15,
-                      color: t.fg,
-                    ),
-                  )
-                else
-                  // `.rl-row .lr-title { display: flex; gap: 9px }`.
-                  Wrap(
-                    spacing: 9,
-                    runSpacing: 4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text(
-                        widget.title,
-                        style: AppTheme.serif(
-                          SerifRole.title,
-                          t,
-                          fontSize: 16,
-                          height: 1.15,
-                          color: t.fg,
-                        ),
-                      ),
-                      _KindTag(widget.kind!),
-                    ],
-                  ),
-                if (widget.lede.isNotEmpty && widget.refs) ...[
-                  const SizedBox(height: 4),
-                  // `.lr-refs`, and `white-space: normal` below 900 on the
-                  // reference — a phone wraps the citations rather than
-                  // cutting the last one off.
-                  Text(
-                    widget.lede,
-                    maxLines: compact ? null : 1,
-                    overflow: compact ? null : TextOverflow.ellipsis,
-                    style: AppTheme.mono(
-                      fontSize: 10.5,
-                      letterSpacing: 0.02 * 10.5,
-                      color: t.fgSubtle,
-                    ),
-                  ),
-                ] else if (widget.lede.isNotEmpty) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    widget.lede,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.serif(
-                      SerifRole.aside,
-                      t,
-                      fontSize: compact ? 12 : 13,
-                      fontStyle: FontStyle.italic,
-                      color: t.fgLede,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          if (!compact && widget.figures != null) ...[
-            gap,
-            Text(
-              widget.figures!,
-              style: AppTheme.mono(fontSize: 11, color: t.fgSubtle),
-            ),
-          ],
-          if (!compact) ...[
-            gap,
-            SizedBox(
-              width: 70,
-              child: Text(
-                widget.date,
-                maxLines: 1,
-                softWrap: false,
-                style: TextStyle(
-                  fontFamily: AppTheme.fontSans,
-                  fontSize: 13,
-                  color: t.fgMuted,
-                ),
-              ),
-            ),
-          ],
-          gap,
-          KitLetterBadge(widget.badge, settled: widget.settled),
-        ],
-      ),
-    );
-    // §49's row face (`.letter-row`, F-227): a surface card with the edge
-    // while it is up, its rule giving way. Its own padding is its room.
-    if (widget.onTap == null) {
-      return rule == null
-          ? row
-          : CustomPaint(
-              painter: KitLiftShadowPainter(
-                  shadows: const [],
-                  radius: BorderRadius.zero,
-                  rule: rule,
-                  lift: 0),
-              child: row,
-            );
-    }
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: widget.onTap,
-        behavior: HitTestBehavior.opaque,
-        child: KitLift(
-          face: KitLiftFace.row,
-          radius: AppRadius.smR,
-          rule: rule,
-          child: row,
         ),
       ),
     );
   }
 }
 
-/// `.lr-badge` — a letter's pill: mono 9/0.08em caps, `3px 9px`, settled on
-/// the positive chip, open on the accent soft. [lineBox]: the line it sits
-/// in — a D letter row sets it in the body's 24px line (`.dp-lrow` inherits
-/// `font`), so the pill stands 30 tall there.
+/// `.lr-badge` — what became of a letter. One that is [settled] is a quiet word
+/// (the small label, `--fg-muted`); one still to land, or that did not, is a
+/// pill in the darker ink (600 `--fg` on `--hover-strong`, `3px 9px`).
 class KitLetterBadge extends StatelessWidget {
   final String text;
   final bool settled;
-  final double? lineBox;
 
-  const KitLetterBadge(
-    this.text, {
-    super.key,
-    required this.settled,
-    this.lineBox,
-  });
+  const KitLetterBadge(this.text, {super.key, required this.settled});
 
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    final style = KitText.capsLabel(
-      context,
-      fontSize: 9,
-      letterSpacing: 0.08,
-      color: settled ? t.positiveChipFg : t.accentChipFg,
+    final word = Text(
+      text,
+      maxLines: 1,
+      softWrap: false,
+      style: settled
+          ? KitText.labelSmall(context)
+          : KitText.labelSmall(context, color: t.fg)
+                .copyWith(fontWeight: FontWeight.w600),
     );
+    if (settled) return word;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration: BoxDecoration(
-        color: settled ? t.positiveChipBg : t.accentSoft,
+        color: t.hoverStrong,
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Text(
-        text.toUpperCase(),
-        maxLines: 1,
-        softWrap: false,
-        style: lineBox == null ? style : style.copyWith(height: lineBox! / 9),
-      ),
-    );
-  }
-}
-
-/// `.lr-kind` — mono 9/0.12em caps on the accent chip trio, `--r-xs`,
-/// `3px 6px`, an 11px book glyph 5px before the word.
-class _KindTag extends StatelessWidget {
-  final String label;
-
-  const _KindTag(this.label);
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Tokens.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-      decoration: BoxDecoration(
-        color: t.accentChipBg,
-        border: Border.all(color: t.accentChipBorder),
-        borderRadius: AppRadius.xsR,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          KitIcon(Icons.menu_book_outlined, size: 11, color: t.accentChipFg),
-          const SizedBox(width: 5),
-          Text(
-            label.toUpperCase(),
-            style: KitText.capsLabel(
-              context,
-              fontSize: 9,
-              letterSpacing: 0.12,
-              color: t.accentChipFg,
-            ),
-          ),
-        ],
-      ),
+      child: word,
     );
   }
 }

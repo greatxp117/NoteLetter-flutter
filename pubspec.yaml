@@ -101,7 +101,6 @@ flutter:
     - assets/landing-hero.png
     - assets/hero-knowledge.png
     - assets/favicon.png
-    - assets/paper/grain.png
     # The system player's artwork for an item with no thumbnail (§45).
     - assets/now-playing/app-icon.png
   # All three token fonts are BUNDLED as OFL assets (assets/fonts/, licenses in
@@ -117,24 +116,16 @@ flutter:
   fonts:
     - family: Geist
       fonts:
-        - asset: assets/fonts/Geist-Light.ttf
-          weight: 300
-        - asset: assets/fonts/Geist-Regular.ttf
-          weight: 400
-        - asset: assets/fonts/Geist-Medium.ttf
-          weight: 500
-        - asset: assets/fonts/Geist-SemiBold.ttf
-          weight: 600
-        - asset: assets/fonts/Geist-Bold.ttf
-          weight: 700
+        - asset: assets/fonts/Geist-Variable.ttf
     - family: Geist Mono
       fonts:
         - asset: assets/fonts/GeistMono-Regular.ttf
           weight: 400
         - asset: assets/fonts/GeistMono-Medium.ttf
           weight: 500
-    # Variable files — one asset covers the whole weight axis, driven by
-    # FontVariation('wght') in AppTheme.serif rather than by separate cuts.
+    # Variable files, as Geist's is: one asset covers the whole weight axis, and
+    # a style's `fontWeight` drives it. The labels are 550 and the app's own
+    # sentences 450, which no fixed cut is (design-tokens.md §Type).
     - family: Source Serif 4
       fonts:
         - asset: assets/fonts/SourceSerif4-Variable.ttf

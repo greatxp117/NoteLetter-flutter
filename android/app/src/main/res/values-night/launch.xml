@@ -3,6 +3,6 @@
 <resources>
     <!-- the ground (bg) and the ink (fg), design-tokens.md: the opening's first frame.
          An XML comment may not hold a double hyphen, so no token is named here by its CSS name. -->
-    <color name="launch_ground">#14171F</color>
-    <color name="launch_ink">#FAFAF7</color>
+    <color name="launch_ground">#1F151E</color>
+    <color name="launch_ink">#FFF9F4</color>
 </resources>

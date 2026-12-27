@@ -294,7 +294,7 @@ class LetterWidget : AppWidgetProvider() {
             v.setViewVisibility(R.id.nl_passages, View.GONE)
             v.setViewVisibility(R.id.nl_actions, if (small) View.GONE else View.VISIBLE)
             fun message(kicker: String, head: String, deck: String?, search: Boolean) {
-                v.setTextViewText(R.id.nl_kicker, kicker.uppercase(Locale.ROOT))
+                v.setTextViewText(R.id.nl_kicker, kicker)
                 v.setTextViewText(R.id.nl_day, "")
                 v.setTextViewText(R.id.nl_title, head)
                 v.setTextViewText(R.id.nl_lede, deck ?: "")
@@ -315,7 +315,7 @@ class LetterWidget : AppWidgetProvider() {
                     val l = state.letter
                     val no = if (l.isNull("no")) null else l.optInt("no")
                     v.setTextViewText(R.id.nl_kicker,
-                        (if (no != null) "The letter · No. $no" else "The letter").uppercase(Locale.ROOT))
+                        if (no != null) "The letter · No. $no" else "The letter")
                     val d = day(l.optString("at").ifEmpty { null })
                     v.setTextViewText(R.id.nl_day, if (small) "" else (d ?: ""))
                     v.setTextViewText(R.id.nl_title, title(l.getString("subject")))
@@ -340,7 +340,7 @@ class LetterWidget : AppWidgetProvider() {
                             val s = p.optString("source")
                             val same = t.trim().lowercase(Locale.ROOT) == s.trim().lowercase(Locale.ROOT)
                             val line = String.format(Locale.ROOT, "§ %02d   %s", i + 1, t) +
-                                if (same || s.isBlank()) "" else "  ·  ${s.uppercase(Locale.ROOT)}"
+                                if (same || s.isBlank()) "" else "  ·  $s"
                             v.setViewVisibility(row, View.VISIBLE)
                             v.setTextViewText(row, line)
                             val url = Uri.Builder().scheme("noteletter").authority("app")

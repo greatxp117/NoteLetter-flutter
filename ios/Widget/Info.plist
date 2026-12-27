@@ -25,11 +25,7 @@
 	<array>
 		<string>SourceSerif4-Variable.ttf</string>
 		<string>SourceSerif4-Italic-Variable.ttf</string>
-		<string>Geist-Regular.ttf</string>
-		<string>Geist-Medium.ttf</string>
-		<string>Geist-SemiBold.ttf</string>
-		<string>GeistMono-Regular.ttf</string>
-		<string>GeistMono-Medium.ttf</string>
+		<string>Geist-Variable.ttf</string>
 	</array>
 	<key>NSExtension</key>
 	<dict>

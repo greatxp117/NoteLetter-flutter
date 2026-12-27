@@ -22,6 +22,7 @@ import 'kit_d_parts.dart';
 import 'kit_failure.dart' show KitFailureInline;
 import 'kit_icon.dart' show KitIcon, KitShelfMark;
 import 'kit_source_link.dart';
+import 'kit_text.dart';
 import '../../shared/shelf_pick.dart' show libraryReadLine;
 
 // Component kit §42 — the shelves as a listing (web `src/kit/d/Shelves.jsx`):
@@ -355,7 +356,8 @@ class KitShelfListing extends StatelessWidget {
 // ── Catalogue (List) ────────────────────────────────────────────────────────
 
 /// §42's List form (web `ShelfCatalogue`): one catalogue column per shelf —
-/// `repeat(auto-fit, minmax(min(100%, 320px), 1fr))`, 48 apart.
+/// `repeat(auto-fit, minmax(min(100%, 320px), 1fr))`, 48 apart, so fewer
+/// shelves than would fit share the whole width.
 class KitShelfCatalogue extends StatelessWidget {
   final List<KitShelfNode> nodes;
   final bool letterOn;
@@ -379,7 +381,10 @@ class KitShelfCatalogue extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, c) {
       final w = c.maxWidth.isFinite ? c.maxWidth : _min;
-      final cols = math.max(1, ((w + _gap) / (_min + _gap)).floor());
+      final cols = math.max(
+        1,
+        math.min(nodes.length, ((w + _gap) / (_min + _gap)).floor()),
+      );
       final cw = (w - _gap * (cols - 1)) / cols;
       return Wrap(
         spacing: _gap,
@@ -455,10 +460,12 @@ class _CatColumn extends StatelessWidget {
               children: [
                 Text(
                   node.unshelved ? '§ —' : '§ ${KitD.numeral(index)}',
-                  style: AppTheme.mono(
-                    fontSize: 11,
-                    letterSpacing: 0.16 * 11,
-                    color: t.fgSubtle,
+                  style: KitText.title(
+                    context,
+                    fontSize: 14,
+                    height: 24 / 14,
+                    tracking: 0.06,
+                    color: t.fgMuted,
                   ),
                 ),
                 const Spacer(),
@@ -480,14 +487,9 @@ class _CatColumn extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             kitShelfMeta(node),
-            style: AppTheme.mono(
-              fontSize: 11,
-              letterSpacing: 0.04 * 11,
-              color: t.fgSubtle,
-            ),
+            style: KitText.small(context, color: t.fgSubtle, height: 24),
           ),
-          // No description in List (kit §42; Xavier 2026-12-21, UI-only at
-          // 5.118.1): the title and figures name the shelf. Covers keep it.
+          // No description (kit §42): the title and figures name the shelf.
           Container(
             margin: const EdgeInsets.only(top: 20),
             decoration: BoxDecoration(
@@ -512,11 +514,10 @@ class _CatColumn extends StatelessWidget {
                     ),
                     child: Text(
                       'Nothing on this shelf yet.',
-                      style: AppTheme.serif(
-                        SerifRole.aside,
-                        t,
-                        fontSize: 15,
-                        fontStyle: FontStyle.italic,
+                      style: KitText.said(
+                        context,
+                        fontSize: 14.5,
+                        height: 1.5,
                         color: t.fgSubtle,
                       ),
                     ),
@@ -554,8 +555,8 @@ class _CatColumn extends StatelessWidget {
   }
 }
 
-/// A shelf's title as a control (`.cat-title`, `.cvs-title`): serif `display`,
-/// letterpressed; hover underlines it 2px in the shelf's own colour.
+/// A shelf's title as a control (`.cat-title`): serif `display`; hover
+/// underlines it 2px in the shelf's own color.
 class _ShelfTitle extends StatelessWidget {
   final String text;
   final double size;
@@ -595,7 +596,6 @@ class _ShelfTitle extends StatelessWidget {
                   height: height,
                   color: t.fg,
                 ).copyWith(
-                  shadows: AppShadows.letterpress,
                   decoration: hover ? TextDecoration.underline : null,
                   decorationColor: underline,
                   decorationThickness: 2,
@@ -665,10 +665,7 @@ class _CatRowLine extends StatelessWidget {
       ),
     );
     final countStyle = base.merge(
-      AppTheme.mono(
-        fontSize: 12,
-        color: t.fgMuted,
-      ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+      KitText.count(context, color: t.fgMuted, height: 24 / 12),
     );
     final author = (doc.author ?? '').trim();
     final n = doc.wordCount;
@@ -723,7 +720,7 @@ class _CatRowLine extends StatelessWidget {
           children: [
             if (unread) ...[
               Baseline(
-                baseline: baseline - 4,
+                baseline: baseline - 1.5,
                 baselineType: TextBaseline.alphabetic,
                 child: const KitUnreadDot(),
               ),
@@ -787,9 +784,9 @@ class _DotLeader extends CustomPainter {
   bool shouldRepaint(_DotLeader old) => old.color != color || old.y != y;
 }
 
-/// A sub-shelf inside a catalogue column (`.cat-sub`): its head — a cloth
-/// swatch, its title in mono caps, its volume count — opening it, then its
-/// rows indented 18.
+/// A sub-shelf inside a catalog column (`.cat-sub`): its head, which opens
+/// it, is the shelf's own cloth label (§35) with its volume count at the
+/// trailing edge; its rows follow, indented 18.
 class _CatSub extends StatelessWidget {
   final KitShelfNode kid;
   final List<Document> vols;
@@ -813,9 +810,6 @@ class _CatSub extends StatelessWidget {
           onTap: onOpen,
           builder: (context, hover, focus) => Padding(
             padding: const EdgeInsets.only(top: 13, bottom: 5),
-            // The sub-shelf named by its §35 cloth label (UI-only at
-            // 5.114.0, web `.cat-sub-h` > `ShelfTag`); it was an 8×10 plate
-            // and the title in mono caps.
             child: Row(
               children: [
                 Flexible(
@@ -830,11 +824,10 @@ class _CatSub extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   kitCounted(kid.vols.length, 'volume'),
-                  style: AppTheme.mono(
-                    fontSize: 10.5,
-                    letterSpacing: 0.04 * 10.5,
+                  style: KitText.label(
+                    context,
                     color: t.fgSubtle,
-                  ),
+                  ).copyWith(letterSpacing: 0.04 * 13.5),
                 ),
               ],
             ),
@@ -954,7 +947,7 @@ class _ShelfCard extends StatelessWidget {
                   fontSize: 22,
                   height: 27 / 22,
                   color: t.fg,
-                ).copyWith(shadows: AppShadows.letterpress),
+                ),
               ),
             ),
             if (chip != null) ...[
@@ -978,11 +971,7 @@ class _ShelfCard extends StatelessWidget {
           padding: const EdgeInsets.only(left: _mark + _markGap),
           child: Text(
             meta,
-            style: AppTheme.mono(
-              fontSize: 11,
-              height: 16 / 11,
-              color: t.fgSubtle,
-            ),
+            style: KitText.small(context, color: t.fgSubtle, height: 16),
           ),
         ),
       ],
@@ -1032,17 +1021,16 @@ class _ShelfCard extends StatelessWidget {
                             ),
                             child: Text(
                               'Nothing on this shelf yet.',
-                              style: AppTheme.serif(
-                                SerifRole.aside,
-                                t,
-                                fontSize: 15,
-                                fontStyle: FontStyle.italic,
+                              style: KitText.said(
+                                context,
+                                fontSize: 14.5,
+                                height: 1.5,
                                 color: t.fgSubtle,
                               ),
                             ),
                           )
                         else
-                          _Newest(node: node, color: color),
+                          _Newest(node: node),
                       ],
                     ),
                   ),
@@ -1083,19 +1071,18 @@ class _ShelfCard extends StatelessWidget {
 /// 2026-12-25: *"It takes away from how clean it looks"*).
 class _Newest extends StatelessWidget {
   final KitShelfNode node;
-  final Color? color;
-  const _Newest({required this.node, required this.color});
+  const _Newest({required this.node});
 
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     // Each cover in the cloth of the shelf it is on: its own, or the
     // sub-shelf's that holds it.
-    Color? cloth(Document v) {
+    String? cloth(Document v) {
       for (final k in node.kids) {
-        if (k.vols.any((x) => x.id == v.id)) return kitShelfPaint(context, k);
+        if (k.vols.any((x) => x.id == v.id)) return k.color;
       }
-      return color;
+      return node.color;
     }
 
     return Padding(
@@ -1104,13 +1091,16 @@ class _Newest extends StatelessWidget {
         builder: (context, c) {
           final row =
               KitCoverColumns.of(context, c.maxWidth, min: 96, colGap: 14);
+          // On a computer a card holds three, as wide as its card lets them be.
+          final n = KitD.chrome(context) ? row.n : 3;
+          final each = (c.maxWidth - row.colGap * (n - 1)) / n;
           return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final (i, v) in node.vols.take(row.n).indexed) ...[
+              for (final (i, v) in node.vols.take(n).indexed) ...[
                 if (i > 0) SizedBox(width: row.colGap),
                 SizedBox(
-                  width: row.itemWidth,
+                  width: each,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -1120,10 +1110,10 @@ class _Newest extends StatelessWidget {
                         wordsLabel(v.wordCount) ?? '',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTheme.mono(
-                          fontSize: 10.5,
-                          letterSpacing: 0.21,
+                        style: KitText.small(
+                          context,
                           color: t.fgSubtle,
+                          height: 24,
                         ),
                       ),
                     ],

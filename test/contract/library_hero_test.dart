@@ -180,7 +180,7 @@ void main() {
       ]);
       expect(_inCard(find.text('The long view')), findsOneWidget);
       expect(
-        _inCard(find.textContaining('THREE PASSAGES · 3 MIN READ')),
+        _inCard(find.textContaining('3 passages · ~3 min read')),
         findsOneWidget,
       );
       expect(
@@ -193,8 +193,8 @@ void main() {
     testWidgets('no chunk_ids: no figure — not 0 (ADR-109)', (tester) async {
       await _pump(tester, [_today()]);
       expect(_inCard(find.text('The long view')), findsOneWidget);
-      expect(_inCard(find.textContaining('PASSAGE')), findsNothing);
-      expect(_inCard(find.textContaining('MIN READ')), findsNothing);
+      expect(_inCard(find.textContaining('passage')), findsNothing);
+      expect(_inCard(find.textContaining('min read')), findsNothing);
       expect(_stand(tester), 'Today’s letter, “The long view,” is ready.');
     });
 
@@ -202,7 +202,7 @@ void main() {
       await _pump(tester, [
         _today(chunks: ['a']),
       ]);
-      expect(_inCard(find.textContaining('THIS MORNING')), findsOneWidget);
+      expect(_inCard(find.textContaining('This morning')), findsOneWidget);
       expect(
         _stand(tester),
         'Today’s letter, “The long view,” is ready — one passage from your '
@@ -215,7 +215,7 @@ void main() {
       (tester) async {
         await _pump(tester, [_earlier]);
         expect(
-          _inCard(find.textContaining('TUESDAY, SEPTEMBER 22')),
+          _inCard(find.textContaining('Tuesday, September 22')),
           findsOneWidget,
         );
         expect(
@@ -224,7 +224,7 @@ void main() {
           'three passages from your library.',
         );
         expect(find.textContaining('This morning'), findsNothing);
-        expect(_inCard(find.textContaining('THIS MORNING')), findsNothing);
+        expect(_inCard(find.textContaining('This morning')), findsNothing);
       },
     );
 
@@ -244,7 +244,7 @@ void main() {
       ]);
       expect(_inCard(find.text('The long view')), findsOneWidget);
       expect(_inCard(find.textContaining('Sent')), findsNothing);
-      expect(_inCard(find.textContaining('SENT')), findsNothing);
+      expect(_inCard(find.textContaining('Sent')), findsNothing);
     });
 
     testWidgets('a letterheaded letter’s passages, as text, each opening the '
@@ -264,7 +264,7 @@ void main() {
               '</table></div>',
         }),
       ]);
-      expect(_inCard(find.text('THE LETTER · NO. 12')), findsOneWidget);
+      expect(_inCard(find.text('The letter · No. 12')), findsOneWidget);
       expect(_inCard(find.text('On attention')), findsOneWidget);
       expect(_inCard(find.text('Slow work')), findsOneWidget);
       expect(

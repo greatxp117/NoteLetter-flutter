@@ -106,9 +106,9 @@ void main() {
   final studyTitle = _px(_lineHeight(study, '.st-empty .empty-state-title'), 28);
   final studySub = _px(_lineHeight(study, '.st-empty .empty-state-sub'), 16);
 
-  test('the reference still says 28/1.1 · 16/24, and Study 28/34 · 16/25', () {
+  test('the reference still says 28/1.1 · 16/1.55, and Study 28/34 · 16/25', () {
     expect(title, closeTo(30.8, 0.01));
-    expect(sub, 24);
+    expect(sub, closeTo(24.8, 0.01));
     expect(studyTitle, 34);
     expect(studySub, 25);
   });
@@ -191,7 +191,8 @@ void main() {
     }
 
     final s = _style(tester, line);
-    takes(line, '.empty-state-sub');
+    expect(_prop(kit, '.empty-state-sub', 'font-weight'), '450');
+    expect(s.fontWeight, const FontWeight(450));
     takes('Nothing waiting', '.empty-state-title');
     takes('Add a source', '.empty-state-row span');
     expect(_cap(tester, line), closeTo(subCap * _ch(s), 0.001));

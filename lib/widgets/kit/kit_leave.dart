@@ -230,6 +230,70 @@ class _KitDialogRoute<T> extends DialogRoute<T> {
   }
 }
 
+/// §15's sheet docked at a phone's foot: up from the foot, and back down to it,
+/// the page behind blurred 3 as far as the sheet has come (web's scrim blurs at
+/// every size). Over the whole screen, on the root navigator: on the shell's
+/// own the sheet sat between the app header and a live tab bar (kit §30: an open
+/// overlay's scrim covers the bar), and the shorter space clipped its body.
+Future<T?> showKitSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  required Color barrierColor,
+  bool enableDrag = true,
+}) {
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final words = MaterialLocalizations.of(context);
+  final still = KitD.dur(context, AppMotion.durSlow);
+  return navigator.push<T>(_KitSheetRoute<T>(
+    builder: builder,
+    capturedThemes:
+        InheritedTheme.capture(from: context, to: navigator.context),
+    isScrollControlled: true,
+    useSafeArea: true,
+    enableDrag: enableDrag,
+    backgroundColor: const Color(0x00000000),
+    elevation: 0,
+    modalBarrierColor: barrierColor,
+    barrierLabel: words.scrimLabel,
+    barrierOnTapHint: words.scrimOnTapHint(words.bottomSheetLabel),
+    sheetAnimationStyle: AnimationStyle(
+      duration: still,
+      reverseDuration: still,
+      curve: AppMotion.easeQuill,
+      reverseCurve: kitLeaveCurve,
+    ),
+  ));
+}
+
+class _KitSheetRoute<T> extends ModalBottomSheetRoute<T> {
+  _KitSheetRoute({
+    required super.builder,
+    required super.capturedThemes,
+    required super.isScrollControlled,
+    required super.useSafeArea,
+    required super.enableDrag,
+    required super.backgroundColor,
+    required super.elevation,
+    required super.modalBarrierColor,
+    required super.barrierLabel,
+    required super.barrierOnTapHint,
+    required super.sheetAnimationStyle,
+  });
+
+  @override
+  Widget buildModalBarrier() {
+    final a = animation!;
+    return AnimatedBuilder(
+      animation: a,
+      builder: (context, child) => BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 3 * a.value, sigmaY: 3 * a.value),
+        child: child,
+      ),
+      child: super.buildModalBarrier(),
+    );
+  }
+}
+
 /// The page a back control leaves when the page it names is not the one beneath
 /// (`KitNav.back`): the router puts the named page in its place in one frame, so
 /// a picture of the one left slides off over it, as a popped page does.

@@ -245,14 +245,14 @@ class _SyncSettingsPanelState extends State<SyncSettingsPanel> {
   static String _chipLabel(String id, Map<String, String> names) =>
       names[id] ?? (id.length > 14 ? '${id.substring(0, 14)}…' : id);
 
-  /// The UTC hour [utcHour] as a wall-clock time here. The server compares
-  /// the plain UTC hour; the reader thinks in their own.
+  /// The UTC hour [utcHour] as a wall-clock time here, `12:00 AM` as every
+  /// time in the app (web `localHourLabel`). The server compares the plain UTC
+  /// hour; the reader thinks in their own.
   static String _localClock(int utcHour) {
     final now = DateTime.now().toUtc();
     final local =
         DateTime.utc(now.year, now.month, now.day, utcHour).toLocal();
-    String two(int n) => n.toString().padLeft(2, '0');
-    return '${two(local.hour)}:${two(local.minute)}';
+    return kitClockTime(local.millisecondsSinceEpoch);
   }
 
   @override
@@ -266,23 +266,23 @@ class _SyncSettingsPanelState extends State<SyncSettingsPanel> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (widget.embedded)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
+            Padding(
+              padding: const EdgeInsets.only(top: 10, bottom: 12),
+              child: Row(
               children: [
                 // The label keeps its width and the line takes the rest: an
                 // Expanded label left the line too little room and broke
                 // "1:00 AM" across two lines.
-                Text('AUTO-SYNC', style: KitText.cfgLabel(context)),
+                Text('Auto-sync', style: KitText.label(context)),
                 const SizedBox(width: 12),
                 Expanded(
-                  // `.cfg-label .v`: mono 11 in the accent text role.
+                  // `.cfg-label .v`: sans 12, muted.
                   child: Text(lastSyncedLine(i.lastSyncAt),
                       textAlign: TextAlign.right,
-                      style: KitText.cfgValue(context)),
+                      style: _Label.noteStyle(context)),
                 ),
               ],
-            )
+            ))
           else
           GestureDetector(
             onTap: () => setState(() => _open = !_open),
@@ -294,7 +294,7 @@ class _SyncSettingsPanelState extends State<SyncSettingsPanel> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Eyebrow('Sync · ${_providerLabel()}'),
+                        KitLabel('Sync · ${_providerLabel()}'),
                         const SizedBox(height: 4),
                         Text(
                           i.autoSyncEnabled
@@ -323,7 +323,7 @@ class _SyncSettingsPanelState extends State<SyncSettingsPanel> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const SizedBox(height: 5),
+                    if (!widget.embedded) const SizedBox(height: 5),
                     // The reference's `.src-toggle` rows: a `--rule` above
                     // each (the group label is the first child, so neither row
                     // is `:first-child`), the name, then the kit's switch
@@ -339,7 +339,8 @@ class _SyncSettingsPanelState extends State<SyncSettingsPanel> {
                           // follows the name.
                           Flexible(
                             child: Text('Sync new files automatically',
-                                style: KitText.toggleName(context)),
+                                style: KitText.toggleName(context)
+                                    .copyWith(height: 24 / 14)),
                           ),
                           const SizedBox(width: 10),
                           KitSwitch(
@@ -360,7 +361,7 @@ class _SyncSettingsPanelState extends State<SyncSettingsPanel> {
                     // scope will never move a file, and silence there looks
                     // exactly like working.
                     if (inert)
-                      const KitProcNote(
+                      const KitCloudNote(
                         'Auto-sync is on but no folders are chosen — nothing '
                         'will sync until you pick sync folders below.',
                         padding: EdgeInsets.only(top: 6),
@@ -377,7 +378,8 @@ class _SyncSettingsPanelState extends State<SyncSettingsPanel> {
                           // follows the name.
                           Flexible(
                             child: Text('Update changed files automatically',
-                                style: KitText.toggleName(context)),
+                                style: KitText.toggleName(context)
+                                    .copyWith(height: 24 / 14)),
                           ),
                           const SizedBox(width: 10),
                           KitSwitch(
@@ -394,7 +396,7 @@ class _SyncSettingsPanelState extends State<SyncSettingsPanel> {
                         ],
                       ),
                     ),
-                    KitProcNote(
+                    KitCloudNote(
                       'When a file changes in ${_providerLabel()}, its source '
                       'here is updated once it has gone 30 minutes without an '
                       'edit. Off: use Update from ${_providerLabel()} in the '
@@ -405,6 +407,7 @@ class _SyncSettingsPanelState extends State<SyncSettingsPanel> {
                     _Label('Frequency'),
                     KitSegmented(
                       groupLabel: 'Frequency',
+                      expand: true,
                       segments: [
                         for (final f in _frequencies)
                           KitSegment(_title(f), busy: _pressedIs('freq:$f')),
@@ -426,7 +429,7 @@ class _SyncSettingsPanelState extends State<SyncSettingsPanel> {
                     // there would set a value nothing reads. The reference
                     // hides it the same way (NoteLetter-web@f050fe2).
                     if (i.syncFrequency != 'hourly') ...[
-                      _Label('Preferred hour'),
+                      _Label('Preferred hour', note: 'your time'),
                       Row(
                       children: [
                         _HourField(
@@ -442,15 +445,15 @@ class _SyncSettingsPanelState extends State<SyncSettingsPanel> {
                           const SizedBox(width: 8),
                           KitBusyMark(size: 13, color: t.fgMuted, solo: true),
                         ],
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 12),
                         // Rendered in the reader's time, stored and sent as
                         // the plain UTC hour the orchestrator compares
                         // against — and the control SAYS the UTC hour, so
                         // neither is implied (sources.md §Sync control).
                         Flexible(
                           child: Text(
-                            'your time · ${(i.syncPreferredHour ?? _defaultHour).toString().padLeft(2, '0')}:00 UTC',
-                            style: KitText.meta(context),
+                            '${(i.syncPreferredHour ?? _defaultHour).toString().padLeft(2, '0')}:00 UTC',
+                            style: KitText.ui(context, color: t.fgMuted),
                           ),
                         ),
                       ],
@@ -496,16 +499,20 @@ class _SyncSettingsPanelState extends State<SyncSettingsPanel> {
                           ],
                         ),
                       ),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: KitSettingLink(
-                        _picking
-                            ? 'Close'
-                            : i.folderIds.isEmpty
-                                ? 'Choose folders…'
-                                : 'Change folders…',
-                        icon: null,
-                        onTap: () => setState(() => _picking = !_picking),
+                    KitReach(
+                      child: Row(
+                        children: [
+                          const SizedBox(height: 24),
+                          KitSettingLink(
+                            _picking
+                                ? 'Close'
+                                : i.folderIds.isEmpty
+                                    ? 'Choose folders…'
+                                    : 'Change folders…',
+                            icon: null,
+                            onTap: () => setState(() => _picking = !_picking),
+                          ),
+                        ],
                       ),
                     ),
                     if (_picking)
@@ -534,7 +541,7 @@ class _SyncSettingsPanelState extends State<SyncSettingsPanel> {
                     // (`_classify_cloud_file`). Until 5.59.0 it said "Import
                     // these types · everything else is skipped entirely".
                     _Label(_typesCopy.label, key: _typesKey),
-                    KitProcNote(_typesCopy.note,
+                    KitCloudNote(_typesCopy.note,
                         padding: const EdgeInsets.only(bottom: 10)),
                     Semantics(
                       container: true,
@@ -571,7 +578,7 @@ class _SyncSettingsPanelState extends State<SyncSettingsPanel> {
                     // ADR-096). A hand-picked file is not filtered by it, so
                     // this does not say nothing can come in.
                     if (i.includeTypes.isEmpty)
-                      KitProcNote(_typesCopy.none,
+                      KitCloudNote(_typesCopy.none,
                           padding: const EdgeInsets.only(top: 6)),
 
                     // **Ask first** (4.45.0, ADR-083) — the adjacent, different
@@ -623,7 +630,7 @@ class _SyncSettingsPanelState extends State<SyncSettingsPanel> {
                         focusNode: _patternsFocus,
                         maxLines: 1,
                         textInputAction: TextInputAction.done,
-                        style: KitText.small(context, color: t.fg),
+                        style: KitText.ui(context).copyWith(height: 15 / 13),
                         decoration: InputDecoration(
                           isCollapsed: true,
                           filled: false,
@@ -632,15 +639,16 @@ class _SyncSettingsPanelState extends State<SyncSettingsPanel> {
                           enabledBorder: InputBorder.none,
                           focusedBorder: InputBorder.none,
                           hintText: '*.tmp, draft-*',
-                          hintStyle:
-                              KitText.small(context, color: t.fgSubtle),
+                          hintStyle: KitText.ui(context, color: t.fgSubtle),
                         ),
                         onSubmitted: (_) => _patternsFocus.unfocus(),
                       ),
                     ),
+                    // `.cfg-group` closes on its own 18.
+                    if (widget.embedded) const SizedBox(height: 18),
                     if (_error != null)
                       Padding(
-                        padding: const EdgeInsets.only(top: 10),
+                        padding: const EdgeInsets.only(top: 8),
                         child: KitFailureInline(_error!),
                       ),
                   ],
@@ -674,6 +682,10 @@ class _Label extends StatelessWidget {
 
   const _Label(this.text, {super.key, this.note});
 
+  /// `.cfg-label .v`: sans 12 on the row's line of 24.
+  static TextStyle noteStyle(BuildContext context) =>
+      KitText.count(context, height: 2, color: Tokens.of(context).fgMuted);
+
   // `.cfg-group`'s rule and air, then `.cfg-label`: the name at one end and
   // the note at the other, the note dropping under it when they do not fit.
   @override
@@ -690,24 +702,24 @@ class _Label extends StatelessWidget {
         spacing: 12,
         runSpacing: 4,
         children: [
-          Text(text.toUpperCase(), style: KitText.cfgLabel(context)),
+          Text(text, style: KitText.label(context)),
           if (note != null)
-            Text(note!, style: KitText.cfgValue(context)),
+            Text(note!, style: noteStyle(context)),
         ],
       ),
     );
   }
 }
 
-/// The panel's frame: flat inside web's `.lx-cloud` (a service's page, under
-/// `.dp-svc .sync-panel`), a card anywhere else.
+/// The panel's frame: flat on a service's page (web `.dp-svc .sync-panel`),
+/// a card anywhere else.
 class _SyncFrame extends StatelessWidget {
   final Widget child;
   const _SyncFrame({required this.child});
 
   @override
   Widget build(BuildContext context) => KitCloudScope.maybeOf(context) != null
-      ? Padding(padding: const EdgeInsets.only(top: 6), child: child)
+      ? child
       : KitCard(padding: const EdgeInsets.all(16), child: child);
 }
 
@@ -727,11 +739,11 @@ class _HourField extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     return Container(
-      height: 36,
+      height: 34,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: t.surface,
-        borderRadius: AppRadius.controlR(36),
+        borderRadius: AppRadius.controlR(34),
         border: Border.all(color: t.border),
       ),
       child: DropdownButtonHideUnderline(
@@ -740,7 +752,7 @@ class _HourField extends StatelessWidget {
           isDense: true,
           dropdownColor: t.surface,
           borderRadius: AppRadius.smR,
-          style: KitText.monoFigure(context, fontSize: 12),
+          style: KitText.figure(context, fontSize: 12),
           items: [
             for (var h = 0; h < 24; h++)
               DropdownMenuItem(
@@ -786,16 +798,16 @@ class _RuleRow extends StatelessWidget {
     final selected = rule == null ? 0 : (rule!.isAlways ? 2 : 1);
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(top: 6),
       child: Wrap(
-        spacing: 10,
+        spacing: 8,
         runSpacing: 8,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           ConstrainedBox(
               constraints: const BoxConstraints(minWidth: 88),
-              child: Text(cloudTypeLabel(type).toUpperCase(),
-                  style: KitText.cfgLabel(context))),
+              child: Text(cloudTypeLabel(type),
+                  style: KitText.label(context))),
           Semantics(
             container: true,
             label: cloudTypeLabel(type),

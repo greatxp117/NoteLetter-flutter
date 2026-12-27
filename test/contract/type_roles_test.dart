@@ -108,8 +108,6 @@ void main() {
         ('h2', KitText.h2(ctx), SerifRole.display),
         ('h3', KitText.h3(ctx), SerifRole.heading),
         ('h4', KitText.h4(ctx), SerifRole.title),
-        ('lede', KitText.lede(ctx), SerifRole.aside),
-        ('pullQuote', KitText.pullQuote(ctx), SerifRole.aside),
         ('bodyReading', KitText.bodyReading(ctx), SerifRole.reading),
         ('title', KitText.title(ctx, fontSize: 18), SerifRole.title),
         ('the drop cap', KitDropCap.capStyle(ctx), SerifRole.display),
@@ -223,37 +221,22 @@ void main() {
       }
     });
 
-    testWidgets('a sans or a mono run names a weight its files have',
-        (tester) async {
-      // Geist and Geist Mono are bundled at fixed weights. Asked for the 430
-      // of the serif around them, both answer with their Medium.
-      final declared = <String, Set<int>>{};
-      var family = '';
-      for (final line in const LineSplitter()
-          .convert(File('pubspec.yaml').readAsStringSync())) {
-        final f = RegExp(r'- family: (.+)').firstMatch(line);
-        if (f != null) family = f.group(1)!.trim();
-        final w = RegExp(r'^\s+weight: (\d+)').firstMatch(line);
-        if (w != null) {
-          declared.putIfAbsent(family, () => {}).add(int.parse(w.group(1)!));
-        }
-      }
-      expect(declared.keys, containsAll(['Geist', 'Geist Mono']));
+    testWidgets('a sans run is set at a weight of its own, never at the one of '
+        'the serif around it', (tester) async {
+      // Asked at night, when the serif's body is 410 and no sans is.
       await tester.pumpWidget(MaterialApp(
-        theme: AppTheme.light,
+        theme: AppTheme.dark,
         home: const Scaffold(
             body: SingleChildScrollView(child: KitLetterBody(html))),
       ));
       await tester.pumpAndSettle();
-      final sans = _drawn(tester)
-          .where((r) => declared.containsKey(r.$2.fontFamily))
-          .toList();
+      final sans =
+          _drawn(tester).where((r) => r.$2.fontFamily == 'Geist').toList();
       expect(sans.map((r) => r.$1.trim()), containsAll(['A chart', 'Five words']),
           reason: 'the runs this is about were drawn');
       for (final (text, style) in sans) {
-        expect(declared[style.fontFamily],
-            contains((style.fontWeight ?? FontWeight.w400).value),
-            reason: '"$text" in ${style.fontFamily}');
+        expect((style.fontWeight ?? FontWeight.w400).value % 50, 0,
+            reason: '"$text" at ${style.fontWeight}');
       }
     });
   });

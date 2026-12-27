@@ -81,10 +81,13 @@ class _OnboardingGateState extends State<OnboardingGate> {
               docs.error == null &&
               docs.documents.isEmpty;
           if (!replay && !firstRun) return widget.child;
-          return OnboardingWizard(
-            documents: docs.documents,
-            onDone: _leave,
-            onSkip: _leave,
+          return PartScope(
+            part: AppPart.home,
+            child: OnboardingWizard(
+              documents: docs.documents,
+              onDone: _leave,
+              onSkip: _leave,
+            ),
           );
         },
       ),
@@ -380,10 +383,7 @@ class _OnboardingWizardState extends State<OnboardingWizard> {
     final main = Expanded(
       child: Container(
         color: t.bg,
-        // `.ob-main`: the lattice, and `::before` the grain at .5.
-        child: KitGround(
-          grainOpacity: 0.5,
-          child: Column(
+        child: Column(
             children: [
               Expanded(
                 // scroll-secondary: the first-run wizard replaces the shell (INV-22's exemption)
@@ -416,7 +416,6 @@ class _OnboardingWizardState extends State<OnboardingWizard> {
               ),
             ],
           ),
-        ),
       ),
     );
 
@@ -494,8 +493,8 @@ class _OnboardingWizardState extends State<OnboardingWizard> {
   }
 }
 
-/// The rail (`onboarding.md` §Composition) — brand lockup · mono caps eyebrow ·
-/// the promise line with its italic clause · the step list · the quote.
+/// The rail (`onboarding.md` §Composition) — brand lockup · a label · the
+/// promise line · the step list · the quote.
 ///
 /// Below the compact width it is a **header**, as the reference's own rail is:
 /// the promise, the step list and the quote go, and the brand sits beside a
@@ -522,92 +521,69 @@ class _Rail extends StatelessWidget {
     return Container(
       width: compact ? double.infinity : _width,
       color: t.chrome,
-      // The grain alone: a lattice of dots belongs to the paper ground, and on
-      // the plum field it would be a different surface rather than a softer one.
-      // `.ob-rail::after`: opacity .5, overlaid on the plum.
-      child: KitGround(
-        lattice: false,
-        grainOpacity: 0.5,
-        grainBlend: BlendMode.overlay,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            compact ? AppSpacing.frameGutterCompact : 28,
-            compact ? 14 : 30,
-            compact ? AppSpacing.frameGutterCompact : 28,
-            compact ? 14 : 26,
-          ),
-          child: compact
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const KitBrand.onboarding(),
-                    const SizedBox(height: AppSpacing.s3),
-                    _Progress(step: step),
-                  ],
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const KitBrand.onboarding(),
-                    const SizedBox(height: 30),
-                    Eyebrow('Setting up your library', color: t.chromeMuted),
-                    const SizedBox(height: 9),
-                    AccentTitle(
-                      'Your library, *distilled* — a daily letter from what '
-                      'you’ve read.',
-                      style: KitText.title(
-                        context,
-                        role: SerifRole.heading,
-                        fontSize: 25,
-                        height: 1.18,
-                        color: t.chromeFg,
-                      ),
-                      // The accent ON CHROME is brick-400, never the page's
-                      // brick-500: the page accent on the plum field is a
-                      // muddy near-match rather than a clause
-                      // (`onboarding.md` §Composition).
-                      accent: t.chromeAccentBar,
-                    ),
-                    const SizedBox(height: 30),
-                    for (var i = 0; i < _steps.length; i++)
-                      _StepRow(
-                        index: i,
-                        current: step,
-                        onTap: i <= step ? () => onStep(i) : null,
-                      ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.only(top: 18),
-                      decoration: BoxDecoration(
-                        border: Border(top: BorderSide(color: t.chromeBorder)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            quote.$1,
-                            style: KitText.lede(
-                              context,
-                              fontSize: 14.5,
-                              height: 22,
-                            ).copyWith(color: t.chromeMuted),
-                          ),
-                          const SizedBox(height: AppSpacing.s2),
-                          Text(
-                            '— ${quote.$2}',
-                            style: KitText.monoMeta(
-                              context,
-                              fontSize: 10.5,
-                              letterSpacing: 0.06,
-                              color: t.chromeSubtle,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          compact ? AppSpacing.frameGutterCompact : 28,
+          compact ? 18 : 30,
+          compact ? AppSpacing.frameGutterCompact : 28,
+          compact ? 16 : 26,
         ),
+        child: compact
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const KitBrand.onboarding(),
+                  const SizedBox(height: 14),
+                  _Progress(step: step),
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const KitBrand.onboarding(),
+                  const SizedBox(height: 30),
+                  KitLabel('Setting up your library', color: t.chromeSubtle),
+                  const SizedBox(height: 9),
+                  Text(
+                    'Your library, distilled — a daily letter from what '
+                    'you’ve read.',
+                    style: KitText.title(context, role: SerifRole.heading, fontSize: 25, height: 1.18, color: t.chromeFg),
+                  ),
+                  const SizedBox(height: 30),
+                  for (var i = 0; i < _steps.length; i++)
+                    _StepRow(
+                      index: i,
+                      current: step,
+                      onTap: i <= step ? () => onStep(i) : null,
+                    ),
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.only(top: 18),
+                    decoration: BoxDecoration(
+                      border: Border(top: BorderSide(color: t.chromeLine)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          quote.$1,
+                          // `.ob-rail-quote p`: somebody else's words.
+                          style: KitText.aside(
+                            context,
+                            fontSize: 14.5,
+                            color: t.chromeMuted,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.s2),
+                        Text(
+                          '— ${quote.$2}',
+                          style: KitText.count(context, color: t.chromeSubtle),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
   }
@@ -627,11 +603,7 @@ class _Progress extends StatelessWidget {
       children: [
         Text(
           'Step ${step + 1} of ${_steps.length}',
-          style: KitText.monoMeta(
-            context,
-            letterSpacing: 0.08,
-            color: t.chromeMuted,
-          ),
+          style: KitText.count(context, color: t.chromeMuted, height: 2),
         ),
         const SizedBox(width: AppSpacing.s3),
         Expanded(
@@ -639,13 +611,11 @@ class _Progress extends StatelessWidget {
             borderRadius: AppRadius.pillR(3),
             child: Container(
               height: 3,
-              // `.pbar`'s track is paper at .20 — at the rail's .08 the track
-              // vanished on the plum and step 1 read as no bar at all.
-              color: t.chromeTrack,
+              color: t.chromeFill,
               child: FractionallySizedBox(
                 alignment: Alignment.centerLeft,
                 widthFactor: step / (_steps.length - 1),
-                child: Container(color: t.chromeAccentBar),
+                child: Container(color: t.partLit),
               ),
             ),
           ),
@@ -681,14 +651,14 @@ class _StepRow extends StatelessWidget {
         color: active
             ? t.chromeFg
             : done
-            ? t.accent
+            ? t.chromeFill
             : null,
         border: Border.all(
           color: active
               ? t.chromeFg
               : done
-              ? t.accent
-              : t.chromeBorder,
+              ? const Color(0x00000000)
+              : t.chromeFill,
         ),
       ),
       child: done
@@ -699,12 +669,7 @@ class _StepRow extends StatelessWidget {
           ? KitIcon(Icons.check, size: 14, color: t.chromeSubtle)
           : Text(
               s.number!,
-              style: KitText.monoFigure(
-                context,
-                fontSize: 12,
-                weight: FontWeight.w500,
-                color: active ? t.chrome : t.chromeMuted,
-              ),
+              style: KitText.figure(context, fontSize: 12, weight: FontWeight.w500, color: active ? t.chrome : t.chromeMuted),
             ),
     );
 
@@ -726,7 +691,7 @@ class _StepRow extends StatelessWidget {
                         width: 1.5,
                         margin: const EdgeInsets.symmetric(vertical: 4),
                         constraints: const BoxConstraints(minHeight: 14),
-                        color: done ? t.accent : t.chromeBorder,
+                        color: done ? t.chromeSubtle : t.chromeFill,
                       ),
                     ),
                 ],
@@ -741,12 +706,7 @@ class _StepRow extends StatelessWidget {
                       Text(
                         s.label,
                         // `.ob-step-label`
-                        style: KitText.label(
-                          context,
-                          height: 1.3,
-                          weight: active ? FontWeight.w600 : FontWeight.w500,
-                          color: active ? t.chromeFg : t.chromeMuted,
-                        ),
+                        style: KitText.rowLabel(context, height: 1.3, weight: active ? FontWeight.w600 : FontWeight.w500, color: active ? t.chromeFg : t.chromeMuted),
                       ),
                       // The sub-line belongs to the ACTIVE step only, as the
                       // reference draws it: five of them at once is a second
@@ -756,12 +716,7 @@ class _StepRow extends StatelessWidget {
                         Text(
                           s.sub,
                           // `.ob-step-sub`
-                          style: KitText.monoMeta(
-                            context,
-                            fontSize: 10.5,
-                            height: 1.3,
-                            color: t.chromeSubtle,
-                          ),
+                          style: KitText.count(context, color: t.chromeSubtle, height: 1.3),
                         ),
                       ],
                     ],
@@ -808,9 +763,9 @@ class _Footer extends StatelessWidget {
     return Container(
       padding: EdgeInsets.fromLTRB(
         gutter,
-        AppSpacing.s4,
+        compact ? 14 : 16,
         gutter,
-        AppSpacing.s4 + (compact ? MediaQuery.paddingOf(context).bottom : 0),
+        compact ? 14 + MediaQuery.paddingOf(context).bottom : 16,
       ),
       decoration: BoxDecoration(
         color: t.bg,
@@ -819,17 +774,22 @@ class _Footer extends StatelessWidget {
       child: Row(
         children: [
           if (step > 0)
-            KitButton.ghost('Back', icon: Icons.chevron_left, onPressed: onBack)
+            KitButton.ghost(
+              'Back',
+              icon: Icons.chevron_left,
+              size: KitButtonSize.step,
+              onPressed: onBack,
+            )
           else if (!compact)
             Text(
               'A letter from your own library',
-              style: KitText.monoMeta(context, letterSpacing: 0.06),
+              style: KitText.count(context),
             ),
           const Spacer(),
           if (step != last) ...[
             // No chevron: skipping is an escape, not a way onward.
-            KitSettingLink('Skip setup', icon: null, onTap: onSkip),
-            const SizedBox(width: AppSpacing.s3),
+            KitObLink('Skip setup', fontSize: 13, onTap: onSkip),
+            const SizedBox(width: 10),
           ],
           if (step == last)
             KitButton.primary(
@@ -840,6 +800,7 @@ class _Footer extends StatelessWidget {
                   : 'Open your library',
               icon: Icons.arrow_forward,
               iconTrailing: true,
+              size: KitButtonSize.begin,
               busy: saving,
               onPressed: saving ? null : onFinish,
             )
@@ -848,6 +809,7 @@ class _Footer extends StatelessWidget {
               step == 0 ? 'Begin' : 'Continue',
               icon: Icons.arrow_forward,
               iconTrailing: true,
+              size: step == 0 ? KitButtonSize.begin : KitButtonSize.step,
               onPressed: onNext,
             ),
         ],

@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import '../../models/organization_suggestion.dart';
 import '../../state/org_notifier.dart';
 import '../../theme/app_spacing.dart';
-import '../../theme/tokens.dart';
 import '../../widgets/kit/kit.dart';
 
 
@@ -91,7 +90,7 @@ class _SuggestionQueueState extends State<SuggestionQueue> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SectionHeader(eyebrow),
+          KitCloudHead(eyebrow, top: 6),
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: KitFailureInline(error),
@@ -105,8 +104,10 @@ class _SuggestionQueueState extends State<SuggestionQueue> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(
+        KitCloudHead(
           error != null ? eyebrow : '$eyebrow · ${pending.length}',
+          // 26 under the head of *Filing*, which has paid 20 of it.
+          top: 6,
           // The batch, beside the count while anything is chosen.
           tools: n == 0
               ? null
@@ -117,7 +118,7 @@ class _SuggestionQueueState extends State<SuggestionQueue> {
                       onTap: _busy
                           ? null
                           : () => _resolve([..._selected], 'approve')),
-                  Text(' · ', style: KitText.small(context)),
+                  Text(' · ', style: KitCloudNote.styleOf(context)),
                   KitSettingLink('Decline $n',
                       icon: null,
                       busy: _busy && _resolving == 'decline',
@@ -131,9 +132,11 @@ class _SuggestionQueueState extends State<SuggestionQueue> {
             padding: const EdgeInsets.only(bottom: 8),
             child: KitFailureInline(error),
           ),
-        // `.proc-list`: one card per suggestion, 10 apart.
+        // `.proc-list`: one row per suggestion, ruled edge to edge in a
+        // service's scope and cards 10 apart outside it.
         for (var i = 0; i < pending.length; i++) ...[
-          if (i > 0) const SizedBox(height: 10),
+          if (i > 0 && KitCloudScope.maybeOf(context) == null)
+            const SizedBox(height: 10),
           _SuggestionCard(
             key: ValueKey('sugg-${pending[i].id}'),
             suggestion: pending[i],
@@ -155,9 +158,11 @@ class _SuggestionQueueState extends State<SuggestionQueue> {
         // reads `pending` only, so without these an approved card vanished
         // and a `failed` one — an interrupted move that may already have
         // landed — never reached the screen.
-        // `.proc-list`, 10 apart, as the cards above.
-        for (final o in outcomes) ...[
-          const SizedBox(height: 10),
+        // `.proc-list` again, 10 under the first; ruled rows meet in a
+        // service's scope, cards stand 10 apart.
+        for (final (i, o) in outcomes.indexed) ...[
+          if (i == 0 || KitCloudScope.maybeOf(context) == null)
+            const SizedBox(height: 10),
           _ApprovalOutcome(key: ValueKey('outcome-${o.id}'), suggestion: o),
         ],
       ],
@@ -229,12 +234,10 @@ class _SuggestionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = suggestion;
-    final t = Tokens.of(context);
     final compact = MediaQuery.sizeOf(context).width < AppSpacing.compactWidth;
-    // The subject in the title's own face, bolder (`<strong>` in `.proc-title`).
-    final bold = KitText.title(context,
-            role: SerifRole.name, fontSize: 15, color: t.fg)
-        .copyWith(fontWeight: FontWeight.w700);
+    // `<strong>` in `.proc-title`.
+    // kit-ok: span emphasis inside a kit role, not a type of its own
+    const bold = TextStyle(fontWeight: FontWeight.w900);
     final verb = s.type == 'move'
         ? (s.provider == 'notion' ? 'Copy' : 'Move')
         : s.type == 'placement'
@@ -264,23 +267,23 @@ class _SuggestionCard extends StatelessWidget {
     // decision strong (web `:is(.lx-cloud,.dp-review) .proc-retry` /
     // `.proc-remove`; F-234).
     final ledger = KitCloudScope.maybeOf(context) != null;
-    final words = KitLibActs(children: [
+    final words = [
       if (s.type == 'reorganize')
-        KitLibAct('Review plan…',
+        KitProcLink('Review plan…',
             strong: true,
             onTap: busy || s.documentId == null
                 ? null
                 : () => context.push('/reader/${s.documentId}'))
       else
-        KitLibAct(
+        KitProcLink(
             busy && resolving == 'approve:${s.id}' ? 'Working' : 'Approve',
             strong: true,
             busy: busy && resolving == 'approve:${s.id}',
             onTap: busy ? null : () => onResolve('approve')),
-      KitLibAct('Decline',
+      KitProcLink('Decline',
           busy: busy && resolving == 'decline:${s.id}',
           onTap: busy ? null : () => onResolve('decline')),
-    ]);
+    ];
     final actions = [
       // `reorganize` never executes from here (INV-13): the plan opens in
       // the reader, where its sheet is.
@@ -301,12 +304,22 @@ class _SuggestionCard extends StatelessWidget {
           onPressed: busy ? null : () => onResolve('decline')),
     ];
     return KitProcCard(
-      mark: SizedBox(
-        width: 32,
-        child: KitCheckbox(
-          value: selected,
-          onChanged: busy ? null : onToggle,
-          semanticsLabel: 'Select suggestion',
+      // `.proc-select` under a finger: the 13 box drawn at 24, on the row's
+      // edge.
+      mark: Align(
+        alignment: Alignment.centerLeft,
+        child: SizedBox.square(
+          dimension: 24,
+          child: FittedBox(
+            child: SizedBox.square(
+              dimension: 13,
+              child: KitCheckbox(
+                value: selected,
+                onChanged: busy ? null : onToggle,
+                semanticsLabel: 'Select suggestion',
+              ),
+            ),
+          ),
         ),
       ),
       title: s.title,
@@ -321,28 +334,27 @@ class _SuggestionCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text('“${s.proposedCharter}”',
-                  style: KitText.monoMeta(context, letterSpacing: 0)
+                  style: KitText.count(context, height: 2)
                       .copyWith(fontStyle: FontStyle.italic)),
             ),
           Text(s.adoptionNote,
-              style: KitText.monoMeta(context, letterSpacing: 0)),
+              style: KitText.count(context, height: 2)),
         ],
       ],
       pill: KitProcPill('${(s.confidence * 100).round()}%',
           tone: KitProcTone.work, spin: false),
       // `.proc-error-actions` with no strip: under the row, at its end on a
       // phone.
-      foot: Padding(
+      foot: Container(
+        width: double.infinity,
         padding: EdgeInsets.only(
-            left: compact && !ledger ? 0 : 30, bottom: ledger ? 2 : 14),
-        child: ledger
-            ? words
-            : Wrap(
-                alignment: compact ? WrapAlignment.end : WrapAlignment.start,
-                spacing: 6,
-                runSpacing: 6,
-                children: actions,
-              ),
+            left: compact && !ledger ? 0 : 30, bottom: ledger ? 0 : 14),
+        child: Wrap(
+          alignment: compact ? WrapAlignment.end : WrapAlignment.start,
+          spacing: ledger ? 16 : 6,
+          runSpacing: 6,
+          children: ledger ? words : actions,
+        ),
       ),
     );
   }

@@ -11,8 +11,9 @@ part of 'kit_controls.dart';
 /// The pill's tone, from §Document processing's table (web `procPill`).
 enum KitProcTone { work, wait, done, fail, hold }
 
-/// `.proc-pill`: mono 10 caps at `--r-pill`, toned; `work` leads with a
-/// spinner, `fail` with the alert glyph.
+/// `.proc-pill`: the `label small` role at `--r-pill`, toned; `work` ends in
+/// the busy mark, `fail` leads with the alert glyph. A failure is the critical
+/// color and nothing else is: it never borrows the page's.
 class KitProcPill extends StatelessWidget {
   final String label;
   final KitProcTone tone;
@@ -32,10 +33,10 @@ class KitProcPill extends StatelessWidget {
       KitProcTone.work => (t.accentSoft, t.accentChipFg),
       KitProcTone.wait => (t.surfaceSunken, t.fgMuted),
       KitProcTone.done => (t.positiveChipBg, t.positiveChipFg),
-      KitProcTone.fail => (t.accentSoft, t.criticalText),
+      KitProcTone.fail => (t.critical.withValues(alpha: .14), t.criticalText),
       KitProcTone.hold => (t.surfaceSunken, t.warning),
     };
-    // `.lx-cloud .proc-pill`: the words alone, a little wider set.
+    // `.lx-cloud .proc-pill`: the words alone.
     final flat = KitCloudScope.maybeOf(context) != null;
     return Container(
       padding: flat
@@ -55,11 +56,10 @@ class KitProcPill extends StatelessWidget {
             const SizedBox(width: 7),
           ],
           Text(
-            label.toUpperCase(),
-            style: KitText.capsLabel(context,
-                fontSize: 10, letterSpacing: flat ? 0.12 : 0.06, color: fg),
+            label,
+            style: KitText.labelSmall(context, color: fg),
           ),
-          if (tone == KitProcTone.work && spin) KitBusyMark(size: 10, color: fg),
+          if (tone == KitProcTone.work && spin) KitBusyMark(size: 11, color: fg),
         ],
       ),
     );
@@ -69,14 +69,15 @@ class KitProcPill extends StatelessWidget {
 /// Web's `.lx-cloud` (`app-library.css`), the scope around what a connected
 /// service brings in: the Library's Correspondence and a service's own page.
 /// Inside it [KitProcCard] is a flat row on a `--rule` edge, [KitProcPill] is
-/// its words with no fill, and [SectionHeader] sets its eyebrow in mono.
+/// its words with no fill, [SectionHeader] sets its label in the ink, and a
+/// sentence is [KitCloudNote]'s.
 ///
 /// A scope and not a change to those widgets, because web's is: every other
 /// host of `.proc-row` keeps the card. Drawing the card here was the F-160
 /// frame's drift, with every test green.
 class KitCloudScope extends InheritedWidget {
-  /// The Library draws a `--fg` rule over a list's head; a service's page does
-  /// not (`.dp-svc .lib-section-h`).
+  /// The Library draws a `--border` rule over a list's head; a service's page
+  /// does not (`.dp-svc .lib-section-h`).
   final bool ruled;
 
   const KitCloudScope({super.key, this.ruled = true, required super.child});
@@ -88,12 +89,49 @@ class KitCloudScope extends InheritedWidget {
   bool updateShouldNotify(KitCloudScope oldWidget) => ruled != oldWidget.ruled;
 }
 
+/// `:is(.lx-cloud,.dp-review) .proc-note`: what a connected service's section
+/// says, in the app's words at 14/1.45, no wider than 64 of its characters.
+/// Outside the scope the same sentence is [KitProcNote].
+class KitCloudNote extends StatelessWidget {
+  final String text;
+  final EdgeInsetsGeometry padding;
+
+  /// Another size on the same line (`.proc-note` inside a folder's contents).
+  final double fontSize;
+
+  const KitCloudNote(this.text,
+      {super.key, this.padding = EdgeInsets.zero, this.fontSize = 14});
+
+  static TextStyle styleOf(BuildContext context, {double fontSize = 14}) =>
+      KitText.said(context, fontSize: fontSize, height: 1.45);
+
+  @override
+  Widget build(BuildContext context) {
+    final style = styleOf(context, fontSize: fontSize);
+    return Padding(
+      padding: padding,
+      // The Align lets the measure hold in a column that stretches its
+      // children, which hands down a fixed width and overrules any maximum.
+      child: Align(
+        alignment: AlignmentDirectional.topStart,
+        widthFactor: 1,
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints:
+              BoxConstraints(maxWidth: 64 * KitText.ch(context, style)),
+          child: Text(text, style: style),
+        ),
+      ),
+    );
+  }
+}
+
 /// `.proc-row`: a `--surface` card (1px `--border`, `--r-md`, `--shadow-1`)
 /// whose top line leads with its [mark], the title (serif `name` 15, one line)
-/// over a mono 11 `--fg-subtle` subtitle, and the trailing [pill]; beneath it
-/// [foot] — the progress strip while working, the ruled attention strip when
-/// the row needs a person. Below the compact width the pill drops under the
-/// title, as web's does at 720.
+/// over a sans 12/24 `--fg-subtle` subtitle, and the trailing [pill]; beneath
+/// it [foot] — the progress strip while working, the ruled attention strip
+/// when the row needs a person. Below the compact width the pill takes a line
+/// of its own under the words, as web's does at 720.
 ///
 /// An import job's row (F-102, web `ImportJobRow`) adds two parts: the
 /// [subtitleLeading] mark before the sub-line (`{mark} {provider} · {path}`,
@@ -104,6 +142,10 @@ class KitProcCard extends StatelessWidget {
   /// What leads the row: the source as its object (§33 Cover lead, ADR-306 —
   /// never the retired plate), a suggestion's checkbox, §22's kind mark.
   final Widget mark;
+
+  /// The width of [mark]'s own column (`.proc-main`'s grid): 32, or 30 for a
+  /// cover (`.proc-main:has(> .cvl)`).
+  final double lead;
   final String title;
   final String subtitle;
 
@@ -129,7 +171,7 @@ class KitProcCard extends StatelessWidget {
   final Widget? underTitle;
   final Widget foot;
 
-  /// A failed row's edge takes the accent chip border (`.proc-row.failed`).
+  /// A failed row's edge is the critical color at 34% (`.proc-row.failed`).
   final bool failed;
 
   const KitProcCard({
@@ -140,6 +182,7 @@ class KitProcCard extends StatelessWidget {
     required this.pill,
     required this.foot,
     this.failed = false,
+    this.lead = 32,
     this.subtitleLeading,
     this.actions = const [],
     this.titleSpans,
@@ -155,15 +198,17 @@ class KitProcCard extends StatelessWidget {
     final sub = Text(subtitle,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: AppTheme.mono(fontSize: 11, color: t.fgSubtle));
-    // `.proc-actions`: inline, 12 apart, the pill last; wraps on a phone.
+        style: KitText.count(context, height: 2));
+    // `.proc-actions`: inline, the pill last; wraps on a phone.
     final trailing = actions.isEmpty
         ? pill
-        : Wrap(
-            spacing: 12,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [...actions, pill],
+        : KitReach(
+            child: Wrap(
+              spacing: flat ? 16 : 12,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [...actions, pill],
+            ),
           );
     // `.lx-cloud .proc-title`: serif 16/21, where the card's is 15.
     final titleStyle = flat
@@ -197,10 +242,6 @@ class KitProcCard extends StatelessWidget {
             Flexible(child: sub),
           ]),
         ...infoExtra,
-        if (compact) ...[
-          const SizedBox(height: 8),
-          trailing,
-        ],
       ],
     );
     return Container(
@@ -210,7 +251,10 @@ class KitProcCard extends StatelessWidget {
           ? BoxDecoration(border: Border(bottom: BorderSide(color: t.rule)))
           : BoxDecoration(
               color: t.surface,
-              border: Border.all(color: failed ? t.accentChipBorder : t.border),
+              border: Border.all(
+                  color: failed
+                      ? t.critical.withValues(alpha: .34)
+                      : t.border),
               borderRadius: AppRadius.mdR,
               boxShadow: AppShadows.s1,
             ),
@@ -223,18 +267,28 @@ class KitProcCard extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(bottom: 13),
-            child: Row(
-              crossAxisAlignment: compact
-                  ? CrossAxisAlignment.start
-                  : CrossAxisAlignment.center,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                mark,
-                const SizedBox(width: 14),
-                Expanded(child: info),
-                if (!compact) ...[
-                  const SizedBox(width: 14),
-                  trailing,
-                ],
+                Row(
+                  children: [
+                    SizedBox(width: lead, child: mark),
+                    const SizedBox(width: 14),
+                    Expanded(child: info),
+                    if (!compact) ...[
+                      const SizedBox(width: 14),
+                      trailing,
+                    ],
+                  ],
+                ),
+                // Its own line of the grid, under the words: 14 between the
+                // two and 2 of its own.
+                if (compact)
+                  Padding(
+                    padding: EdgeInsets.only(left: lead + 14, top: 16),
+                    child: Align(
+                        alignment: Alignment.centerLeft, child: trailing),
+                  ),
               ],
             ),
           ),
@@ -248,8 +302,8 @@ class KitProcCard extends StatelessWidget {
 /// `.proc-row` as the reorganize sheet lists a section (web
 /// `ReorganizeSheet.jsx`; F-235): [KitProcCard]'s card, with a checkbox where
 /// its mark stands (`.proc-main`'s 32 column, 14 to the text), the title
-/// (serif `name` 15, one line) over the mono 11 `--fg-subtle` line, the three
-/// centred on one another; no pill. Beneath, while the section is chosen,
+/// (serif `name` 15, one line) over the sans 12 `--fg-subtle` line, the three
+/// centered on one another; no pill. Beneath, while the section is chosen,
 /// [controls] — 30 in from the content edge, 10 apart, wrapping — on the
 /// card's lower edge: the reference's padding is `14px 16px 0`, and nothing
 /// under its controls row adds any. Unchosen, the whole row at half.
@@ -320,8 +374,7 @@ class KitProcChoiceRow extends StatelessWidget {
                         Text(subtitle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: AppTheme.mono(
-                                fontSize: 11, color: t.fgSubtle)),
+                            style: KitText.count(context, height: 2)),
                       ],
                     ),
                   ),
@@ -389,11 +442,11 @@ class KitProcActive extends StatelessWidget {
   }
 }
 
-/// `.proc-error`: a `--rule` above, the italic serif detail sentence, an
-/// optional §14.2 [failure], then the actions — trailing beside the sentence
-/// on a wide row, under it (right-aligned) below the compact width. An import
-/// job's strip carries the sentence alone (its controls are the card's
-/// [KitProcCard.actions]): with no actions nothing is drawn for them.
+/// `.proc-error`: a `--rule` above, the detail in the app's words at 14/1.45,
+/// an optional §14.2 [failure], then the actions — trailing beside the
+/// sentence on a wide row, under it (right-aligned) below the compact width.
+/// An import job's strip carries the sentence alone (its controls are the
+/// card's [KitProcCard.actions]): with no actions nothing is drawn for them.
 class KitProcAttention extends StatelessWidget {
   /// Null: the strip holds only its [failure] and actions (§22 — a proposal
   /// whose kind no renderer lists has no one-line summary to give).
@@ -421,13 +474,7 @@ class KitProcAttention extends StatelessWidget {
       children: [
         if (detail != null)
           Text(detail!,
-              style: AppTheme.serif(
-                  SerifRole.aside,
-                  t,
-                  fontSize: 14,
-                  height: 20 / 14,
-                  fontStyle: FontStyle.italic,
-                  color: t.fgLede)),
+              style: KitText.said(context, fontSize: 14, height: 1.45)),
         ?note,
         if (failure != null) ...[
           if (detail != null) const SizedBox(height: 6),
@@ -471,8 +518,8 @@ class KitProcAttention extends StatelessWidget {
 /// review: the processing card's family, because it is the same kind of
 /// thing — work the reader started, with a state and a next step.
 ///
-/// Required parts: a **kind mark** (the 32×40 plate; a shelf's colour dot for
-/// a shelf task) · the subject [title] over a mono [detail] line built only
+/// Required parts: a **kind mark** (the 32×40 plate; a shelf's color dot for
+/// a shelf task) · the subject [title] over a [detail] line built only
 /// from measured values · a §6.3 [pill] in the work tones · on a row that
 /// [waiting]s on the reader, the ruled strip with its [sentence], any
 /// [failure], and the [actions] (one primary beside Dismiss). A running row
@@ -560,7 +607,7 @@ class KitReviewRow extends StatelessWidget {
 /// An organized folder (`screens/sources.md` §Organized-folders panel; web
 /// `OrganizationPanel.jsx` FolderRow): the `.proc-row` card with no badge —
 /// its grid re-templated to `1fr auto auto` — the path (serif `name` 15, one
-/// line) over its file count (mono 11 `--fg-subtle`), then [trailing] (the
+/// line) over its file count (sans 12 `--fg-subtle`), then [trailing] (the
 /// README chip and the rescan control), and under them [below] (the charter,
 /// its editor, a refusal). It drew as a §5.1 card with a folder glyph, a doc
 /// count and a row of buttons until F-90 (6).
@@ -571,6 +618,10 @@ class KitFolderCard extends StatelessWidget {
   /// `ApprovalOutcome`, `1fr auto`) is its title alone.
   final String? subtitle;
   final List<Widget> trailing;
+
+  /// The row's own control at its far edge ([KitFolderRescan]), which brings
+  /// its gap with it.
+  final Widget? control;
   final Widget? below;
 
   const KitFolderCard({
@@ -578,6 +629,7 @@ class KitFolderCard extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.trailing = const [],
+    this.control,
     this.below,
   });
 
@@ -603,7 +655,10 @@ class KitFolderCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
+          Padding(
+            // `.proc-main`'s own 13 under it, inside the row's 12.
+            padding: EdgeInsets.only(bottom: flat ? 13 : 0),
+            child: Row(
             children: [
               Expanded(
                 child: Column(
@@ -630,18 +685,15 @@ class KitFolderCard extends StatelessWidget {
                       Text(subtitle!,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style:
-                              AppTheme.mono(fontSize: 11, color: t.fgSubtle)),
+                          style: KitText.count(context, height: 2)),
                     ],
                   ],
                 ),
               ),
-              for (final w in trailing) ...[
-                const SizedBox(width: 10),
-                w,
-              ],
+              for (final w in trailing) ...[const SizedBox(width: 14), w],
+              ?control,
             ],
-          ),
+          )),
           ?below,
         ],
       ),
@@ -649,9 +701,52 @@ class KitFolderCard extends StatelessWidget {
   }
 }
 
+/// A folder row's *Rescan this folder* (web's `.proc-cancel` around the retry
+/// glyph): the glyph at 13 on the row's edge. The 14 before it belong to the
+/// control, so a finger has the whole 27 by 32 to land on.
+class KitFolderRescan extends StatelessWidget {
+  final bool busy;
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  const KitFolderRescan(
+      {super.key, this.busy = false, required this.tooltip, this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    return Semantics(
+      button: true,
+      enabled: onPressed != null,
+      label: tooltip,
+      child: Tooltip(
+        message: tooltip,
+        excludeFromSemantics: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onPressed,
+          child: Opacity(
+            opacity: onPressed == null ? AppSpacing.heldOpacity : 1,
+            child: SizedBox(
+              width: 14 + 13,
+              height: 32,
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: busy
+                    ? KitBusyMark(size: 13, color: t.fgMuted, solo: true)
+                    : KitIcon(Icons.refresh, size: 13, color: t.fgMuted),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// A folder's README status (web `ReadmeChip`): sans 11/600 at 0.02em in a
-/// pill, `2px 8px`, on the status's own ground. An unknown status draws as
-/// `pending`, never as its raw token.
+/// pill, `2px 8px` around a line of 24, on the status's own ground. An unknown
+/// status draws as `pending`, never as its raw token.
 class KitReadmeChip extends StatelessWidget {
   final String? status;
   const KitReadmeChip(this.status, {super.key});
@@ -667,12 +762,13 @@ class KitReadmeChip extends StatelessWidget {
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(color: bg, borderRadius: AppRadius.pillR(18)),
+      decoration: BoxDecoration(color: bg, borderRadius: AppRadius.pillR(28)),
       child: Text(label,
           softWrap: false,
           style: TextStyle(
             fontFamily: AppTheme.fontSans,
             fontSize: 11,
+            height: 24 / 11,
             fontWeight: FontWeight.w600,
             letterSpacing: 0.02 * 11,
             color: fg,

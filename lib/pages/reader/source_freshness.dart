@@ -4,10 +4,11 @@ import '../../models/document.dart';
 import '../../services/api.dart';
 import '../../services/api_service.dart';
 import '../../shared/cooldown.dart';
-import '../../widgets/kit/kit.dart';
-import 'reader_ui.dart';
-import 'supersession_confirm.dart';
 import '../../theme/app_radius.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/tokens.dart';
+import '../../widgets/kit/kit.dart';
+import 'supersession_confirm.dart';
 
 const _providerName = {
   'google_drive': 'Google Drive',
@@ -151,14 +152,11 @@ class _SourceFreshnessState extends State<SourceFreshness> {
     if (widget.doc.sourceIntegration == null || f == null) {
       return const SizedBox.shrink();
     }
-    final ui = ReaderUi(context);
+    final t = Tokens.of(context);
     final provider = _providerName[f['provider']] ?? '${f['provider']}';
 
     if (f['missing_at_provider'] == true) {
-      // `.proc-note` from the kit — an italic serif remark at `--fg-subtle`,
-      // not UI sans body copy: this is an aside ABOUT the document, in the
-      // same editorial voice the rest of the reader's asides use. It was this
-      // screen's own `copyWith` until F-09 put the one spelling in the kit.
+      // `.proc-note` — a remark about the document, `--fg-subtle`.
       return KitProcNote(
         'The original file is no longer at $provider — this imported copy is the surviving record.',
         padding: EdgeInsets.only(top: widget.top),
@@ -166,28 +164,32 @@ class _SourceFreshnessState extends State<SourceFreshness> {
     }
     if (f['newer_at_provider'] != true) return const SizedBox.shrink();
 
+    // `.import-reconnect` — the sentence on the accent's soft ground.
+    final words =
+        AppTheme.sans(fontSize: 13, height: 24 / 13, color: t.accentChipFg);
     return Container(
       margin: EdgeInsets.only(top: widget.top),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: ui.surface,
-        borderRadius: AppRadius.mdR,
-        border: Border.all(color: ui.border),
-      ),
-      child: Row(children: [
-        KitIcon(Icons.info_outline, size: 15, color: ui.primary),
-        const SizedBox(width: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration:
+          BoxDecoration(color: t.accentSoft, borderRadius: AppRadius.lgR),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: KitIcon(Icons.warning_amber_rounded,
+              size: 13, color: t.accentChipFg),
+        ),
+        const SizedBox(width: 8),
         Expanded(
           child: _queued
               ? Text(
                   'Update queued — this source is being re-imported from $provider. Its content will refresh when processing finishes.',
-                  style: KitText.ui(context, color: ui.fg))
+                  style: words)
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text('A newer version of this file exists in $provider.',
-                        style: KitText.ui(context, color: ui.fg)),
+                        style: words),
                     if (slot != null) ...[
                       const SizedBox(height: 6),
                       slot,

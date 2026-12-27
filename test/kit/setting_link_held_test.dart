@@ -32,6 +32,12 @@ TextStyle _label(WidgetTester tester) => tester
     .widget<Text>(find.descendant(of: _link, matching: find.byType(Text)))
     .style!;
 
+/// Its underline's color: a stroke of its own, 3 under the baseline.
+Color _line(WidgetTester tester) => tester
+    .widget<KitUnderline>(
+        find.descendant(of: _link, matching: find.byType(KitUnderline)))
+    .color;
+
 Color? _chevron(WidgetTester tester) => tester
     .widget<KitIcon>(find.descendant(of: _link, matching: find.byType(KitIcon)))
     .color;
@@ -70,7 +76,7 @@ void main() {
     await tester.pumpWidget(_app(KitSettingLink('Rescan all', onTap: () {})));
     final t = _t(tester);
     expect(_label(tester).color, t.fgMuted);
-    expect(_label(tester).decorationColor, t.linkDecor);
+    expect(_line(tester), t.linkDecor);
     expect(_chevron(tester), t.fgMuted);
     expect(_cursor(tester), SystemMouseCursors.click);
     expect(_opacity(tester), 1);
@@ -95,10 +101,9 @@ void main() {
             reason: 'the whole link at the token (§6.1 Held)');
         expect(_label(tester).color, t.fgMuted,
             reason: 'its own colour, held — not the quiet text tier');
-        expect(_label(tester).decorationColor, t.linkDecor,
-            reason: 'its own underline, held');
-        expect(_label(tester).decoration, TextDecoration.underline,
-            reason: 'still underlined: it is the control that acts at zero');
+        expect(_line(tester), t.linkDecor,
+            reason: 'its own underline, held: it is the control that acts at '
+                'zero');
         expect(_chevron(tester), t.fgMuted,
             reason: 'the chevron is currentColor on the reference');
         expect(_cursor(tester), SystemMouseCursors.basic);

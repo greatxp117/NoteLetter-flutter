@@ -1,4 +1,6 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_html/flutter_html.dart';
+import 'package:html/dom.dart' as dom;
 import '../../shared/extraction_markers.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
@@ -23,10 +25,10 @@ import 'kit_text.dart';
 
 /// §17.1 — a marker that is its own block (the transcript case).
 ///
-/// Required parts, in order: the channel name in `.caps-label`, then the body
+/// Required parts, in order: the channel name as a label, then the body
 /// as sans copy. No glyph, no action, no dismiss, no timestamp of its own.
 /// Full-width inside the reading measure, 2px leading rule in `--rule` with
-/// 12px after it, 10px above and below; label 10px at `--fg-subtle`, 3px
+/// 12px after it, 10px above and below; the label at `--fg-subtle`, 3px
 /// below it the body sans 14/21 at `--fg-muted`. Not a card: no radius, no
 /// shadow, no raised surface.
 class KitMarkerAside extends StatelessWidget {
@@ -49,9 +51,7 @@ class KitMarkerAside extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(label.toUpperCase(),
-              style: KitText.capsLabel(context,
-                  fontSize: 10, color: t.fgSubtle)),
+          Text(label, style: KitText.label(context, color: t.fgSubtle)),
           const SizedBox(height: 3),
           Text(
             body,
@@ -71,10 +71,10 @@ class KitMarkerAside extends StatelessWidget {
 /// §17.2 — a marker inside a run of text (a caption, a search snippet, an Ask
 /// citation, any single-line surface).
 ///
-/// Required parts, in order: the channel name in `.caps-label`, then the body,
+/// Required parts, in order: the channel name as a label, then the body,
 /// both at `--fg-subtle`, the whole run **quieter than the copy around it**.
 /// No brackets — the label replaces them, and a rendered `[` is the defect.
-/// Label 10px, body sans at 0.88em of the host, 0.4em of space before and
+/// Body sans at 0.88em of the host, 0.4em of space before and
 /// after the run. No rule, no ground, no radius: a block treatment inside a
 /// sentence breaks the line box, which is the whole reason this shape exists.
 ///
@@ -98,30 +98,35 @@ class KitMarkerInline extends StatelessWidget {
   /// body too long for the rest of the line jumped whole onto its own line
   /// and took the width — a block inside the sentence, which is exactly what
   /// §17.2 exists not to be. Web's `.x-mark-inline` breaks across lines with
-  /// its host. Only the 0.4em gaps are boxes.
+  /// its host.
+  ///
+  /// [hostLine] is the height of the host's line in pixels, which a line that
+  /// holds nothing but the body keeps.
   static InlineSpan span(BuildContext context, MarkerPiece piece,
-      {required double hostFontSize}) {
+      {required double hostFontSize, double? hostLine}) {
     final t = Tokens.of(context);
-    final gap = 0.4 * hostFontSize;
-    InlineSpan space() => WidgetSpan(child: SizedBox(width: gap));
+    final size = 0.88 * hostFontSize;
+    final label = KitText.label(context, color: t.fgSubtle);
+    final body = AppTheme.sans(
+      fontSize: size,
+      height: hostLine == null ? null : hostLine / size,
+      color: t.fgSubtle,
+    );
+    // 0.4em of the run it stands beside: Geist's space, .25 of an em, and the
+    // rest. It holds to the word after it, so a label that opens a line keeps
+    // the gap before it.
+    InlineSpan gap(TextStyle run) => TextSpan(
+          text: '\u00a0',
+          style: run.copyWith(letterSpacing: 0.15 * run.fontSize!),
+        );
     return TextSpan(children: [
-      space(),
-      TextSpan(
-        text: piece.label.toUpperCase(),
-        style: KitText.capsLabel(context, fontSize: 10, color: t.fgSubtle),
-      ),
+      gap(label),
+      TextSpan(text: piece.label, style: label),
+      gap(label),
       if (piece.body.isNotEmpty) ...[
-        space(),
-        TextSpan(
-          text: piece.body,
-          style: TextStyle(
-            fontFamily: AppTheme.fontSans,
-            fontSize: 0.88 * hostFontSize,
-            color: t.fgSubtle,
-          ),
-        ),
+        TextSpan(text: piece.body, style: body),
+        gap(body),
       ],
-      space(),
     ]);
   }
 
@@ -131,6 +136,28 @@ class KitMarkerInline extends StatelessWidget {
             hostFontSize: hostFontSize),
       ]));
 }
+
+/// §17.2 inside stored html: what [markSanitizedHtml] wrote as
+/// `.x-mark-inline`, drawn as [KitMarkerInline.span] in text of [size]. Every
+/// `Html` handed a marked fragment passes it, beside [AppTheme.htmlExtensions]:
+/// a style map can set the two parts' type, and cannot set 0.88 of the host's
+/// size or keep the space between them.
+HtmlExtension kitMarkInHtml(BuildContext context, {required double size}) =>
+    MatcherExtension.inline(
+      matcher: (run) => run.classes.contains('x-mark-inline'),
+      builder: (run) {
+        final words = [
+          for (final part in run.element?.children ?? const <dom.Element>[])
+            part.text,
+        ];
+        return KitMarkerInline.span(
+          context,
+          MarkerPiece.mark(
+              words.isEmpty ? '' : words.first, words.skip(1).join(' ')),
+          hostFontSize: size,
+        );
+      },
+    );
 
 /// `chunk.text` with its markers drawn as §17.2 — the mirror of the web's
 /// `MarkedText.jsx`.
@@ -174,7 +201,10 @@ class KitMarkedText extends StatelessWidget {
         children: [
           for (final p in pieces)
             p.isMark
-                ? KitMarkerInline.span(context, p, hostFontSize: host)
+                ? KitMarkerInline.span(context, p,
+                    hostFontSize: host,
+                    hostLine:
+                        style.height == null ? null : style.height! * host)
                 : TextSpan(text: p.text),
         ],
       ),

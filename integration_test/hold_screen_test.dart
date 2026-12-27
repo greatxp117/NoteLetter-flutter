@@ -533,8 +533,24 @@ Future<void> _landingPart(WidgetTester tester, String part) async {
   }
 }
 
+/// The page's sheet, dropped from the phone's bar (kit §30.1): its running line
+/// once the page is scrolled past its masthead (`d-peek`), its button before
+/// that (`d-bar-sheet`). Wider, the sheet stands beside the column and neither
+/// is drawn. The jump and the *Also* rows tapped only the line, so from the
+/// top of a page they pressed a sheet that was not open, and the hold went on.
+Future<void> _openBarSheet(WidgetTester tester) async {
+  final peek = find.byKey(const ValueKey('d-peek'));
+  final button = find.byKey(const ValueKey('d-bar-sheet'));
+  final opens = peek.evaluate().isNotEmpty ? peek : button;
+  if (opens.evaluate().isEmpty) return;
+  await tester.tap(opens);
+  for (var i = 0; i < 6; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+}
+
 /// A Contents jump on the source page (direction D, kit §29): on a phone the
-/// sheet is the running head — open it, then tap the section's row, which
+/// sheet is the bar's — open it, then tap the section's row, which
 /// folds it again and scrolls the page to the section 24 under the top; wider,
 /// the row is in the sheet beside the column. Until D this revealed a jump on
 /// the sticky §19 rail.
@@ -544,13 +560,7 @@ Future<void> _readerJump(WidgetTester tester, String label) async {
     await tester.pump(const Duration(milliseconds: 200));
   }
   expect(page, findsOneWidget, reason: 'the source page never loaded');
-  final peek = find.byKey(const ValueKey('d-peek'));
-  if (peek.evaluate().isNotEmpty) {
-    await tester.tap(peek);
-    for (var i = 0; i < 4; i++) {
-      await tester.pump(const Duration(milliseconds: 150));
-    }
-  }
+  await _openBarSheet(tester);
   final row = find.descendant(
       of: find.byType(KitContents), matching: find.text(label));
   expect(row, findsWidgets, reason: 'no Contents row for $label');
@@ -579,33 +589,18 @@ Future<void> _openShelfEdit(WidgetTester tester) async {
 /// The page's sheet, dropped from the running head at 1024 and under; wider it
 /// already stands beside the column.
 Future<void> _dropSheet(WidgetTester tester) async {
-  final peek = find.byKey(const ValueKey('d-peek'));
   final row = find.byType(SourcePriorityRow, skipOffstage: false);
   for (var i = 0; i < 60 && row.evaluate().isEmpty; i++) {
     await tester.pump(const Duration(milliseconds: 200));
   }
   expect(row, findsOneWidget, reason: 'the sheet draws no Priority');
-  final button = find.byKey(const ValueKey('d-bar-sheet'));
-  if (peek.evaluate().isNotEmpty) {
-    await tester.tap(peek);
-  } else if (button.evaluate().isNotEmpty) {
-    await tester.tap(button);
-  }
-  for (var i = 0; i < 6; i++) {
-    await tester.pump(const Duration(milliseconds: 200));
-  }
+  await _openBarSheet(tester);
 }
 
-/// A row of the sheet's *Also* (kit §29): opened from the running head on a
-/// phone, brought on inside it, and tapped.
+/// A row of the sheet's *Also* (kit §29): dropped from the bar on a phone,
+/// brought on inside it, and tapped.
 Future<void> _tapAlso(WidgetTester tester, String label) async {
-  final peek = find.byKey(const ValueKey('d-peek'));
-  if (peek.evaluate().isNotEmpty) {
-    await tester.tap(peek);
-    for (var i = 0; i < 4; i++) {
-      await tester.pump(const Duration(milliseconds: 150));
-    }
-  }
+  await _openBarSheet(tester);
   final row = find.descendant(
       of: find.byType(KitAlsoButton), matching: find.text(label));
   expect(row, findsOneWidget, reason: 'no $label in the sheet\'s Also');
@@ -730,7 +725,7 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
       await _holdLift(
           tester,
           find.descendant(
-              of: find.byType(KitLetterArchiveRow),
+              of: find.byType(KitLetterRow),
               matching: find.byType(KitRowHover)),
           'letter row');
       return;
@@ -2390,7 +2385,7 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
     // letter opens with its player started, then is paused at the top so the
     // frame holds a still clock, as web's does.
     case 'letter-read-listen':
-      final eyebrow = find.text('THE LETTER, READ ALOUD');
+      final eyebrow = find.text('The letter, read aloud');
       for (var i = 0; i < 100 && eyebrow.evaluate().isEmpty; i++) {
         await tester.pump(const Duration(milliseconds: 200));
       }
@@ -2684,7 +2679,7 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
     // (`theme-shots.mjs`), its answer scripted so nothing is written.
     case 'letters-sending':
     case 'letters-send-stale':
-      final rows = find.byType(KitLetterArchiveRow, skipOffstage: false);
+      final rows = find.byType(KitLetterRow, skipOffstage: false);
       for (var i = 0; i < 60 && rows.evaluate().isEmpty; i++) {
         await tester.pump(const Duration(milliseconds: 200));
       }
@@ -2761,7 +2756,7 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
       return;
     // 4 · activity-stalled: the stalled queued document drawn Stalled.
     case 'activity-stalled':
-      final chip = find.text('STALLED', skipOffstage: false);
+      final chip = find.text('Stalled', skipOffstage: false);
       for (var i = 0; i < 75 && chip.evaluate().isEmpty; i++) {
         await tester.pump(const Duration(milliseconds: 200));
       }

@@ -10,9 +10,8 @@ import '../../widgets/kit/kit.dart';
 /// **Draw from** (screens/letters.md §Draw from, 5.122.0, ADR-314; web
 /// `DrawFrom.jsx`): which shelves the daily letter draws from. Each switch IS
 /// that shelf's own *In your letter*: it reads `/tags.letter_mode` and writes
-/// it with `fn_update_tag`, so the shelf's page and this list cannot disagree.
-/// Until 5.122.0 it kept shelf titles of its own, which only tilted the
-/// ranking: a shelf left off was still drawn from.
+/// it with `fn_update_tag`, so the shelf's page and this list cannot disagree,
+/// and a shelf that is off is not drawn from.
 ///
 /// Each switch writes when it is pressed and moves once its write has landed.
 /// Only its own row is held, so a reader can go down the list without waiting.

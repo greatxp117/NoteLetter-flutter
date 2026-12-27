@@ -484,10 +484,14 @@ class _ShelfPageState extends State<ShelfPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         KitShelfIdentity(color: color, kicker: 'Shelf$provenance', name: name),
-        KitLibOrder(
-          options: kSorts,
-          value: _sort,
-          onChanged: (v) => setState(() => _sort = v),
+        // The dropped sheet opens on this: its running head has said the name.
+        Builder(
+          builder: (context) => KitLibOrder(
+            first: KitSheetScope.maybeOf(context)?.dock ?? false,
+            options: kSorts,
+            value: _sort,
+            onChanged: (v) => setState(() => _sort = v),
+          ),
         ),
         const KitDLabel('Sub-shelves'),
         ShelfSubRows(
@@ -625,7 +629,6 @@ class _ShelfPageState extends State<ShelfPage> {
                           'from=${Uri.encodeComponent('/shelves/${shelf.id}')}'))),
               ],
             ),
-            const SizedBox(height: 14),
             // Files on this shelf: `tag_ids: [tagId]` on its capture
             // (5.114.0); the classifier may add others, and its answer says so.
             KitNoteComposer(
@@ -756,7 +759,7 @@ class _ShelfPageState extends State<ShelfPage> {
                   'recognize what to file here.',
               face: KitFieldFace.sans,
               maxLength: shelfDescriptionMax,
-              minLines: 2,
+              minLines: 3,
               maxLines: 6,
             ),
           ),
@@ -862,7 +865,7 @@ class _ShelfPageState extends State<ShelfPage> {
       peek: Row(
         children: [
           KitGlyph(
-            KitStackGlyph.icon,
+            Icons.shelves,
             size: 16,
             color: Tokens.of(context).fgMuted,
           ),

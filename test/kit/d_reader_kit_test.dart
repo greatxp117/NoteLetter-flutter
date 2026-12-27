@@ -66,7 +66,7 @@ void main() {
   }
 
   group('the identity block', () {
-    testWidgets('a 52px cover, {kind} · {shelf} in caps, two lines of title',
+    testWidgets('a 52px cover, {kind} · {shelf}, two lines of title',
         (tester) async {
       await pumpBoth(
         tester,
@@ -75,7 +75,7 @@ void main() {
           child: KitReaderIdentity(doc: _doc(), shelf: _finance),
         ),
       );
-      expect(find.text('DOCUMENT · FINANCE'), findsOneWidget);
+      expect(find.text('Document · Finance'), findsOneWidget);
       // The cover draws its own title too; the block's is two lines at most.
       expect(tester.getSize(find.byType(KitCover)).width, 52);
       final titles = tester
@@ -87,7 +87,7 @@ void main() {
     testWidgets('unshelved, and absent from the dropped running head',
         (tester) async {
       await pumpBoth(tester, KitReaderIdentity(doc: _doc()));
-      expect(find.text('DOCUMENT · UNSHELVED'), findsOneWidget);
+      expect(find.text('Document · Unshelved'), findsOneWidget);
       await pumpBoth(
         tester,
         KitSheetScope(dock: true, child: KitReaderIdentity(doc: _doc())),
@@ -126,7 +126,7 @@ void main() {
           expect(ink, (b == Brightness.dark ? Tokens.dark : Tokens.light).accent);
         },
       );
-      expect(find.text('THE CATALOG CARD'), findsOneWidget);
+      expect(find.text('The catalog card'), findsOneWidget);
       expect(find.text('20 of 64', findRichText: true), findsOneWidget);
       expect(find.byType(FractionallySizedBox), findsOneWidget,
           reason: 'only the row that carries a meter draws one');
@@ -166,16 +166,99 @@ void main() {
         ),
         size: const Size(390, 844),
       );
-      final back = tester.getTopLeft(find.text('LIBRARY'));
-      final folio = tester.getTopLeft(find.text('FINANCE\u00a0· DOCUMENT'));
+      final back = tester.getTopLeft(find.text('Library'));
+      final folio = tester.getTopLeft(find.text('Finance\u00a0· Document'));
       expect(folio.dy, greaterThan(back.dy + 10));
       expect(folio.dx, lessThan(back.dx),
           reason: 'the folio starts the line, under the chevron');
     });
 
-    testWidgets('a byline with nothing to say draws nothing', (tester) async {
+    testWidgets('a byline with nothing to say draws no words and keeps its '
+        'room', (tester) async {
       await pumpBoth(tester, const KitReaderByline());
       expect(find.byType(RichText), findsNothing);
+      expect(tester.getSize(find.byType(KitReaderByline)).height, 14,
+          reason: '.rx-by { margin-top: 14px } stands with nothing in it');
+    });
+
+    testWidgets('a part of the byline never breaks; the next line starts with '
+        'its dot', (tester) async {
+      await pumpBoth(
+        tester,
+        const Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            // The test's face is an em to a letter: the longest part is 340.
+            width: 360,
+            child: KitReaderByline(
+              author: 'Marguerite Q. Writer',
+              published: 'Mar 14, 2026',
+              readingTime: '12 min read',
+            ),
+          ),
+        ),
+        size: const Size(390, 844),
+      );
+      final lines = {
+        for (final part in [
+          'Marguerite Q. Writer',
+          'Mar 14, 2026',
+          '12 min read',
+        ])
+          part: tester.getRect(find.text(part, findRichText: true).first),
+      };
+      for (final part in lines.entries) {
+        expect(part.value.height, moreOrLessEquals(26, epsilon: .5),
+            reason: '${part.key} stands on one line');
+      }
+      expect({for (final r in lines.values) r.top.round()}.length,
+          greaterThan(1), reason: 'they do not all fit in 360');
+      expect(find.text('·'), findsNWidgets(2));
+      for (final dot in tester.widgetList<Text>(find.text('·'))) {
+        final box = tester.getRect(find.byWidget(dot));
+        final next = lines.values.where(
+            (r) => r.top.round() == box.top.round() && r.left > box.left);
+        expect(next, isNotEmpty, reason: 'a dot opens the part after it');
+      }
+    });
+  });
+
+  group('§17.2 a marker in a line', () {
+    testWidgets('its gaps are letters, and the one before the label holds to '
+        'it', (tester) async {
+      await pumpBoth(
+        tester,
+        const KitMarkedText(
+          'Paid each time. [Image: a desk at night]',
+          style: TextStyle(fontSize: 15.5, height: 24 / 15.5),
+        ),
+      );
+      final text = tester.widget<RichText>(find.byType(RichText)).text;
+      expect(text.toPlainText(),
+          'Paid each time. \u00a0Image\u00a0a desk at night\u00a0');
+      final runs = <String, TextStyle>{};
+      text.visitChildren((span) {
+        if (span is TextSpan && span.text != null && span.style != null) {
+          runs[span.text!] = span.style!;
+        }
+        expect(span, isNot(isA<WidgetSpan>()),
+            reason: 'a box lets the label go to the next line without its gap');
+        return true;
+      });
+      final body = runs['a desk at night']!;
+      expect(body.fontSize, closeTo(.88 * 15.5, 1e-6));
+      expect(body.fontSize! * body.height!, closeTo(24, 1e-6),
+          reason: 'a line that holds only the body is as high as the rest');
+    });
+  });
+
+  group('a list\'s disc', () {
+    test('is where a browser hangs it', () {
+      // Measured on the reference: 7 across, its left edge 20 before the
+      // words of the manuscript and 6 across, 19 before, at the summary's 18.
+      final page =
+          KitListDisc.of(fontSize: 19, line: 19 * 1.68, serif: true);
+      expect((page.size, page.before), (7.0, 20.0));
     });
   });
 
@@ -376,10 +459,10 @@ void main() {
             ]),
           ]);
       await pumpBoth(tester, section());
-      expect(find.text('SUMMARIES'), findsOneWidget);
+      expect(find.text('Summaries'), findsOneWidget);
       expect(findKitIcon(Icons.edit_outlined), findsOneWidget);
       await pumpBoth(tester, KitPanelScope(child: section()));
-      expect(find.text('SUMMARIES'), findsNothing,
+      expect(find.text('Summaries'), findsNothing,
           reason: "the panel's own label names the group");
       expect(findKitIcon(Icons.edit_outlined), findsNothing);
       expect(find.text('Summary style'), findsOneWidget);

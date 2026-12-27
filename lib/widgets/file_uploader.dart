@@ -279,12 +279,12 @@ class FileUploaderState extends State<FileUploader> {
               // in the section header is where the detail lives.
               onTap: () => _pickFiles(notifier),
             ),
-            const SizedBox(height: 12),
 
             // The link row is the zone's sibling, not a control hidden
             // behind a button (`screens/sources.md` §Composition body 1: "the
             // drop zone, then the link row (a field and an Add-link button)").
             _LinkRow(
+              gap: 14,
               controller: _urlCtrl,
               focusNode: _urlFocus,
               submitting: _urlSubmitting,
@@ -356,8 +356,9 @@ extension on FileUploaderState {
             help: '$uploadAcceptHelp — up to 100 MB each, 2 GB for video',
             onTap: () => _pickFiles(notifier),
           ),
-          const SizedBox(height: 12),
+          // `.dp-add .empty-dropzone{margin:0 0 12px}`.
           _LinkRow(
+            gap: 12,
             controller: _urlCtrl,
             focusNode: _urlFocus,
             submitting: _urlSubmitting,
@@ -417,12 +418,15 @@ class AddAnswered extends StatelessWidget {
 
 /// The link row: a field and an Add-link button. `fn_ingest_url` (INV-07).
 class _LinkRow extends StatelessWidget {
+  /// How far under the drop zone it stands: 14 in a panel, 12 on Add a source.
+  final double gap;
   final TextEditingController controller;
   final FocusNode focusNode;
   final bool submitting;
   final VoidCallback onSubmit;
 
   const _LinkRow({
+    required this.gap,
     required this.controller,
     required this.focusNode,
     required this.submitting,
@@ -435,7 +439,7 @@ class _LinkRow extends StatelessWidget {
     // `.link-add`: a plain field (no glyph — the button carries it) at
     // `11px 14px` on `--surface`, `--r-sm`, and the Add-link button beside it.
     return Padding(
-      padding: const EdgeInsets.only(top: 14),
+      padding: EdgeInsets.only(top: gap),
       child: Row(
         children: [
           Expanded(

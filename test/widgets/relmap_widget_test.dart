@@ -145,7 +145,7 @@ void main() {
     for (final k in ['a', 'b', 'c']) {
       expect(_label(nodeKey('shelf', k)), findsOneWidget);
     }
-    expect(find.text('INSPECTOR'), findsOneWidget);
+    expect(find.text('Inspector'), findsOneWidget);
     // No mouse in a test: the sentence names the tap.
     expect(_help(tester), 'Tap a shelf to see what is on it.');
     // The legend: shelves, volumes, shared — Links is retired.
@@ -175,13 +175,13 @@ void main() {
     expect(v.f.dots[both]!.home, isNull, reason: 'a bridge');
     await tester.tapAt(_at(v, both));
     await _settle(tester);
-    expect(find.text('VOLUME'), findsOneWidget);
-    expect(find.text('ON SHELVES · 2'), findsOneWidget);
+    expect(find.text('Volume'), findsOneWidget);
+    expect(find.text('On shelves · 2'), findsOneWidget);
     await tester.tap(find.text('Open in reader'));
     expect(opened.single.id, 'both');
     await tester.tapAt(_at(v, both));
     await _settle(tester);
-    expect(find.text('INSPECTOR'), findsOneWidget);
+    expect(find.text('Inspector'), findsOneWidget);
   });
 
   testWidgets('a tap inside a disc, off its dots, selects the deepest shelf '
@@ -193,22 +193,22 @@ void main() {
     final p = v.o + Offset(c.x * v.z, (c.y + c.r * 0.7) * v.z);
     await tester.tapAt(p);
     await _settle(tester);
-    expect(find.text('SHELF'), findsOneWidget);
-    expect(find.text('INSIDE · 1'), findsOneWidget);
+    expect(find.text('Shelf'), findsOneWidget);
+    expect(find.text('Inside · 1'), findsOneWidget);
     expect(find.text('Mary'), findsWidgets);
     // The canvas's own corner is empty.
     final box = tester.getRect(_canvas);
     await tester.tapAt(box.bottomRight - const Offset(6, 6));
     await _settle(tester);
-    expect(find.text('INSPECTOR'), findsOneWidget);
+    expect(find.text('Inspector'), findsOneWidget);
   });
 
   testWidgets('a label selects its shelf like its disc', (tester) async {
     await _pump(tester);
     await tester.tap(_label(nodeKey('shelf', 'b')));
     await _settle(tester);
-    expect(find.text('SHELF'), findsOneWidget);
-    expect(find.text('VOLUMES · 4'), findsOneWidget);
+    expect(find.text('Shelf'), findsOneWidget);
+    expect(find.text('Volumes · 4'), findsOneWidget);
   });
 
   testWidgets('a drag that starts on a dot pans and never selects; a pinch '
@@ -225,7 +225,7 @@ void main() {
     final after = tester.getCenter(_label(key));
     expect((after - before).dx, closeTo(-120, 30));
     expect((after - before).dy, closeTo(60, 30));
-    expect(find.text('INSPECTOR'), findsOneWidget);
+    expect(find.text('Inspector'), findsOneWidget);
 
     final z0 = _zoom(tester);
     final c = tester.getRect(_canvas).center;
@@ -241,7 +241,7 @@ void main() {
     await _settle(tester);
     expect(_zoom(tester), greaterThan(z0));
     expect(
-      find.text('INSPECTOR'),
+      find.text('Inspector'),
       findsOneWidget,
       reason: 'a pinch selects nothing',
     );
@@ -254,7 +254,7 @@ void main() {
     await g.moveBy(const Offset(2, 1));
     await g.up();
     await _settle(tester);
-    expect(find.text('SHELF'), findsOneWidget);
+    expect(find.text('Shelf'), findsOneWidget);
   });
 
   testWidgets('every wheel zooms toward the pointer and never pans; a '
@@ -281,7 +281,7 @@ void main() {
     final want = at + (before - at) / 1.2;
     expect((left - want).distance, lessThan(0.5));
     expect(
-      find.text('INSPECTOR'),
+      find.text('Inspector'),
       findsOneWidget,
       reason: 'a wheel selects nothing',
     );
@@ -339,25 +339,25 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await _settle(tester);
     // Poetry is the first shelf whose name holds an o.
-    expect(find.text('SHELF'), findsOneWidget);
-    expect(find.text('VOLUMES · 4'), findsOneWidget);
+    expect(find.text('Shelf'), findsOneWidget);
+    expect(find.text('Volumes · 4'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await _settle(tester);
     expect(
       tester.widget<TextField>(find.byType(TextField)).controller!.text,
       '',
     );
-    expect(find.text('SHELF'), findsOneWidget);
+    expect(find.text('Shelf'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await _settle(tester);
-    expect(find.text('INSPECTOR'), findsOneWidget);
+    expect(find.text('Inspector'), findsOneWidget);
   });
 
   testWidgets('focus on arrival selects the shelf and centres its disc', (
     tester,
   ) async {
     await _pump(tester, focus: nodeKey('shelf', 'b'));
-    expect(find.text('SHELF'), findsOneWidget);
+    expect(find.text('Shelf'), findsOneWidget);
     final label = tester.getCenter(_label(nodeKey('shelf', 'b')));
     final box = tester.getRect(_canvas);
     // The label rides the disc's top rim, over the canvas's centre.
@@ -415,7 +415,7 @@ void main() {
     await _settle(tester);
     final box = tester.getRect(_canvas.last);
     expect(box.width, greaterThan(1000));
-    expect(find.text('SHELF'), findsWidgets);
+    expect(find.text('Shelf'), findsWidgets);
     expect(_zoom(tester), lessThanOrEqualTo(100));
     final v = _fitted(tester, canvas: _canvas.last);
     for (final e in v.f.discs.entries) {

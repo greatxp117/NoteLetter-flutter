@@ -1,9 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart' show Icons;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_html/flutter_html.dart';
 
 import '../../models/document.dart';
 import '../../models/tag.dart';
-import '../../theme/app_colors.dart';
 import '../../theme/app_radius.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
@@ -15,6 +18,7 @@ import 'kit_d_covers.dart';
 import 'kit_d_frame.dart';
 import 'kit_d_parts.dart';
 import 'kit_failure.dart';
+import 'kit_markers.dart';
 import 'kit_shelf_chips.dart' show KitShelvesRead;
 import 'kit_text.dart';
 import '../../shared/shelf_pick.dart' show ShelvesRead, noShelfWord;
@@ -38,8 +42,8 @@ String kitShelfWord(Document doc, Tag? shelf, {bool refused = false}) =>
     shelf?.title ?? noShelfWord(doc, refused);
 
 /// The sheet's **identity block**: a 52px §33 cover in the shelf's cloth (the
-/// unshelved cloth without one), the kind and shelf in mono caps
-/// (`{kind} · {shelf}`, 10.5/`0.14em` `--accent-text`), the title in serif `title`
+/// unshelved cloth without one), the kind and shelf as a label
+/// (`{kind} · {shelf}`, `--fg-muted`), the title in serif `title`
 /// 17/22 on two lines at most; a `--rule` 18 under it. It is where a cover
 /// tapped in a listing lands. The running head does not draw it (the
 /// masthead above says it), so inside the dropped sheet it is nothing.
@@ -60,12 +64,6 @@ class KitReaderIdentity extends StatelessWidget {
     final t = Tokens.of(context);
     final title = doc.title.isEmpty ? 'Untitled' : doc.title;
     final kind = kitTypeLabel(doc.type);
-    final cloth = shelf == null
-        ? null
-        : AppColors.shelfColor(
-            shelf!.color,
-            dark: t.isDark,
-          ); // pair-ok: a shelf's stored colour is a fixed data token
     return Container(
       key: const ValueKey('rx-identity'),
       padding: const EdgeInsets.only(bottom: 18),
@@ -76,7 +74,7 @@ class KitReaderIdentity extends StatelessWidget {
         children: [
           SizedBox(
             width: 52,
-            child: KitCover(doc: doc, shelf: cloth),
+            child: KitCover(doc: doc, shelf: shelf?.color),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -84,15 +82,10 @@ class KitReaderIdentity extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '$kind · ${kitShelfWord(doc, shelf, refused: KitShelvesRead.of(context).read == ShelvesRead.failed)}'
-                      .toUpperCase(),
+                  '$kind · ${kitShelfWord(doc, shelf, refused: KitShelvesRead.of(context).read == ShelvesRead.failed)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTheme.mono(
-                    fontSize: 10.5,
-                    letterSpacing: 0.14 * 10.5,
-                    color: t.accentText,
-                  ),
+                  style: KitText.label(context),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -153,11 +146,12 @@ class KitPeekWait extends StatelessWidget {
 }
 
 /// The byline in the masthead's byline slot (`screens/reader.md` §Header):
-/// author · publish date · source host · reading time, each optional, the
-/// row absent when none apply. The standfirst's italic serif — 20/30
+/// author · publish date · source host · reading time, each optional; with
+/// none of them the slot keeps its room. The standfirst's italic serif — 20/30
 /// `--fg-lede` (17/26 on a phone), 14 under the title; the author in `--fg`
 /// 500, the host in `--accent-text` with its external glyph, the only part
-/// that links (to `source_url`).
+/// that links (to `source_url`). A part holds together: one that does not fit
+/// its line goes to the next, with the dot before it.
 class KitReaderByline extends StatelessWidget {
   final String? author;
   final String? published;
@@ -182,12 +176,12 @@ class KitReaderByline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (isEmpty) return const SizedBox.shrink();
     final t = Tokens.of(context);
     // A phone's byline, and a short screen's (its masthead is the phone's
     // tightened, §26): 17/26, 8 under the title there.
     final phone = KitD.phoneMast(context);
-    final short = KitD.short(context);
+    final top = KitD.short(context) ? 8.0 : 14.0;
+    if (isEmpty) return SizedBox(height: top);
     final base = AppTheme.serif(
       SerifRole.aside,
       t,
@@ -196,17 +190,26 @@ class KitReaderByline extends StatelessWidget {
       fontStyle: FontStyle.italic,
       color: t.fgLede,
     );
-    final parts = <InlineSpan>[];
+    final parts = <Widget>[];
     void add(InlineSpan s) {
-      if (parts.isNotEmpty) {
-        parts.add(
-          TextSpan(
-            text: '  ·  ',
-            style: base.copyWith(color: t.fgSubtle),
-          ),
-        );
-      }
-      parts.add(s);
+      final said = Text.rich(TextSpan(style: base, children: [s]));
+      parts.add(parts.isEmpty
+          ? said
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                ExcludeSemantics(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child:
+                        Text('·', style: base.copyWith(color: t.fgSubtle)),
+                  ),
+                ),
+                Flexible(child: said),
+              ],
+            ));
     }
 
     if (author != null) {
@@ -253,8 +256,8 @@ class KitReaderByline extends StatelessWidget {
     }
     if (readingTime != null) add(TextSpan(text: readingTime));
     return Padding(
-      padding: EdgeInsets.only(top: short ? 8 : 14),
-      child: Text.rich(TextSpan(children: parts), style: base),
+      padding: EdgeInsets.only(top: top),
+      child: Wrap(children: parts),
     );
   }
 }
@@ -278,7 +281,7 @@ class KitReaderMastNote extends StatelessWidget {
 
 /// Stats, then **Finish** (§Finishing a document): *Mark finished* / *Mark
 /// unfinished* as a full-width SECONDARY button — the page's one brick button
-/// is its action — with its note in italic serif 14/21 `--fg-lede` under it
+/// is its action — with its note in sans 14/1.45 `--fg-lede` under it
 /// and its §14.2 refusal beside it. 16 under what precedes it.
 class KitReaderFinish extends StatelessWidget {
   final String label;
@@ -298,7 +301,6 @@ class KitReaderFinish extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Tokens.of(context);
     return Padding(
       padding: const EdgeInsets.only(top: 16),
       child: Column(
@@ -312,15 +314,10 @@ class KitReaderFinish extends StatelessWidget {
             onPressed: onPressed,
           ),
           const SizedBox(height: 8),
-          Text(
-            note,
-            style: AppTheme.serif(
-              SerifRole.aside,
-              t,
-              fontSize: 14,
-              height: 21 / 14,
-              fontStyle: FontStyle.italic,
-              color: t.fgLede,
+          KitPretty(
+            child: Text(
+              note,
+              style: KitText.said(context, fontSize: 14, height: 1.45),
             ),
           ),
           if (error != null) ...[
@@ -388,7 +385,7 @@ class KitReadingBreakdown extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Eyebrow('How these passages reached you'),
+            const KitLabel('How these passages reached you'),
             const SizedBox(height: 4),
             Text(
               'Ways overlap — a passage can arrive more than one way.',
@@ -417,23 +414,19 @@ class KitReadingBreakdown extends StatelessWidget {
   }
 }
 
-/// The Summary's lede: serif 22/34 at most 60ch (19/30 on a phone), the
-/// italic lede the panel's note is, at the size D gives the first section.
+/// The Summary's lede: the panel's note voice (sans 450, `--fg-lede`) at the
+/// size D gives the first section, 22/34 at most 60ch (19/30 on a phone).
 class KitSummaryLede extends StatelessWidget {
   final String text;
   const KitSummaryLede(this.text, {super.key});
 
   @override
   Widget build(BuildContext context) {
-    final t = Tokens.of(context);
     final phone = KitD.phone(context);
-    final style = AppTheme.serif(
-      SerifRole.aside,
-      t,
+    final style = KitText.said(
+      context,
       fontSize: phone ? 19 : 22,
-      height: (phone ? 30 : 34) / (phone ? 19 : 22),
-      fontStyle: FontStyle.italic,
-      color: t.fgLede,
+      height: phone ? 30 / 19 : 34 / 22,
     );
     return Align(
       alignment: Alignment.centerLeft,
@@ -541,7 +534,7 @@ class KitReaderSection extends StatelessWidget {
 }
 
 /// Where a History row came from, when it is not the reader's own reading
-/// (`.history-origin`; reader.md §History, F-191): mono 10 caps at 0.08em in
+/// (`.history-origin`; reader.md §History, F-191): a small label in
 /// `--fg-subtle`, on a hairline pill (`--border`, inset), 2 down to sit on
 /// the label's line.
 class KitOriginTag extends StatelessWidget {
@@ -559,8 +552,8 @@ class KitOriginTag extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: t.border),
       ),
-      child: Text(label.toUpperCase(),
-          style: KitText.monoCaps(context, letterSpacing: 0.08)),
+      child: Text(label,
+          style: KitText.labelSmall(context, color: Tokens.of(context).fgSubtle)),
     );
   }
 }
@@ -673,6 +666,325 @@ class _KitReadFootActionState extends State<KitReadFootAction> {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Where a browser hangs a list's disc on an item's first line, worked out
+/// from the face's ascent and descent as the browser does it.
+class KitListDisc {
+  /// Its diameter.
+  final double size;
+
+  /// From its left edge to the words.
+  final double before;
+
+  /// From the top of the line to its top.
+  final double top;
+
+  const KitListDisc._(this.size, this.before, this.top);
+
+  factory KitListDisc.of(
+      {required double fontSize, required double line, required bool serif}) {
+    final (up, down) = serif ? (1.036, .335) : (1.005, .295);
+    final ascent = (up * fontSize).round();
+    final descent = (down * fontSize).round();
+    final reach = ascent * 2 ~/ 3;
+    return KitListDisc._(
+      ((reach + 1) ~/ 2).toDouble(),
+      reach + 7,
+      (line - ascent - descent) / 2 + 3 * (ascent - reach) ~/ 2,
+    );
+  }
+}
+
+/// The mark of an html list's item, where a browser hangs it ([KitListDisc]):
+/// a disc, or a [ring] for a list inside a list. The glyphs are Geist's, whose
+/// round shapes start .045 of an em into an advance of .844, are .754 across
+/// and stand with their middle .357 over the baseline; flutter_html sets the
+/// mark's box against the item's edge and its top at the first line's. A
+/// ring's line stands half outside its disc.
+Marker kitListMark({
+  required double fontSize,
+  required double line,
+  required bool serif,
+  bool ring = false,
+}) {
+  final disc = KitListDisc.of(fontSize: fontSize, line: line, serif: serif);
+  final edge = ring ? 1.0 : 0.0;
+  final across = disc.size + edge;
+  final size = across / .754;
+  final baseline = disc.top + disc.size / 2 + .357 * size;
+  return Marker(
+    content: Content(ring ? '○' : '●'),
+    style: Style(
+      fontFamily: AppTheme.fontSans,
+      fontWeight: FontWeight.w400,
+      fontSize: FontSize(size),
+      // Half of a letter's spacing stands on each side of it.
+      letterSpacing: 2 * (disc.before + edge / 2 - across - .045 * size),
+      // Geist gives 1.005 of its 1.3 to what stands over the baseline, and
+      // half of what the line is taller than that stands above it.
+      lineHeight: LineHeight(2 * baseline / size - .71),
+    ),
+  );
+}
+
+/// One item of a bulleted list: the words [indent] in, and the disc before
+/// them in the words' own color.
+class KitDiscItem extends StatelessWidget {
+  final String text;
+  final TextStyle style;
+  final double indent;
+
+  const KitDiscItem(this.text,
+      {super.key, required this.style, required this.indent});
+
+  @override
+  Widget build(BuildContext context) {
+    final size = style.fontSize!;
+    final disc = KitListDisc.of(
+      fontSize: size,
+      line: (style.height ?? 1.2) * size,
+      serif: style.fontFamily == AppTheme.fontSerif,
+    );
+    return Stack(children: [
+      Padding(
+        padding: EdgeInsets.only(left: indent),
+        child: KitPretty(child: Text(text, style: style)),
+      ),
+      Positioned(
+        left: indent - disc.before,
+        top: disc.top,
+        width: disc.size,
+        height: disc.size,
+        child: DecoratedBox(
+          decoration: BoxDecoration(color: style.color, shape: BoxShape.circle),
+        ),
+      ),
+    ]);
+  }
+}
+
+/// `.panel-bar` — what a panel says at the left and its controls at the right,
+/// 12 apart. A control that does not fit beside it goes under it, 8 below and
+/// from the left; under a line that fills the bar, at the right.
+class KitPanelBar extends MultiChildRenderObjectWidget {
+  KitPanelBar({super.key, required Widget lead, required List<Widget> controls})
+      : super(children: [lead, ...controls]);
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderPanelBar();
+}
+
+class _BarSlot extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderPanelBar extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _BarSlot>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _BarSlot> {
+  static const double _gap = 12;
+  static const double _lineGap = 8;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _BarSlot) child.parentData = _BarSlot();
+  }
+
+  @override
+  void performLayout() {
+    final width = constraints.maxWidth;
+    final lead = firstChild!;
+    final loose = BoxConstraints(maxWidth: width);
+    // The space that pushes the controls to the right stands after the lead
+    // where there is any left on its line, and opens the next line where not.
+    final spacerUnder =
+        lead.getMaxIntrinsicWidth(double.infinity) + _gap > width;
+    lead.layout(loose, parentUsesSize: true);
+    final lines = <List<RenderBox>>[
+      [lead]
+    ];
+    var used = lead.size.width;
+    for (var c = childAfter(lead); c != null; c = childAfter(c)) {
+      c.layout(loose, parentUsesSize: true);
+      // The spacer has no width of its own, only the gap before it.
+      final spacer = lines.length == 1 && !spacerUnder && lines.first.length == 1;
+      final next = used + (spacer ? 2 : 1) * _gap + c.size.width;
+      if (next > width || (spacerUnder && lines.length == 1)) {
+        lines.add([c]);
+        used = c.size.width + (spacerUnder && lines.length == 2 ? _gap : 0);
+      } else {
+        lines.last.add(c);
+        used = next;
+      }
+    }
+    var y = 0.0;
+    for (final (i, line) in lines.indexed) {
+      if (i > 0) y += _lineGap;
+      final high = line.map((c) => c.size.height).reduce(math.max);
+      final pushed = i == (spacerUnder ? 1 : 0);
+      var x = 0.0;
+      if (pushed) {
+        final controls = i == 0 ? line.skip(1) : line;
+        x = width -
+            controls.fold(0.0, (w, c) => w + c.size.width) -
+            _gap * math.max(0, controls.length - 1);
+      }
+      for (final c in line) {
+        final at = identical(c, lead) ? 0.0 : x;
+        (c.parentData! as _BarSlot).offset =
+            Offset(at, y + (high - c.size.height) / 2);
+        if (!identical(c, lead) || !pushed) x += c.size.width + _gap;
+      }
+      y += high;
+    }
+    size = constraints.constrain(Size(width, y));
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
+}
+
+/// What the manuscript draws its own way: a picture (`.ms-body img`), at its
+/// own width up to the column's, in a 1px `--border` at `--r-sm`, opening full
+/// size at a tap; code set as a block (`.ms-body pre`), whose long lines
+/// scroll sideways; and an extractor's note inside a sentence (§17.2), in text
+/// of [size]. The blocks take the margins the page's styles left them.
+List<HtmlExtension> kitManuscriptBlocks(
+  BuildContext context, {
+  required double size,
+  required TextStyle altStyle,
+  void Function(String url, String? alt)? onOpen,
+}) {
+  EdgeInsets around(ExtensionContext block) {
+    final m = block.style?.margin;
+    return EdgeInsets.only(
+        top: m?.top?.value ?? 0, bottom: m?.bottom?.value ?? 0);
+  }
+
+  return [
+    kitMarkInHtml(context, size: size),
+    ImageExtension(
+      handleAssetImages: false,
+      handleDataImages: false,
+      builder: (picture) => Padding(
+        padding: around(picture),
+        child: _ManuscriptPicture(
+          src: picture.attributes['src'] ?? '',
+          alt: picture.attributes['alt'],
+          altStyle: altStyle,
+          onOpen: onOpen,
+        ),
+      ),
+    ),
+    MatcherExtension(
+      matcher: (block) => block.elementName == 'pre',
+      builder: (block) => Padding(
+        padding: around(block),
+        child: _ManuscriptCode(
+          (block.element?.text ?? '').trimRight(),
+          // `.ms-body code { font-size: .9em }` inside the block's 14.
+          size: block.elementChildren.length == 1 &&
+                  block.elementChildren.first.localName == 'code'
+              ? 12.6
+              : 14,
+        ),
+      ),
+    ),
+  ];
+}
+
+class _ManuscriptPicture extends StatelessWidget {
+  final String src;
+  final String? alt;
+  final TextStyle altStyle;
+  final void Function(String url, String? alt)? onOpen;
+
+  const _ManuscriptPicture({
+    required this.src,
+    required this.alt,
+    required this.altStyle,
+    required this.onOpen,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    Widget framed(Widget child) => Container(
+          decoration: BoxDecoration(
+            borderRadius: AppRadius.smR,
+            border: Border.all(color: t.border),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: child,
+        );
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      heightFactor: 1,
+      child: GestureDetector(
+        onTap: onOpen == null ? null : () => onOpen!(src, alt),
+        child: Semantics(
+          image: true,
+          label: alt,
+          child: Image.network(
+            src,
+            frameBuilder: (_, child, _, _) => framed(child),
+            // A picture that will not load says what it was.
+            errorBuilder: (_, _, _) => framed(
+              Padding(
+                padding: const EdgeInsets.all(2),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  KitIcon(Icons.broken_image_outlined,
+                      size: 16, color: t.fgSubtle),
+                  if ((alt ?? '').isNotEmpty) ...[
+                    const SizedBox(width: 4),
+                    Flexible(child: Text(alt!, style: altStyle)),
+                  ],
+                ]),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ManuscriptCode extends StatelessWidget {
+  final String code;
+  final double size;
+  const _ManuscriptCode(this.code, {required this.size});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: t.surfaceSunken,
+        borderRadius: AppRadius.smR,
+        border: Border.all(color: t.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      // scroll-secondary: a block of code, inside the reader's page
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Text(
+          code,
+          softWrap: false,
+          style: AppTheme.mono(
+              fontSize: size,
+              fontWeight: FontWeight.w400,
+              height: 1.55,
+              color: t.fg),
         ),
       ),
     );

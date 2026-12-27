@@ -229,7 +229,7 @@ void main() {
         _chunk('m0', 'd-mass', 0, auto: ['mass']),
       ]);
       expect(find.text('Passages from other sources'), findsOneWidget);
-      expect(find.text('1 PASSAGE'), findsOneWidget);
+      expect(find.text('1 passage'), findsOneWidget);
       final rows = tester.widgetList<KitEchoRow>(find.byType(KitEchoRow));
       expect(rows, hasLength(1));
       final echo = rows.single.echo;

@@ -10,33 +10,25 @@
 // reads the page, so the same page lays the same line.
 import 'dart:math' as math;
 import 'dart:typed_data';
-import 'dart:ui' show Offset;
 
+import '../widgets/kit/pen.dart';
 import 'spacing.dart';
 
-double inkClamp(double v, [double a = 0, double b = 1]) => v < a ? a : (v > b ? b : v);
-double inkMix(double a, double b, double t) => a + (b - a) * t;
+export '../widgets/kit/pen.dart' show inkCap, inkClamp, inkMix, inkStem;
+
 double inkSoft(double t) => t * t * (3 - 2 * t);
 double inkInOut(double t) => t < 0.5 ? 4 * t * t * t : 1 - math.pow(2 - 2 * t, 3) / 2;
-
-/// The quill's own art is 512 square: its nib's centre is at [inkCap], and its
-/// shaft is this share of its width. A line as thick as the shaft is the shaft.
-const Offset inkCap = Offset(24.11, 486.19);
-const double inkStem = 48 / 512;
 
 /// How far right of its nib the feather begins, [h] above it, in shares of the
 /// quill's size: never less than this.
 double _featherAt(double h) => math.max(0.078, h - 0.44);
 
-/// Samples this far apart; the rule under the menu, this thick.
-const double _step = 6, _rule = 4;
-
-/// JavaScript's: a half goes up.
-double _round(double v) => (v + 0.5).floorToDouble();
+/// The rule under the menu, this thick.
+const double _rule = 4;
 
 /// A run along an axis is as crisp as a box: an even thickness, laid on a whole
 /// pixel, so neither edge falls between two.
-double _even(double w) => 2 * _round(w / 2);
+double _even(double w) => 2 * inkRound(w / 2);
 
 /// The days a passage comes back when it is known every time: Study's own
 /// schedule, computed, never typed in.
@@ -48,91 +40,6 @@ final List<int> inkDays = () {
   return st.seen.sublist(1);
 }();
 
-typedef _Pt = (double, double);
-
-/// Lays samples down one after another. Thickness and quill size travel to what
-/// [thick] last asked for over the distance it was given.
-class _Pen {
-  final xs = <double>[], ys = <double>[], ws = <double>[], qs = <double>[], at = <double>[];
-  double x = 0, y = 0, w = 0, q = 0, len = 0, _toW = 0, _toQ = 0, _over = 0;
-
-  void raw(double nx, double ny, double nw, double nq) {
-    if (at.isNotEmpty) len += _hypot(nx - x, ny - y);
-    x = nx;
-    y = ny;
-    w = nw;
-    q = nq;
-    xs.add(x);
-    ys.add(y);
-    ws.add(w);
-    qs.add(q);
-    at.add(len);
-  }
-
-  void put(double nx, double ny) {
-    var nw = _toW, nq = _toQ;
-    if (_over > 0 && at.isNotEmpty) {
-      final d = _hypot(nx - x, ny - y), k = math.min(1.0, d / _over);
-      nw = w + (_toW - w) * k;
-      nq = q + (_toQ - q) * k;
-      _over -= d;
-    }
-    raw(nx, ny, nw, nq);
-  }
-
-  void thick(double nw, [double dist = 0, double? nq]) {
-    _toW = nw;
-    _toQ = nq ?? nw / inkStem;
-    _over = dist;
-    if (dist == 0) {
-      w = _toW;
-      q = _toQ;
-    }
-  }
-
-  void line(double nx, double ny, [double step = _step]) {
-    final x0 = x, y0 = y, n = math.max(1, (_hypot(nx - x0, ny - y0) / step).ceil());
-    for (var i = 1; i <= n; i++) {
-      put(x0 + (nx - x0) * i / n, y0 + (ny - y0) * i / n);
-    }
-  }
-
-  void arc(double cx, double cy, double r, double a0, double a1) {
-    final n = math.max(3, ((a1 - a0).abs() * r / _step).ceil());
-    for (var i = 1; i <= n; i++) {
-      final a = a0 + (a1 - a0) * i / n;
-      put(cx + r * math.cos(a), cy + r * math.sin(a));
-    }
-  }
-
-  /// Straight runs with rounded corners, like a transit map.
-  void route(List<_Pt> pts, double r) {
-    for (var i = 0; i < pts.length; i++) {
-      final (px, py) = pts[i];
-      if (i + 1 >= pts.length) {
-        line(px, py);
-        return;
-      }
-      final next = pts[i + 1];
-      final a = _or1(_hypot(px - x, py - y)), b = _or1(_hypot(next.$1 - px, next.$2 - py));
-      final ux = (px - x) / a, uy = (py - y) / a, vx = (next.$1 - px) / b, vy = (next.$2 - py) / b;
-      final cross = ux * vy - uy * vx, th = math.acos(inkClamp(ux * vx + uy * vy, -1, 1));
-      if (th < 0.02) {
-        line(px, py);
-        continue;
-      }
-      final t = math.min(math.min(r * math.tan(th / 2), a * 0.98), b * (i + 2 < pts.length ? 0.5 : 0.98));
-      final big = t / math.tan(th / 2), s = cross.sign;
-      line(px - ux * t, py - uy * t);
-      final cx = x - uy * big * s, cy = y + ux * big * s, a0 = math.atan2(y - cy, x - cx);
-      arc(cx, cy, big, a0, a0 + th * s);
-    }
-  }
-}
-
-double _hypot(double a, double b) => math.sqrt(a * a + b * b);
-double _or1(double v) => v == 0 ? 1 : v;
-
 /// The parts of the line that only depend on the window: its margins, its
 /// corners, its everyday thickness.
 class InkFrame {
@@ -141,7 +48,7 @@ class InkFrame {
   const InkFrame._(this.small, this.narrow, this.g, this.left, this.right, this.quill, this.ink, this.first, this.r);
 
   factory InkFrame(double w, double gut) {
-    final small = w <= 620, g = _round(small ? gut * 0.36 : gut * 0.5);
+    final small = w <= 620, g = inkRound(small ? gut * 0.36 : gut * 0.5);
     final ink = _even(inkClamp(w * 0.1, 84, 152) * inkStem);
     return InkFrame._(small, w <= 1000, g, g, w - g, ink / inkStem, ink, _even(ink * 0.72), small ? 24 : inkClamp(g * 1.35, 32, 64));
   }
@@ -274,7 +181,7 @@ class InkLine {
   factory InkLine.lay(InkPlaces m) {
     final w = m.w, h = m.h, gut = m.gut, f = InkFrame(w, gut), small = f.small, narrow = f.narrow, g = f.g, r = f.r;
     final xl = f.left, xr = f.right, w1 = f.ink, q1 = f.quill;
-    final p = _Pen(), knots = <(double, double)>[], passes = <(double, InkPass, int)>[];
+    final p = InkPen(), knots = <(double, double)>[], passes = <(double, InkPass, int)>[];
     var side = 1; // which margin the line is in: 1 the right, -1 the left
     double sx() => side > 0 ? xr : xl;
     void turn(double x, double y) => p.route([(x, y), (x, y + r * 1.02)], r); // on to the margin, and round the corner
@@ -296,7 +203,7 @@ class InkLine {
 
     // From the top: a rule under the menu, from the words' margin to the other one, round the corner and down the side of
     // the film. It is thinner there, so that the quill beside a film at work is a small one, and stands whole in the margin.
-    final cy = _round(m.say.y + (m.h1 - m.say.y) * 0.42), by = m.menu + _rule / 2, qf = f.first / inkStem;
+    final cy = inkRound(m.say.y + (m.h1 - m.say.y) * 0.42), by = m.menu + _rule / 2, qf = f.first / inkStem;
     p.thick(_rule, 0, qf);
     p.put(gut, by);
     p.line(xr - r, by);
@@ -316,7 +223,7 @@ class InkLine {
     turn(xl, cy);
     final over = p.len;
     final w0 = _even((small ? w * 0.54 : (narrow ? w * 0.46 : math.min(w * 0.345, m.say.h * 0.62))) * inkStem);
-    final q0 = w0 / inkStem, top = _round(m.shelf.b);
+    final q0 = w0 / inkStem, top = inkRound(m.shelf.b);
     // along a baseline, and up into the quill whose feather ends at [right]
     void up(double q, double base, double right) {
       final k = q * 0.3, d = q * 0.06, nx = right - 0.955 * q, ny = base - 0.2929 * k - 0.7071 * d, x0 = nx - 0.7071 * (k + d);
@@ -327,7 +234,7 @@ class InkLine {
 
     // thicker as it goes, its top edge level: the covers stand on it
     void swell(double x, double wB, double qB) {
-      final x0 = p.x, wA = p.w, qA = p.q, n = ((x - x0).abs() / _step).ceil();
+      final x0 = p.x, wA = p.w, qA = p.q, n = ((x - x0).abs() / inkStepLength).ceil();
       for (var i = 1; i <= n; i++) {
         final t = i / n, k = inkMix(wA, wB, inkSoft(t));
         p.raw(x0 + (x - x0) * t, top + k / 2, k, inkMix(qA, qB, inkSoft(t)));
@@ -339,9 +246,9 @@ class InkLine {
     final shelf = p.len, stood = p.xs.length - 1;
     if (narrow) {
       // a narrow page: round the end of the shelf and back over it
-      final right = w - g * 0.6, nx = right - 0.955 * q0, k = q0 * 0.15, yT = _round(m.shelf.y) - w0 / 2 - 16;
+      final right = w - g * 0.6, nx = right - 0.955 * q0, k = q0 * 0.15, yT = inkRound(m.shelf.y) - w0 / 2 - 16;
       final xN = nx + 0.7071 * k - 0.7071 * q0 * 0.05, b0 = top + w0 / 2;
-      final xe = _round(small ? w - w0 * 0.9 : w - gut * 0.5), rr = small ? 26.0 : 46.0;
+      final xe = inkRound(small ? w - w0 * 0.9 : w - gut * 0.5), rr = small ? 26.0 : 46.0;
       swell(xe - rr * 1.6, w0, q0);
       p.route([(xe, b0), (xe, yT), (xN, yT)], rr);
       p.arc(xN, yT - k, k, math.pi / 2, math.pi * 1.25);
@@ -385,7 +292,7 @@ class InkLine {
     }
     var gap = (s0, s0); // the run between the first quill and the first shelf
     for (var k = 0; k < rows.length; k++) {
-      final y = _round(rows[k].y - 1) + w1 / 2, from = p.xs.length - 1, far = side > 0 ? xl : xr;
+      final y = inkRound(rows[k].y - 1) + w1 / 2, from = p.xs.length - 1, far = side > 0 ? xl : xr;
       p.route([(sx(), y), (sx() - side * r * 2, y)], r);
       if (k == 0) gap = (s0, p.len - r * 3);
       here(y, 0.84);
@@ -396,11 +303,11 @@ class InkLine {
     }
 
     // the answers: the ink spreads until it is as wide as a line of type
-    final kw = _even(m.keys[0].h * (small ? 1.12 : 1.04)), wl = _round(math.min(xl, gut - (small ? 7 : 13) - kw / 2));
+    final kw = _even(m.keys[0].h * (small ? 1.12 : 1.04)), wl = inkRound(math.min(xl, gut - (small ? 7 : 13) - kw / 2));
     double wide(int s) => s > 0 ? w - wl : wl; // so wide a stroke keeps clear of the words, and runs off the page
     var askFrom = 0.0;
     for (var n = 0; n < m.keys.length; n++) {
-      final k = m.keys[n], y = _round(k.y + k.h * 0.53), from = p.xs.length - 1, far = wide(-side);
+      final k = m.keys[n], y = inkRound(k.y + k.h * 0.53), from = p.xs.length - 1, far = wide(-side);
       if (n == 0) {
         p.line(sx(), y - r * 3.4);
         askFrom = p.len;
@@ -421,7 +328,7 @@ class InkLine {
     // the letter: the ink goes in under the paper and comes out as words
     void cross(double at, double k) {
       // down the margin to the corner, and only then over: the pen stays in the window
-      final to = side > 0 ? xl : xr, y = _round(at);
+      final to = side > 0 ? xl : xr, y = inkRound(at);
       p.line(sx(), y - r * 1.1);
       here(p.y, 0.95);
       p.route([(sx(), y), (to, y), (to, y + r * 1.2)], r);
@@ -433,7 +340,7 @@ class InkLine {
     final lines = <({double y, double base, List<int> on})>[];
     for (var n = 0; n < m.words.length; n++) {
       final b = m.words[n];
-      if (lines.isEmpty || (lines.last.y - b.y).abs() > 8) lines.add((y: b.y, base: _round(b.y + b.h * 0.78), on: []));
+      if (lines.isEmpty || (lines.last.y - b.y).abs() > 8) lines.add((y: b.y, base: inkRound(b.y + b.h * 0.78), on: []));
       lines.last.on.add(n);
     }
     double edge(({double y, double base, List<int> on}) l, [bool end = false]) => end ? m.words[l.on.last].r + 3 : m.words[l.on.first].x - 4;
@@ -459,14 +366,14 @@ class InkLine {
     // of it and back to the margin, its feather clear of the words all the way
     final (double, double) read;
     {
-      final base = p.y, q = p.q, k = _round(q * 0.2);
+      final base = p.y, q = p.q, k = inkRound(q * 0.2);
       var x = p.x + 40;
       for (final l in lines) {
         final up = (base + k - l.base) / q - 0.06;
         x = math.max(x, up > 0.95 ? 0 : edge(l, true) + 9 - _featherAt(up) * q);
       }
-      x = _round(x);
-      final y = _round(math.max(m.page + (small ? 40 : 54), base + q * 0.95 + 14));
+      x = inkRound(x);
+      final y = inkRound(math.max(m.page + (small ? 40 : 54), base + q * 0.95 + 14));
       p.line(x - k, base);
       p.arc(x - k, base + k, k, -math.pi / 2, 0);
       final from = p.len;
@@ -480,7 +387,7 @@ class InkLine {
     // study: one hop to a wait
     final places = hopPlaces(w: w, gut: gut, x: m.hops.x, h: m.hops.h);
     if (!small) {
-      final y = _round(m.hops.b - m.hops.lab - 20) - w1 / 2;
+      final y = inkRound(m.hops.b - m.hops.lab - 20) - w1 / 2;
       p.line(xl, y);
       here(y, 0.96);
       var a = xl;
@@ -522,7 +429,7 @@ class InkLine {
     p.thick(_even(w1 * 0.8), 200, q1);
     {
       final k = small ? 21.0 : math.min(58.0, w * 0.04), n = small ? 5 : 4;
-      final yc = _round(small ? (m.faqHead.b + m.faq) / 2 + k * 0.9 : m.faqHead.b - 4);
+      final yc = inkRound(small ? (m.faqHead.b + m.faq) / 2 + k * 0.9 : m.faqHead.b - 4);
       final a0 = side > 0 ? xr - r * 1.6 : xl + r * 1.6;
       final a1 = small ? xr - r * 1.6 : math.max(a0 - (xr - m.faqHead.x) * 0.42, m.faqHead.r + k * 1.6 + 40);
       final dir = (a1 - a0).sign, v = (a1 - a0).abs() / (n * 2 * math.pi);
@@ -535,7 +442,7 @@ class InkLine {
       }
       here(yc, small ? 0.77 : 0.66); // on a phone it runs under the heading, and is quick about it
       if (dir < 0) {
-        final q = _round(k * 1.44) / 2;
+        final q = inkRound(k * 1.44) / 2;
         p.arc(p.x, yc + q, q, -math.pi / 2, -math.pi * 1.5);
         p.route([(xr, yc + 2 * q), (xr, yc + 2 * q + r * 1.2)], r);
       } else {
@@ -547,7 +454,7 @@ class InkLine {
 
     // and home: the line thickens and is the quill again
     final w9 = _even((small ? math.min(w * 0.7, 280) : math.min(w * 0.38, m.close.h * 0.62)) * inkStem), q9 = w9 / inkStem;
-    final b9 = _round(m.close.b) - (small ? 44 : 60) - w9 / 2;
+    final b9 = inkRound(m.close.b) - (small ? 44 : 60) - w9 / 2;
     p.thick(w1, 200, q1);
     if (side > 0) cross(m.close.y + (small ? 50 : 70), 0.86);
     p.line(xl, b9 - (small ? r * 4 : math.min(r * 4, w * 0.1)));
@@ -622,36 +529,13 @@ class InkLine {
   int get length => x.length;
 
   /// How far along the pen is with the page scrolled to [y].
-  double reach(double y) {
-    if (y <= knots[0].$2) return knots[0].$1;
-    var i = 0;
-    while (i < knots.length - 2 && knots[i + 1].$2 < y) {
-      i++;
-    }
-    final (l0, t0) = knots[i];
-    final (l1, t1) = knots[i + 1];
-    return y >= t1 ? l1 : l0 + (l1 - l0) * (y - t0) / (t1 - t0);
-  }
+  double reach(double y) => inkReach(knots, y);
 
   /// The first sample at or past [s].
-  int find(double s) {
-    var a = 0, b = at.length - 1;
-    while (a < b) {
-      final c = (a + b) >> 1;
-      if (at[c] < s) {
-        a = c + 1;
-      } else {
-        b = c;
-      }
-    }
-    return a;
-  }
+  int find(double s) => inkFind(at, s);
 
   /// Where the pen is [s] along: its nib, and how big the quill is there.
-  ({double x, double y, double q}) pose(double s) {
-    final i = math.max(1, find(s)), k = inkClamp((s - at[i - 1]) / _or1(at[i] - at[i - 1]));
-    return (x: inkMix(x[i - 1], x[i], k), y: inkMix(y[i - 1], y[i], k), q: q[i]);
-  }
+  ({double x, double y, double q}) pose(double s) => inkPose(x, y, q, at, s);
 
   /// Whether the pen is coming down a margin, where it stands upright, clear of
   /// the words.

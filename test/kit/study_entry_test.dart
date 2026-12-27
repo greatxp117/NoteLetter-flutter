@@ -1,6 +1,7 @@
 // F-153 / F-154 — Study's two ways in (5.49.0, spec/features/
 // study-entry-points.md; Xavier's ruling 9 of 2026-11-02): Home's study band
-// (screens/library.md §Composition item 4) and the source page's *Study this*
+// (screens/library.md §Composition item 4, a phone's: across a desk the ledger
+// under the letter opens the session) and the source page's *Study this*
 // (screens/reader.md §Study this), with the pre-filled new-program editor it
 // opens (screens/study.md). Web's twin is tests/contract/study-entry.test.js.
 import 'dart:convert';
@@ -156,6 +157,10 @@ Future<GoRouter> _pumpFromSource(
   return router;
 }
 
+/// The way back to the source it came from, by its name — which the name field
+/// and the source's own row say too.
+final _crumb = find.widgetWithText(KitDBackControl, 'Meditations');
+
 Future<void> _tapVisible(WidgetTester tester, Finder f) async {
   await tester.ensureVisible(f);
   await tester.pumpAndSettle();
@@ -291,6 +296,31 @@ void main() {
 
   group('Home’s study band (F-153)', () {
     final docs = [homeDoc('a', title: 'A volume')];
+    // Where the running head is a phone's bar (web `useRunningHead`).
+    const phone = Size(390, 2400);
+
+    testWidgets('across a desk there is no band: the ledger under the letter '
+        'counts the questions and opens the session', (tester) async {
+      await pumpHome(
+        tester,
+        HomeReads(docs: docs, sessions: [_session()]),
+        inbox: homeInbox(),
+      );
+      expect(find.byKey(const ValueKey('hm-due')), findsNothing);
+      expect(find.byType(KitStudyBand), findsNothing);
+      final row = find.text('Deep study · Stoic ethics');
+      expect(row, findsOneWidget);
+      expect(
+        tester.getTopLeft(row).dy,
+        greaterThan(
+          tester.getTopLeft(find.byKey(const ValueKey('ed-letter'))).dy,
+        ),
+      );
+      expect(
+        find.textContaining('Three questions wait in Deep study'),
+        findsOneWidget,
+      );
+    });
 
     testWidgets('under the letter and above Recently added, with the session’s '
         'words', (tester) async {
@@ -301,13 +331,14 @@ void main() {
           sessions: [_session(at: DateTime.now().millisecondsSinceEpoch)],
         ),
         inbox: homeInbox(),
+        size: phone,
       );
       final band = find.byKey(const ValueKey('hm-due'));
       expect(band, findsOneWidget);
       expect(
         find.descendant(
           of: band,
-          matching: find.textContaining('DEEP STUDY · SENT '),
+          matching: find.textContaining('Deep study · sent '),
         ),
         findsOneWidget,
       );
@@ -334,13 +365,14 @@ void main() {
           .getTopLeft(find.byKey(const ValueKey('ed-letter')))
           .dy;
       final bandY = tester.getTopLeft(band).dy;
-      final recentY = tester.getTopLeft(find.text('Recently added').last).dy;
+      final recentY = tester.getTopLeft(find.byType(KitRecentlyAdded)).dy;
       expect(letterY < bandY && bandY < recentY, isTrue);
-      // The standfirst and the ledger still count the same questions.
+      // The standfirst and the sheet's ledger still count the same questions.
       expect(
         find.textContaining('Three questions wait in Deep study'),
         findsOneWidget,
       );
+      await dropSheet(tester);
       expect(find.text('Deep study · Stoic ethics'), findsOneWidget);
     });
 
@@ -360,6 +392,7 @@ void main() {
           ],
         ),
         inbox: homeInbox(),
+        size: phone,
       );
       final band = find.byKey(const ValueKey('hm-due'));
       expect(
@@ -378,7 +411,7 @@ void main() {
       );
       // No generated_at: the eyebrow is Deep study alone.
       expect(
-        find.descendant(of: band, matching: find.text('DEEP STUDY')),
+        find.descendant(of: band, matching: find.text('Deep study')),
         findsOneWidget,
       );
     });
@@ -393,6 +426,7 @@ void main() {
           sessions: [_session(status: 'generating')],
         ),
         inbox: homeInbox(),
+        size: phone,
       );
       expect(find.byKey(const ValueKey('hm-due')), findsNothing);
       await pumpHome(
@@ -404,6 +438,7 @@ void main() {
           ],
         ),
         inbox: homeInbox(),
+        size: phone,
       );
       expect(find.byKey(const ValueKey('hm-due')), findsNothing);
     });
@@ -415,12 +450,14 @@ void main() {
           tester,
           HomeReads(docs: docs, sessions: null),
           inbox: homeInbox(),
+          size: phone,
         );
         expect(find.byKey(const ValueKey('hm-due')), findsNothing);
         await pumpHome(
           tester,
           HomeReads(docs: docs, failSessions: true),
           inbox: homeInbox(),
+          size: phone,
         );
         expect(find.byKey(const ValueKey('hm-due')), findsNothing);
       },
@@ -478,7 +515,7 @@ void main() {
       await _pumpFromSource(tester, source);
       expect(find.text('A New Program'), findsOneWidget);
       expect(find.text(studyStartedFrom), findsOneWidget);
-      expect(find.text('MEDITATIONS'), findsOneWidget); // the crumb
+      expect(_crumb, findsOneWidget);
       final name = tester.widget<EditableText>(find.byType(EditableText).first);
       expect(name.controller.text, 'Meditations');
       expect(find.text('1 of 10 chosen'), findsOneWidget);
@@ -492,7 +529,7 @@ void main() {
         FirestoreService.instance = _Docs([_doc('d-med', 'Meditations')]);
         final source = _doc('d-med', 'Meditations');
         await _pumpFromSource(tester, source);
-        await _tapVisible(tester, find.text('MEDITATIONS'));
+        await _tapVisible(tester, _crumb);
         expect(find.text('The source page'), findsOneWidget);
         await tester.tap(find.text('The source page'));
         await tester.pumpAndSettle();

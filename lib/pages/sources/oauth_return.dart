@@ -784,9 +784,10 @@ class _ConnectOnReturnState extends State<ConnectOnReturn> {
 // ── The notices. Same masthead, single column, one way on. ──────────────────
 
 /// What a notice says under its masthead: the failure block a refusal
-/// carries, a serif body, a mono log line (only what was measured — the
-/// reason the return carried), the actions (primary, then ghost; stacked
-/// below the one breakpoint), and a connect-again's failure slot.
+/// carries, a serif body, a log line on the sunken ground (only what was
+/// measured — the reason the return carried), the actions (primary, then
+/// ghost; stacked below the one breakpoint, each as wide as the page with its
+/// words at the start), and a connect-again's failure slot.
 class _NoticeColumn extends StatefulWidget {
   final Widget? failure;
   final String? body;
@@ -840,27 +841,27 @@ class _NoticeColumnState extends State<_NoticeColumn> {
     final wide = _wide(context);
     final buttons = <Widget>[
       if (widget.primary != null)
-        KitButton(
+        _tall(KitButton(
           _busy ? 'Connecting' : widget.primary!,
-          center: !wide,
           busy: _busy,
           onPressed: _busy || widget.onPrimary == null ? null : _primary,
-        ),
-      KitButton(
+        )),
+      _tall(KitButton(
         widget.secondary,
         variant: widget.secondaryPrimary
             ? KitButtonVariant.primary
             : KitButtonVariant.ghost,
-        center: !wide,
         onPressed: widget.onSecondary,
-      ),
+      )),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (widget.failure != null) ...[
           widget.failure!,
-          const SizedBox(height: 22),
+          // The actions keep their own 28 from whatever stands over them.
+          if (widget.body != null || widget.log != null)
+            const SizedBox(height: 22),
         ],
         if (widget.body != null)
           ConstrainedBox(
@@ -877,7 +878,7 @@ class _NoticeColumnState extends State<_NoticeColumn> {
               borderRadius: AppRadius.smR,
             ),
             child: Text(widget.log!,
-                style: KitText.monoMeta(context, letterSpacing: 0.06)),
+                style: KitText.count(context, color: t.fgMuted, height: 2)),
           ),
         const SizedBox(height: 28),
         if (wide)
@@ -901,6 +902,10 @@ class _NoticeColumnState extends State<_NoticeColumn> {
     );
   }
 }
+
+/// This page's buttons are 40 tall (`.or-actions .btn`, `.or-note-actions
+/// .btn`), four more than the kit's.
+Widget _tall(KitButton button) => SizedBox(height: 40, child: button);
 
 // ── {Provider}, Connected: what the provider is offering, and the Manifest ──
 
@@ -1160,21 +1165,26 @@ class _ManifestState extends State<_Manifest> {
 
     // `.or-guide` / `.or-fine`: the eye, then the line; the cap line is the
     // same face with no eye.
-    Widget guide(String text, {bool eye = true}) => ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: 62 * KitText.ch(context, fine)),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (eye) ...[
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: KitGlyph(Icons.visibility_outlined,
-                      size: 14, color: t.fgSubtle),
-                ),
-                const SizedBox(width: 9),
+    Widget guide(String text, {bool eye = true}) => Align(
+          alignment: AlignmentDirectional.topStart,
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints:
+                BoxConstraints(maxWidth: 62 * KitText.ch(context, fine)),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (eye) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: KitGlyph(Icons.visibility_outlined,
+                        size: 14, color: t.fgSubtle),
+                  ),
+                  const SizedBox(width: 9),
+                ],
+                Expanded(child: Text(text, style: fine)),
               ],
-              Expanded(child: Text(text, style: fine)),
-            ],
+            ),
           ),
         );
 
@@ -1258,8 +1268,14 @@ class _ManifestState extends State<_Manifest> {
                   onTap: _loading ? null : () => _load(_pageToken)),
             ),
           ),
+        // 22 under the offer; a line with 16 of its own under it (the failed
+        // list, a cap) brings the other 6.
         Padding(
-          padding: const EdgeInsets.only(top: 22),
+          padding: EdgeInsets.only(
+              top: _pageToken == null &&
+                      (capped.isNotEmpty || (_listErr != null && cards.isEmpty))
+                  ? 6
+                  : 22),
           child: guide('Read-only. NoteLetter reads the text of '
               '${notion ? 'these pages' : 'these files'} and never writes '
               'back to $name. Disconnect any time under Manage in the Library.'),
@@ -1271,11 +1287,15 @@ class _ManifestState extends State<_Manifest> {
     final card = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const KitDLabel('Manifest', first: true),
-        KitFigures(top: 0, rows: [
-          (folderSel == 1 ? nouns[0] : nouns[1], '$folderSel'),
-          (fileSel == 1 ? nouns[2] : nouns[3], '$fileSel'),
-        ]),
+        Semantics(
+          header: true,
+          child: Text('Manifest', style: KitText.label(context, color: t.fg)),
+        ),
+        const SizedBox(height: 18),
+        _TallyLine(folderSel, folderSel == 1 ? nouns[0] : nouns[1],
+            bright: true),
+        const SizedBox(height: 12),
+        _TallyLine(fileSel, fileSel == 1 ? nouns[2] : nouns[3]),
         // No File under (5.52.0, ADR-203): the tally, then Keep in sync.
         const SizedBox(height: 18),
         KitSyncSwitch(
@@ -1314,7 +1334,7 @@ class _ManifestState extends State<_Manifest> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              KitButton(
+              _tall(KitButton(
                 _busy
                     ? (_sent != null
                         ? 'Bringing in $_sent of $fileSel '
@@ -1325,17 +1345,15 @@ class _ManifestState extends State<_Manifest> {
                         : n > 0
                             ? 'Bring in ${kitCounted(n, 'item')}'
                             : 'Nothing selected',
-              center: true,
-              busy: _busy,
-              onPressed: n == 0 || _busy || following ? null : _bringIn,
-              ),
+                busy: _busy,
+                onPressed: n == 0 || _busy || following ? null : _bringIn,
+              )),
               const SizedBox(height: 8),
-              KitButton(
+              _tall(KitButton(
                 'Not now',
                 variant: KitButtonVariant.ghost,
-                center: true,
                 onPressed: _busy ? null : _notNow,
-              ),
+              )),
             ],
           ),
         ),
@@ -1348,8 +1366,7 @@ class _ManifestState extends State<_Manifest> {
         Text(
           'Each document’s passages appear under Being cataloged as it is '
           'read. You can leave this page.',
-          style: KitText.lede(context,
-              fontSize: 12.5, height: 18, color: t.fgSubtle),
+          style: KitText.said(context, fontSize: 12.5, height: 1.5, color: t.fgSubtle),
         ),
       ],
     );
@@ -1367,6 +1384,35 @@ class _ManifestState extends State<_Manifest> {
         body: card,
       ),
       child: main,
+    );
+  }
+}
+
+/// A line of the Manifest's tally (`.or-tally .cell`): the count as a heading
+/// figure, then what it counts. The first line's figure is in the page's
+/// bright color.
+class _TallyLine extends StatelessWidget {
+  final int count;
+  final String noun;
+  final bool bright;
+  const _TallyLine(this.count, this.noun, {this.bright = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        Text('$count',
+            style: KitText.title(context,
+                role: SerifRole.heading,
+                fontSize: 27,
+                height: 1,
+                color: bright ? t.accentText : t.fg)),
+        const SizedBox(width: 9),
+        Flexible(child: Text(noun, style: KitText.count(context, height: 2))),
+      ],
     );
   }
 }
@@ -1451,9 +1497,12 @@ class _OfferCard extends StatelessWidget {
           color: lit ? t.accent : t.fgSubtle,
         ),
         const SizedBox(height: 12),
-        Text(item.name, style: KitText.offerName(context)),
+        Text(item.name,
+            style: KitText.offerName(context).copyWith(height: 24 / 14.5)),
         const SizedBox(height: 3),
-        Text(refusal ?? _meta(), style: KitText.note(context, color: t.fgSubtle)),
+        Text(refusal ?? _meta(),
+            style: KitText.note(context, color: t.fgSubtle)
+                .copyWith(height: 24 / 12.5)),
       ],
     );
     final card = Container(
@@ -1471,6 +1520,7 @@ class _OfferCard extends StatelessWidget {
     return Semantics(
       checked: on,
       label: 'Bring in ${item.name}',
+      onTap: onToggle,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -1480,22 +1530,39 @@ class _OfferCard extends StatelessWidget {
           fit: StackFit.passthrough,
           children: [
             card,
-            Positioned(
-              top: 14,
-              right: 14,
-              child: SizedBox(
-                width: 20,
-                height: 20,
-                child: KitCheckbox(
-                  value: on,
-                  onChanged: onToggle,
-                  semanticsLabel: 'Bring in ${item.name}',
-                ),
-              ),
-            ),
+            Positioned(top: 15, right: 15, child: _OfferBox(on)),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The card's tick (`.or-box`): 20 square at the card's corner, filled in the
+/// page's color once ticked. The whole card is what a touch ticks.
+class _OfferBox extends StatelessWidget {
+  final bool on;
+  const _OfferBox(this.on);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    return Container(
+      width: 20,
+      height: 20,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: on ? t.accent : t.surface,
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(color: on ? t.accent : t.borderStrong),
+      ),
+      child: on
+          ? CustomPaint(
+              size: const Size.square(12),
+              painter: KitWebIconPainter(kitWebIcons['IcoCheck']!, t.accentFg,
+                  strokeWidth: 3),
+            )
+          : null,
     );
   }
 }

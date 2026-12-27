@@ -83,9 +83,11 @@ void main() {
             .allMatches(src)
             .length;
       }
-      expect(labels, 3,
-          reason: 'the shelves standfirst, the map legend and the reading '
-              'figures — a count that moves means a label was added or lost');
+      expect(labels, 4,
+          reason: 'the shelves standfirst, the map legend, and the reading '
+              'figures twice: in the Library\'s sheet and, where it has none, '
+              'on its page — a count that moves means a label was added or '
+              'lost');
     });
 
     test('is full at exactly the window, over every row', () {
@@ -116,9 +118,8 @@ void main() {
       await pumpSources(tester,
           SourcesStubService(documents: Stream.value(_library(documentWindow))));
       expect(_libraryFolio(tester), 'The library · 3+ volumes · 0 shelves');
-      // The catalogue's own count, which is a count over the window too
-      // (KitSectionHead draws its meta in capitals).
-      expect(find.text('3+ VOLUMES', skipOffstage: false), findsOneWidget);
+      // The catalog's own count, which is a count over the window too.
+      expect(find.text('3+ volumes', skipOffstage: false), findsOneWidget);
       expect(find.text('Of your most recent 2,000.'), findsOneWidget,
           reason: 'three complete volumes in a full window: the line was '
               'keyed on the complete ones alone, and missed it — and it '
@@ -130,8 +131,8 @@ void main() {
           SourcesStubService(
               documents: Stream.value(_library(documentWindow - 1))));
       expect(_libraryFolio(tester), 'The library · 3 volumes · 0 shelves');
-      expect(find.text('3 VOLUMES', skipOffstage: false), findsOneWidget);
-      expect(find.textContaining('+ VOLUMES', skipOffstage: false), findsNothing);
+      expect(find.text('3 volumes', skipOffstage: false), findsOneWidget);
+      expect(find.textContaining('+ volumes', skipOffstage: false), findsNothing);
       expect(find.textContaining('Of your most recent'), findsNothing);
     });
   });

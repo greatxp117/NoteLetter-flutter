@@ -50,7 +50,7 @@ struct ShelfForm: View {
                     }
                     labelled("What belongs here?") {
                         TextField(
-                            "Optional — a sentence helps NoteLetter recognise what to file here.",
+                            "Optional — a sentence helps NoteLetter recognize what to file here.",
                             text: Binding(
                                 get: { description },
                                 set: { description = String($0.prefix(Self.descriptionMax)) }
@@ -65,7 +65,7 @@ struct ShelfForm: View {
                     if !shelves.isEmpty {
                         labelled("Inside") { insideTrigger }
                     }
-                    labelled("Colour") { swatches }
+                    labelled("Color") { swatches }
                     if let error { KitFailureInline(error) }
                     PrimaryButton(title: busy ? "Creating…" : "Create shelf", isLoading: busy) {
                         Task { await create() }
@@ -101,10 +101,9 @@ struct ShelfForm: View {
         .interactiveDismissDisabled(busy)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                // As the sheet's own bar word. `.borderless` here cut it to "Ca…" on a
-                // real frame, so this does not take `kitHeldAction`.
+                // `.borderless` here cut it to "Ca…" on a real frame.
                 Button("Cancel", action: onCancel)
-                    .foregroundStyle(Theme.accentText)
+                    .foregroundStyle(Theme.fg)
                     // Esc, on a hardware keyboard, unless the select is open: then
                     // it closes the select.
                     .keyboardShortcut(pickingInside ? nil : .cancelAction)
@@ -113,12 +112,11 @@ struct ShelfForm: View {
         }
     }
 
-    /// `.sf-field`: a mono caps label at `--fg-subtle` over its control.
+    /// `.sf-field`: `--label` at `--fg-subtle` over its control.
     private func labelled<Control: View>(_ label: String, @ViewBuilder control: () -> Control) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(label.uppercased())
-                .font(.mono(10))
-                .tracking(1)
+            Text(label)
+                .font(.sans(13.5, weight: 550))
                 .foregroundStyle(Theme.fgSubtle)
             control()
         }

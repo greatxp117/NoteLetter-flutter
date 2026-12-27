@@ -31,7 +31,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 Future<void> _loadFonts() async {
   const faces = {
-    'Geist': ['Geist-Regular.ttf', 'Geist-Medium.ttf', 'Geist-SemiBold.ttf'],
+    'Geist': ['Geist-Variable.ttf'],
     'Geist Mono': ['GeistMono-Regular.ttf', 'GeistMono-Medium.ttf'],
     'Source Serif 4': ['SourceSerif4-Variable.ttf', 'SourceSerif4-Italic-Variable.ttf'],
   };

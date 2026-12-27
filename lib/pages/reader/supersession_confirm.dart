@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import '../../models/chunk.dart';
 import '../../services/firestore_service.dart';
 import '../../shared/cooldown.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/tokens.dart';
 import '../../widgets/kit/kit.dart';
 
 /// How an operation that re-derives a document ended.
@@ -33,6 +35,51 @@ class SupersessionResult {
   final bool waits;
 
   const SupersessionResult(this.outcome, [this.message, this.waits = false]);
+}
+
+/// The body of a confirm that re-derives a source (web `SupersessionBody` in
+/// `.confirm-body`): sans 14/1.55 in `--fg-muted`, 8 between paragraphs, each
+/// consequence opening in bold.
+class SupersessionBody extends StatelessWidget {
+  final List<String> lines;
+  const SupersessionBody(this.lines, {super.key});
+
+  /// What a paragraph says in bold; the rest of it follows plain.
+  static const _bold = [
+    'Your edits to these passages will be replaced',
+    'We could not check whether these passages were edited.',
+    'This source is in a study program',
+    'We could not check whether this source is in a study program.',
+    SupersessionConfirm.reprocessEditedLine,
+  ];
+
+  /// The type of a confirm's body.
+  static TextStyle type(BuildContext context) => AppTheme.sans(
+      fontSize: 14, height: 1.55, color: Tokens.of(context).fgMuted);
+
+  @override
+  Widget build(BuildContext context) {
+    final plain = type(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (i, line) in lines.indexed)
+          Padding(
+            padding: EdgeInsets.only(top: i == 0 ? 0 : 8),
+            child: Text.rich(TextSpan(style: plain, children: [
+              if (_bold.where(line.startsWith).firstOrNull case final bold?) ...[
+                TextSpan(
+                    text: bold,
+                    style: plain.copyWith(fontWeight: FontWeight.w700)),
+                TextSpan(text: line.substring(bold.length)),
+              ] else
+                TextSpan(text: line),
+            ])),
+          ),
+      ],
+    );
+  }
 }
 
 /// `screens/reader.md` §Supersession confirm (2.35.0, ADR-034; a §18
@@ -160,24 +207,12 @@ class SupersessionConfirm {
       context,
       danger: true,
       title: title,
-      bodyWidget: Builder(
-        builder: (ctx) => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final line
-                in lines(
-                    lead: lead,
-                    edited: edited,
-                    inStudy: inStudy,
-                    editedBy: editedBy ?? 'a fresh extraction'))
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Text(line, style: KitText.meta(ctx)),
-              ),
-          ],
-        ),
-      ),
+      bodyWidget: SupersessionBody(lines(
+        lead: lead,
+        edited: edited,
+        inStudy: inStudy,
+        editedBy: editedBy ?? 'a fresh extraction',
+      )),
       confirmLabel: confirmLabel,
       cancelLabel: 'Keep it as it is',
       onConfirm: action,

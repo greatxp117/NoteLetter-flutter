@@ -17,7 +17,7 @@ import '../support/kit_bar.dart';
 /// *The catalogue*; web `SourcesBrowse.jsx`, `kit/d/Catalogue.jsx`) — what
 /// F-65's list · cards · shelf toggle guarded, moved to D's List / Grid:
 ///
-/// * the choice is the app-wide `nl-source-view` (List by default; the pre-D
+/// * the choice is the app-wide `nl-source-view` (Grid by default; the pre-D
 ///   `nl-sources-view` is ignored), written BEFORE the listing moves, and a
 ///   stored choice is what the Library opens on;
 /// * List is §32's register under the order's group heads — the month added,
@@ -61,29 +61,33 @@ Future<void> _pump(WidgetTester tester, [List<Document>? docs]) async {
 }
 
 void main() {
-  setUp(() {
-    LocalFlags.resetForTest();
-    LocalFlags.sourceView.value = 'list';
+  setUp(LocalFlags.resetForTest);
+  const list = {'nl-source-view': 'list'};
+
+  testWidgets('Grid is the default — one wall of covers', (tester) async {
+    SharedPreferences.setMockInitialValues({'nl-sources-view': 'list'});
+    await _pump(tester);
+    expect(find.byType(KitLibWall), findsOneWidget,
+        reason: 'the pre-D nl-sources-view is ignored');
+    expect(find.byType(KitCoverItem), findsNWidgets(3));
+    expect(find.byType(KitLibRegister), findsNothing);
   });
 
-  testWidgets('List is the default — the register under month heads',
-      (tester) async {
-    SharedPreferences.setMockInitialValues({'nl-sources-view': 'cards'});
+  testWidgets('List is the register under month heads', (tester) async {
+    SharedPreferences.setMockInitialValues(list);
     await _pump(tester);
-    expect(find.byType(KitLibRegister), findsOneWidget,
-        reason: 'the pre-D nl-sources-view is ignored');
+    expect(find.byType(KitLibRegister), findsOneWidget);
     expect(find.byType(KitRegisterRow), findsNWidgets(3));
     expect(find.text('October 2026'), findsOneWidget);
     expect(find.text('September 2026'), findsOneWidget);
     expect(find.text('2 volumes'), findsOneWidget);
     expect(find.text('1 volume'), findsOneWidget);
     expect(find.byType(KitLibWall), findsNothing);
-    expect(find.byType(KitShelfView), findsNothing);
   });
 
   testWidgets('Grid is written under nl-source-view, then drawn',
       (tester) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues(list);
     await _pump(tester);
     await tester.tap(find.text('Grid'));
     await tester.pump();
@@ -117,7 +121,7 @@ void main() {
 
   testWidgets('A–Z files under the title less a leading The, with jump letters',
       (tester) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues(list);
     await _pump(tester);
     await tester.tap(find.text('A–Z'));
     await tester.pump();
@@ -130,7 +134,7 @@ void main() {
   });
 
   testWidgets('Longest is one ranked run: 01, 02, 03', (tester) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues(list);
     await _pump(tester);
     await tester.tap(find.text('Longest'));
     await tester.pump();
@@ -143,19 +147,19 @@ void main() {
 
   testWidgets('a kind narrows the catalogue and its meta says by how much',
       (tester) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues(list);
     await _pump(tester);
-    expect(find.text('3 VOLUMES'), findsOneWidget);
+    expect(find.text('3 volumes'), findsOneWidget);
     await tester.tap(find.text('Web clips'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(KitRegisterRow), findsOneWidget);
-    expect(find.text('1 OF 3 VOLUMES'), findsOneWidget);
+    expect(find.text('1 of 3 volumes'), findsOneWidget);
   });
 
   testWidgets('a shelf narrows to its subtree, in tree order with its swatch',
       (tester) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues(list);
     final shelved = [
       Document.fromJson('s1', {
         'user_id': 'u1',
@@ -183,21 +187,26 @@ void main() {
         ]);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
+    // A wide page has the filters on it: a row of the top shelves, and no
+    // sheet. A shelf's own are named once it is the one chosen.
+    expect(find.byType(KitShelfFacet), findsNothing);
     expect(find.text('Every shelf'), findsOneWidget);
-    // Tree order: the child under its parent.
-    expect(tester.getTopLeft(find.text('Baking')).dy,
-        greaterThan(tester.getTopLeft(find.text('Recipes').first).dy));
+    expect(find.text('Baking'), findsNothing);
     // The folio counts the top-level shelves.
-    expect(find.textContaining('4 VOLUMES\u00a0· 1 SHELF'), findsOneWidget);
+    expect(find.textContaining('4 volumes\u00a0· 1 shelf'), findsOneWidget);
 
-    await tester.tap(find.descendant(
-        of: find.byType(KitShelfFacet), matching: find.text('Recipes')));
+    final recipes = find.byKey(const ValueKey('d-pick-Shelf-t-recipes'));
+    await tester.tap(recipes);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(KitRegisterRow), findsOneWidget);
 
     // A sub-shelf holding nothing: narrowed to nothing, and the way back.
-    await tester.tap(find.text('Baking'));
+    final baking = find.byKey(const ValueKey('d-pick-Shelf-t-baking'));
+    expect(tester.getTopLeft(baking).dx,
+        greaterThan(tester.getTopLeft(recipes).dx),
+        reason: 'tree order: a shelf\'s own come after it');
+    await tester.tap(baking);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(KitRegisterRow), findsNothing);
@@ -209,7 +218,7 @@ void main() {
   });
 
   testWidgets('reading: nothing complete, something arriving', (tester) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues(list);
     KitPageTools.instance.reset();
     await _pump(tester, [
       Document.fromJson('p1', {
@@ -236,15 +245,15 @@ void main() {
     expect(KitPageTools.instance.action?.short, 'Add');
     expect(KitPageTools.instance.settings, isNull);
 
-    expect(find.textContaining('— VOLUMES'), findsNothing,
+    expect(find.textContaining('— volumes'), findsNothing,
         reason: 'measured: the folio draws its figures');
-    expect(find.textContaining('0 VOLUMES\u00a0· 0 SHELVES'), findsOneWidget);
+    expect(find.textContaining('0 volumes\u00a0· 0 shelves'), findsOneWidget);
     expect(find.text('One volume is being read now. Each joins the catalog '
         'as soon as its passages are indexed.'), findsOneWidget);
-    expect(find.text('WHAT YOU CAN ADD'), findsOneWidget,
-        reason: 'the sheet before anything is complete');
+    expect(find.text('What you can add'), findsNothing,
+        reason: 'a wide page has no sheet; a phone\'s says it (below)');
     expect(find.text('Being cataloged'), findsOneWidget);
-    expect(find.text('1 INDEXING · 1 NEEDS YOU'), findsOneWidget);
+    expect(find.text('1 indexing · 1 needs you'), findsOneWidget);
     // The row that needs the reader leads, with its sentence and actions.
     final rows = tester.widgetList<ProcessingRow>(find.byType(ProcessingRow));
     expect([for (final r in rows) r.doc.id], ['e1', 'p1']);
@@ -253,7 +262,7 @@ void main() {
     expect(find.widgetWithText(KitLibAct, 'View file'), findsOneWidget);
     expect(find.widgetWithText(KitLibAct, 'Open the link'), findsOneWidget);
     expect(find.widgetWithText(KitLibAct, 'Cancel'), findsOneWidget);
-    expect(find.text('EMBEDDING PASSAGES'), findsOneWidget);
+    expect(find.text('Embedding passages'), findsOneWidget);
     expect(find.text('Nothing has finished reading yet. Each volume joins the '
         'catalog as soon as its passages are indexed.'), findsOneWidget);
     expect(find.byType(KitViewToggle), findsNothing,
@@ -282,10 +291,36 @@ void main() {
     addTearDown(never.close);
     await pumpSources(tester, SourcesStubService(documents: never.stream));
     await tester.pump(const Duration(milliseconds: 50));
-    expect(find.byType(KitSkeletonLines), findsNWidgets(2));
-    expect(find.textContaining('— VOLUMES\u00a0· — SHELVES'), findsOneWidget);
+    expect(find.byType(KitSkeletonLines), findsOneWidget,
+        reason: 'the catalog\'s; a wide page has no sheet to wait for');
+    expect(find.textContaining('— volumes\u00a0· — shelves'), findsOneWidget);
     expect(find.textContaining('Nothing here yet'), findsNothing);
     expect(find.text('Drop files to begin'), findsNothing);
+  });
+
+  testWidgets('before anything is complete a phone\'s sheet says what the '
+      'library takes', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpSources(
+        tester,
+        SourcesStubService(
+            documents: Stream.value([
+          Document.fromJson('p1', {
+            'user_id': 'u1',
+            'title': 'Arriving',
+            'type': 'article',
+            'status': 'processing',
+            'processing_stage': 'embedding',
+            'created_at': _oct,
+          }),
+        ])));
+    await tester.pump(const Duration(milliseconds: 400));
+    await dropSheet(tester);
+    expect(find.widgetWithText(KitDLabel, 'What you can add'), findsOneWidget);
+    expect(find.text('A video up to'), findsOneWidget);
   });
 
   for (final b in Brightness.values) {
@@ -320,7 +355,7 @@ void main() {
       expect(peek, findsOneWidget);
       expect(find.descendant(of: peek, matching: find.text('All volumes')),
           findsOneWidget);
-      expect(find.descendant(of: peek, matching: find.text('RECENT')),
+      expect(find.descendant(of: peek, matching: find.text('Recent')),
           findsOneWidget);
       expect(find.descendant(of: peek, matching: find.text('3')),
           findsOneWidget);

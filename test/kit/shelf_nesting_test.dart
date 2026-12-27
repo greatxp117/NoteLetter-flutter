@@ -25,6 +25,7 @@ import 'package:flutter_app/state/settings_notifier.dart';
 import 'package:flutter_app/state/tags_notifier.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+import '../support/kit_bar.dart';
 
 final _shelves = [
   Tag.fromJson('cat', {'user_id': 'u1', 'title': 'Catholic', 'letter_mode': 'muted'}),
@@ -79,8 +80,9 @@ class _Settings extends SettingsNotifier {
   NewsletterSettings? get newsletter => const NewsletterSettings(enabled: true);
 }
 
-Future<void> _pump(WidgetTester tester, Widget page) async {
-  tester.view.physicalSize = const Size(1200, 3600);
+Future<void> _pump(WidgetTester tester, Widget page,
+    {double width = 1200}) async {
+  tester.view.physicalSize = Size(width, 3600);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   FirestoreService.instance = _Reads();
@@ -107,25 +109,34 @@ void main() {
   testWidgets('the index lists top-level shelves, each holding its subtree',
       (tester) async {
     await _pump(tester, const ShelvesPage());
-    // Direction D: the sheet's *The shelves* lists the top-level shelves.
-    expect(find.byKey(const ValueKey('shelves-sheet-cat')), findsOneWidget);
-    expect(find.byKey(const ValueKey('shelves-sheet-kit')), findsOneWidget);
-    expect(find.byKey(const ValueKey('shelves-sheet-mary')), findsNothing);
-    expect(find.byKey(const ValueKey('shelves-sheet-app')), findsNothing);
+    // A card for each top-level shelf, its sub-shelves labels on it.
+    expect(find.byKey(const ValueKey('cvs-cat')), findsOneWidget);
+    expect(find.byKey(const ValueKey('cvs-kit')), findsOneWidget);
+    expect(find.byKey(const ValueKey('cvs-mary')), findsNothing);
+    expect(find.byKey(const ValueKey('cvs-app')), findsNothing);
     // §42: Catholic holds its own volume, Mary's and Apparitions': 3, once
     // each.
     expect(find.textContaining('3 volumes · 900 words'), findsOneWidget);
     expect(find.textContaining('1 volume · 300 words'), findsOneWidget);
+    // So does the list a phone's bar drops.
+    await _pump(tester, const ShelvesPage(), width: 402);
+    await dropSheet(tester);
+    expect(find.byKey(const ValueKey('shelves-sheet-cat')), findsOneWidget);
+    expect(find.byKey(const ValueKey('shelves-sheet-kit')), findsOneWidget);
+    expect(find.byKey(const ValueKey('shelves-sheet-mary')), findsNothing);
+    expect(find.byKey(const ValueKey('shelves-sheet-app')), findsNothing);
   });
 
   testWidgets('a sub-shelf page: crumb, Sub-shelves, subtree volumes',
       (tester) async {
-    await _pump(tester, const ShelfPage(shelfId: 'mary'));
+    // The test font sets every letter an em wide, so the crumb needs more room
+    // than it does in the app before the toolbar beside it can stand.
+    await _pump(tester, const ShelfPage(shelfId: 'mary'), width: 1400);
     // The crumb: All shelves, then each ancestor, outermost first.
-    expect(find.text('ALL SHELVES'), findsOneWidget);
-    expect(find.text('CATHOLIC'), findsOneWidget);
+    expect(find.text('All shelves'), findsOneWidget);
+    expect(find.text('Catholic'), findsOneWidget);
     // The sheet's Sub-shelves: the direct children, then New sub-shelf.
-    expect(find.text('SUB-SHELVES'), findsOneWidget);
+    expect(find.text('Sub-shelves'), findsOneWidget);
     expect(find.byKey(const ValueKey('sub-shelf-app')), findsOneWidget);
     expect(find.text('New sub-shelf'), findsOneWidget);
     expect(find.text('The volumes'), findsOneWidget);

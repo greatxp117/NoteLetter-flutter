@@ -165,7 +165,9 @@ class _KitOpeningState extends State<KitOpening>
   @override
   void initState() {
     super.initState();
-    if (_on) _clock.start();
+    if (!_on) return;
+    KitD.covered.value = true;
+    _clock.start();
   }
 
   @override
@@ -227,6 +229,7 @@ class _KitOpeningState extends State<KitOpening>
       return;
     }
     _lifting = true;
+    KitD.covered.value = false;
     if (_still) _gone();
   }
 
@@ -237,6 +240,7 @@ class _KitOpeningState extends State<KitOpening>
 
   @override
   void dispose() {
+    if (_on && !_lifting) KitD.covered.value = false;
     _clock.dispose();
     _ms.dispose();
     _gone01.dispose();

@@ -8,6 +8,7 @@ import '../../theme/tokens.dart';
 import '../../shared/upload_types.dart' show kImageSetMax, kScrollHint;
 import 'kit_controls.dart' show KitButton;
 import 'kit_d_parts.dart' show KitDScope, KitRowHover;
+import 'kit_dash.dart';
 import 'kit_shell.dart' show KitGlyph;
 import 'kit_text.dart';
 import '../../theme/app_motion.dart';
@@ -25,7 +26,7 @@ import 'kit_icon.dart';
 ///
 /// Two tones, and the tone is the whole meaning: [KitMark] is the chrome tile
 /// that says *this is the app talking*, and [KitMark.seal] is the accent-soft
-/// disc inside a dashed ring that says *this is finished and sealed*.
+/// disc that says *this is finished and sealed*.
 class KitMark extends StatelessWidget {
   final IconData icon;
 
@@ -33,13 +34,18 @@ class KitMark extends StatelessWidget {
   /// reference's own sizes. The glyph scales with it.
   final double size;
 
-  /// The seal form: a circle on `--accent-soft` with the glyph at `--seal`,
-  /// inside a dashed `--accent-chip-border` ring.
+  /// The seal form: a circle on `--accent-soft` with the glyph at `--seal`.
   final bool seal;
 
-  const KitMark(this.icon, {super.key, this.size = 60}) : seal = false;
+  /// §7's tile casts `--shadow-2`; the welcome step's (`.ob-welcome-badge`) none.
+  final bool lifted;
 
-  const KitMark.seal(this.icon, {super.key, this.size = 86}) : seal = true;
+  const KitMark(this.icon, {super.key, this.size = 60, this.lifted = true})
+      : seal = false;
+
+  const KitMark.seal(this.icon, {super.key, this.size = 86})
+      : seal = true,
+        lifted = false;
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +58,7 @@ class KitMark extends StatelessWidget {
         color: seal ? t.accentSoft : t.chrome,
         borderRadius: seal ? null : AppRadius.lgR,
         shape: seal ? BoxShape.circle : BoxShape.rectangle,
-        boxShadow: seal ? null : AppShadows.s2,
+        boxShadow: lifted ? AppShadows.s2 : null,
       ),
       // Rounded, so §7's own 60 keeps the 26 the empty state has always drawn:
       // extracting this widget must not move a pixel on the screens that
@@ -62,12 +68,20 @@ class KitMark extends StatelessWidget {
           color: seal ? t.seal : t.chromeFg),
     );
     if (!seal) return tile;
-    // The ring sits OUTSIDE the disc (`inset: -7px` on the reference), so it is
-    // padding around the tile rather than a border on it — a border would eat
-    // into the 86 and shrink the seal.
-    return CustomPaint(
-      painter: _DashedRingPainter(t.accentChipBorder),
-      child: Padding(padding: const EdgeInsets.all(7), child: tile),
+    // The ring sits OUTSIDE the disc and takes no room (`inset: -7px` on the
+    // reference): the disc stands on the column's own edge.
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(
+          left: -7,
+          top: -7,
+          right: -7,
+          bottom: -7,
+          child: CustomPaint(painter: _DashedRingPainter(t.accentChipBorder)),
+        ),
+        tile,
+      ],
     );
   }
 }
@@ -85,14 +99,7 @@ class _DashedRingPainter extends CustomPainter {
       ..strokeWidth = 1.5;
     final path = Path()
       ..addOval(Rect.fromLTWH(0.75, 0.75, size.width - 1.5, size.height - 1.5));
-    for (final metric in path.computeMetrics()) {
-      var distance = 0.0;
-      while (distance < metric.length) {
-        final next = (distance + 5).clamp(0.0, metric.length);
-        canvas.drawPath(metric.extractPath(distance, next), paint);
-        distance = next + 4;
-      }
-    }
+    drawDashed(canvas, path, paint);
   }
 
   @override
@@ -101,7 +108,7 @@ class _DashedRingPainter extends CustomPainter {
 
 /// §7 — the empty state.
 ///
-/// Mark → letterpressed serif title → italic serif standfirst → a stack of
+/// Mark → serif title → a standfirst in the app's own words → a stack of
 /// **suggestion rows the user can act on**.
 ///
 /// **An empty state is an offer, not an apology.** The suggestion rows are a
@@ -158,15 +165,15 @@ class KitEmptyState extends StatelessWidget {
 
   /// §37 — an empty D page is still a D page: the SAME component, set on the
   /// column's leading edge (≤640), its mark a seal (a round `--accent-soft`
-  /// disc, an `--accent-chip-border` edge, the glyph in `--seal`), its offers a
-  /// ruled list (a `--fg` rule on top, a rule under each, upright serif). Web
+  /// disc, the glyph in `--seal`), its offers a
+  /// ruled list (a `--border` rule on top, a rule under each, the reading serif). Web
   /// does it with `.hx-d` rules over `shared/EmptyState.jsx`; here [KitDScope]
   /// asks, so a screen never chooses the form.
   Widget _d(BuildContext context) {
     final t = Tokens.of(context);
     return LayoutBuilder(builder: (context, c) {
       final size = (0.026 * c.maxWidth).clamp(26.0, 32.0);
-      final sub = KitText.lede(context, fontSize: 17, height: 27);
+      final sub = KitText.said(context, height: 27 / 17);
       return Align(
         alignment: Alignment.topLeft,
         child: ConstrainedBox(
@@ -184,18 +191,22 @@ class KitEmptyState extends StatelessWidget {
                   shape: BoxShape.circle,
                   border: Border.all(color: t.accentChipBorder),
                 ),
-                child: KitGlyph(icon, size: 22, color: t.seal),
+                child: KitGlyph(icon, size: quiet ? 26 : 22, color: t.seal),
               ),
-              SizedBox(height: quiet ? 0 : 18),
-              AccentTitle(
-                title,
-                style: AppTheme.serif(
-                  SerifRole.heading,
-                  t,
-                  fontSize: size,
-                  height: 1.12,
-                  color: t.fg,
-                ).copyWith(shadows: AppShadows.letterpress),
+              SizedBox(height: quiet ? 14 : 18),
+              KitBalance(
+                child: Text(
+                  title,
+                  style: AppTheme.serif(
+                    SerifRole.heading,
+                    t,
+                    fontSize: size,
+                    height: 1.12,
+                    // `.empty-state-quiet`'s title is not tightened.
+                    letterSpacing: quiet ? 0 : null,
+                    color: t.fg,
+                  ),
+                ),
               ),
               // An empty standfirst draws nothing (web's `.be-title` alone,
               // as Listen's *Loading the recording…*, F-184).
@@ -204,14 +215,14 @@ class KitEmptyState extends StatelessWidget {
                 ConstrainedBox(
                   constraints:
                       BoxConstraints(maxWidth: 58 * KitText.ch(context, sub)),
-                  child: Text(standfirst, style: sub),
+                  child: KitPretty(child: Text(standfirst, style: sub)),
                 ),
               ],
               if (suggestions.isNotEmpty && !quiet) ...[
                 const SizedBox(height: 24),
                 Container(
                   decoration: BoxDecoration(
-                      border: Border(top: BorderSide(color: t.fg))),
+                      border: Border(top: BorderSide(color: t.border))),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     // Study's three numbered moves as a ruled list in D
@@ -249,8 +260,8 @@ class KitEmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     if (KitDScope.of(context)) return _d(context);
     final t = Tokens.of(context);
-    final sub = KitText.lede(context,
-        fontSize: 16, height: _studyForm ? 25 : 24);
+    final sub = KitText.said(context,
+        fontSize: 16, height: _studyForm ? 25 / 16 : 1.55);
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
@@ -276,11 +287,7 @@ class KitEmptyState extends StatelessWidget {
               else
                 KitMark(icon),
               SizedBox(height: quiet ? 14 : AppSpacing.s5),
-              // AccentTitle, not Text: callers write the reference's `<em>` as
-              // `*clause*`, and a plain Text drew the asterisks — "Nothing has
-              // happened *yet.*" on the activity feed — from the day §7's
-              // titles grew one.
-              AccentTitle(
+              Text(
                 title,
                 textAlign: TextAlign.center,
                 style: quiet
@@ -289,6 +296,7 @@ class KitEmptyState extends StatelessWidget {
                         t,
                         fontSize: 22,
                         height: 30 / 22,
+                        letterSpacing: 0,
                         color: t.fg,
                       )
                     : AppTheme.serif(
@@ -297,7 +305,7 @@ class KitEmptyState extends StatelessWidget {
                         fontSize: 28,
                         height: _studyForm ? 34 / 28 : 1.1,
                         color: t.fg,
-                      ).copyWith(shadows: AppShadows.letterpress),
+                      ),
               ),
               SizedBox(height: quiet ? 8 : 10),
               ConstrainedBox(
@@ -355,7 +363,7 @@ class KitEmptyState extends StatelessWidget {
 }
 
 /// A suggestion row inside an empty state: a full-width surface card with a
-/// `--seal` leading icon and an **italic serif** label.
+/// `--seal` leading icon and a label in the reading serif.
 class KitSuggestion extends StatefulWidget {
   final IconData icon;
   final String label;
@@ -414,6 +422,7 @@ class _KitSuggestionState extends State<KitSuggestion> {
           decoration: BoxDecoration(
             color: t.surface,
             borderRadius: AppRadius.mdR,
+            // It draws no line of its own while it is up, only its shadow.
             border: Border.all(
                 color: _hover ? t.accentChipBorder : t.border),
             boxShadow: _hover ? AppShadows.s2 : AppShadows.s1,
@@ -427,8 +436,8 @@ class _KitSuggestionState extends State<KitSuggestion> {
                 child: Text(
                   widget.label,
                   // `.empty-state-row span`: 16/22.
-                  style: KitText.lede(context,
-                      fontSize: 16, height: 22),
+                  style: AppTheme.serif(SerifRole.reading, t,
+                      fontSize: 16, height: 22 / 16, color: t.fgLede),
                 ),
               ),
             ],
@@ -457,7 +466,8 @@ class _KitSuggestionState extends State<KitSuggestion> {
 /// [compact] is quick add's zone (`.qa-drop`, F-152): one row — the glyph (26,
 /// `--fg-subtle`) leading a serif `title` 16 title over a sans 12.5 `--fg-muted`
 /// help line — on `--bg` behind the same 1.5px dash at `--r-md`, padded
-/// `16px 18px`; the dash turns `--accent-chip-border` on hover. No formats.
+/// `16px 18px`; the dash turns `--accent-chip-border` on hover, which draws
+/// none. No formats.
 class KitDropZone extends StatefulWidget {
   final IconData icon;
   final String title;
@@ -510,7 +520,7 @@ class _KitDropZoneState extends State<KitDropZone> {
                         SerifRole.title,
                         t,
                         fontSize: 16,
-                        height: 1.3,
+                        height: 24 / 16,
                         color: t.fg,
                       )),
                   const SizedBox(height: 1),
@@ -518,7 +528,7 @@ class _KitDropZoneState extends State<KitDropZone> {
                       style: TextStyle(
                         fontFamily: AppTheme.fontSans,
                         fontSize: 12.5,
-                        height: 1.6,
+                        height: 24 / 12.5,
                         color: t.fgMuted,
                       )),
                 ],
@@ -571,42 +581,34 @@ class _KitDropZoneState extends State<KitDropZone> {
               children: [
                 // `.dz-feather` — the glyph is a quiet cue at `--fg-subtle`,
                 // turning `--accent` only while something is over the zone.
-                // A 40 BLOCK, which `text-align: center` does not move: the
-                // reference draws it at the zone's leading edge while the
-                // title and help centre (F-79 (1)).
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: SizedBox(
-                    width: 40,
-                    height: 40,
-                    child: Center(
-                      child: KitGlyph(widget.icon,
-                          size: 36,
-                          color: _hover ? t.accent : t.fgSubtle),
+                KitGlyph(widget.icon,
+                    size: 40, color: _hover ? t.accent : t.fgSubtle),
+                // Its 8 and the title's 6 are one margin, the larger.
+                const SizedBox(height: 8),
+                KitBalance(
+                  child: Text(
+                    widget.title,
+                    textAlign: TextAlign.center,
+                    style: AppTheme.serif(
+                      SerifRole.heading,
+                      t,
+                      fontSize: 22,
+                      height: 24 / 22,
+                      color: t.fg,
                     ),
                   ),
                 ),
-                const SizedBox(height: 8 + 6),
-                Text(
-                  widget.title,
-                  textAlign: TextAlign.center,
-                  style: AppTheme.serif(
-                    SerifRole.heading,
-                    t,
-                    fontSize: 22,
-                    height: 1.2,
-                    color: t.fg,
-                  ),
-                ),
                 const SizedBox(height: 4),
-                Text(
-                  widget.help,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: AppTheme.fontSans,
-                    fontSize: 14,
-                    height: 1.6,
-                    color: t.fgMuted,
+                KitBalance(
+                  child: Text(
+                    widget.help,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: AppTheme.fontSans,
+                      fontSize: 14,
+                      height: 24 / 14,
+                      color: t.fgMuted,
+                    ),
                   ),
                 ),
                 if (widget.formats.isNotEmpty) ...[
@@ -755,14 +757,7 @@ class _DashedBorderPainter extends CustomPainter {
         Offset.zero & size,
         Radius.circular(radius),
       ));
-    for (final metric in path.computeMetrics()) {
-      var distance = 0.0;
-      while (distance < metric.length) {
-        final next = (distance + 6).clamp(0.0, metric.length);
-        canvas.drawPath(metric.extractPath(distance, next), paint);
-        distance = next + 5;
-      }
-    }
+    drawDashed(canvas, path, paint);
   }
 
   @override
@@ -772,7 +767,7 @@ class _DashedBorderPainter extends CustomPainter {
 
 /// A **numbered move** — the explainer row form of §7's suggestion stack.
 ///
-/// The reference's study empty state uses it (`.st-move`): a mono numeral, a
+/// The reference's study empty state uses it (`.st-move`): a small numeral, a
 /// sans title and a line of copy, in a surface card. It is read, not tapped,
 /// which is the one way it differs from [KitSuggestion] — an empty state whose
 /// rows explain the feature is still "an offer, not an apology", and dropping
@@ -811,11 +806,10 @@ class KitNumberedMove extends StatelessWidget {
   });
 
   /// The move without its own card, in onboarding's `.ob-move` type (Study's
-  /// group draws `.st-move`'s own, [_MoveGroup]): the numeral mono 11 /
-  /// 0.1em at `--fg-subtle` on the body's 24 line, 4 above the title; the
+  /// group draws `.st-move`'s own, [_MoveGroup]): the numeral sans 12 at
+  /// `--fg-subtle` on the body's 24 line, 4 above the title; the
   /// title serif 18/24 600; the line sans 13.5 / 1.45 at `--fg-muted`, 3
-  /// under it. It drew 11/0.12em at `--fg-muted`, 17/22, 4 and 13/19 until
-  /// 2026-10-14 — a third spelling of the move, web's neither.
+  /// under it.
   Widget content(BuildContext context) {
     final t = Tokens.of(context);
     final body = Column(
@@ -823,13 +817,8 @@ class KitNumberedMove extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(number,
-            style: AppTheme.mono(
-              fontSize: 11,
-              height: 24 / 11,
-              fontWeight: FontWeight.w400,
-              letterSpacing: 0.1 * 11,
-              color: t.fgSubtle,
-            )),
+            style: AppTheme.sans(
+                fontSize: 12, height: 24 / 12, color: t.fgSubtle)),
         const SizedBox(height: 4),
         Text(title,
             style: AppTheme.serif(
@@ -911,9 +900,9 @@ class KitNumberedMove extends StatelessWidget {
 /// row after the first, each row `16px 18px`.
 ///
 /// A row is `.st-move`'s own type, not [KitNumberedMove.content] (onboarding's
-/// ruled row is a different spelling): the numeral mono 10 / 0.14em at
-/// `--fg-subtle` on the body's 24 line, the title serif `title` 17/23 two
-/// under it, the line sans 13/20 four under that.
+/// ruled row is a different spelling): the numeral the serif's own, upright 14
+/// at `.06em` in `--fg-muted` on the body's 24 line, the title serif `title`
+/// 17/23 two under it, the line sans 13/20 four under that.
 class _MoveGroup extends StatelessWidget {
   final List<KitNumberedMove> moves;
 
@@ -927,12 +916,11 @@ class _MoveGroup extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(m.number,
-            style: AppTheme.mono(
-              fontSize: 10,
-              height: 24 / 10,
-              letterSpacing: 0.14 * 10,
-              color: t.fgSubtle,
-            )),
+            style: AppTheme.serif(SerifRole.title, t,
+                fontSize: 14,
+                height: 24 / 14,
+                letterSpacing: 0.06 * 14,
+                color: t.fgMuted)),
         const SizedBox(height: 2),
         Text(m.title,
             style: AppTheme.serif(

@@ -8,6 +8,7 @@ import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_busy_mark.dart';
 import 'kit_lift.dart';
 import 'kit_d_covers.dart' show KitCoverLead;
 import 'kit_d_frame.dart';
@@ -30,8 +31,8 @@ import 'kit_icon.dart';
 /// - **Quote** — serif italic 17/28, set in 16 from a 2px `--accent` rule, its
 ///   text through §17.2 (it is `chunk.text`), then a sans 12 `--fg-muted` meta
 ///   line 6 under it: the marker and the cited source's title.
-/// - **Note** — with no answer, `answer_note` as ONE italic sans 13/20 line in
-///   `--fg-muted`, verbatim. Never §14: nothing failed that the reader can
+/// - **Note** — with no answer, `answer_note` as ONE sans 13/20 line in
+///   `--fg-muted`, upright (it is NoteLetter's own sentence), verbatim. Never §14: nothing failed that the reader can
 ///   retry, and the passages below are whole.
 ///
 /// An unknown kind never reaches here ([askAnswer] drops it). A marker or a
@@ -69,7 +70,6 @@ class KitAskAnswer extends StatelessWidget {
         fontFamily: AppTheme.fontSans,
         fontSize: 13,
         height: 20 / 13,
-        fontStyle: FontStyle.italic,
         color: t.fgMuted,
       );
       return ConstrainedBox(
@@ -93,7 +93,7 @@ class KitAskAnswer extends StatelessWidget {
         w = _paragraph(context, b.text, prose, measure);
       } else {
         final c = _cite(b.n ?? 0);
-        if (c != null) w = _quote(context, b, c, prose, measure);
+        if (c != null) w = _quote(context, b, c, measure);
       }
       if (w == null) continue;
       if (out.isNotEmpty) out.add(const SizedBox(height: 12));
@@ -139,12 +139,13 @@ class KitAskAnswer extends StatelessWidget {
     if (last < text.length) spans.add(TextSpan(text: text.substring(last)));
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: measure),
-      child: Text.rich(TextSpan(style: style, children: spans)),
+      child: KitPretty(
+          child: Text.rich(TextSpan(style: style, children: spans))),
     );
   }
 
-  Widget _quote(BuildContext context, AskAnswerBlock b, AskCitation c,
-      TextStyle prose, double measure) {
+  Widget _quote(
+      BuildContext context, AskAnswerBlock b, AskCitation c, double measure) {
     final t = Tokens.of(context);
     return Container(
       key: ValueKey('ask-quote-${b.n}'),
@@ -159,9 +160,18 @@ class KitAskAnswer extends StatelessWidget {
         children: [
           ConstrainedBox(
             constraints: BoxConstraints(maxWidth: measure),
-            child: KitMarkedText(
-              b.text,
-              style: prose.copyWith(fontStyle: FontStyle.italic),
+            child: KitPretty(
+              child: KitMarkedText(
+                b.text,
+                style: AppTheme.serif(
+                  SerifRole.aside,
+                  t,
+                  fontSize: 17,
+                  height: 28 / 17,
+                  fontStyle: FontStyle.italic,
+                  color: t.fg,
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 6),
@@ -178,7 +188,7 @@ class KitAskAnswer extends StatelessWidget {
                   c.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: KitText.small(context),
+                  style: KitText.small(context).copyWith(height: 24 / 12),
                 ),
               ),
             ],
@@ -189,9 +199,8 @@ class KitAskAnswer extends StatelessWidget {
   }
 }
 
-/// §25's **reference marker**: the citation's own mono `--accent-text` index
-/// in a small bordered chip — 18 high, `0 5px`, mono 10.5/600, 1px
-/// `--border`, `--r-xs`, `--bg`. Hover: `--accent-soft` under an `--accent`
+/// §25's **reference marker**: the citation's own index in a small bordered
+/// chip — 18 high, `0 5px`, sans 11.5/600 in `--accent-text`, 1px `--border`, `--r-xs`, `--bg`. Hover: `--accent-soft` under an `--accent`
 /// edge; focus: a 2px accent ring. Named for the passage it takes the reader
 /// to (`Passage 1: Pasta Fundamentals`).
 class KitAskRef extends StatelessWidget {
@@ -225,12 +234,12 @@ class KitAskRef extends StatelessWidget {
           widthFactor: 1,
           child: Text(
             '$n',
-            style: KitText.monoFigure(
-              context,
-              fontSize: 10.5,
-              weight: FontWeight.w600,
+            style: AppTheme.sans(
+              fontSize: 11.5,
+              height: 1,
+              fontWeight: FontWeight.w600,
               color: t.accentText,
-            ).copyWith(height: 1),
+            ),
           ),
         ),
       ),
@@ -249,7 +258,7 @@ class KitAskRef extends StatelessWidget {
 /// The masthead's title on Ask — the open conversation's title, *Ask Your
 /// Library*, or *Ask {shelf}* — set smaller than §26's: `clamp(38px, 4cqi,
 /// 64px)`, 32 on a phone (`.dp-ask .ed-title`), in the masthead's own face,
-/// leading, tracking and letterpress. Drawn plain: a conversation's title is
+/// leading and tracking, its lines of about one length. Drawn plain: a conversation's title is
 /// the reader's question, and §26's `*clause*` parsing would eat an asterisk
 /// they typed. Pass it as [KitDPage.titleWidget].
 class KitAskTitle extends StatelessWidget {
@@ -264,24 +273,26 @@ class KitAskTitle extends StatelessWidget {
       final size = phone ? 32.0 : (0.04 * c.maxWidth).clamp(38.0, 64.0);
       return Semantics(
         header: true,
-        child: Text(
-          text,
-          style: AppTheme.serif(
-            SerifRole.display,
-            t,
-            fontSize: size,
-            height: phone ? 1.02 : 0.98,
-            letterSpacing: phone ? -0.028 * size : null,
-            color: t.fg,
-          ).copyWith(shadows: AppShadows.letterpress),
+        child: KitBalance(
+          child: Text(
+            text,
+            style: AppTheme.serif(
+              SerifRole.display,
+              t,
+              fontSize: size,
+              height: phone ? 1.02 : 1.04,
+              letterSpacing: phone ? -0.028 * size : null,
+              color: t.fg,
+            ),
+          ),
         ),
       );
     });
   }
 }
 
-/// A turn's head: mono 10.5 / 0.14em caps — *You* in `--fg-subtle`, *Your
-/// library* in `--accent-text`.
+/// A turn's head: a label — *You* in `--fg-subtle`, *Your library* in
+/// `--accent-text`.
 class KitAskWho extends StatelessWidget {
   final String text;
   final bool library;
@@ -291,21 +302,16 @@ class KitAskWho extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     return Text(
-      text.toUpperCase(),
-      style: KitText.monoMeta(
-        context,
-        fontSize: 10.5,
-        letterSpacing: 0.14,
-        height: 14 / 10.5,
-        color: library ? t.accentText : t.fgSubtle,
-      ),
+      text,
+      style: KitText.label(context, color: library ? t.accentText : t.fgSubtle),
     );
   }
 }
 
-/// **The reader's question** — under a 2px `--fg` rule, 16 below it the mono
-/// caps *You*, 8 below that the question in serif `heading` `clamp(24px, 2.6cqi,
-/// 32px)`/1.18. 56 above every question after the first
+/// **The reader's question** — under a 1px `--border` rule, 16 below it the
+/// label *You*, 8 below that the question in serif `heading` `clamp(24px,
+/// 2.6cqi, 32px)`/1.18, its lines of about one length. 56 above every question
+/// after the first
 /// ([first] has none).
 class KitAskQuestion extends StatelessWidget {
   final String text;
@@ -320,7 +326,7 @@ class KitAskQuestion extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.only(top: 16),
         decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: t.fg, width: 2)),
+          border: Border(top: BorderSide(color: t.border)),
         ),
         child: LayoutBuilder(builder: (context, c) {
           final size = (0.026 * c.maxWidth).clamp(24.0, 32.0);
@@ -330,15 +336,16 @@ class KitAskQuestion extends StatelessWidget {
             children: [
               const KitAskWho('You'),
               const SizedBox(height: 8),
-              Text(
-                text,
-                textWidthBasis: TextWidthBasis.longestLine,
-                style: AppTheme.serif(
-                  SerifRole.heading,
-                  t,
-                  fontSize: size,
-                  height: 1.18,
-                  color: t.fg,
+              KitBalance(
+                child: Text(
+                  text,
+                  style: AppTheme.serif(
+                    SerifRole.heading,
+                    t,
+                    fontSize: size,
+                    height: 1.18,
+                    color: t.fg,
+                  ),
                 ),
               ),
             ],
@@ -349,12 +356,12 @@ class KitAskQuestion extends StatelessWidget {
   }
 }
 
-/// **The library's turn**, 22 under the question: the mono caps *Your library*
-/// in `--accent-text`, then ONE of —
+/// **The library's turn**, 22 under the question: the label *Your library* in
+/// `--accent-text`, then ONE of —
 ///
 /// - [line]: a sentence in place of passages — the thinking line (*Reading
-///   your notes…*) or one of the three empty answers — serif italic 16/25 in
-///   `--fg-lede`, 8 under the head;
+///   your notes…*) or one of the three empty answers — serif `reading` 16/25
+///   in `--fg-lede`, 8 under the head;
 /// - [failure] (§14.2, the server's sentence) 10 under the head, and [retry]
 ///   10 under that;
 /// - the written answer (§25) 10 under the head, then the citations 14 under
@@ -403,11 +410,10 @@ class KitAskReply extends StatelessWidget {
             Text(
               line!,
               style: AppTheme.serif(
-                SerifRole.aside,
+                SerifRole.reading,
                 t,
                 fontSize: 16,
                 height: 25 / 16,
-                fontStyle: FontStyle.italic,
                 color: t.fgLede,
               ),
             ),
@@ -456,7 +462,7 @@ class KitAskCitations extends StatelessWidget {
 }
 
 /// One passage in the register: `28px 30px 1fr`, gaps `6px 14px`, `14px 0`, a
-/// 1px `--rule` under — the index (serif italic 22, `--accent-text`,
+/// 1px `--rule` under — the index (serif `figure` 22, `--accent-text`,
 /// right-aligned), the source as its object (§33 Cover lead, 30; the §6.4
 /// plate until ADR-306), the source's title (serif `title` 16.5/22)
 /// over the WHOLE excerpt (serif 15.5/24, §17.2 markers inline — nothing
@@ -508,7 +514,6 @@ class KitAskCitation extends StatelessWidget {
                 t,
                 fontSize: 22,
                 height: 1,
-                fontStyle: FontStyle.italic,
                 color: t.accentText,
               ),
             ),
@@ -533,14 +538,16 @@ class KitAskCitation extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                KitMarkedText(
-                  excerpt,
-                  style: AppTheme.serif(
-                    SerifRole.reading,
-                    t,
-                    fontSize: 15.5,
-                    height: 24 / 15.5,
-                    color: t.fg,
+                KitPretty(
+                  child: KitMarkedText(
+                    excerpt,
+                    style: AppTheme.serif(
+                      SerifRole.reading,
+                      t,
+                      fontSize: 15.5,
+                      height: 24 / 15.5,
+                      color: t.fg,
+                    ),
                   ),
                 ),
                 if (actions.isNotEmpty) ...[
@@ -549,7 +556,14 @@ class KitAskCitation extends StatelessWidget {
                     spacing: 18,
                     runSpacing: 6,
                     crossAxisAlignment: WrapCrossAlignment.center,
-                    children: actions,
+                    children: [
+                      for (final a in actions)
+                        // An action's row is 24 high.
+                        SizedBox(
+                          height: 24,
+                          child: Center(widthFactor: 1, child: a),
+                        ),
+                    ],
                   ),
                 ],
               ],
@@ -563,8 +577,8 @@ class KitAskCitation extends StatelessWidget {
 
 // ── The conversations sheet (§29 · §9 · §9.1 · §9.2 · §36) ─────────────────
 
-/// *New conversation* at the head of the list: the `+` (15) and serif 16 in
-/// `--fg-muted`, `--fg` on hover and `--fg` 600 while it is current (no
+/// *New conversation* at the head of the list: the `+` (15) and serif `name`
+/// 16 in `--fg-muted`, `--fg` on hover and `--fg` 600 while it is current (no
 /// conversation open); `10px 0`, a `--rule` under. Choosing it folds the
 /// running head.
 class KitAskNewConversation extends StatelessWidget {
@@ -612,7 +626,7 @@ class KitAskNewConversation extends StatelessWidget {
                     context,
                     fontSize: 16,
                     height: 22,
-                    role: active ? SerifRole.title : SerifRole.reading,
+                    role: active ? SerifRole.title : SerifRole.name,
                     color: ink,
                   ),
                 ),
@@ -625,15 +639,16 @@ class KitAskNewConversation extends StatelessWidget {
   }
 }
 
-/// A group's label in the list (*Today*, *Earlier*): mono 10.5 / 0.14em caps
-/// in `--fg-subtle`, 18 above and 4 under.
+/// A group's label in the list (*Today*, *Earlier*): a label in `--fg-subtle`,
+/// 5 under it, and above it 18 for the [first] group and 24 for the rest.
 class KitAskGroupLabel extends StatelessWidget {
   final String text;
-  const KitAskGroupLabel(this.text, {super.key});
+  final bool first;
+  const KitAskGroupLabel(this.text, {super.key, this.first = false});
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 18, bottom: 4),
+        padding: EdgeInsets.only(top: first ? 18 : 24, bottom: 5),
         child: KitAskWho(text),
       );
 }
@@ -656,12 +671,12 @@ class KitAskConvoAction {
   });
 }
 
-/// One conversation in the sheet (§9 entry in D): its title (serif 15.5/500,
-/// one line; 600 when open), its §9.2 scope (mono 9.5 / 0.1em caps
-/// `--accent-text`, yielding to the title; nothing at all when unscoped), and
-/// its italic preview (serif 13.5 `--fg-lede`, two lines) — `9px 12px`, a
+/// One conversation in the sheet (§9 entry in D): its title (serif `name`
+/// 15.5, one line; `title` when open), its §9.2 scope (a label in
+/// `--fg-muted`, yielding to the title; nothing at all when unscoped), and
+/// its preview (sans 13/1.4 at 450 in `--fg-lede`, two lines) — `9px 12px`, a
 /// `--rule` under. The open one is marked by the 6px accent dot to its left
-/// and weight 600, no fill of its own. It **rounds in place** (§36: the entry
+/// and its title's weight, no fill of its own. It **rounds in place** (§36: the entry
 /// carries its own side padding, so the hover reaches nowhere).
 ///
 /// §9.1's cluster (rename, delete) is a SIBLING of the open affordance, at the
@@ -740,24 +755,17 @@ class KitAskConvo extends StatelessWidget {
                   ConstrainedBox(
                     constraints: BoxConstraints(maxWidth: c.maxWidth / 2),
                     child: Text(
-                      scope!.toUpperCase(),
+                      scope!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: KitText.monoMeta(
-                        context,
-                        fontSize: 9.5,
-                        letterSpacing: 0.1,
-                        height: 12 / 9.5,
-                        color: t.accentText,
-                      ),
+                      style: KitText.label(context),
                     ),
                   ),
                 ],
                 if (!cluster && time != null && time!.isNotEmpty) ...[
                   const SizedBox(width: 8),
                   Text(time!,
-                      style: KitText.monoMeta(context,
-                          fontSize: 10, letterSpacing: 0)),
+                      style: KitText.count(context)),
                 ],
               ],
             )),
@@ -768,12 +776,10 @@ class KitAskConvo extends StatelessWidget {
               preview,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: AppTheme.serif(
-                SerifRole.aside,
-                t,
-                fontSize: 13.5,
-                height: 16 / 13.5,
-                fontStyle: FontStyle.italic,
+              style: KitText.said(
+                context,
+                fontSize: 13,
+                height: 1.4,
                 color: t.fgLede,
               ),
             ),
@@ -1010,7 +1016,7 @@ class _AskRenameFieldState extends State<_AskRenameField> {
 /// The running head's line on Ask (§30, web `.d-peek-t` / `.d-peek-n`): the
 /// history glyph (16, `--fg-muted`), the open conversation's title — else
 /// *Conversations* — in serif `title` 16.5/22, one line, and at the trailing edge
-/// the count of conversations in mono 11.5. [count] null draws no count (the
+/// the count of conversations in sans 13. [count] null draws no count (the
 /// read is out, or refused): a figure that is not measured is left out.
 class KitAskPeek extends StatelessWidget {
   final String title;
@@ -1043,7 +1049,12 @@ class KitAskPeek extends StatelessWidget {
             padding: const EdgeInsets.only(left: 6),
             child: Text(
               count!,
-              style: KitText.monoFigure(context, fontSize: 11.5, color: t.fg),
+              style: KitText.count(
+                context,
+                fontSize: 13,
+                weight: FontWeight.w500,
+                color: t.fg,
+              ),
             ),
           ),
         ],
@@ -1057,9 +1068,10 @@ class KitAskPeek extends StatelessWidget {
 /// Ask's composer (`.ask-composer`): a raised card — `--surface`, 1px
 /// `--border`, `--r-xl`, `--shadow-3`, `12px 14px 12px 20px` — holding the
 /// §38 field ([KitGrowField]: one line tall, growing to 172 then scrolling)
-/// and the send: a 38px `--accent` circle with the arrow (17, `--accent-fg`),
+/// and the send: a 38px `--solid` circle with the arrow (17, `--solid-fg`),
 /// aligned to the field's last line, named *Ask*, held at `--held-opacity`
-/// while the field is empty or a turn is in flight ([busy]).
+/// while the field is empty or a turn is in flight ([busy], which also puts
+/// §6.1's busy mark in the arrow's place).
 ///
 /// **A hardware Enter asks; Shift+Enter is a newline; the Enter that ends an
 /// IME composition is the composition's** — while the field's `composing`
@@ -1178,14 +1190,16 @@ class _KitAskComposerState extends State<KitAskComposer> {
                       height: 38,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: hover ? t.accentHover : t.accent,
+                        color: hover ? t.solidHover : t.solid,
                         shape: BoxShape.circle,
                         border: focus
                             ? Border.all(color: t.fg, width: 2)
                             : null,
                       ),
-                      child: KitIcon(Icons.arrow_forward,
-                          size: 17, color: t.accentFg),
+                      child: widget.busy
+                          ? KitBusyMark(size: 17, color: t.solidFg, solo: true)
+                          : KitIcon(Icons.arrow_forward,
+                              size: 17, color: t.solidFg),
                     ),
                   ),
                 );

@@ -384,8 +384,8 @@ void main() {
               provider: 'google_drive', tokenValid: true)));
       await tester.pumpAndSettle();
       // The §6.3 pill draws its word in caps, as `.proc-pill` does (F-102).
-      expect(find.textContaining('WAITING'), findsWidgets);
-      expect(find.text('QUEUED'), findsOneWidget,
+      expect(find.textContaining('Waiting'), findsWidgets);
+      expect(find.text('Queued'), findsOneWidget,
           reason: '`queued` fell to the default branch and read "Waiting"');
       // A terminal row from before this session lives in Import history,
       // which stands open on the service's page (5.59.0, ADR-213).
@@ -419,7 +419,7 @@ void main() {
           cloud: _ConnectedCloud(const CloudIntegration(
               provider: 'notion', tokenValid: true)));
       await tester.pumpAndSettle();
-      expect(find.textContaining('ALREADY IMPORTED'), findsWidgets);
+      expect(find.textContaining('Already imported'), findsWidgets);
       expect(find.text(sentence), findsOneWidget);
     });
 

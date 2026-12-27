@@ -118,7 +118,7 @@ Finder _row() => find.byType(ImportJobRow);
 /// glyph as a full em box (the loader connect_card_test.dart uses).
 Future<void> _loadRealFonts() async {
   const faces = {
-    'Geist': ['Geist-Regular.ttf', 'Geist-Medium.ttf', 'Geist-SemiBold.ttf'],
+    'Geist': ['Geist-Variable.ttf'],
     'Geist Mono': ['GeistMono-Regular.ttf', 'GeistMono-Medium.ttf'],
     'Source Serif 4': [
       'SourceSerif4-Variable.ttf',
@@ -605,9 +605,9 @@ void main() {
           tester,
           const CloudIntegration(
               provider: 'google_drive', tokenValid: true, includeTypes: ['pdf']));
-      expect(find.textContaining('IMPORT THESE TYPES'), findsNothing);
+      expect(find.textContaining('Import these types'), findsNothing);
       expect(find.textContaining('skipped entirely'), findsNothing);
-      expect(find.text('FILE TYPES A SYNC BRINGS IN'), findsOneWidget);
+      expect(find.text('File types a sync brings in'), findsOneWidget);
       expect(
           find.textContaining(
               'Files you pick with Browse files… come in either way.'),
@@ -625,9 +625,9 @@ void main() {
           isSemantics(hasCheckedState: true, isChecked: false, label: 'Word'));
     });
 
-    // F-160's frame of this panel drew a card, sans labels, a pale chip and a
-    // white box inside the field's frame, with every test above green.
-    testWidgets("composes as web's: flat, mono labels, day pills, one line",
+    // F-160's frame of this panel drew a card, a pale chip and a white box
+    // inside the field's frame, with every test above green.
+    testWidgets("composes as web's: flat, labels, day pills, one line",
         (tester) async {
       await panel(
           tester,
@@ -640,9 +640,9 @@ void main() {
           findsNothing,
           reason: 'inside `.lx-cloud` the panel is not a card');
       final label =
-          tester.widget<Text>(find.text('FILE TYPES A SYNC BRINGS IN'));
-      expect(label.style!.fontFamily, AppTheme.fontMono);
-      expect(label.style!.fontSize, 10);
+          tester.widget<Text>(find.text('File types a sync brings in'));
+      expect(label.style, KitText.label(
+          tester.element(find.text('File types a sync brings in'))));
 
       BoxDecoration pill(int i) => tester
           .widget<Container>(find
@@ -652,7 +652,7 @@ void main() {
               .first)
           .decoration! as BoxDecoration;
       final t = Tokens.of(tester.element(find.byType(KitTypeChoice).first));
-      expect(pill(0).color, t.chrome, reason: 'on is the chrome, as web');
+      expect(pill(0).color, t.solid, reason: 'a chosen one is the solid');
       expect(pill(1).color, t.surface);
       expect(find.byType(KitDayPill), findsNWidgets(3),
           reason: 'Import, Ask over…, Always ask for the one ticked type');
@@ -673,7 +673,7 @@ void main() {
     testWidgets('Notion says pages, in the plural, and its one choice explains '
         'itself', (tester) async {
       await panel(tester, _notion);
-      expect(find.text('WHAT A SYNC BRINGS IN'), findsOneWidget);
+      expect(find.text('What a sync brings in'), findsOneWidget);
       expect(choices(tester).map((c) => c.$1), ['Notion pages']);
     });
 

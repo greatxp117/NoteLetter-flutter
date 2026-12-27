@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
-import '../../theme/app_colors.dart';
 import '../../theme/app_radius.dart';
 import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
@@ -14,16 +13,16 @@ import 'kit_controls.dart';
 import 'kit_text.dart';
 import '../../theme/app_motion.dart';
 import 'kit_icon.dart';
+import 'kit_underline.dart';
 
 part 'kit_library_head.dart';
 
 /// The page header (`component-kit.md` §2.1) — **one pattern with optional
 /// parts**, used by nine of the eleven screens.
 ///
-/// Anatomy: `lead` (badge/seal) → `folio` (mono caps at `--accent-text`) → **title**
-/// (the one required part; serif, letterpressed, with an italic `--accent`
-/// clause written as `*clause*`) → `standfirst` (italic serif, never the UI
-/// sans) → `actions` → the **chapter rule**.
+/// Anatomy: `lead` (badge/seal) → `folio` (a label) → **title** (the one
+/// required part; serif, upright, one color) → `standfirst` (the app's own
+/// words: sans, upright) → `actions` → the **chapter rule**.
 ///
 /// 4.5.0 shipped three header widgets here — a greeting header and a page
 /// header alongside this one — because the kit was transcribed from
@@ -31,7 +30,7 @@ part 'kit_library_head.dart';
 /// `.sources-h1` and `.sources-sub` are dead CSS that no web component
 /// renders. Corrected at contract 4.5.1; a stylesheet records what was once
 /// true, only the components say what renders now.
-/// `.ob-rule` — a 38px `--ink-300` dash, 5, a 12px accent tick; both 2 high
+/// `.ob-rule` — a 38px `--border-strong` dash, 5, a 12px accent tick; both 2 high
 /// and rounded.
 class _OnboardingRule extends StatelessWidget {
   const _OnboardingRule();
@@ -43,9 +42,9 @@ class _OnboardingRule extends StatelessWidget {
           Container(
             width: 38,
             height: 2,
-            decoration: const BoxDecoration(
-              color: AppColors.obRuleDash,
-              borderRadius: BorderRadius.all(Radius.circular(2)),
+            decoration: BoxDecoration(
+              color: Tokens.of(context).borderStrong,
+              borderRadius: const BorderRadius.all(Radius.circular(2)),
             ),
           ),
           const SizedBox(width: 5),
@@ -66,22 +65,18 @@ double _obTitle(BuildContext context) {
   return w <= 460 ? 27 : (w < AppSpacing.compactWidth ? 31 : 40);
 }
 
-double _obStand(BuildContext context) =>
-    MediaQuery.sizeOf(context).width <= 460 ? 17 : 19;
-
 class ChapterOpening extends StatelessWidget {
   /// Opens the folio row — a source's object (§33 [KitCoverLead]) or a seal.
   final Widget? mark;
 
-  /// Mono caps at `--accent-text` (ADR-069). Carries the screen's count.
+  /// A label in its own case. Carries the screen's count.
   final String? folio;
 
   /// A trailing folio clause set QUIET, at `--fg-subtle` after ` · ` — the
   /// part of the line that is a note rather than the screen's count
-  /// (onboarding's `SETTING UP · a few minutes`, `.ob-folio .dim`).
+  /// (onboarding's *Setting up · a few minutes*, `.ob-folio .dim`).
   final String? folioAside;
 
-  /// Accent clause written as `*clause*`.
   final String title;
   final String? standfirst;
 
@@ -98,9 +93,9 @@ class ChapterOpening extends StatelessWidget {
   final String? footnote;
 
   /// Onboarding's own head (`.ob-folio` · `.ob-title` · `.ob-stand` ·
-  /// `.ob-rule`), which is not §2.1's: the title 40/1.06 at -0.02em (31 below
-  /// the compact width, 27 at ≤460), the standfirst 19/1.5 (17 at ≤460), and
-  /// in place of the two-bar chapter rule a 38px --ink-300 dash with a 12px
+  /// `.ob-rule`), which is not §2.1's: the title 40/1.06 (31 below the compact
+  /// width, 27 at ≤460), and
+  /// in place of the two-bar chapter rule a 38px --border-strong dash with a 12px
   /// accent tick, 24 under the standfirst and 30 above the step (F-80 (4)).
   final bool onboarding;
 
@@ -140,27 +135,25 @@ class ChapterOpening extends StatelessWidget {
                   // string to anything that reads it (the ADR-109 test does).
                   child: folioAside == null
                       ? Text(
-                          folio!.toUpperCase(),
+                          folio!,
                           // Two lines on a phone rather than an ellipsis: the
                           // folio carries the screen's COUNT, at the end of
                           // the line — truncating drops the only figure in it.
                           maxLines: compact ? 2 : 1,
                           overflow: TextOverflow.ellipsis,
-                          style: KitText.capsLabel(context,
-                              color: t.accentText, letterSpacing: 0.18),
+                          style: KitText.label(context),
                         )
                       : Text.rich(
                           TextSpan(children: [
-                            TextSpan(text: folio!.toUpperCase()),
+                            TextSpan(text: folio!),
                             TextSpan(
-                              text: ' · ${folioAside!.toUpperCase()}',
+                              text: ' · $folioAside',
                               style: TextStyle(color: t.fgSubtle),
                             ),
                           ]),
                           maxLines: compact ? 2 : 1,
                           overflow: TextOverflow.ellipsis,
-                          style: KitText.capsLabel(context,
-                              color: t.accentText, letterSpacing: 0.18),
+                          style: KitText.label(context),
                         ),
                 ),
             ],
@@ -168,7 +161,7 @@ class ChapterOpening extends StatelessWidget {
           const SizedBox(height: 14),
         ],
         if (onboarding)
-          AccentTitle(
+          Text(
             title,
             style: AppTheme.serif(
               SerifRole.display,
@@ -176,10 +169,10 @@ class ChapterOpening extends StatelessWidget {
               fontSize: _obTitle(context),
               height: 1.06,
               color: t.fg,
-            ).copyWith(shadows: AppShadows.letterpress),
+            ),
           )
         else
-          AccentTitle(
+          Text(
             title,
             style: AppTheme.serif(
               SerifRole.display,
@@ -190,15 +183,11 @@ class ChapterOpening extends StatelessWidget {
               fontSize: compact ? 32 : 44,
               height: 1.03,
               color: t.fg,
-            ).copyWith(shadows: AppShadows.letterpress),
+            ),
           ),
         if (standfirst != null) ...[
           const SizedBox(height: 14),
-          if (onboarding)
-            Lede(standfirst!,
-                fontSize: _obStand(context), height: _obStand(context) * 1.5)
-          else
-            Lede(standfirst!, fontSize: 18, height: 28),
+          Lede(standfirst!),
         ],
       ],
     );
@@ -279,11 +268,7 @@ class KitBackControl extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 label,
-                style: TextStyle(
-                  fontFamily: AppTheme.fontSans,
-                  fontSize: 13,
-                  color: t.fgMuted,
-                ),
+                style: KitText.label(context),
               ),
             ],
           ),
@@ -294,13 +279,9 @@ class KitBackControl extends StatelessWidget {
 }
 
 /// §2.2 — the header for a screen reached *from* another one. Back control →
-/// eyebrow → the kit's standalone **lede**, italic serif 16/24 (web
-/// `.sources-sub`) — a size step down from a chapter opening's 18/28, which is
-/// what marks a utility screen, not a change of face.
-///
-/// Until 4.88.1 this drew a plain sans standfirst, because §2.2 said so — a
-/// sentence transcribed from the web while its lede rule reached one of three
-/// hosts and the other two rendered a bare paragraph (QUEUE F-29).
+/// label → the kit's standalone **lede** at 15.5/1.55 (web `.sources-sub`), a
+/// size step down from a chapter opening's 17, which is what marks a utility
+/// screen, not a change of face.
 class SubScreenHeader extends StatelessWidget {
   final String parentLabel;
   final VoidCallback? onBack;
@@ -322,12 +303,12 @@ class SubScreenHeader extends StatelessWidget {
       children: [
         KitBackControl(parentLabel, onTap: onBack),
         const SizedBox(height: AppSpacing.s4),
-        Eyebrow(eyebrow),
+        KitLabel(eyebrow),
         if (standfirst != null) ...[
           const SizedBox(height: AppSpacing.s1),
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.s5),
-            child: Lede(standfirst!, fontSize: 16, height: 24),
+            child: Lede(standfirst!, fontSize: 15.5),
           ),
         ],
       ],
@@ -417,18 +398,15 @@ class SectionHeader extends StatelessWidget {
         trailing: [
           ?tools,
           if (note != null)
-            Text(note!, style: KitText.lede(context, fontSize: 13, height: 18)),
+            Text(note!, style: KitText.said(context, fontSize: 13, height: 1.5)),
           if (actionLabel != null)
             GestureDetector(
               onTap: onAction,
-              child: Text(
-                actionLabel!,
-                style: TextStyle(
-                  fontFamily: AppTheme.fontSans,
-                  fontSize: 13,
-                  color: t.fgMuted,
-                  decoration: TextDecoration.underline,
-                  decorationColor: t.linkDecor,
+              child: KitUnderline(
+                color: t.linkDecor,
+                child: Text(
+                  actionLabel!,
+                  style: AppTheme.sans(fontSize: 13, color: t.fgMuted),
                 ),
               ),
             ),
@@ -442,11 +420,8 @@ class SectionHeader extends StatelessWidget {
         children: [
           Expanded(
             child: cloud == null
-                ? Eyebrow(eyebrow)
-                // `.lx-cloud .eyebrow`: mono 11/500 at .16em, in `--fg`.
-                : Text(eyebrow.toUpperCase(),
-                    style: KitText.capsLabel(context,
-                        letterSpacing: 0.16, color: t.fg)),
+                ? KitLabel(eyebrow)
+                : KitLabel(eyebrow, color: t.fg),
           ),
           // Expanded, not Flexible: the reference's `space-between` puts the
           // note at the row's END. A loose Flexible shrank a one-line note to
@@ -457,7 +432,7 @@ class SectionHeader extends StatelessWidget {
               child: Text(
                 note!,
                 textAlign: TextAlign.right,
-                style: KitText.lede(context, fontSize: 13, height: 18),
+                style: KitText.said(context, fontSize: 13, height: 1.5),
               ),
             ),
           if (actionLabel != null && actionIcon != null)
@@ -497,14 +472,11 @@ class SectionHeader extends StatelessWidget {
                 if (actionLabel != null)
                   GestureDetector(
                     onTap: onAction,
-                    child: Text(
-                      actionLabel!,
-                      style: TextStyle(
-                        fontFamily: AppTheme.fontSans,
-                        fontSize: 13,
-                        color: t.fgMuted,
-                        decoration: TextDecoration.underline,
-                        decorationColor: t.linkDecor,
+                    child: KitUnderline(
+                      color: t.linkDecor,
+                      child: Text(
+                        actionLabel!,
+                        style: AppTheme.sans(fontSize: 13, color: t.fgMuted),
                       ),
                     ),
                   ),
@@ -525,7 +497,7 @@ class SectionHeader extends StatelessWidget {
       child: Container(
         padding: EdgeInsets.only(top: cloud.ruled ? 12 : 14, bottom: 10),
         decoration: cloud.ruled
-            ? BoxDecoration(border: Border(top: BorderSide(color: t.fg)))
+            ? BoxDecoration(border: Border(top: BorderSide(color: t.border)))
             : null,
         child: row,
       ),
@@ -533,8 +505,8 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
-/// §3 variant — the ruled section label used inside the letter sheet: a mono
-/// caps label beside a hairline that fills the remaining width.
+/// §3 variant — the ruled section label used inside the letter sheet: a label
+/// beside a hairline that fills the remaining width.
 class RuledSectionLabel extends StatelessWidget {
   final String label;
 
@@ -547,9 +519,7 @@ class RuledSectionLabel extends StatelessWidget {
       padding: const EdgeInsets.only(top: AppSpacing.s8 - 4, bottom: 14),
       child: Row(
         children: [
-          Text(label.toUpperCase(),
-              style: KitText.capsLabel(context,
-                  fontSize: 10, letterSpacing: 0.16)),
+          KitLabel(label),
           const SizedBox(width: AppSpacing.s3),
           Expanded(child: Container(height: 1, color: t.border)),
         ],
@@ -563,7 +533,7 @@ class RuledSectionLabel extends StatelessWidget {
 /// Nine of the eleven screens open a chapter ([ChapterOpening]); letters, ask
 /// and search do not, and each specifies its own header in its own screen file.
 /// They specify the same shape, so it lives here rather than three times in
-/// `lib/pages/`: a serif title, an italic serif standfirst beneath it, and at
+/// `lib/pages/`: a serif title, a standfirst beneath it, and at
 /// most one quiet action trailing on the title's row.
 ///
 /// The action **yields to the title** — §2.1's rule (4.32.6), which applies
@@ -572,7 +542,7 @@ class RuledSectionLabel extends StatelessWidget {
 class ScreenHeader extends StatelessWidget {
   final String title;
 
-  /// A mono caps line ABOVE the title, at `--accent-text`. Ask opens with one
+  /// A label ABOVE the title. Ask opens with one
   /// ("Grounded in your library"); letters and search do not, so it is
   /// optional — but where a screen file names it, it is a required part and
   /// dropping it is non-conformance like any other.
@@ -618,7 +588,7 @@ class ScreenHeader extends StatelessWidget {
         fontSize: size,
         height: 1.1,
         color: Tokens.of(context).fg,
-      ).copyWith(shadows: AppShadows.letterpress),
+      ),
     );
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpacing.s5),
@@ -632,13 +602,7 @@ class ScreenHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (eyebrow != null && eyebrow!.isNotEmpty) ...[
-            Text(
-              eyebrow!.toUpperCase(),
-              style: KitText.capsLabel(context,
-                  color: Tokens.of(context).accentText,
-                  fontSize: 10,
-                  letterSpacing: 0.16),
-            ),
+            KitLabel(eyebrow!),
             const SizedBox(height: 10),
           ],
           if (action == null || compact)
@@ -654,10 +618,7 @@ class ScreenHeader extends StatelessWidget {
             ),
           if (standfirst != null && standfirst!.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.s2),
-            Lede(standfirst!,
-                fontSize: standfirstSize,
-                height: standfirstSize + 7,
-                maxWidth: double.infinity),
+            Lede(standfirst!, fontSize: standfirstSize, maxWidth: double.infinity),
           ],
           // §2.1's yield rule, compact: the action drops below the TITLE BLOCK
           // — title AND standfirst — never between them. It used to sit

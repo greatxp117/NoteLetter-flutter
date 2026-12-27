@@ -29,7 +29,7 @@ import 'package:flutter_app/widgets/kit/kit.dart';
 
 Future<void> _loadRealFonts() async {
   const faces = {
-    'Geist': ['Geist-Regular.ttf', 'Geist-Medium.ttf', 'Geist-SemiBold.ttf'],
+    'Geist': ['Geist-Variable.ttf'],
     'Geist Mono': ['GeistMono-Regular.ttf', 'GeistMono-Medium.ttf'],
   };
   for (final e in faces.entries) {

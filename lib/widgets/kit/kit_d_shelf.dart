@@ -12,8 +12,9 @@ import 'kit_d_parts.dart';
 import 'kit_failure.dart' show KitFailureInline;
 import 'kit_icon.dart' show KitShelfMark;
 import 'kit_shell.dart';
+import 'kit_text.dart';
 
-/// A shelf's stored colour for this theme — its name or legacy hex — and an
+/// A shelf's stored color for this theme — its name or legacy hex — and an
 /// unrecognised one the muted text colour (web `shelfColorVar`).
 Color kitShelfColorOf(BuildContext context, String? token) {
   final t = Tokens.of(context);
@@ -27,15 +28,15 @@ Color kitShelfColorOf(BuildContext context, String? token) {
 // sheet's quiet note (`.dp-note`). A row and a running head lead with the
 // shelf's mark ([KitShelfMark]).
 
-/// One shelf in a sheet (web `.lx-shelf`): its mark ([KitShelfMark]) in its color, its
-/// title in serif 16 `--fg-muted`, its count in mono 11 `--fg-subtle` at the
-/// trailing edge, `8px 10px` (side room, given back) over a 1px `--rule`.
-/// [sub] (a sub-shelf in tree order) is set 18 in and italic. [on] is the current one: `--fg` 600 with
-/// the 6px accent dot 16 to its left. [create] is *New sub-shelf*'s form
-/// (`.dp-new`): the `+` instead of a mark, italic `--fg-muted`, gap 8, no
-/// count. Stacked or in the running head the rows run as lines ([KitShelfRows]
-/// draws them): no rule, `6px 0` (`10px 0` docked), a sub-shelf not indented
-/// in the running head.
+/// One shelf in a sheet (web `.lx-shelf`): its mark ([KitShelfMark]) in its
+/// color, its title in serif 16 `--fg-muted`, its count in the sans at 12
+/// `--fg-subtle` at the trailing edge, `8px 10px` (side room, given back) over
+/// a 1px `--rule`. [sub] (a sub-shelf in tree order) is set 18 in. [on] is the
+/// current one: `--fg` at the `title` weight, with the 6px accent dot 16 to
+/// its left. [create] is *New sub-shelf*'s form (`.dp-new`): the `+` instead of
+/// a mark, gap 8, no count. Stacked or in the running head the rows run as
+/// lines ([KitShelfRows] draws them): no rule, `6px 0` (`10px 0` docked), a
+/// sub-shelf not indented in the running head.
 ///
 /// Choosing a row folds the running head where the page asked (web `FOLD`);
 /// [chosenInert]: pressing the chosen row does nothing (a facet's rule).
@@ -96,7 +97,6 @@ class KitShelfRow extends StatelessWidget {
           on ? SerifRole.title : SerifRole.reading,
           t,
           fontSize: 16,
-          fontStyle: sub || create ? FontStyle.italic : FontStyle.normal,
           color: on || (hover && !create) ? t.fg : t.fgMuted,
         );
         final lead = create
@@ -129,9 +129,13 @@ class KitShelfRow extends StatelessWidget {
               ),
             if (count != null) ...[
               const SizedBox(width: 10),
+              // The count is as heavy as its row's words.
               Text(
                 count!,
-                style: AppTheme.mono(fontSize: 11, color: t.fgSubtle),
+                style: KitText.small(context, color: t.fgSubtle).copyWith(
+                  fontVariations: style.fontVariations,
+                  fontWeight: style.fontWeight,
+                ),
               ),
             ],
           ],
@@ -184,8 +188,9 @@ class KitShelfRow extends StatelessWidget {
 
 /// A sheet's list of [KitShelfRow]s (web `.lx-shelves`): a column of ruled
 /// rows beside the column, wrapping lines (gap `0 22px`) when the sheet is
-/// stacked or is the running head — set 16 in, so the current row's dot has
-/// room. [held]: a write is in flight around them (§6.1 State — Held).
+/// stacked or is the running head. The rows start on the page's own margin and
+/// the current one's dot hangs in it. [held]: a write is in flight around them
+/// (§6.1 State — Held).
 class KitShelfRows extends StatelessWidget {
   final List<Widget> children;
   final bool held;
@@ -194,15 +199,12 @@ class KitShelfRows extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lines = KitSheetScope.maybeOf(context)?.lines ?? false;
-    final rows = Padding(
-      padding: EdgeInsets.only(left: lines ? 16 : 0),
-      child: lines
-          ? Wrap(spacing: 22, children: children)
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: children,
-            ),
-    );
+    final rows = lines
+        ? Wrap(spacing: 22, children: children)
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
+          );
     return IgnorePointer(
       ignoring: held,
       child: Opacity(opacity: held ? AppSpacing.heldOpacity : 1, child: rows),
@@ -211,7 +213,7 @@ class KitShelfRows extends StatelessWidget {
 }
 
 /// The shelf's mark (web `ShelfSpines`, `.shelf-spines-mini`): four spines in
-/// its colour, 5 wide and 2 apart in a 22px band, each at its own height and
+/// its color, 5 wide and 2 apart in a 22px band, each at its own height and
 /// opacity (.32–.88), rounded `1px 1px 0 0` at the top.
 class KitShelfSpines extends StatelessWidget {
   final Color color;
@@ -246,9 +248,9 @@ class KitShelfSpines extends StatelessWidget {
 
 /// A shelf's sheet opens on its **mark** (`screens/library.md` §A shelf; the
 /// identity block's form, kit §29, `.rx-d-id.dp-shelf-id`): the four spines
-/// beside a mono caps [kicker] (*Shelf*, *Shelf · auto-created*,
-/// `--accent-text` 10.5/`0.14em`) over the shelf's [name] in serif `title` 17/22
-/// (two lines at most), a `--rule` 18 under it. The running head does not draw
+/// beside a [kicker] in the `label` type (*Shelf*, *Shelf · auto-created*) over
+/// the shelf's [name] in serif `title` 17/22 (two lines at most), a `--rule` 18
+/// under it. The running head does not draw
 /// it — the masthead above says it.
 class KitShelfIdentity extends StatelessWidget {
   final Color color;
@@ -284,14 +286,10 @@ class KitShelfIdentity extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  kicker.toUpperCase(),
+                  kicker,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTheme.mono(
-                    fontSize: 10.5,
-                    letterSpacing: 0.14 * 10.5,
-                    color: t.accentText,
-                  ),
+                  style: KitText.label(context),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -316,27 +314,25 @@ class KitShelfIdentity extends StatelessWidget {
   }
 }
 
-/// A sheet's quiet sentence (web `.dp-note`): serif italic 14/21 `--fg-lede`,
-/// 10 above — *None yet.* where a list has nothing to say; also a letter's
-/// delivery note (F-144).
-/// [top] is the space above (10; 0 where the host already spaces it).
+/// A sheet's quiet sentence (web `.dp-note`): what the app says, 14/21
+/// `--fg-lede`, 10 above — *None yet.* where a list has nothing to say; also a
+/// letter's delivery note. [top] is the space above (10; 0 where the host
+/// already spaces it).
 class KitDNote extends StatelessWidget {
   final String text;
   final double top;
   const KitDNote(this.text, {super.key, this.top = 10});
 
+  /// Right under a [KitDLabel]: 10 in all, 8 of them the label's own.
+  static const underLabel = 2.0;
+
   @override
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.only(top: top),
-    child: Text(
-      text,
-      style: AppTheme.serif(
-        SerifRole.aside,
-        Tokens.of(context),
-        fontSize: 14,
-        height: 21 / 14,
-        fontStyle: FontStyle.italic,
-        color: Tokens.of(context).fgLede,
+    child: KitPretty(
+      child: Text(
+        text,
+        style: KitText.said(context, fontSize: 14, height: 1.5),
       ),
     ),
   );
@@ -364,9 +360,9 @@ class KitShelfMarkTile extends StatelessWidget {
 
 // ── Shelf settings, in the panel (`screens/library.md` §A shelf) ────────────
 
-/// A stacked panel row's label (web `.d-pnl .ss-label`): mono caps 10.5,
-/// `0.12em`, `--fg-subtle` — *Name*, *Color*, *Inside*, *Split*, and the
-/// letter's *How prominently*.
+/// A stacked panel row's label (web `.d-pnl .ss-label`): the `label` type at
+/// `--fg-subtle` — *Name*, *Color*, *Inside*, *Split*, and the letter's *How
+/// prominently*.
 class KitDFieldLabel extends StatelessWidget {
   final String text;
   const KitDFieldLabel(this.text, {super.key});
@@ -375,24 +371,22 @@ class KitDFieldLabel extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     header: true,
     child: Text(
-      text.toUpperCase(),
-      style: AppTheme.mono(
-        fontSize: 10.5,
-        letterSpacing: 0.12 * 10.5,
-        color: Tokens.of(context).fgSubtle,
-      ),
+      text,
+      style: KitText.label(context, color: Tokens.of(context).fgSubtle),
     ),
   );
 }
 
 /// A panel row stacked (web `.d-pnl .shelf-settings .ss-row`): its
 /// [KitDFieldLabel] over the control, 8 apart, the control full width; a
-/// refusal under it; [top] 16 between rows.
+/// refusal under it; [top] 16 between rows. [KitDFieldRow.form] is the same row
+/// in a §15 sheet's form (`.sf-field`): 6 under the label, 14 between rows.
 class KitDFieldRow extends StatelessWidget {
   final String label;
   final Widget child;
   final String? error;
   final double top;
+  final double gap;
 
   const KitDFieldRow({
     super.key,
@@ -400,7 +394,15 @@ class KitDFieldRow extends StatelessWidget {
     required this.child,
     this.error,
     this.top = 16,
-  });
+  }) : gap = 8;
+
+  const KitDFieldRow.form({
+    super.key,
+    required this.label,
+    required this.child,
+    this.error,
+    this.top = 14,
+  }) : gap = 6;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -409,7 +411,7 @@ class KitDFieldRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         KitDFieldLabel(label),
-        const SizedBox(height: 8),
+        SizedBox(height: gap),
         child,
         if (error != null) ...[
           const SizedBox(height: 8),
@@ -425,7 +427,7 @@ class KitDFieldRow extends StatelessWidget {
 /// today's letter* (serif `title` 16/22) over its sentence (sans 13/19
 /// `--fg-muted`; *{Mode} by {shelf}.* after it while the shelf inherits), the
 /// switch at the trailing edge; while on, *How prominently* — a §34 Switch,
-/// *Lead* · *Mixed* — over its italic hint; *Use the parent's setting* while
+/// *Lead* · *Mixed* — over its hint; *Use the parent's setting* while
 /// the shelf has a mode of its own and a parent; a refusal (§14.2, dense).
 /// Write before you move: [held] while a write is out, and [mode] is what the
 /// tags read says, so the controls move only when the write comes back.
@@ -447,10 +449,15 @@ class KitShelfLetter extends StatelessWidget {
   final bool inheritBusy;
   final bool switchBusy;
 
+  /// In a §15 sheet's form (`.shelf-edit .sl-main`): the switch stands at the
+  /// middle of its words, 16 from them; in the panel at their top, 12 away.
+  final bool form;
+
   const KitShelfLetter({
     super.key,
     this.inheritBusy = false,
     this.switchBusy = false,
+    this.form = false,
     required this.mode,
     required this.onMode,
     this.inheritedFrom,
@@ -482,7 +489,9 @@ class KitShelfLetter extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: form
+              ? CrossAxisAlignment.center
+              : CrossAxisAlignment.start,
           children: [
             Expanded(
               child: Column(
@@ -511,12 +520,12 @@ class KitShelfLetter extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: form ? 16 : 12),
             KitSwitch(
               value: on,
               tooltip: 'Feed today’s letter',
-            busy: switchBusy,
-            onChanged: held ? null : (v) => onMode(v ? 'mixed' : 'muted'),
+              busy: switchBusy,
+              onChanged: held ? null : (v) => onMode(v ? 'mixed' : 'muted'),
             ),
           ],
         ),
@@ -540,11 +549,10 @@ class KitShelfLetter extends StatelessWidget {
             weight == 'lead'
                 ? 'often opens your letter'
                 : 'blended in with the rest',
-            style: AppTheme.serif(
-              SerifRole.aside,
-              t,
+            style: KitText.said(
+              context,
               fontSize: 13,
-              fontStyle: FontStyle.italic,
+              height: 1.4,
               color: t.fgSubtle,
             ),
           ),

@@ -259,8 +259,8 @@ void main() {
     testWidgets('the identity block says the same', (tester) async {
       await _host(tester, _Tags(failure: _denied),
           KitReaderIdentity(doc: doc(['t9'])));
-      expect(find.text('DOCUMENT · —'), findsOneWidget);
-      expect(find.textContaining('UNSHELVED'), findsNothing);
+      expect(find.text('Document · —'), findsOneWidget);
+      expect(find.textContaining('Unshelved'), findsNothing);
     });
   });
 }

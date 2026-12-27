@@ -6,6 +6,9 @@ import WidgetKit
 /// bundle's `@main`, so the Runner unit bundle can compile them and draw each
 /// size in each theme (WidgetFramesTests) — there is no tool that puts a
 /// widget on a simulator's home screen.
+///
+/// The widget is the latest letter, so it is drawn as Home draws that letter: on the letter's own sheet
+/// of color (`LetterSheet`), in the sheet's words, with the main button in its ink (5.126.0, ADR-319).
 
 struct LetterEntry: TimelineEntry {
     enum State {
@@ -63,12 +66,12 @@ struct LetterWidgetView: View {
                 Kicker(text: l.kicker)
                 Text(l.title)
                     .font(.serif(17, weight: 600, opsz: 18))
-                    .foregroundStyle(Theme.fg)
+                    .foregroundStyle(LetterSheet.fg)
                     .lineLimit(4)
                     .minimumScaleFactor(0.85)
                 Spacer(minLength: 0)
                 if let foot = sample ? nil : (l.figure ?? day) {
-                    Text(foot).font(.mono(10)).foregroundStyle(Theme.fgSubtle).lineLimit(1)
+                    Text(foot).font(.figure(12)).foregroundStyle(LetterSheet.fgMuted).lineLimit(1)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -82,17 +85,17 @@ struct LetterWidgetView: View {
                             Kicker(text: l.kicker)
                             Spacer(minLength: 8)
                             if let day {
-                                Text(day).font(.mono(10)).foregroundStyle(Theme.fgSubtle).lineLimit(1)
+                                Text(day).font(.figure(12)).foregroundStyle(LetterSheet.fgMuted).lineLimit(1)
                             }
                         }
                         Text(l.title)
                             .font(.serif(large ? 21 : 18, weight: 600, opsz: 20))
-                            .foregroundStyle(Theme.fg)
+                            .foregroundStyle(LetterSheet.fg)
                             .lineLimit(2)
                         if let lede = l.lede {
                             Text(lede)
-                                .font(.serif(13, weight: 400, opsz: 14))
-                                .foregroundStyle(Theme.fgLede)
+                                .font(.sans(13, weight: 450))
+                                .foregroundStyle(LetterSheet.fg)
                                 .lineLimit(large ? 3 : 2)
                         }
                     }
@@ -103,7 +106,7 @@ struct LetterWidgetView: View {
                         .padding(.top, 14)
                 }
                 Spacer(minLength: 8)
-                Rectangle().fill(Theme.border).frame(height: 1)
+                Rectangle().fill(LetterSheet.border).frame(height: 1)
                 HStack(spacing: 8) {
                     if s.offersListen {
                         Link(destination: WidgetLinks.listen) {
@@ -115,7 +118,7 @@ struct LetterWidgetView: View {
                     }
                     Spacer(minLength: 4)
                     if !sample, let figure = l.figure {
-                        Text(figure).font(.mono(10)).foregroundStyle(Theme.fgSubtle).lineLimit(1)
+                        Text(figure).font(.figure(12)).foregroundStyle(LetterSheet.fgMuted).lineLimit(1)
                     }
                 }
                 .padding(.top, 10)
@@ -132,14 +135,14 @@ struct LetterWidgetView: View {
             Kicker(text: kicker)
             Text(head)
                 .font(.serif(family == .systemSmall ? 16 : 18, weight: 600, opsz: 18))
-                .foregroundStyle(Theme.fg)
+                .foregroundStyle(LetterSheet.fg)
                 .lineLimit(3)
             // widget.md §States: the sentence belongs to the state at every
             // size; only the small size's Search is dropped.
             if let deck {
                 Text(deck)
-                    .font(.serif(13, weight: 400, opsz: 14))
-                    .foregroundStyle(Theme.fgLede)
+                    .font(.sans(13, weight: 450))
+                    .foregroundStyle(LetterSheet.fg)
                     .lineLimit(family == .systemSmall ? 4 : 2)
             }
             Spacer(minLength: 0)
@@ -165,22 +168,21 @@ struct LetterWidgetView: View {
         chunkCount: nil, hasScript: true)
 }
 
-/// Mono caps 10, letter-spaced, `--accent-text` — Letters' kicker.
+/// `--label-small` in the sheet's ink: the letter card's kicker.
 @available(iOS 17.0, *)
 private struct Kicker: View {
     let text: String
     var body: some View {
-        Text(text.uppercased())
-            .font(.mono(10, weight: .medium))
-            .tracking(1.2)
-            .foregroundStyle(Theme.accentText)
+        Text(text)
+            .font(.sans(12, weight: 500))
+            .foregroundStyle(LetterSheet.fg)
             .lineLimit(1)
             .widgetAccentable()
     }
 }
 
-/// §6.1 at the widget's scale: primary is `--accent` on `--accent-fg`,
-/// secondary `--secondary` on `--secondary-fg`.
+/// §6.1 at the widget's scale, on the sheet: the main one is the sheet's ink with its words in the
+/// sheet's color, the quiet one a tint of the ink.
 @available(iOS 17.0, *)
 private struct WidgetButton: View {
     let label: String
@@ -189,14 +191,14 @@ private struct WidgetButton: View {
     var body: some View {
         HStack(spacing: 5) {
             Image(systemName: glyph).font(.system(size: 10, weight: .semibold))
-            Text(label).font(.sans(12, weight: .medium))
+            Text(label).font(.sans(12, weight: 500))
         }
-        .foregroundStyle(primary ? Theme.accentFg : Theme.secondaryFg)
+        .foregroundStyle(primary ? LetterSheet.ground : LetterSheet.fg)
         .padding(.horizontal, 11)
         .frame(height: 28)
         .background(
             RoundedRectangle(cornerRadius: Radius.sm + 1, style: .continuous)
-                .fill(primary ? Theme.accent : Theme.secondary)
+                .fill(primary ? LetterSheet.fg : LetterSheet.secondary)
         )
     }
 }
@@ -208,10 +210,9 @@ private struct Passages: View {
     let rows: [WidgetPassage]
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("IN THIS LETTER")
-                .font(.mono(9, weight: .medium))
-                .tracking(1.2)
-                .foregroundStyle(Theme.fgSubtle)
+            Text("In this letter")
+                .font(.sans(12, weight: 500))
+                .foregroundStyle(LetterSheet.fgMuted)
                 .padding(.bottom, 6)
             ForEach(Array(rows.enumerated()), id: \.offset) { i, p in
                 row(i, p)
@@ -223,24 +224,23 @@ private struct Passages: View {
     private func row(_ i: Int, _ p: WidgetPassage) -> some View {
         let content = HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(String(format: "§ %02d", i + 1))
-                .font(.mono(10))
-                .foregroundStyle(Theme.accentText)
-            VStack(alignment: .leading, spacing: 1) {
+                .font(.figure(12, weight: 500))
+                .foregroundStyle(LetterSheet.fg)
+            VStack(alignment: .leading, spacing: 0) {
                 Text(p.title)
-                    .font(.serif(13, weight: 500, opsz: 14))
-                    .foregroundStyle(Theme.fg)
+                    .font(.serif(14, weight: 500, opsz: 14))
+                    .foregroundStyle(LetterSheet.fg)
                     .lineLimit(1)
                 if let src = p.sourceLine {
-                    Text(src.uppercased())
-                        .font(.mono(8.5))
-                        .tracking(0.8)
-                        .foregroundStyle(Theme.fgSubtle)
+                    Text(src)
+                        .font(.serif(12, weight: 400, opsz: 12, italic: true))
+                        .foregroundStyle(LetterSheet.fgMuted)
                         .lineLimit(1)
                 }
             }
             Spacer(minLength: 0)
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 2)
         if let url = p.link {
             Link(destination: url) { content }
         } else {

@@ -4,6 +4,7 @@
 // respelling and left for this item; the search pair's query does not reach
 // the cohesive mode, so these are the proof.
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_html/flutter_html.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -76,6 +77,35 @@ void main() {
     expect(body.fontFamily, AppTheme.fontSerif,
         reason: 'the html branch set no family and drew in the UI sans');
     expect(body.fontSize?.value, 18);
+  });
+
+  testWidgets('an image in the html is an extractor’s note, never brackets, '
+      'and the quote has no room of its own around it', (tester) async {
+    await _pump(
+        tester,
+        _reading(html: '<p>It was warm. [Image: a brick oven] It was winter.'
+            '</p><p>Then spring came.</p>'));
+    final drawn = [
+      for (final p in tester.renderObjectList<RenderParagraph>(find.descendant(
+          of: find.byType(Html), matching: find.byType(RichText))))
+        p.text.toPlainText()
+    ].join('\n');
+    expect(drawn, isNot(contains('[Image')));
+    expect(drawn, contains('\u00a0Image\u00a0a brick oven\u00a0'),
+        reason: 'the label ran into the words: "Imagea brick oven"');
+
+    // `.pmeta` 10 over it, `.pactions` 12 under it, 0.6em between paragraphs.
+    final quote = tester.getRect(find.byType(Html));
+    final head = tester.getRect(find.byType(KitCoverLead));
+    expect(quote.top - head.bottom, closeTo(10, 0.6));
+    final lines = tester
+        .renderObjectList<RenderParagraph>(find.descendant(
+            of: find.byType(Html), matching: find.byType(RichText)))
+        .where((p) => p.text.toPlainText().contains('spring'));
+    final last = lines.last;
+    expect(quote.bottom - (last.localToGlobal(Offset.zero).dy + last.size.height),
+        lessThan(3),
+        reason: 'the browser’s 1em stood under the last paragraph');
   });
 
   testWidgets('the source title is serif `name` 14; the note is --fg-subtle',

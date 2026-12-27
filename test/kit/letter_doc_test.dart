@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_app/models/newsletter.dart';
 import 'package:flutter_app/pages/letters/letter_reader.dart';
 import 'package:flutter_app/theme/app_theme.dart';
+import 'package:flutter_app/theme/tokens.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 import 'package:flutter_app/widgets/kit/kit_letter_doc.dart';
 
@@ -73,6 +74,7 @@ void main() {
       expect(a.echo?.quote, startsWith('“Keep your core'));
       expect(a.echo?.source, 'Mobility Basics');
       expect(a.echo?.docId, 'doc-mob');
+      expect(a.echo?.chunkId, 'c9', reason: 'an echo opens at its passage');
       final b = doc.cards[1];
       expect(b.lead, isFalse);
       expect(b.source, 'The Bread Notebook');
@@ -138,6 +140,62 @@ void main() {
     expect(find.byKey(const ValueKey('letter-added')), findsOneWidget);
     expect(find.textContaining('A rough start predicts little.', findRichText: true),
         findsOneWidget);
+    // Each passage stands beside the cover of the source it is from.
+    expect([
+      for (final c
+          in tester.widgetList<KitSourceCover>(find.byType(KitSourceCover)))
+        c.id,
+    ], ['doc-run', 'doc-bread']);
+  });
+
+  for (final dark in [false, true]) {
+    testWidgets('the librarian\'s note is the page\'s one sheet of color '
+        '(${dark ? 'dark' : 'light'})', (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        theme: dark ? AppTheme.dark : AppTheme.light,
+        home: Scaffold(
+          body: SingleChildScrollView(
+              child: KitLetterNative(kitLetterDocOf(_body)!)),
+        ),
+      ));
+      final on = Tokens.forGround(AppGround.letter, dark: dark);
+      final note = find.byKey(const ValueKey('letter-note'));
+      expect(
+          (tester.widget<Container>(note).decoration! as BoxDecoration).color,
+          on.ground);
+      Color? ink(String words) =>
+          tester.widget<Text>(find.text(words)).style!.color;
+      expect(ink('Two passages about beginnings.'), on.fgLede);
+      // The passages under it stand on the page.
+      expect(ink('The First Mile'), (dark ? Tokens.dark : Tokens.light).fg);
+      expect(
+          find.descendant(of: note, matching: find.text('The First Mile')),
+          findsNothing);
+    });
+  }
+
+  testWidgets('a mark is as tall as the letters, not as their line, so one '
+      'over two lines is two strips', (tester) async {
+    final doc = kitLetterDocOf(_body.replaceFirst(
+        '<strong>always</strong>', '<mark>always</mark>'))!;
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light,
+      home: Scaffold(
+        body: SingleChildScrollView(child: KitLetterNative(doc)),
+      ),
+    ));
+    final line = find.textContaining('The first mile');
+    TextSpan? mark;
+    tester.widget<Text>(line).textSpan!.visitChildren((s) {
+      if (s is TextSpan && s.text == 'always') mark = s;
+      return mark == null;
+    });
+    final t = Tokens.of(tester.element(line));
+    expect(mark!.style!.background!.color.toARGB32(), t.accent.toARGB32());
+    expect(mark!.style!.color, t.accentFg);
+    expect(mark!.style!.height, kTextHeightNone);
+    // …and the lines are 30 apart all the same.
+    expect(tester.getSize(line).height % 30, 0);
   });
 
   testWidgets(
@@ -163,7 +221,7 @@ void main() {
     ));
     await tester.pump();
     expect(find.byType(KitLetterNative), findsOneWidget);
-    expect(find.byType(KitSecHead), findsNWidgets(2));
+    expect(find.byType(KitLetterCardHead), findsNWidgets(2));
     expect(find.byKey(const ValueKey('d-letter-emailed'), skipOffstage: false),
         findsOneWidget);
     // The note carries the lede, under its label and sign: the masthead

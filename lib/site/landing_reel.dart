@@ -34,7 +34,6 @@ import '../theme/app_radius.dart';
 import '../theme/app_shadows.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
-import '../widgets/kit/kit_ground.dart';
 import '../widgets/kit/kit_shell.dart' show KitQuill;
 import 'landing_bits.dart' show svgPath;
 import 'landing_film.dart';
@@ -934,8 +933,6 @@ class _Cast {
       height: lt.h,
       decoration: BoxDecoration(
         color: t.surface,
-        // `.pl-letter::before`: the grain at .5.
-        image: KitGround.grainImageAt(0.5),
         border: Border.all(color: t.border),
         borderRadius: AppRadius.mdR,
         boxShadow: AppShadows.s3,

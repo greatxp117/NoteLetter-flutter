@@ -32,7 +32,6 @@ import '../../models/scripture_newsletter_settings.dart';
 import '../../shared/dates.dart';
 import '../../state/schedule.dart';
 import '../../state/scripture_letter_notifier.dart';
-import '../../theme/app_spacing.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/kit/kit.dart';
 import 'delivery.dart';
@@ -50,9 +49,9 @@ const calendarLabel = 'Roman';
 const calendarNote =
     'Revised Common and Anglican aren’t in the lectionary yet.';
 
-/// Letters' *The readings letter* section (direction D, screens/letters.md
-/// §Composition *Letters*, column 2): a §31 small head with *Settings* (the
-/// page's panel) while on, then the card while on or the opt-in while not.
+/// Letters' *The readings letter* section (screens/letters.md §Composition
+/// *Letters*, column 2): a §31 head, then the card while on (its *Settings*
+/// opens Letter settings at this letter) or the opt-in while not.
 /// **Hidden until its settings document answers**, so an opt-in never flashes
 /// for someone already opted in; a refused read draws nothing here — the page
 /// puts §14.2 in its place (INV-24: a failed read is not evidence it is off).
@@ -84,10 +83,7 @@ class ReadingsLetterSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        KitSectionHead(
-          'The readings letter',
-          small: true,
-        ),
+        const KitSectionHead('The readings letter', flushTop: true),
         if (cfg.enabled)
           _OnCard(
             cfg: cfg,
@@ -102,9 +98,8 @@ class ReadingsLetterSection extends StatelessWidget {
   }
 }
 
-/// Letters' *Readings sent* (direction D, column 4): a §31 small head,
-/// counted, over the readings letters' rows as a ruled register. Nothing
-/// without any.
+/// Letters' *Readings sent* (column 4): a §31 head, counted, over the same
+/// letter rows the daily archive has. Nothing without any.
 class ReadingsSentSection extends StatelessWidget {
   final List<Newsletter> issues;
   final void Function(Newsletter) onOpen;
@@ -123,13 +118,10 @@ class ReadingsSentSection extends StatelessWidget {
       children: [
         KitSectionHead(
           'Readings sent',
-          small: true,
+          flushTop: true,
           meta: kitCounted(issues.length, 'letter'),
         ),
-        // The daily archive's own row (`.letter-row.rl-row`) — not §4.1
-        // source rows — in a register (`.dp-letters .archive-list`).
-        KitLetterRowList(
-          register: true,
+        KitLetterRows(
           rows: [
             for (var i = 0; i < issues.length; i++)
               _archiveRow(issues[i], issues.length - i),
@@ -158,19 +150,16 @@ class ReadingsSentSection extends StatelessWidget {
                 detail: n.delivery?.detail,
                 attempts: n.delivery?.attempts ?? 0,
               ) ??
-              refs.join('  ·  '));
-    final found = n.passagesFound ?? 0;
+              refs.join(' · '));
     return KitLetterRow(
       key: ValueKey('d-rlrow-${n.id}'),
       number: number,
       title: n.liturgicalDay?.title ?? 'Readings',
-      kind: 'Readings',
-      refs: true,
       lede: note,
+      docIds: kitLetterDocIds(n),
       // Stored AS SENT, so "5 of 23" stays honest as the library grows.
       figures:
-          '${n.passagesSent ?? 0} of $found '
-          '${found == 1 ? 'passage' : 'passages'}',
+          '${n.passagesSent ?? 0} of ${kitCounted(n.passagesFound ?? 0, 'passage')}',
       date: shortDate(n.generatedAt),
       badge: badge.text,
       settled: badge.settled,
@@ -199,29 +188,37 @@ class _OptIn extends StatelessWidget {
     // web `ReadingsOptIn` (F-189): the body — eyebrow, title, the paragraph,
     // Turn on under it, its refusal — and beside it what the letter carries,
     // on a sunken panel. Labels only, never a citation (letters.md).
-    final t = Tokens.of(context);
+    final said = KitText.bodyReading(
+      context,
+      fontSize: 16,
+      height: 26,
+      color: Tokens.of(context).fgLede,
+    );
     return KitOptInPanel(
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Eyebrow('A second letter'),
+          const KitLabel('A second letter'),
           const SizedBox(height: 10),
           Text(
             'The readings letter',
-            style: KitText.title(context,
-                role: SerifRole.heading, fontSize: 25, height: 1.15, letterpress: true),
+            style: KitText.title(
+              context,
+              role: SerifRole.heading,
+              fontSize: 25,
+              height: 1.15,
+            ),
           ),
           const SizedBox(height: 10),
           ConstrainedBox(
-            // `.rl-optin-p` max-width 54ch at 16px serif.
-            constraints: const BoxConstraints(maxWidth: 480),
+            // `.rl-optin-p`: at most 54ch.
+            constraints: BoxConstraints(maxWidth: 54 * KitText.ch(context, said)),
             child: Text(
               'Each morning the day’s Mass readings arrive with the passages '
               'from your own shelves that answer them. It comes beside your '
               'daily letter, at its own hour — your daily letter is not '
               'changed.',
-              style: KitText.bodyReading(context,
-                  fontSize: 16, height: 26, color: t.fgLede),
+              style: said,
             ),
           ),
           const SizedBox(height: 18),
@@ -262,136 +259,58 @@ class _OnCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Tokens.of(context);
     final n = issue;
-    return KitCard(
-      padding: const EdgeInsets.all(AppSpacing.s6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 7,
-                height: 7,
-                margin: const EdgeInsets.only(right: AppSpacing.s2),
-                decoration: BoxDecoration(
-                  color: t.accent,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              Expanded(
-                child: Text(
-                  // `emailEnabled` false is NOT "off": the letter still
-                  // arrives here every morning, and saying otherwise is the
-                  // merge 4.24.0 forbids.
-                  // The zone as stored, as the reference prints it
-                  // (`ReadingsLetterCard`: `${cfg.timezone || browserTimezone()}`)
-                  // — the daily card's city spelling is scheduleSentence's,
-                  // not this line's.
-                  (cfg.emailEnabled
-                          ? 'On · arrives ${cfg.deliveryTime} '
-                                '${cfg.timezone.isEmpty ? deviceTimezone() : cfg.timezone}'
-                          : 'On · in the app only')
-                      .toUpperCase(),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: KitText.capsLabel(
-                    context,
-                    color: t.accentText,
-                    fontSize: 10,
-                    letterSpacing: 0.1,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.s3),
-          // `.nl-masthead` is flex-wrap and `.nl-title` nowrap: on a phone the
-          // date drops under the title whole — the title is never cut
-          // ("THE READIN…" beside a cut date was the 2026-09-25 frame).
-          Wrap(
-            spacing: AppSpacing.s3,
-            runSpacing: AppSpacing.s1,
-            crossAxisAlignment: WrapCrossAlignment.end,
-            children: [
-              const KitVersal('The Readings', fontSize: 25),
-              if (n?.generatedAt != null)
-                Text(
-                  longDate(n!.generatedAt),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: KitText.capsLabel(context, letterSpacing: 0.04),
-                ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.s2),
-          // The day line is NOT a standfirst here: web's `.rl-card .nl-lede`
-          // overrides `.nl-lede` to sans 13, upright, `--fg-muted`, and keeps
-          // its 24px line (app-scripture.css). F-216.
-          Text(
-            n?.liturgicalDay?.title ??
-                'No readings letter has arrived yet — the next one sends on '
-                    'schedule.',
-            style: KitText.ui(context, color: t.fgMuted, height: 24),
-          ),
-          if (n != null && n.readings.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.s3),
-            KitRowList(
-              rows: [
-                for (final r in n.readings)
-                  KitRowSlot(
-                    child: Row(
-                      children: [
-                        Expanded(child: Eyebrow(r.label)),
-                        Text(r.ref, style: KitText.meta(context)),
-                        const SizedBox(width: AppSpacing.s3),
-                        Text(
-                          r.passages.isEmpty ? '—' : '${r.passages.length}',
-                          style: KitText.capsLabel(context),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ],
-          if (n != null) ...[
-            const SizedBox(height: AppSpacing.s3),
-            Text(
-              [
-                '${n.passagesSent ?? 0} of ${n.passagesFound ?? 0} passages',
-                // 2.26.0 — where the verse text came from. `bible_on_shelf`
-                // keeps its 2.24.0 meaning and is NOT this question.
-                if (n.verseSource == 'system')
-                  'matched against ${n.verseEdition ?? 'a public-domain edition'}',
-                '$calendarLabel calendar',
-              ].join(' · '),
-              style: KitText.meta(context),
-            ),
-          ],
-          const SizedBox(height: AppSpacing.s4),
-          Wrap(
-            spacing: AppSpacing.s2,
-            runSpacing: AppSpacing.s2,
-            children: [
-              // Deliberately NO send action.
-              if (onPreview != null)
-                KitButton(
-                  'Preview',
-                  icon: Icons.visibility_outlined,
-                  onPressed: onPreview,
-                ),
-              KitButton(
-                'Settings',
-                icon: Icons.settings_outlined,
-                variant: KitButtonVariant.ghost,
-                onPressed: onSettings,
-              ),
-            ],
-          ),
-        ],
+    // Deliberately NO send action.
+    final acts = [
+      if (onPreview != null)
+        KitButton(
+          'Preview',
+          icon: Icons.visibility_outlined,
+          center: true,
+          onPressed: onPreview,
+        ),
+      KitButton.ghost(
+        'Settings',
+        icon: Icons.settings_outlined,
+        center: true,
+        onPressed: onSettings,
       ),
+    ];
+    return KitReadingsCard(
+      // `emailEnabled` false is NOT "off": the letter still arrives here every
+      // morning, and saying otherwise is the merge 4.24.0 forbids. The zone is
+      // as stored, as the reference prints it.
+      status: cfg.emailEnabled
+          ? 'On · arrives ${cfg.deliveryTime} '
+                '${cfg.timezone.isEmpty ? deviceTimezone() : cfg.timezone}'
+          : 'On · in the app only',
+      title: 'The Readings',
+      date: n?.generatedAt == null ? null : longDate(n!.generatedAt),
+      line:
+          n?.liturgicalDay?.title ??
+          'No readings letter has arrived yet — the next one sends on schedule.',
+      readings: [
+        if (n != null)
+          for (final r in n.readings)
+            (
+              label: r.label,
+              ref: r.ref,
+              count: r.passages.length,
+              lead: r.lead,
+            ),
+      ],
+      meta: n == null
+          ? null
+          : [
+              '${n.passagesSent ?? 0} of '
+                  '${kitCounted(n.passagesFound ?? 0, 'passage')}',
+              // 2.26.0 — where the verse text came from. `bible_on_shelf`
+              // keeps its 2.24.0 meaning and is NOT this question.
+              if (n.verseSource == 'system')
+                'matched against ${n.verseEdition ?? 'a public-domain edition'}',
+              '$calendarLabel calendar',
+            ].join(' · '),
+      actions: acts,
     );
   }
 }
@@ -424,116 +343,105 @@ class ReadingsLetterDocument extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final n = letter;
-    final body = <Widget>[];
+    final day = n.liturgicalDay;
+    final found = n.passagesFound ?? 0;
+    final body = <KitLetterPiece>[
+      if (day != null) KitLetterDay.block(day.title, cycle: day.cycleLine),
 
-    if (n.liturgicalDay != null) {
-      body.add(KitLetterProse(child: Text(n.liturgicalDay!.title)));
-      if (n.liturgicalDay!.cycleLine.isNotEmpty) {
-        body.add(KitLetterAttribution(n.liturgicalDay!.cycleLine));
-      }
-    }
-
-    // 4.24.0 — the letter is complete and this IS it; only the mail did not
-    // go. Rendered above the readings rather than instead of them.
-    if (n.status == 'email_failed') {
-      body.add(
-        KitLetterProse(
-          child: Text(
-            'This letter did not reach your inbox. '
-                    '${n.errorMessage ?? ''}'
-                .trim(),
-          ),
+      // 4.24.0 — the letter is complete and this IS it; only the mail did not
+      // go. Rendered above the readings rather than instead of them.
+      if (n.status == 'email_failed')
+        KitLetterNone.block(
+          'This letter did not reach your inbox. ${n.errorMessage ?? ''}'
+              .trim(),
         ),
-      );
-    }
 
-    if (n.status == 'empty') {
-      body.add(
-        KitLetterProse(
-          child: Text(
-            n.errorMessage ?? 'No readings are available for this day yet.',
-          ),
-        ),
-      );
-    } else {
-      var head = 0;
-      for (final r in n.readings) {
-        final label = RuledSectionLabel('${r.label}  ·  ${r.ref}');
-        body.add(
-          headKey != null && r.label.trim().isNotEmpty
-              ? KeyedSubtree(key: headKey!(head++), child: label)
-              : label,
-        );
-        if (r.passages.isEmpty) {
-          body.add(
-            KitLetterProse(
-              child: Text(
-                r.parsed
-                    ? 'Nothing on your shelves answers this reading yet.'
-                    // A citation that did not parse says so, rather than showing
-                    // an empty result — which would read as an empty library.
-                    : 'This citation could not be read, so nothing was matched '
-                          'against it.',
-              ),
-            ),
-          );
-        } else {
-          for (final p in r.passages) {
-            body.add(
-              KitLetterProse(
-                child: KitMarkedText(
-                  p.text,
-                  style: DefaultTextStyle.of(context).style,
-                ),
-              ),
-            );
-          }
-          if (r.matchTotal > r.passages.length) {
-            body.add(
-              KitLetterAttribution(
-                '${r.passages.length} of ${r.matchTotal} matches',
-              ),
-            );
-          }
-        }
-      }
-    }
+      if (n.status == 'empty')
+        KitLetterNone.block(
+          n.errorMessage ?? 'No readings are available for this day yet.',
+        )
+      else
+        ..._readings(context),
 
-    // The live day (ADR-029 §5). It counts the passages the letter FOUND, not
-    // the ones it sent — that is the number the day view re-measures, and
-    // saying "see all 5" under a letter that carried 3 is the whole point.
-    if (n.readings.isNotEmpty && onSeeAll != null) {
-      body.add(
-        Padding(
-          padding: const EdgeInsets.only(top: AppSpacing.s6),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: KitButton(
-              'See all ${n.passagesFound ?? 0} passages for this day',
-              variant: KitButtonVariant.ghost,
-              onPressed: onSeeAll,
-            ),
-          ),
+      // The live day (ADR-029 §5). It counts the passages the letter FOUND, not
+      // the ones it sent — that is the number the day view re-measures, and
+      // saying "see all 5" under a letter that carried 3 is the whole point.
+      if (n.readings.isNotEmpty && onSeeAll != null)
+        KitLetterMore.block(
+          'See all ${kitCounted(found, 'passage')} for this day',
+          onTap: onSeeAll!,
         ),
-      );
-    }
+    ];
 
     return KitLetterSheet(
       title: 'The Readings',
       inset: inset,
       marker: longDate(n.generatedAt),
+      markerWhole: true,
       sealText: [
         '${n.status == 'email_failed' ? 'Prepared' : 'Sent'} '
-            '${longDate(n.generatedAt)}',
-        '${n.passagesSent ?? 0} of ${n.passagesFound ?? 0} passages.',
+            '${longDate(n.generatedAt)} · ${n.passagesSent ?? 0} of '
+            '${kitCounted(found, 'passage')}.',
         if (n.verseSource == 'system')
           'Matched against ${n.verseEdition ?? 'a public-domain edition'} — '
               'add your own bible and it uses that instead.',
         if (n.verseSource == 'none')
           'Matched on the citations alone — no verse text was available for '
               'this day.',
-      ].join(' · '),
-      children: body,
+      ].join(' '),
+      children: kitLetterFlow(body),
     );
+  }
+
+  /// Reading by reading: its rule, then its passages and the count they are
+  /// part of, or why it has none.
+  List<KitLetterPiece> _readings(BuildContext context) {
+    final body = <KitLetterPiece>[];
+    var head = 0;
+    for (final r in letter.readings) {
+      body.add(
+        KitReadingRule.block(
+          r.label,
+          ref: r.ref,
+          key: headKey != null && r.label.trim().isNotEmpty
+              ? headKey!(head++)
+              : null,
+        ),
+      );
+      if (r.passages.isEmpty) {
+        body.add(
+          KitLetterNone.block(
+            r.parsed
+                ? 'Nothing on your shelves answers this reading yet.'
+                // A citation that did not parse says so, rather than showing
+                // an empty result — which would read as an empty library.
+                : 'This citation could not be read, so nothing was matched '
+                      'against it.',
+          ),
+        );
+        continue;
+      }
+      for (final p in r.passages) {
+        body.add(
+          KitLetterProse.block(
+            Builder(
+              builder: (context) => KitMarkedText(
+                p.text,
+                style: DefaultTextStyle.of(context).style,
+              ),
+            ),
+          ),
+        );
+      }
+      if (r.matchTotal > r.passages.length) {
+        body.add(
+          KitLetterAttribution.block(
+            '${r.passages.length} of '
+            '${kitCounted(r.matchTotal, 'match', 'matches')}',
+          ),
+        );
+      }
+    }
+    return body;
   }
 }

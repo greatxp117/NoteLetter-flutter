@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../../models/search_result.dart';
 import '../../shared/extraction_markers.dart';
@@ -35,7 +36,7 @@ int searchSnippetCut(String text, {int near = 280}) {
 /// (web `@container hx (max-width:600px)`).
 const double searchNarrowColumn = 600;
 
-/// The register's 1px `--fg` rule over its rows (`.dp-results`).
+/// The results, under one quiet rule (`.dp-results`).
 class SearchRegister extends StatelessWidget {
   final List<Widget> children;
   const SearchRegister({super.key, required this.children});
@@ -44,7 +45,7 @@ class SearchRegister extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         key: const ValueKey('search-register'),
         decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: Tokens.of(context).fg)),
+          border: Border(top: BorderSide(color: Tokens.of(context).border)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -55,16 +56,19 @@ class SearchRegister extends StatelessWidget {
 
 /// **A result, in D** (`spec/screens/search.md` §Composition; web `ResultD`).
 ///
-/// Its rank (`01`, mono, `--accent-text`), the source's title (serif `title`
-/// 18/24 — the control that opens the row), under it the source's kind as its
-/// cover's label (kit §33 [kitTypeLabel], mono caps) and its first shelf (its
-/// §35 label), the score meter at the row's end; then the matched
-/// passage, marked, cut by [searchSnippetCut]; then *Open source* (the book;
-/// the reader by `chunk.document_id`) and *Read it in context*.
+/// Its rank (`01`, small and quiet), the source's title (serif `title`
+/// 18/24 — the control that opens the row), under it the source's kind (kit
+/// §33 [kitTypeLabel], a label) and its first shelf (its §35 label), the score
+/// meter at the row's end; then the matched passage, cut by
+/// [searchSnippetCut]; then *Open source* (the book; the reader by
+/// `chunk.document_id`) and *Read it in context*.
+///
+/// Folded, all of it is the match, so nothing is marked; among its neighbors
+/// the mark says which passage answered.
 ///
 /// **Opened** — the title, the passage or *Read it in context* — the row
-/// shows the passage whole among its neighbours (the chunk-context read; the
-/// neighbours in `--fg-muted`) and the link reads *Fold it away*. A failed
+/// shows the passage whole and marked among its neighbors (the chunk-context
+/// read; the neighbors in `--fg-muted`) and the link reads *Fold it away*. A failed
 /// context read is a §14.2 line under it, never the passage drawn as if it
 /// stood alone. The page keeps one row open at a time and fires
 /// `result_opened` on opening only.
@@ -122,8 +126,7 @@ class SearchResultD extends StatelessWidget {
 
         final rankText = Text(
           rank.toString().padLeft(2, '0'),
-          style: KitText.monoMeta(ctx,
-              fontSize: 11, letterSpacing: 0.06, color: t.accentText),
+          style: KitText.count(ctx),
         );
         final titleControl = KitDTap(
           lift: KitLiftFace.type,
@@ -138,8 +141,7 @@ class SearchResultD extends StatelessWidget {
             ),
             child: Text(
               title,
-              style: KitText.title(context,
-                      fontSize: 18, height: 24 / 18)
+              style: KitText.title(context, fontSize: 18, height: 24 / 18)
                   .copyWith(
                 decoration: hover ? TextDecoration.underline : null,
                 decorationColor: t.linkDecor,
@@ -153,8 +155,8 @@ class SearchResultD extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(
-              kitTypeLabel(type).toUpperCase(),
-              style: KitText.monoMeta(ctx, fontSize: 10.5, letterSpacing: 0.1),
+              kitTypeLabel(type),
+              style: KitText.label(ctx, color: t.fgSubtle),
             ),
             // A shelf named is its §35 cloth label (UI-only at 5.114.0,
             // `shelf-named-is-its-label`); it was a swatch and the name.
@@ -244,25 +246,23 @@ class SearchResultD extends StatelessWidget {
               child: KitMarkedText(n.text, style: quiet),
             );
 
-        final passage = Text.rich(
+        final words = Text.rich(
           key: ValueKey('search-passage-$rank'),
           TextSpan(
             style: reading,
             children: [
-              TextSpan(
-                style: reading.copyWith(backgroundColor: t.highlight),
-                children: [
-                  for (final p in splitMarkers(
-                      KitMarkedText.collapse(text.substring(0, cut)).trim()))
-                    p.isMark
-                        ? KitMarkerInline.span(ctx, p, hostFontSize: 17)
-                        : TextSpan(text: p.text),
-                ],
-              ),
+              for (final p in splitMarkers(
+                  KitMarkedText.collapse(text.substring(0, cut)).trim()))
+                p.isMark
+                    ? KitMarkerInline.span(ctx, p, hostFontSize: 17)
+                    : TextSpan(text: p.text),
               if (cut < text.length) const TextSpan(text: '…'),
             ],
           ),
         );
+        final passage = open
+            ? SearchMark(color: t.highlight, fontSize: 17, child: words)
+            : words;
 
         // `.dp-res-q{max-width:68ch}` — the `ch` of the box's own face, which
         // is the body's (sans 16, inherited), not the passage's serif.
@@ -335,7 +335,8 @@ class SearchResultD extends StatelessWidget {
                       onOpen: onOpenSource,
                       builder: (context, go) {
                         final a = KitPassageAction.openSource(onTap: go);
-                        return KitHxLink(a.label, icon: a.icon, onTap: go);
+                        return KitHxLink(a.label,
+                            icon: a.icon, leads: true, onTap: go);
                       },
                     ),
                     KitHxLink(
@@ -354,16 +355,93 @@ class SearchResultD extends StatelessWidget {
   }
 }
 
+/// The mark on the passage that answered, among its neighbors (web
+/// `.dp-res-p mark`): a box to each line of [child]'s words, .12em past them at
+/// both ends, as tall as the letters and not the line, so a line's box stands
+/// clear of the next.
+class SearchMark extends SingleChildRenderObjectWidget {
+  final Color color;
+  final double fontSize;
+
+  const SearchMark({
+    super.key,
+    required this.color,
+    required this.fontSize,
+    required Text super.child,
+  });
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderMark(color, fontSize);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) {
+    (renderObject as _RenderMark)
+      ..color = color
+      ..fontSize = fontSize
+      ..markNeedsPaint();
+  }
+}
+
+class _RenderMark extends RenderProxyBox {
+  _RenderMark(this.color, this.fontSize);
+  Color color;
+  double fontSize;
+
+  /// Source Serif's own height over its size: what an inline box is as tall as.
+  static const double _tall = 24 / 17;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    RenderParagraph? words;
+    void find(RenderObject o) {
+      if (words != null) return;
+      if (o is RenderParagraph) {
+        words = o;
+      } else {
+        o.visitChildren(find);
+      }
+    }
+
+    visitChildren(find);
+    final p = words;
+    if (p != null) {
+      final at = offset + p.localToGlobal(Offset.zero, ancestor: this);
+      final lines = <Rect>[];
+      for (final b in p.getBoxesForSelection(
+        TextSelection(
+            baseOffset: 0, extentOffset: p.text.toPlainText().length),
+      )) {
+        final r = b.toRect();
+        final same = lines.isNotEmpty && r.center.dy < lines.last.bottom;
+        same ? lines.last = lines.last.expandToInclude(r) : lines.add(r);
+      }
+      final paint = Paint()..color = color;
+      for (final r in lines) {
+        context.canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(
+              center: r.center + at,
+              width: r.width + 2 * .12 * fontSize,
+              height: _tall * fontSize,
+            ),
+            const Radius.circular(2),
+          ),
+          paint,
+        );
+      }
+    }
+    super.paint(context, offset);
+  }
+}
+
 /// The score meter (§Score explainer): a 42×4 measured bar (`--accent` on
-/// `--surface-sunken`) and **the figure beside it** (mono 10 `--fg-muted`),
+/// `--surface-sunken`) and **the figure beside it** (12, `--fg-muted`),
 /// the anchor of the §16 explainer. A bar alone is a shape; the figure is
 /// what makes it a measurement.
 ///
 /// [leading]: under the meta at the column's start (a narrow column), where
-/// web opens the explainer rightward (`.pop{right:auto;left:0}`). The kit's
-/// popover opens flush to its anchor's trailing edge, so here the anchor is
-/// the popover's own width with the meter at its start — the panel then lines
-/// up with the meter instead of running off the page to the left.
+/// the explainer opens rightward from the meter (`.pop{right:auto;left:0}`).
 class _ScoreMeter extends StatelessWidget {
   final double score;
   final double? cosine;
@@ -409,27 +487,18 @@ class _ScoreMeter extends StatelessWidget {
         const SizedBox(width: 7),
         Text(
           score.toStringAsFixed(2),
-          style: KitText.monoFigure(context, fontSize: 10, color: t.fgMuted),
+          style: KitText.count(context, color: t.fgMuted),
         ),
       ],
     );
-    final anchor = SearchScoreAnchor(
+    return SearchScoreAnchor(
       score: score,
       cosine: cosine,
       sourcePriority: sourcePriority,
       sourcePrioritySet: sourcePrioritySet,
       favorite: favorite,
-      child: leading
-          ? SizedBox(
-              width: KitAnchoredPopover.panelWidth,
-              child: Align(alignment: Alignment.centerLeft, child: meter),
-            )
-          : meter,
+      leading: leading,
+      child: meter,
     );
-    // The kit's anchor keeps 4px and its 1px focus ring around the meter;
-    // under the meta the bar starts on the title's edge, as web's does.
-    return leading
-        ? Transform.translate(offset: const Offset(-5, 0), child: anchor)
-        : anchor;
   }
 }

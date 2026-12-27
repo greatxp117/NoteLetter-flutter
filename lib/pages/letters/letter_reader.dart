@@ -11,7 +11,8 @@
 /// archive of both shapes render correctly, in either deploy order.
 library;
 
-import 'package:flutter/cupertino.dart' show CupertinoSheetRoute;
+import 'package:flutter/cupertino.dart'
+    show CupertinoSheetRoute, CupertinoSheetTransition;
 import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
@@ -96,6 +97,11 @@ class LetterReaderView extends StatefulWidget {
   /// The passage to open at (0-based), from a compact card's passage.
   final int? at;
 
+  /// In a sheet over the page it was opened from. At 1024 or narrower the sheet
+  /// covers the tab bar, which holds a page's action, so *Open in email* stands
+  /// with the others; wider, the masthead's tools hold it.
+  final bool sheet;
+
   const LetterReaderView({
     super.key,
     required this.letter,
@@ -108,6 +114,7 @@ class LetterReaderView extends StatefulWidget {
     this.backLabel = 'All letters',
     this.controller,
     this.at,
+    this.sheet = false,
   });
 
   @override
@@ -326,16 +333,29 @@ class _LetterReaderViewState extends State<LetterReaderView> {
             if (note != null) KitDNote(note),
             KitSheetAlso(
               children: [
-                if (_copyError != null) KitFailureInline(_copyError!),
                 if (_doc != null && widget.host == null)
-                  KitAlsoButton(
-                    _emailed ? 'Read it here' : 'See it as emailed',
-                    key: const ValueKey('d-letter-emailed'),
-                    icon: _emailed
-                        ? Icons.article_outlined
-                        : Icons.mail_outline,
-                    onTap: () => setState(() => _emailed = !_emailed),
+                  // It puts a dropped sheet away: what it changes is under it.
+                  Builder(
+                    builder: (context) => KitAlsoButton(
+                      _emailed ? 'Read it here' : 'See it as emailed',
+                      key: const ValueKey('d-letter-emailed'),
+                      icon: _emailed
+                          ? Icons.article_outlined
+                          : Icons.mail_outline,
+                      onTap: () {
+                        KitSheetScope.pick(context);
+                        setState(() => _emailed = !_emailed);
+                      },
+                    ),
                   ),
+                if (widget.sheet && KitD.chrome(context))
+                  KitAlsoButton(
+                    'Open in email',
+                    key: const ValueKey('d-letter-email'),
+                    icon: Icons.open_in_new,
+                    onTap: _mail,
+                  ),
+                if (_copyError != null) KitFailureInline(_copyError!),
                 KitAlsoButton(
                   _copied ? 'Copied' : 'Copy the letter',
                   key: const ValueKey('d-letter-copy'),
@@ -360,10 +380,11 @@ class _LetterReaderViewState extends State<LetterReaderView> {
 }
 
 /// The full letter as a sheet over the page it was opened from (screens/
-/// letters.md §The full letter; Xavier, 2026-12-21): it rises from the foot,
-/// the page behind it set back, and a swipe down at its top, or its back
-/// control, puts it away. Inside it the letter is the D page — the bar shows
-/// its title over the running line that follows each passage.
+/// letters.md §The full letter): it rises from the foot, the page behind it set
+/// back, and a swipe down at its top, or its back control, puts it away. Inside
+/// it the letter is the D page — the bar shows its title over the running line
+/// that follows each passage — in the letters' color, whatever page it was
+/// opened from.
 ///
 /// Pushed on the support shell's stack, not the root's: a source the letter
 /// links to is pushed onto that stack, so it lands ABOVE the sheet and Back
@@ -378,19 +399,85 @@ Future<void> showLetterSheet(
 }) {
   final nav = supportShellNavigatorKey.currentState ?? Navigator.of(context);
   return nav.push(
-    CupertinoSheetRoute<void>(
-      showDragHandle: true,
-      scrollableBuilder: (ctx, controller) => ColoredBox(
-        color: Tokens.of(ctx).bg,
-        child: LetterReaderView(
-          letter: letter,
-          backLabel: backLabel,
-          controller: controller,
-          listen: listen,
-          at: at,
-          onBack: () => Navigator.of(ctx).maybePop(),
+    _LetterSheetRoute(
+      page: (ctx, controller) => PartScope(
+        part: AppPart.letters,
+        // On the page's paper, and its words clear of the camera on a phone
+        // held sideways, as the shell does it for a page.
+        child: KitShellCompact(
+          child: LetterReaderView(
+            letter: letter,
+            backLabel: backLabel,
+            controller: controller,
+            listen: listen,
+            at: at,
+            sheet: true,
+            onBack: () => Navigator.of(ctx).maybePop(),
+          ),
         ),
       ),
+    ),
+  );
+}
+
+/// The platform's sheet, with the page it set back on the scrim's dark, by day
+/// too (component-kit §30.1). Over a sheet iOS draws the clock and the battery
+/// white, on its black; on the shell's paper by day they were white on white.
+class _LetterSheetRoute extends CupertinoSheetRoute<void> {
+  _LetterSheetRoute({required ScrollableWidgetBuilder page})
+    : super(
+        scrollableBuilder: (ctx, controller) =>
+            _grabbed(ctx, page(ctx, controller)),
+      );
+
+  /// The platform's grabber, where and as large as Flutter draws it, in the
+  /// kit's color (component-kit §15, *A page on a sheet*): Flutter's own is the
+  /// gray iOS has by day at any hour, and on the night page it was not to be
+  /// seen.
+  static Widget _grabbed(BuildContext context, Widget page) {
+    final media = MediaQuery.of(context);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        MediaQuery(
+          data: media.copyWith(padding: media.padding.copyWith(top: 15)),
+          child: page,
+        ),
+        Align(
+          alignment: Alignment.topCenter,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 5),
+            child: DecoratedBox(
+              key: const ValueKey('d-letter-grabber'),
+              decoration: ShapeDecoration(
+                shape: const StadiumBorder(),
+                color: Tokens.of(context).borderStrong,
+              ),
+              child: const SizedBox(width: 36, height: 5),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  DelegatedTransitionBuilder get delegatedTransition => _onTheDark;
+
+  static Widget _onTheDark(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    bool allowSnapshotting,
+    Widget? child,
+  ) => ColoredBox(
+    color: Tokens.of(context).scrim.withValues(alpha: 1),
+    child: CupertinoSheetTransition.delegateTransition(
+      context,
+      animation,
+      secondaryAnimation,
+      allowSnapshotting,
+      child,
     ),
   );
 }

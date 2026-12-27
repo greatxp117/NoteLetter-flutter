@@ -6,7 +6,7 @@ import '../../widgets/kit/kit.dart';
 /// ADR-082) — kit §16 anchored popover, on both result surfaces.
 ///
 /// The score is a blend, and until 4.44.0 nothing said so to a reader. The
-/// meter on a result row (direction D's register) and the mono figure in the
+/// meter on a result row (direction D's register) and the bare figure in the
 /// cohesive column carry the **same** explainer on their own score element;
 /// §16 asks that an anchor be a control, not that every anchor look alike, so
 /// neither surface changes appearance.
@@ -69,6 +69,9 @@ class SearchScoreAnchor extends StatelessWidget {
   /// The score element itself — the meter, or the cohesive column's figure.
   final Widget child;
 
+  /// The score stands at the start of a narrow column.
+  final bool leading;
+
   const SearchScoreAnchor({
     super.key,
     required this.score,
@@ -76,6 +79,7 @@ class SearchScoreAnchor extends StatelessWidget {
     required this.sourcePriority,
     this.sourcePrioritySet,
     this.favorite = false,
+    this.leading = false,
     required this.child,
   });
 
@@ -121,6 +125,7 @@ class SearchScoreAnchor extends StatelessWidget {
       foot: rows.length == 2
           ? 'Measured by the server, not estimated.'
           : 'This surface received only part of the breakdown.',
+      leading: leading,
       child: child,
     );
   }

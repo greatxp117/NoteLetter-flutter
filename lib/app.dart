@@ -30,14 +30,22 @@ class NoteLetterApp extends StatelessWidget {
       // follow the theme; the shell's own region says light on its chrome.
       // §33 (ADR-306): every Cover lead finds its source's home shelf here.
       // §52: the opening stands over all of it until the first screen is in.
+      // Every line of text has its leading shared evenly over and under it, as
+      // CSS shares it: the theme says so in its styles, and a DefaultTextStyle
+      // that states a whole style of its own drops it.
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: KitD.statusBarOnGround(Theme.of(context).brightness),
-        child: KitOpening(
-          child: KitKeyboardDismissal(
-            child: ShelvesReadScope(
-              child: HomeShelfScope(
-                child:
-                    ActivityToastHost(child: child ?? const SizedBox.shrink()),
+        child: DefaultTextHeightBehavior(
+          textHeightBehavior: const TextHeightBehavior(
+            leadingDistribution: TextLeadingDistribution.even,
+          ),
+          child: KitOpening(
+            child: KitKeyboardDismissal(
+              child: ShelvesReadScope(
+                child: HomeShelfScope(
+                  child: ActivityToastHost(
+                      child: child ?? const SizedBox.shrink()),
+                ),
               ),
             ),
           ),

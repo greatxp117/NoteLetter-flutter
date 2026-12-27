@@ -70,19 +70,7 @@ class ReprocessAction extends StatelessWidget {
       context,
       danger: true,
       title: SupersessionConfirm.reprocessTitle,
-      bodyWidget: Builder(
-        builder: (ctx) => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final line in confirmLines(edited: edited))
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Text(line, style: KitText.meta(ctx)),
-              ),
-          ],
-        ),
-      ),
+      bodyWidget: SupersessionBody(confirmLines(edited: edited)),
       confirmLabel: SupersessionConfirm.reprocessConfirmLabel,
       cancelLabel: SupersessionConfirm.reprocessCancelLabel,
       busyLabel: SupersessionConfirm.reprocessBusyLabel,

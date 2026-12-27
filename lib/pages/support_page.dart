@@ -152,6 +152,7 @@ class _SupportPageState extends State<SupportPage> {
           children: [
             KitFigures(
               label: 'The thread',
+              top: 0,
               rows: [
                 ('Messages', read ? '${messages.length}' : '—'),
                 (

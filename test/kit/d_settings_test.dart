@@ -604,11 +604,11 @@ void main() {
       expect(find.text('No channels yet'), findsOneWidget);
       final type = find.byKey(NotificationSettingsPage.typeKey);
       expect(tester.widget<KitWrapSwitch<String>>(type).value, 'onscreen');
-      expect(find.text('SEND TO'), findsNothing);
+      expect(find.text('Send to'), findsNothing);
       await tester.tap(find.descendant(of: type, matching: find.text('Email')));
       await tester.pump();
       expect(tester.widget<KitWrapSwitch<String>>(type).value, 'email');
-      expect(find.text('SEND TO'), findsOneWidget);
+      expect(find.text('Send to'), findsOneWidget);
       expect(http.sent, isEmpty, reason: 'a draft until Add channel');
       expect(find.byKey(NotificationSettingsPage.addKey), findsOneWidget);
     });
@@ -711,8 +711,8 @@ void main() {
     String written(WidgetTester tester) =>
         tester.widget<EditableText>(purposeBox()).controller.text;
     List<String> lit(WidgetTester tester) => [
-      for (final c in tester.widgetList<KitFilterChip>(
-        find.byType(KitFilterChip),
+      for (final c in tester.widgetList<KitObPreset>(
+        find.byType(KitObPreset),
       ))
         if (c.selected) c.label,
     ];

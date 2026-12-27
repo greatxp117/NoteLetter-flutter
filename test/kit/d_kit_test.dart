@@ -99,37 +99,27 @@ void main() {
   group('§26 masthead', () {
     for (final size in const [Size(1280, 900), Size(390, 844)]) {
       testWidgets(
-        'folio, accent clause, standfirst, double rule at ${size.width}',
+        'folio, title in one color, standfirst at ${size.width}',
         (tester) async {
           await pumpBoth(
             tester,
             const KitMasthead(
               folio: '§ Library · 41 sources',
-              title: 'Good evening, *reader*',
+              title: 'Good evening, reader',
               stand: 'Everything you have added, in the order it arrived.',
             ),
             size: size,
           );
           // The separator keeps a no-break space before the dot (web
           // c62733f): a folio that wraps never starts a line with `·`.
-          expect(find.text('§ LIBRARY\u00a0· 41 SOURCES'), findsOneWidget);
-          expect(find.text('§ LIBRARY · 41 SOURCES'), findsNothing);
-          final rich = tester.widget<RichText>(
-            find.byWidgetPredicate(
-              (w) =>
-                  w is RichText &&
-                  w.text.toPlainText() == 'Good evening, reader',
-            ),
-          );
-          TextSpan? em;
-          rich.text.visitChildren((s) {
-            if (s is TextSpan && s.text == 'reader') em = s;
-            return true;
-          });
+          expect(find.text('§ Library\u00a0· 41 sources'), findsOneWidget);
+          // One color and one slope (ADR-319): the title is a string, and no
+          // clause of it is set apart.
+          final title = tester.widget<Text>(find.text('Good evening, reader'));
+          expect(title.style!.fontStyle, isNot(FontStyle.italic));
           expect(
-            em!.style!.fontStyle,
-            FontStyle.italic,
-            reason: 'the *clause* is the accent italic',
+            title.style!.color,
+            Tokens.of(tester.element(find.text('Good evening, reader'))).fg,
           );
           expect(
             find.text('Everything you have added, in the order it arrived.'),
@@ -155,8 +145,8 @@ void main() {
           ),
         ),
       );
-      expect(find.text('LIBRARY'), findsOneWidget);
-      await tester.tap(find.text('LIBRARY'));
+      expect(find.text('Library'), findsOneWidget);
+      await tester.tap(find.text('Library'));
       expect(back, 1);
       expect(
         tester.getSize(find.byType(KitDBackControl)).height,
@@ -483,7 +473,7 @@ void main() {
 
     Widget page(KitSections sec) => KitDPage(
       folio: '§ Home',
-      title: 'Good evening, *reader*',
+      title: 'Good evening, reader',
       sections: sec,
       sheet: KitDSheet(
         label: 'On this page',
@@ -693,7 +683,7 @@ void main() {
           ],
         ),
       );
-      expect(find.text('6 SHELVES'), findsOneWidget);
+      expect(find.text('6 shelves'), findsOneWidget);
       expect(find.text('§ I'), findsOneWidget);
       expect(find.text('§ III'), findsOneWidget);
     });
@@ -732,7 +722,7 @@ void main() {
         final t = Tokens.of(tester.element(find.byType(KitShelfTag)));
         expect(tester.getSize(find.byType(KitShelfTag)).height, 26);
         expect(spine(), findsOneWidget);
-        expect(deco(tester, spine())!.color, kitTagCloth(shelf));
+        expect(deco(tester, spine())!.color, kitTagSpine(shelf));
         final d = deco(tester, label())!;
         expect(d.color, shelf.withValues(alpha: 0.13));
         expect((d.border! as Border).top.color, shelf.withValues(alpha: 0.36));
@@ -740,12 +730,12 @@ void main() {
         expect(style.fontFamily, AppTheme.fontSerif);
         expect(style.fontSize, 15);
         expect(style.fontWeight, SerifRole.name.weight(t));
-        expect(style.fontStyle, FontStyle.normal);
+        expect(style.fontStyle, isNot(FontStyle.italic));
         expect(style.color, t.fg, reason: 'the colour is never the text\'s');
       });
 
-      testWidgets('$b: Unshelved — no label, a hollow spine, serif `aside` '
-          '--fg-muted', (tester) async {
+      testWidgets('$b: Unshelved — no label, a hollow spine, an upright '
+          'name in --fg-muted', (tester) async {
         await pumpTag(tester, const KitShelfTag(), b);
         final t = Tokens.of(tester.element(find.byType(KitShelfTag)));
         expect(deco(tester, label()), isNull, reason: 'no ground, no ring');
@@ -754,8 +744,8 @@ void main() {
         expect((s.border! as Border).top.color, t.borderStrong);
         expect((s.border! as Border).top.width, 1.25);
         final style = tester.widget<Text>(find.text('Unshelved')).style!;
-        expect(style.fontStyle, FontStyle.italic);
-        expect(style.fontWeight, SerifRole.aside.weight(t));
+        expect(style.fontStyle, isNot(FontStyle.italic));
+        expect(style.fontWeight, SerifRole.reading.weight(t));
         expect(style.color, t.fgMuted);
       });
     }
@@ -829,7 +819,7 @@ void main() {
 
   group('§32 List / Grid', () {
     testWidgets(
-      'List by default; a toggle writes nl-source-view, then every listing '
+      'Grid by default; a toggle writes nl-source-view, then every listing '
       'follows',
       (tester) async {
         await pumpBoth(
@@ -841,26 +831,26 @@ void main() {
             ],
           ),
         );
-        expect(find.text('listing: list'), findsOneWidget);
-        await tester.tap(find.text('Grid'));
+        expect(find.text('listing: grid'), findsOneWidget);
+        await tester.tap(find.text('List'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
-        expect(find.text('listing: grid'), findsOneWidget);
+        expect(find.text('listing: list'), findsOneWidget);
         final prefs = await SharedPreferences.getInstance();
-        expect(prefs.getString('nl-source-view'), 'grid');
+        expect(prefs.getString('nl-source-view'), 'list');
       },
     );
 
     testWidgets(
-      'an unknown stored value reads as List; the pre-D key is ignored',
+      'an unknown stored value reads as Grid; the pre-D key is ignored',
       (tester) async {
         SharedPreferences.setMockInitialValues({
           'nl-source-view': 'shelf',
-          'nl-sources-view': 'cards',
+          'nl-sources-view': 'list',
         });
         LocalFlags.resetForTest();
         await LocalFlags.ensureLoaded();
-        expect(LocalFlags.sourceView.value, 'list');
+        expect(LocalFlags.sourceView.value, 'grid');
       },
     );
   });
@@ -950,8 +940,8 @@ void main() {
           ],
         ),
       );
-      expect(find.text('INDEXING PASSAGES'), findsOneWidget);
-      expect(find.text('QUEUED'), findsOneWidget);
+      expect(find.text('Indexing passages'), findsOneWidget);
+      expect(find.text('Queued'), findsOneWidget);
       expect(find.byType(KitUnreadDot), findsNothing);
       expect(find.text('12'), findsNothing);
     });
@@ -1051,7 +1041,7 @@ void main() {
       expect(find.text('—'), findsOneWidget);
       expect(find.text('Nothing new'), findsNothing);
       expect(find.text('0'), findsNothing);
-      expect(find.text('READER’S CARD'), findsOneWidget);
+      expect(find.text('Reader’s card'), findsOneWidget);
       expect(find.bySemanticsLabel('Settings'), findsOneWidget);
     });
 
@@ -1134,7 +1124,7 @@ void main() {
           KitDScope(
             child: KitEmptyState(
               icon: Icons.inbox_outlined,
-              title: 'Nothing is *waiting*',
+              title: 'Nothing is waiting',
               standfirst: 'When something needs you, it will be here.',
               suggestions: [
                 KitSuggestion(
@@ -1219,8 +1209,6 @@ void main() {
         findsNothing,
         reason: 'no top rule, no band',
       );
-      final t = Tokens.light;
-      expect(t.chromeUnread, const Color(0xFFF8846A));
     });
 
     testWidgets('§1.2: the attention pill is nothing at 0', (tester) async {

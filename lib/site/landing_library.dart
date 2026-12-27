@@ -8,10 +8,7 @@
 // A source is written once, so it is the same object wherever it stands. The
 // kit's covers (component-kit §33) pick the depth of a cloth from the source's
 // id, and a note or a photo is dated, not signed.
-import 'dart:ui' show Color;
-
 import '../models/document.dart';
-import '../theme/app_colors.dart';
 
 class LandingSource {
   final String id, type, title;
@@ -27,7 +24,6 @@ class LandingSource {
         id: id, userId: '', title: title, type: type, status: DocumentStatus.complete, author: author, viewCount: read ? 1 : 0,
         createdAt: on == null ? null : DateTime(2026, on!.$1, on!.$2).millisecondsSinceEpoch,
       );
-  Color shelf({required bool dark}) => AppColors.shelfColor(cloth, dark: dark)!;
 }
 
 typedef LandingAnswer = ({String key, String more, String from, LandingSource of});

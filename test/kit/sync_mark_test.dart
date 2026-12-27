@@ -255,13 +255,15 @@ void main() {
       expect(find.text('Sync paused'), findsOneWidget);
       expect(find.textContaining('Sync with Google Drive is paused until you reconnect it.'), findsOneWidget);
       expect(find.byKey(const ValueKey('sync-mark-paused')), findsNWidgets(2));
-      // The sentence is web's `.panel-note`: the italic serif, never the
-      // body sans it was drawn in before 5.118.0.
+      // The sentence is web's `.panel-note`: the app's own words, upright, in
+      // the lede ink.
       final rich = tester.widget<RichText>(find
           .descendant(of: find.byType(KitSyncSentence), matching: find.byType(RichText))
           .first);
-      expect(rich.text.style?.fontStyle, FontStyle.italic);
-      expect(rich.text.style?.fontSize, 15);
+      expect(
+          tester.widget<Text>(find.descendant(of: find.byType(KitSyncSentence), matching: find.byType(Text)).last).style,
+          KitText.said(tester.element(find.byType(KitSyncSentence)), fontSize: 14.5, height: 1.5));
+      expect(rich.text.style?.fontStyle, isNot(FontStyle.italic));
     });
 
     testWidgets('hosts: after a register row’s title, none on a row still being read, a seal on a Grid cover',

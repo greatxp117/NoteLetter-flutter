@@ -48,8 +48,7 @@ end
 
 fonts_group = group.new_group('Fonts', '../../assets/fonts')
 %w[SourceSerif4-Variable.ttf SourceSerif4-Italic-Variable.ttf
-   Geist-Regular.ttf Geist-Medium.ttf Geist-SemiBold.ttf
-   GeistMono-Regular.ttf GeistMono-Medium.ttf].each do |f|
+   Geist-Variable.ttf].each do |f|
   raise "missing font #{f}" unless File.exist?(File.join('..', 'assets', 'fonts', f))
   ext.add_resources([fonts_group.new_reference(f)])
 end

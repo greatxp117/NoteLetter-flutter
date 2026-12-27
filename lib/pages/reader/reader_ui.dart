@@ -11,32 +11,26 @@ import '../../widgets/kit/kit.dart';
 /// **component layer** — the panel intro, the panel note, the empty state and
 /// the panel strip.
 ///
-/// Every one of those builders now composes its type from `KitText`. They used
-/// to spell their own `TextStyle`s, which is inline composition one indirection
-/// away: `note()` set the summary in the UI sans at `--fg-muted` where the
-/// reference sets it as an italic serif lede, and `eyebrow()` was an 11px sans
-/// at a different tracking from `.eyebrow`. A screen that reaches for a local
-/// helper instead of the kit drifts exactly as far as one that writes the style
-/// inline (ADR-041).
+/// Every one of those builders composes its type from `KitText`. A screen that
+/// reaches for a local helper instead of the kit drifts exactly as far as one
+/// that writes the style inline (ADR-041).
 ///
 /// The panel strip lives here rather than in `lib/widgets/kit/` on purpose:
 /// §6.8 says the segmented control is **not tabs** and no kit pattern draws
 /// one, so this is the reader's own device and naming it a kit pattern would
 /// be a `/contract-change`, not a refactor.
 class ReaderUi {
-  final bool dark;
+  /// The page's tokens, its part's accent with them, so a caller that needs a
+  /// token this facade does not name (the Html style map) adds no third copy.
+  final Tokens tokens;
 
   /// Inside one of the D page's sections (§31's head names it), a panel's
   /// opening eyebrow is not drawn twice (web `.rx .panel-intro >
   /// .eyebrow:first-child { display: none }`).
   final bool inSection;
   ReaderUi(BuildContext context)
-      : dark = Theme.of(context).brightness == Brightness.dark,
+      : tokens = Tokens.of(context),
         inSection = ReaderSectionScope.of(context);
-
-  /// The token object for this brightness, so a caller that needs a token this
-  /// facade does not name (the Html style map) does not add a third copy.
-  Tokens get tokens => dark ? Tokens.dark : Tokens.light;
 
   // Every getter is a semantic token, never a palette step. They were raw
   // `AppColors` pairs until F-43 — the same values for eleven of them, and the
@@ -61,17 +55,22 @@ class ReaderUi {
 
   /// The section label opening a panel (web `.eyebrow`) — the kit's type role,
   /// not a local approximation of it.
-  Widget eyebrow(String text) => Eyebrow(text);
+  Widget eyebrow(String text) => KitLabel(text);
+
+  /// `.lt-head` — the label over a text that follows along: a line of 24 with
+  /// 12 under it.
+  Widget textHead(BuildContext context, String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Text(text,
+            style: KitText.label(context).copyWith(height: 24 / 13.5)),
+      );
 
   /// The explanatory paragraph under a panel's eyebrow (web `.panel-note`):
-  /// **italic serif at `--fg-lede`**, 15/23, capped at the reference's 64ch.
-  ///
-  /// This is a lede, and it was the UI sans at `--fg-muted` here until 4.54.1 —
-  /// a standfirst in the body face is the second-most common way a screen stops
-  /// looking like this app while every colour in it stays correct (§2.1).
+  /// NoteLetter's own words, so the sans at 450 in `--fg-lede`, 14.5/1.5, at
+  /// most 64ch.
   Widget note(String text) => Padding(
         padding: const EdgeInsets.only(top: 8),
-        child: Lede(text, fontSize: 15, height: 23, maxWidth: 480),
+        child: ReaderNote(text),
       );
 
   Widget intro(String eyebrowText, [String? noteText]) {
@@ -83,21 +82,21 @@ class ReaderUi {
         children: [
           if (!inSection) eyebrow(eyebrowText),
           if (noteText != null)
-            inSection
-                ? Lede(noteText, fontSize: 15, height: 23, maxWidth: 480)
-                : note(noteText),
+            inSection ? ReaderNote(noteText) : note(noteText),
         ],
       ),
     );
   }
 
   /// `.rsvp-track` — the 4px progress rail Listen and Speed read share: a
-  /// `--surface-sunken` pill with an `--accent` fill. Where [onSeek] is given
-  /// a tap or a drag seeks to that fraction, as the reference's `onTrack`
-  /// does. It is drawn, not a Material [Slider]: the slider's thumb and
-  /// overlay are no part of the reference, and its inactive track is
-  /// `--border`, a line rather than a well.
-  Widget track(double fraction, {void Function(double)? onSeek}) =>
+  /// `--surface-sunken` pill with an `--accent` fill, and [under] it what the
+  /// rail measures (Listen's times). Where [onSeek] is given a tap or a drag
+  /// seeks to that fraction, as the reference's `onTrack` does. It is drawn,
+  /// not a Material [Slider]: the slider's thumb and overlay are no part of
+  /// the reference, and its inactive track is `--border`, a line rather than a
+  /// well.
+  Widget track(double fraction,
+          {void Function(double)? onSeek, Widget? under}) =>
       LayoutBuilder(builder: (context, box) {
         void at(double dx) =>
             onSeek?.call((dx / box.maxWidth).clamp(0.0, 1.0));
@@ -118,18 +117,38 @@ class ReaderUi {
             ),
           ),
         );
-        if (onSeek == null) return rail;
-        // A 4px rail is not a target a finger can find; the hit area is 24.
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapDown: (d) => at(d.localPosition.dx),
-          onHorizontalDragUpdate: (d) => at(d.localPosition.dx),
-          child: SizedBox(height: 24, child: Center(child: rail)),
-        );
+        final drawn = under == null
+            ? rail
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [rail, under],
+              );
+        if (onSeek == null) return drawn;
+        // A 4px rail is not a target a finger can find: the hit area is 24,
+        // the rail in its middle, laid over what stands under it so the rail
+        // and its times keep the reference's distance.
+        return Stack(children: [
+          Padding(
+            padding: EdgeInsets.only(top: 10, bottom: under == null ? 10 : 0),
+            child: drawn,
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: 24,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (d) => at(d.localPosition.dx),
+              onHorizontalDragUpdate: (d) => at(d.localPosition.dx),
+            ),
+          ),
+        ]);
       });
 
-  /// `.player-play` / `.rsvp-play` — the 60px `--accent` disc with
-  /// `--shadow-1` that both transports centre on. A play triangle's mass sits
+  /// `.player-play` / `.rsvp-play` — the 60px `--solid` disc with
+  /// `--shadow-1` that both transports center on. A play triangle's mass sits
   /// left of its box, so [nudge] moves it right while the Play glyph shows
   /// (`.is-play`, 3px on Listen; `:not(.is-pause)`, 2px on Speed read).
   Widget playButton(
@@ -140,22 +159,28 @@ class ReaderUi {
           String? tooltip}) =>
       Tooltip(
         message: tooltip ?? '',
-        child: Material(
-          color: primary,
-          shape: const CircleBorder(),
-          elevation: 0,
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: onTap,
-            child: Container(
-              width: 60,
-              height: 60,
-              decoration: const BoxDecoration(
-                  shape: BoxShape.circle, boxShadow: AppShadows.s1),
-              alignment: Alignment.center,
-              child: Padding(
-                padding: EdgeInsets.only(left: nudge),
-                child: KitIcon(icon, size: iconSize, color: accentFg),
+        // The shadow lies under the disc, not on it.
+        child: DecoratedBox(
+          decoration: const BoxDecoration(
+              shape: BoxShape.circle, boxShadow: AppShadows.s1),
+          child: Material(
+            color: tokens.solid,
+            shape: const CircleBorder(),
+            elevation: 0,
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              hoverColor: tokens.solidHover,
+              onTap: onTap,
+              child: SizedBox(
+                width: 60,
+                height: 60,
+                child: Center(
+                  child: Padding(
+                    padding: EdgeInsets.only(left: nudge),
+                    child:
+                        KitIcon(icon, size: iconSize, color: tokens.solidFg),
+                  ),
+                ),
               ),
             ),
           ),
@@ -169,20 +194,95 @@ class ReaderUi {
         child: CustomPaint(painter: _DashPainter(border)),
       );
 
-  /// §7 — the empty state, from the kit. The [action] is the panel's offer and
-  /// becomes the pattern's action row: an empty state is an offer, not an
-  /// apology, and a centred sentence saying "nothing here yet" is not this
-  /// pattern.
-  Widget empty(IconData icon, String title, String sub, {Widget? action}) =>
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 24),
-        child: KitEmptyState(
-          icon: icon,
-          title: title,
-          standfirst: sub,
-          actions: action == null ? const [] : [action],
+}
+
+/// `.browse-empty` — a section with nothing to show yet: the quill in its
+/// disc, a serif line and one sentence, centered with 64 above and below, 14
+/// between them, and the section's offer under them. An empty section is an
+/// offer, not an apology, so a panel that can fill itself gives its control as
+/// the [action].
+class ReaderEmpty extends StatelessWidget {
+  final String title;
+  final String sentence;
+
+  /// Space around the sentence beyond the 14 (Listen's has 4 and 16).
+  final EdgeInsets around;
+  final Widget? action;
+
+  /// The action's refusal (§14.2), 12 further under it.
+  final String? failure;
+
+  const ReaderEmpty(
+    this.title,
+    this.sentence, {
+    super.key,
+    this.around = EdgeInsets.zero,
+    this.action,
+    this.failure,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    final said = KitText.said(context, fontSize: 15.5, height: 1.55);
+    const gap = SizedBox(height: 14);
+    return SizedBox(
+      width: double.infinity,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 64, horizontal: 20),
+        child: Column(
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              alignment: Alignment.center,
+              decoration:
+                  BoxDecoration(color: t.accentSoft, shape: BoxShape.circle),
+              child: KitQuill(size: 26, color: t.seal),
+            ),
+            gap,
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: KitText.title(context,
+                  fontSize: 19, height: 24 / 19, color: t.fgLede),
+            ),
+            gap,
+            Padding(
+              padding: around,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                    maxWidth: 56 * KitText.ch(context, said)),
+                child:
+                    Text(sentence, textAlign: TextAlign.center, style: said),
+              ),
+            ),
+            if (action != null) ...[gap, action!],
+            if (failure != null) ...[
+              const SizedBox(height: 26),
+              KitFailureInline(failure!),
+            ],
+          ],
         ),
-      );
+      ),
+    );
+  }
+}
+
+/// `.panel-note` — a sentence NoteLetter says inside a panel: the sans at 450
+/// in `--fg-lede`, 14.5/1.5, at most 64ch.
+class ReaderNote extends StatelessWidget {
+  final String text;
+  const ReaderNote(this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final style = KitText.said(context, fontSize: 14.5, height: 1.5);
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: 64 * KitText.ch(context, style)),
+      child: Text(text, style: style),
+    );
+  }
 }
 
 class _DashPainter extends CustomPainter {

@@ -5,9 +5,9 @@ import 'reader_ui.dart';
 import '../../theme/app_radius.dart';
 import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/kit/kit_back_swipe.dart' show KitSwipeShield;
 import '../../widgets/kit/kit_controls.dart' show KitKeyHint;
-import '../../widgets/kit/kit_ground.dart';
 import '../../widgets/kit/kit_text.dart';
 import '../../theme/app_motion.dart';
 import '../../widgets/kit/kit_icon.dart';
@@ -208,7 +208,7 @@ class _SpeedReadPanelState extends State<SpeedReadPanel> {
     if (_total == 0) {
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         ui.intro('Speed read · one word at a time'),
-        ui.empty(Icons.speed, 'Nothing to read.',
+        const ReaderEmpty('Nothing to read.',
             'This source has no text to speed-read yet.'),
       ]);
     }
@@ -252,10 +252,10 @@ class _SpeedReadPanelState extends State<SpeedReadPanel> {
     final size = w.length > 9
         ? (3.6 * vw).clamp(26.0, 40.0)
         : (4.4 * vw).clamp(32.0, 50.0);
-    final wordStyle = KitText.title(context,
-        role: SerifRole.name, fontSize: size, height: 1, tracking: -0.01);
+    final wordStyle = KitText.title(context, role: SerifRole.name, fontSize: size, height: 1, tracking: -0.01);
     final tick = Container(
         width: 2, height: 14, color: running ? t.accent : t.borderStrong);
+    final readout = KitText.count(context, height: 24 / 12);
     final stamp = _done
         ? 'Done'
         : (_held
@@ -275,7 +275,6 @@ class _SpeedReadPanelState extends State<SpeedReadPanel> {
           constraints: BoxConstraints(minHeight: narrow ? 200 : 248),
           decoration: BoxDecoration(
             color: _held ? t.surfaceRaised : t.surface,
-            image: KitGround.grainImage,
             borderRadius: AppRadius.lgR,
             border: Border.all(color: t.border),
             boxShadow: _held ? AppShadows.s2 : AppShadows.s1,
@@ -314,10 +313,9 @@ class _SpeedReadPanelState extends State<SpeedReadPanel> {
             ),
             Positioned(
               bottom: 16,
-              child: Text(stamp.toUpperCase(),
-                  style: KitText.monoCaps(context,
-                      letterSpacing: 0.14,
-                      color: _held ? t.accentText : null)),
+              child: Text(stamp,
+                  style: KitText.labelSmall(context,
+                      color: _held ? t.accentText : t.fgSubtle)),
             ),
           ]),
         ),
@@ -327,19 +325,21 @@ class _SpeedReadPanelState extends State<SpeedReadPanel> {
       // keys; nothing here binds them, so they are not said — a deliberate
       // deviation, recorded in CLAUDE.md §Composition deviations (F-77 (8)).
       const SizedBox(height: 14),
-      const Center(child: KitKeyHint('Hold', 'to pause & rest')),
+      const SizedBox(
+          height: 24, child: Center(child: KitKeyHint('Hold', 'to pause & rest'))),
       // `.rsvp-progress` — the track, then the readout.
       const SizedBox(height: 22),
       ui.track(frac),
       const SizedBox(height: 9),
       Row(children: [
-        Text(_done ? 'Finished' : '${_fmt(secsLeft)} left',
-            style: KitText.monoMeta(context, letterSpacing: 0.03)),
+        Text(_done ? 'Finished' : '${_fmt(secsLeft)} left', style: readout),
         const SizedBox(width: 10),
         _dot(t.borderStrong),
         const SizedBox(width: 10),
-        Text('${(_idx + (_done ? 0 : 1)).clamp(0, _total)} / $_total words',
-            style: KitText.monoMeta(context, letterSpacing: 0.03)),
+        Text(
+            '${_grouped((_idx + (_done ? 0 : 1)).clamp(0, _total))} / '
+            '${_grouped(_total)} ${_total == 1 ? 'word' : 'words'}',
+            style: readout),
       ]),
       const SizedBox(height: 22),
       // `.rsvp-controls` — between two rules; the pace drops to its own line
@@ -371,6 +371,10 @@ class _SpeedReadPanelState extends State<SpeedReadPanel> {
     ]);
   }
 
+  /// `toLocaleString()` for a count: thousands grouped with commas.
+  static String _grouped(int n) => n.toString().replaceAllMapped(
+      RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]},');
+
   Widget _dot(Color c) => Container(
       width: 3,
       height: 3,
@@ -379,7 +383,7 @@ class _SpeedReadPanelState extends State<SpeedReadPanel> {
   /// `.rsvp-icon` — a 40px ring on `--surface`, the glyph at `--fg-muted`.
   Widget _restart(ReaderUi ui) {
     final enabled = _idx != 0;
-    // §6.1 Held — it was 0.4 (`.rsvp-icon:disabled`, ruled 2026-10-13).
+    // §6.1 Held.
     return Opacity(
       opacity: enabled ? 1 : AppSpacing.heldOpacity,
       child: Tooltip(
@@ -393,7 +397,9 @@ class _SpeedReadPanelState extends State<SpeedReadPanel> {
             child: SizedBox(
               width: 40,
               height: 40,
-              child: KitIcon(Icons.restart_alt, size: 19, color: ui.muted),
+              child: Center(
+                child: KitIcon(Icons.restart_alt, size: 19, color: ui.muted),
+              ),
             ),
           ),
         ),
@@ -420,18 +426,20 @@ class _SpeedReadPanelState extends State<SpeedReadPanel> {
         crossAxisAlignment: CrossAxisAlignment.baseline,
         textBaseline: TextBaseline.alphabetic,
         children: [
-          Text('PACE', style: KitText.monoCaps(context)),
+          Text('Pace',
+              style: KitText.label(context, color: t.fgSubtle)
+                  .copyWith(height: 24 / 13.5)),
           const Spacer(),
           // `.rsvp-wpm` with its `<b>`: the figure at 14/600 in `--fg`, the
-          // unit at 11 in `--fg-muted`.
+          // unit at 12 in `--fg-muted`.
           Text.rich(TextSpan(children: [
             TextSpan(
                 text: '$_wpm',
-                style: KitText.monoFigure(context,
-                    fontSize: 14, weight: FontWeight.w600)),
+                style: KitText.figure(context, fontSize: 14, weight: FontWeight.w600)
+                    .copyWith(height: 24 / 14)),
             TextSpan(
                 text: ' wpm',
-                style: KitText.monoMeta(context, color: t.fgMuted)),
+                style: KitText.count(context, height: 24 / 12, color: t.fgMuted)),
           ])),
         ],
       ),
@@ -478,7 +486,7 @@ class _SpeedReadPanelState extends State<SpeedReadPanel> {
   Widget _stepper(
           ReaderUi ui, String glyph, String label, VoidCallback? onTap) =>
       Opacity(
-        // §6.1 Held — it was 0.4 (`.rsvp-step:disabled`, ruled 2026-10-13).
+        // §6.1 Held.
         opacity: onTap == null ? AppSpacing.heldOpacity : 1,
         child: Semantics(
           button: true,
@@ -496,15 +504,15 @@ class _SpeedReadPanelState extends State<SpeedReadPanel> {
                 height: 28,
                 child: Center(
                     child: Text(glyph,
-                        style: KitText.body(context).copyWith(
-                            color: ui.muted, height: 1))),
+                        style: AppTheme.sans(
+                            fontSize: 16, height: 1, color: ui.muted))),
               ),
             ),
           ),
         ),
       );
 
-  /// `.rsvp-presets button` — mono 11 on `--surface-sunken`; chosen, the
+  /// `.rsvp-presets button` — sans 12 on `--surface-sunken`; chosen, the
   /// accent chip.
   Widget _preset(ReaderUi ui, int p) {
     final t = ui.tokens;
@@ -520,10 +528,13 @@ class _SpeedReadPanelState extends State<SpeedReadPanel> {
         borderRadius: AppRadius.smR,
         onTap: () => _setWpm(p),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          // 10 and 5 inside an edge of 1.
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
           child: Text('$p',
-              style: KitText.monoFigure(context,
-                  fontSize: 11, color: on ? t.accentText : t.fgMuted)),
+              style: AppTheme.sans(
+                  fontSize: 12,
+                  height: 16 / 12,
+                  color: on ? t.accentText : t.fgMuted)),
         ),
       ),
     );
@@ -578,8 +589,7 @@ class _SpeedReadPanelState extends State<SpeedReadPanel> {
   Widget _aside(ReaderUi ui, {required double maxHeight}) {
     final cur = _cur;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      ui.eyebrow('Full text · follows along'),
-      const SizedBox(height: 12),
+      ui.textHead(context, 'Full text · follows along'),
       ConstrainedBox(
         key: _textBox,
         constraints: BoxConstraints(maxHeight: maxHeight),
@@ -658,14 +668,17 @@ class _ParaText extends StatelessWidget {
     final t = ui.tokens;
     final base = KitText.bodyReading(context,
         fontSize: 15, height: 26, color: t.fgMuted);
+    // `.rsvp-w { padding: 0 1px }`: each word stands 1 off the space at either
+    // side of it, and 1 in at a line's ends.
+    final space = TextSpan(text: ' ', style: base.copyWith(letterSpacing: 2));
     final spans = <InlineSpan>[];
     for (var i = 0; i < ids.length; i++) {
       final g = ids[i];
       final style = g == cur
-          ? base.copyWith(color: t.fg, backgroundColor: t.highlight)
+          ? base.copyWith(color: t.fg)
           : (g < cur ? base.copyWith(color: t.fgSubtle) : null);
       spans.add(TextSpan(text: words[g].w, style: style));
-      if (i < ids.length - 1) spans.add(const TextSpan(text: ' '));
+      if (i < ids.length - 1) spans.add(space);
     }
     return GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -683,10 +696,52 @@ class _ParaText extends StatelessWidget {
             at = end + 1;
           }
         },
-        child: RichText(
-          key: textKey,
-          text: TextSpan(style: base, children: spans),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 1),
+          child: CustomPaint(
+            painter: ids.contains(cur)
+                ? _LitWord(textKey, rangeOf(words, ids, cur), t.highlight)
+                : null,
+            child: KitPretty(
+              child: RichText(
+                key: textKey,
+                text: TextSpan(style: base, children: spans),
+              ),
+            ),
+          ),
         ),
       );
   }
+}
+
+/// The active word's ground (`.rsvp-w.active`): `--highlight` round the word,
+/// 3 past it at each side and 2 over and under its letters' own height.
+class _LitWord extends CustomPainter {
+  final GlobalKey textKey;
+  final (int, int) range;
+  final Color color;
+  const _LitWord(this.textKey, this.range, this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final text = textKey.currentContext?.findRenderObject();
+    if (text is! RenderParagraph) return;
+    final ground = Paint()..color = color;
+    for (final box in text.getBoxesForSelection(
+        TextSelection(baseOffset: range.$1, extentOffset: range.$2))) {
+      final word = box.toRect();
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(
+              center: word.center, width: word.width + 6, height: 25),
+          const Radius.circular(5),
+        ),
+        ground,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_LitWord old) =>
+      old.range != range || old.color != color;
 }

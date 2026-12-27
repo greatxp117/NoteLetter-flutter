@@ -12,6 +12,7 @@ import 'kit_provider_logo.dart';
 import 'kit_shell.dart' show KitGlyph;
 import 'kit_busy_mark.dart';
 import 'kit_progress.dart';
+import 'kit_text.dart' show KitText;
 
 // ── Quick add's own parts (F-152) ───────────────────────────────────────────
 //
@@ -132,6 +133,7 @@ class KitQaLinkRow extends StatelessWidget {
                         onSubmitted: (_) => onSubmit(),
                         decoration: InputDecoration(
                           isCollapsed: true,
+                          contentPadding: EdgeInsets.zero,
                           // The row above IS the field; the theme's outline
                           // would draw a second one inside it.
                           border: InputBorder.none,
@@ -197,8 +199,7 @@ class KitQaLinkRow extends StatelessWidget {
 /// (`.btn-secondary`) at its trailing edge, held while the field is empty,
 /// over the cap or out — then *Saving*, the mark after it. No glyph leads the
 /// field: beside a three-line field the pen and the button took a column
-/// each, and on a phone the words had half the card (Xavier 2026-12-11: "the
-/// horizontal space could be used more effectively"). Enter is a new line: a
+/// each, and on a phone the words had half the card. Enter is a new line: a
 /// note is often more than one.
 class KitQaNoteRow extends StatelessWidget {
   final TextEditingController controller;
@@ -255,8 +256,8 @@ class KitQaNoteRow extends StatelessWidget {
                     // The words being written stay as they are until the
                     // write lands (kit §46 rule 2).
                     readOnly: busy,
-                    // Three lines while empty (kit §46, Xavier 2026-12-10:
-                    // one line read as a one-line input).
+                    // Three lines while empty (kit §46): one line reads as a
+                    // one-line input.
                     minLines: 3,
                     maxLines: null,
                     textInputAction: TextInputAction.newline,
@@ -291,13 +292,13 @@ class KitQaNoteRow extends StatelessWidget {
                       duration: KitD.dur(context, AppMotion.durFast),
                       height: 30,
                       padding: const EdgeInsets.symmetric(horizontal: 14),
-                      alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: hover ? t.secondaryHover : t.secondary,
                         borderRadius: AppRadius.controlR(30),
                         border:
                             focus ? Border.all(color: t.accent, width: 2) : null,
                       ),
+                      // As wide as its words, at the bar's trailing edge.
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -327,9 +328,9 @@ class KitQaNoteRow extends StatelessWidget {
   }
 }
 
-/// `.qa-added` — *Going to your library* (mono 10, 0.13em caps,
-/// `--fg-subtle`) over the rows this opening made, `{ready} of {n} filed`
-/// (mono 10.5 `--fg-muted`) at its trailing edge; rows 7 apart.
+/// `.qa-added` — *Going to your library* (the label, `--fg-subtle`) over the
+/// rows this opening made, `{ready} of {n} filed` (sans 12 `--fg-muted`) at its
+/// trailing edge; 8 to the rows, 7 between them.
 class KitQaAdded extends StatelessWidget {
   final int ready;
   final List<Widget> rows;
@@ -348,22 +349,26 @@ class KitQaAdded extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                'GOING TO YOUR LIBRARY',
-                style: AppTheme.mono(
-                  fontSize: 10,
-                  letterSpacing: 1.3,
-                  color: t.fgSubtle,
-                ),
+                'Going to your library',
+                style: KitText.label(context, color: t.fgSubtle),
               ),
             ),
             const SizedBox(width: 12),
             Text(
               '$ready of ${rows.length} filed',
-              style: AppTheme.mono(fontSize: 10.5, color: t.fgMuted),
+              style: KitText.count(
+                context,
+                height: 1.35,
+                weight: const FontWeight(550),
+                color: t.fgMuted,
+              ),
             ),
           ],
         ),
-        for (final r in rows) ...[const SizedBox(height: 7), r],
+        for (final (i, r) in rows.indexed) ...[
+          SizedBox(height: i == 0 ? 8 : 7),
+          r,
+        ],
       ],
     );
   }
@@ -374,16 +379,15 @@ enum KitQaState { uploading, filed, error }
 
 /// `.qa-urow` — one source going to the library: the object it will become
 /// (§33 Cover lead, 30 wide; the 28-wide plate until ADR-306), its name
-/// (serif `name` 14, one line), the line under it (mono 10.5 `--fg-subtle`:
+/// (serif `name` 14, one line), the line under it (sans 12 `--fg-subtle`:
 /// *uploading… n%*, the refusal's own words, or *added —
-/// indexing will begin shortly*), a 3px bar while it uploads — determinate
-/// only on committed bytes ([pct]), otherwise indeterminate — and the state
-/// chip. On `--surface-raised`, 1px `--border`, `--r-sm`, padded 10 12.
+/// indexing will begin shortly*), the quill while it uploads — a figure only
+/// on committed bytes ([pct]) — and the state chip. On `--surface-raised`,
+/// 1px `--border`, `--r-sm`, padded 10 12.
 ///
-/// The chip (`.ustate`, mono 10 0.08em caps): *Uploading* on `--accent-soft`,
-/// *Filed* on the positive chip with its dot. *Error* is drawn on the
-/// critical text, where web's falls through to the positive chip (F-152's
-/// report, FOUND).
+/// The chip (`.ustate`, the small label): *Uploading* on `--accent-soft`,
+/// *Filed* on the positive chip with its dot, *Error* in the critical text on
+/// the sunken ground.
 class KitQaRow extends StatelessWidget {
   /// The row's own id — a cover's cloth depth; no document exists yet, so the
   /// cover is ink (§33 Cover lead, ADR-306).
@@ -422,9 +426,9 @@ class KitQaRow extends StatelessWidget {
     final uploading = state == KitQaState.uploading && !note;
     final (label, bg, fg) = switch (state) {
       KitQaState.uploading =>
-        (note ? 'FILING' : 'UPLOADING', t.accentSoft, t.accentChipFg),
-      KitQaState.filed => ('FILED', t.positiveChipBg, t.positiveChipFg),
-      KitQaState.error => ('ERROR', t.surfaceSunken, t.criticalText),
+        (note ? 'Filing' : 'Uploading', t.accentSoft, t.accentChipFg),
+      KitQaState.filed => ('Filed', t.positiveChipBg, t.positiveChipFg),
+      KitQaState.error => ('Error', t.surfaceSunken, t.criticalText),
     };
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
@@ -451,14 +455,12 @@ class KitQaRow extends StatelessWidget {
                     SerifRole.name,
                     t,
                     fontSize: 14,
+                    height: 24 / 14,
                     color: t.fg,
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  line,
-                  style: AppTheme.mono(fontSize: 10.5, color: t.fgSubtle),
-                ),
+                Text(line, style: KitText.count(context, height: 2)),
                 // `.qa-prog`: §50 — the bytes sent as its figure, the quill
                 // crossing while there is none.
                 if (uploading) ...[
@@ -489,15 +491,7 @@ class KitQaRow extends StatelessWidget {
                   ),
                   const SizedBox(width: 5),
                 ],
-                Text(
-                  label,
-                  style: AppTheme.mono(
-                    fontSize: 10,
-                    height: 1,
-                    letterSpacing: 0.8,
-                    color: fg,
-                  ),
-                ),
+                Text(label, style: KitText.labelSmall(context, color: fg)),
               ],
             ),
           ),
@@ -507,8 +501,7 @@ class KitQaRow extends StatelessWidget {
   }
 }
 
-/// `.qa-or` — a hairline, the label (mono 10, 0.13em caps, `--fg-subtle`),
-/// a hairline; 12 apart. The CALLER's words, uppercased here.
+/// `.qa-or` — a hairline, the label (`--fg-subtle`), a hairline; 12 apart.
 class KitQaOr extends StatelessWidget {
   final String label;
 
@@ -523,12 +516,8 @@ class KitQaOr extends StatelessWidget {
         hr(),
         const SizedBox(width: 12),
         Text(
-          label.toUpperCase(),
-          style: AppTheme.mono(
-            fontSize: 10,
-            letterSpacing: 1.3,
-            color: t.fgSubtle,
-          ),
+          label,
+          style: KitText.label(context, color: t.fgSubtle),
         ),
         const SizedBox(width: 12),
         hr(),
@@ -699,6 +688,213 @@ class KitQaFoot extends StatelessWidget {
           ),
           const SizedBox(width: 18),
           Flexible(child: link('More options →', t.link, onMore)),
+        ],
+      ),
+    );
+  }
+}
+
+/// The body of *What can I add?* (web `.qa-body.si-body`): its groups 22
+/// apart, padded as [KitQaBody] is.
+class KitSiBody extends StatelessWidget {
+  final List<Widget> children;
+
+  const KitSiBody({super.key, required this.children});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, c) in children.indexed) ...[
+          if (i > 0) const SizedBox(height: 22),
+          c,
+        ],
+      ],
+    ),
+  );
+}
+
+/// One way in (`.si-section`): its glyph (15) on a 28 tile of the soft accent,
+/// 11 to its name (serif `title` 16) over its [note] (sans 12.5), then [rows]
+/// — ruled between, 2 apart — or [child], both set in under the words.
+class KitSiSection extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String note;
+  final List<Widget> rows;
+  final Widget? child;
+
+  const KitSiSection({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.note,
+    this.rows = const [],
+    this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 28,
+              height: 28,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: t.accentSoft,
+                borderRadius: AppRadius.smR,
+              ),
+              child: KitGlyph(icon, size: 15, color: t.seal),
+            ),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 1),
+                  Text(
+                    title,
+                    style: AppTheme.serif(
+                      SerifRole.title,
+                      t,
+                      fontSize: 16,
+                      height: 1.5,
+                      color: t.fg,
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    note,
+                    style: KitText.note(context).copyWith(height: 24 / 12.5),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 11),
+        Padding(
+          padding: const EdgeInsets.only(left: 39),
+          child: child ??
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (i, r) in rows.indexed) ...[
+                    if (i > 0) const SizedBox(height: 2),
+                    Container(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      decoration: i == 0
+                          ? null
+                          : BoxDecoration(
+                              border: Border(top: BorderSide(color: t.rule)),
+                            ),
+                      child: r,
+                    ),
+                  ],
+                ],
+              ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The services NoteLetter connects to, named (`.si-connectors`): each its own
+/// mark on a 22 plate beside its name, in a pill nothing presses.
+class KitSiConnectors extends StatelessWidget {
+  /// `(provider id, name)`.
+  final List<(String, String)> services;
+
+  const KitSiConnectors(this.services, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final (id, name) in services)
+          Container(
+            padding: const EdgeInsets.fromLTRB(7, 6, 12, 6),
+            decoration: BoxDecoration(
+              color: t.surface,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: t.border),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 22,
+                  height: 22,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: KitProviderLogo.plateColor(context, id),
+                    borderRadius: AppRadius.xsR,
+                    border: Border.all(color: t.border),
+                  ),
+                  child: KitProviderLogo(provider: id, size: 15),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  name,
+                  style: AppTheme.sans(
+                    fontSize: 12.5,
+                    height: 24 / 12.5,
+                    fontWeight: FontWeight.w500,
+                    color: t.fg,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// *Smart handling* (`.si-special`): the cases worth opening this sheet for,
+/// 12 apart on the soft accent, under a label in the accent's text behind the
+/// sparkle.
+class KitSiSpecial extends StatelessWidget {
+  final String title;
+  final List<Widget> rows;
+
+  const KitSiSpecial(this.title, {super.key, required this.rows});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 16),
+      decoration: BoxDecoration(
+        color: t.accentSoft,
+        borderRadius: AppRadius.mdR,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              KitGlyph(
+                Icons.auto_awesome_outlined,
+                size: 13,
+                color: t.accentText,
+              ),
+              const SizedBox(width: 7),
+              Text(title, style: KitText.label(context, color: t.accentText)),
+            ],
+          ),
+          for (final r in rows) ...[const SizedBox(height: 12), r],
         ],
       ),
     );

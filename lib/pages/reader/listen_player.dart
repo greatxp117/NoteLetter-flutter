@@ -78,8 +78,7 @@ String listenTime(Duration d) {
 
 /// `.player` — the card the transport sits on: the seal and its eyebrow over
 /// the title, the track, the times, §14.2's failure slot, back 15 · play ·
-/// forward 15, and Speed. [eyebrow] arrives upper-cased: the CALLER cases a
-/// caps label (F-33).
+/// forward 15, and Speed.
 class ListenPlayerCard extends StatelessWidget {
   const ListenPlayerCard({
     super.key,
@@ -139,30 +138,32 @@ class ListenPlayerCard extends StatelessWidget {
           const SizedBox(width: 16),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(eyebrow, style: KitText.monoCaps(context, letterSpacing: 0.14)),
+              Text(eyebrow, style: KitText.label(context, color: t.fgSubtle)),
               const SizedBox(height: 3),
               Text(title,
                   // `.player-title`
-                  style: KitText.title(context,
-                      role: SerifRole.heading, fontSize: 21, height: 1.15),
+                  style: KitText.title(context, role: SerifRole.heading, fontSize: 21, height: 1.15),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis),
             ]),
           ),
         ]),
-        const SizedBox(height: 22),
-        ui.track(progress,
-            onSeek: total == 0 ? null : (f) => audio.seek(f * total)),
-        const SizedBox(height: 4),
-        // `.player-times` — mono 11 at `--fg-subtle`.
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(listenTime(audio.time),
-                style: KitText.monoMeta(context, letterSpacing: 0)),
-            Text('-${listenTime(audio.duration - audio.time)}',
-                style: KitText.monoMeta(context, letterSpacing: 0)),
-          ],
+        // 22 over the rail; one that can be sought carries 10 of its hit area
+        // above itself.
+        SizedBox(height: total == 0 ? 22 : 12),
+        ui.track(
+          progress,
+          onSeek: total == 0 ? null : (f) => audio.seek(f * total),
+          // `.player-times` — sans 12, tabular, at `--fg-subtle`.
+          under: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(listenTime(audio.time),
+                  style: KitText.count(context, height: 24 / 12)),
+              Text('-${listenTime(audio.duration - audio.time)}',
+                  style: KitText.count(context, height: 24 / 12)),
+            ],
+          ),
         ),
         // §14.2 under the times, as web draws it.
         if (error != null)
@@ -173,10 +174,11 @@ class ListenPlayerCard extends StatelessWidget {
                 child: KitFailureInline(error!)),
           ),
         const SizedBox(height: 18),
-        // `.player-controls` — back 15, play, forward 15, 22 apart.
+        // `.player-controls` — back 15, play, forward 15, 22 apart: a skip is
+        // 38 across, in a target of 48.
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           _skip(context, ui, back: true),
-          const SizedBox(width: 22),
+          const SizedBox(width: 17),
           // `is-play` (web 13c910c): the play triangle's mass sits left of
           // its box, so it is nudged to the optical centre while the Play
           // glyph shows. Material's triangle already sits 1.5px right of
@@ -187,7 +189,7 @@ class ListenPlayerCard extends StatelessWidget {
             tooltip: audio.playing ? 'Pause' : 'Play',
             onTap: audio.toggle,
           ),
-          const SizedBox(width: 22),
+          const SizedBox(width: 17),
           _skip(context, ui, back: false),
         ]),
         ?child,
@@ -206,7 +208,8 @@ class ListenPlayerCard extends StatelessWidget {
   /// §Composition deviations).
   Widget _speedRow(BuildContext context, ReaderUi ui) {
     final p = ReaderPrefs.current.value;
-    final label = Text('SPEED', style: KitText.monoCaps(context));
+    final label =
+        Text('Speed', style: KitText.label(context, color: ui.subtle));
     // Six rates need about 300 of the card; a narrower phone scales the
     // track down rather than drawing it past the card.
     final track = FittedBox(
@@ -244,9 +247,8 @@ class ListenPlayerCard extends StatelessWidget {
     );
   }
 
-  /// `.pbtn` with its `.skip-n` — the circular arrow at `--fg-muted` and the
-  /// mono "15" under it. Material has no fifteen-second glyph, so the arrow is
-  /// `replay`, mirrored for forward.
+  /// `.pbtn` with its `.skip-n` — the circular arrow at `--fg-muted` and a
+  /// sans 9 *15* at its foot.
   Widget _skip(BuildContext context, ReaderUi ui, {required bool back}) {
     // Web's IcoBack15 and IcoFwd15: until 5.123.0 both drew the retry glyph,
     // whose arrow runs the other way.
@@ -264,10 +266,10 @@ class ListenPlayerCard extends StatelessWidget {
       icon: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
         glyph,
         Positioned(
-          bottom: -4,
+          bottom: -3,
           child: Text('15',
-              style: KitText.monoMeta(context,
-                  fontSize: 8, letterSpacing: 0, color: ui.muted)),
+              style: KitText.count(context,
+                  fontSize: 9, height: 12 / 9, color: ui.muted)),
         ),
       ]),
       ),

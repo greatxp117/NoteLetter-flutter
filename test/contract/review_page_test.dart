@@ -109,7 +109,7 @@ void main() {
     // Direction D (F-145): the folio is the masthead's, the inbox's count
     // under the page's name; the sheet says nothing waits, in the ledger's
     // voice, and keeps its Also.
-    expect(find.text('FOR YOUR REVIEW\u00a0· NOTHING WAITING'), findsOneWidget);
+    expect(find.text('For your review\u00a0· Nothing waiting'), findsOneWidget);
     expect(find.text('For Your Review'), findsOneWidget);
     expect(find.text('Nothing waiting for you'), findsOneWidget);
     expect(find.text('Add to your library'), findsOneWidget);
@@ -126,7 +126,7 @@ void main() {
         holds: Stream.error(Exception('denied')),
         docs: Stream.value([_doc('a', 'error')]));
     expect(find.text('The files waiting to import could not be read.'), findsOneWidget);
-    expect(find.text('FOR YOUR REVIEW\u00a0· — WAITING'), findsOneWidget);
+    expect(find.text('For your review\u00a0· — waiting'), findsOneWidget);
     expect(find.text('Sources that need you · 1'), findsOneWidget);
     expect(find.text('Nothing waiting for you'), findsNothing,
         reason: 'a failure is never an empty state');
@@ -149,7 +149,7 @@ void main() {
         _task('t2', 'running', stalls: _later),
       ]),
     );
-    expect(find.text('FOR YOUR REVIEW\u00a0· 4 WAITING'), findsOneWidget);
+    expect(find.text('For your review\u00a0· 4 waiting'), findsOneWidget);
     final order = [
       'Sources that need you · 2',
       'Files waiting to import · 1',
@@ -165,8 +165,13 @@ void main() {
       'Imports held',
       'Proposals and tasks',
     ];
-    final cy = [for (final e in contents) tester.getTopLeft(find.text(e)).dy];
-    expect(cy, [...cy]..sort());
+    expect(
+      [
+        for (final i in tester.widget<KitContents>(find.byType(KitContents)).items)
+          i.label,
+      ],
+      containsAllInOrder(contents),
+    );
     expect(find.text('Suggested changes'), findsNothing,
         reason: 'a group with nothing in it is absent from the Contents');
     expect(find.textContaining('Dropbox'), findsOneWidget,
@@ -220,7 +225,7 @@ void main() {
           _task('t', 'awaiting_review',
               result: {'scanned': 3, 'shelves': 1, 'proposals': [{'documentId': 'd1', 'tagId': 'x'}]}),
           calls: calls);
-      expect(find.text('NEEDS YOU'), findsOneWidget);
+      expect(find.text('Needs you'), findsOneWidget);
       expect(find.text('1 of 3 sources from Misc have a suggested shelf.'), findsOneWidget);
       await tester.tap(find.text('Review'));
       await tester.tap(find.text('Dismiss'));
@@ -238,7 +243,7 @@ void main() {
 
     testWidgets('failed: Try again and Dismiss, with its sentence', (tester) async {
       await row(tester, _task('t', 'failed', error: 'The shelf could not be deleted.'));
-      expect(find.text('FAILED'), findsOneWidget);
+      expect(find.text('Failed'), findsOneWidget);
       expect(find.text('The shelf could not be deleted.'), findsOneWidget);
       expect(find.text('Try again'), findsOneWidget);
       expect(find.text('Dismiss'), findsOneWidget);
@@ -246,7 +251,7 @@ void main() {
 
     testWidgets('stalled: Try again only', (tester) async {
       await row(tester, _task('t', 'running', stalls: _earlier));
-      expect(find.text('STALLED'), findsOneWidget);
+      expect(find.text('Stalled'), findsOneWidget);
       expect(find.text(taskStalledSentence), findsOneWidget);
       expect(find.text('Try again'), findsOneWidget);
       expect(find.text('Dismiss'), findsNothing);
@@ -356,11 +361,13 @@ void main() {
       return (box.decoration as BoxDecoration?)?.color;
     }
 
-    // Direction D draws web's `.count.attn`: --accent under --accent-fg.
+    // Web's `.count.attn`, a count that asks: the chrome's ink on its own fill
+    // (ADR-319), and one step quieter where the count could not be read.
     final t = Tokens.light;
-    expect(await pill(false), t.accent);
-    expect(await pill(true), t.chromeBorder,
-        reason: 'a failed read is not work waiting: no accent fill');
+    expect(await pill(false), t.chromeFill);
+    expect(await pill(true), t.chromeHover,
+        reason: 'a failed read is not work waiting: the quieter fill');
+    expect(t.chromeHover, isNot(t.chromeFill));
   });
 
   testWidgets('a source row Dismisses only where it is dismissible; a refusal stays on the row',

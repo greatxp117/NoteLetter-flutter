@@ -71,7 +71,7 @@ void main() {
   testWidgets('a replay with a library and nothing added draws no count',
       (tester) async {
     await _pump(tester);
-    expect(find.text('IN YOUR LIBRARY'), findsNothing,
+    expect(find.text('In your library'), findsNothing,
         reason: 'web draws the head only over what this run added');
     expect(find.text('In your library'), findsNothing);
   });
@@ -86,14 +86,14 @@ void main() {
       await tester.pump(const Duration(milliseconds: 10));
     }
 
-    final head = find.text('IN YOUR LIBRARY');
+    final head = find.text('In your library');
     expect(head, findsOneWidget);
     expect(find.text('1 indexed · 2 total'), findsOneWidget);
     final sub = find.text('added — indexing continues in the background');
     expect(sub, findsOneWidget);
     expect(tester.getTopLeft(head).dy < tester.getTopLeft(sub).dy, isTrue,
         reason: 'the count stands over the uploads it counts');
-    expect(find.text('ADDED'), findsOneWidget, reason: 'web\'s state pill');
+    expect(find.text('Added'), findsOneWidget, reason: 'web\'s state pill');
     expect(find.text('Queued for processing'), findsNothing);
     expect(find.byTooltip('Remove'), findsNothing,
         reason: 'web\'s onboarding row has no remove');

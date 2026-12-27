@@ -554,7 +554,7 @@ class _SessionPlayerPageState extends State<SessionPlayerPage> {
     // drawn in the body role it reads as the prompt's own copy (4.52.0,
     // ADR-089).
     data: markSanitizedHtml(item.excerptHtml),
-    extensions: AppTheme.htmlExtensions,
+    extensions: [...AppTheme.htmlExtensions, kitMarkInHtml(context, size: 15)],
     style: {
       ...AppTheme.htmlStyles(
         Tokens.of(context),

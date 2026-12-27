@@ -143,14 +143,31 @@ void main() {
       expect(_row, findsOneWidget);
       // First in the sheet: above the sheet's own first label.
       expect(tester.getRect(_row).bottom,
-          lessThanOrEqualTo(tester.getRect(find.text('PASSAGES')).top));
-      expect(find.descendant(of: _row, matching: find.text('ALL LETTERS')),
+          lessThanOrEqualTo(tester.getRect(find.text('Passages')).top));
+      expect(find.descendant(of: _row, matching: find.text('All letters')),
           findsOneWidget);
       // The row moves only the sheet: the page has not moved under it.
       expect(tester.state<ScrollableState>(_pageScroll()).position.pixels,
           offset);
-      await tester.tap(find.descendant(of: _row, matching: find.text('ALL LETTERS')));
+      await tester.tap(find.descendant(of: _row, matching: find.text('All letters')));
       expect(backs, 1);
+    });
+
+    testWidgets(
+        'its words stand 34 into the sheet, and the sheet\'s own first label 20 '
+        'under its rule', (tester) async {
+      await _page(tester);
+      await _scrollDown(tester);
+      final card = tester.getRect(find.byType(KitSheetCard));
+      final row = tester.getRect(_row);
+      expect(row.top, card.top);
+      expect(row.height, 57, reason: '12, a control of 44, and the rule');
+      expect(
+          tester
+              .getCenter(find.descendant(of: _row, matching: find.text('All letters')))
+              .dy,
+          closeTo(card.top + 34, .51));
+      expect(tester.getRect(find.text('Passages')).top - row.bottom, 20);
     });
 
     testWidgets(
@@ -186,9 +203,9 @@ void main() {
       await _page(tester, trail: [('Philosophy', () {})]);
       await _scrollDown(tester);
       expect(
-          find.descendant(of: _row, matching: find.text('ALL LETTERS')),
+          find.descendant(of: _row, matching: find.text('All letters')),
           findsOneWidget);
-      expect(find.descendant(of: _row, matching: find.text('PHILOSOPHY')),
+      expect(find.descendant(of: _row, matching: find.text('Philosophy')),
           findsOneWidget);
     });
 

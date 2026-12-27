@@ -745,7 +745,7 @@ class _CameraRollFlowState extends State<CameraRollFlow> {
                   title: cameraKind(a),
                   sub: a.creationDate == null ? null : CameraRollCopy.taken(a.creationDate!),
                   trail: CameraRollCopy.forYourReview,
-                  accent: true,
+                  asks: true,
                 ),
             ],
           ),

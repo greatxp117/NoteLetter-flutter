@@ -260,7 +260,7 @@ class LandingCover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      RepaintBoundary(child: KitCover(doc: of.doc(read: read), shelf: of.shelf(dark: Tokens.of(context).isDark)));
+      RepaintBoundary(child: KitCover(doc: of.doc(read: read), shelf: of.cloth));
 }
 
 /// `.lp-shelf .lp-cv`: a cover lies flat until the shelf has been drawn under it,

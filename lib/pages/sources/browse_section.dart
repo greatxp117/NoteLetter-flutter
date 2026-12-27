@@ -90,8 +90,8 @@ String procSummary(List<Document> items, DateTime now) {
 /// **Being catalogued** in direction D (web `Incoming` / `ProcList`): every
 /// source still in the pipeline (or just finished, [justDone]), the ones that
 /// need the reader first and the rest in the order they arrived — as D rows,
-/// or in Grid ([grid]) face-out arrivals. With [title], its small SectionHead
-/// and `{n} indexing · {k} need(s) you`. One clock for the whole list.
+/// or in Grid ([grid]) face-out arrivals. With [title], its SectionHead and
+/// `{n} indexing · {k} need(s) you`. One clock for the whole list.
 class ProcessingList extends StatefulWidget {
   final List<Document> items;
   final bool grid;
@@ -179,7 +179,7 @@ class _ProcessingListState extends State<ProcessingList> {
         if (widget.title != null)
           KitSectionHead(
             widget.title!,
-            small: true,
+            flushTop: true,
             meta: procSummary(widget.items, now),
           ),
         if (widget.grid)
@@ -371,7 +371,8 @@ class _ProcessingRowState extends State<ProcessingRow> {
   }
 
   IconData _glyph(_Act act) => switch (act) {
-        _Act.force => Icons.notes,
+        // web `IcoText`: the words in the picture are what it indexes.
+        _Act.force => Icons.title,
         // web `IcoRetry`, as Add anyway's glyph is.
         _Act.retry || _Act.addAnyway || _Act.addFromPhone => Icons.refresh,
       };
@@ -560,8 +561,7 @@ class _ProcessingRowState extends State<ProcessingRow> {
 
 extension on _ProcessingRowState {
   /// Direction D's row and arrival (web `DProcRow`, `ArrivalCover`): the
-  /// cover's word for the type, the title, the stage in mono caps, a short
-  /// bar — or, when the row needs the reader, the detail sentence, the slot
+  /// cover's word for the type, the title, the stage, a short bar — or, when the row needs the reader, the detail sentence, the slot
   /// and the SAME actions as the card as quiet text. Done rows carry none.
   Widget _dRow(
     BuildContext context,
@@ -593,12 +593,15 @@ extension on _ProcessingRowState {
             done: done);
     final KitLibAct source = copy
         ? KitLibAct(compareLabel,
-            icon: Icons.layers_outlined, onTap: () => _compare(doc, primary))
-        : KitLibAct(SourceSheet.labelFor(doc),
-            icon: SourceSheet.iconFor(doc),
-            onTap: SourceSheet.opens(doc)
-                ? () => SourceSheet.open(context, doc)
-                : null);
+            medium: true,
+            icon: Icons.layers_outlined,
+            onTap: () => _compare(doc, primary))
+        : SourceSheet.opens(doc)
+            ? KitLibAct(SourceSheet.labelFor(doc),
+                medium: true,
+                icon: SourceSheet.iconFor(doc),
+                onTap: () => SourceSheet.open(context, doc))
+            : KitLibAct.said(SourceSheet.labelFor(doc));
     final arrival = widget.look == ProcessingLook.arrival;
     Widget? actions;
     if (done) {

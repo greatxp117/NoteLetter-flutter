@@ -74,14 +74,14 @@ class WelcomeStep extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const KitMark(KitQuill.icon, size: 72),
-      const SizedBox(height: AppSpacing.s6),
+      const KitMark(KitQuill.icon, size: 72, lifted: false),
+      const SizedBox(height: 26),
       const ChapterOpening(
         // Onboarding's own head, not §2.1's (F-80 (4)).
         onboarding: true,
         folio: 'Setting up',
         folioAside: 'a few minutes',
-        title: 'Welcome to *your library.*',
+        title: 'Welcome to your library.',
         standfirst:
             'You’ve read more than you remember. NoteLetter keeps '
             'it close — searchable, and quietly distilled into a letter '
@@ -130,7 +130,8 @@ class SourcesStep extends StatelessWidget {
         const ChapterOpening(
           // Onboarding's own head, not §2.1's (F-80 (4)).
           onboarding: true,
-          folio: '№ 01 · of 04',
+          folio: '№ 01',
+          folioAside: 'of 04',
           title: 'Bring in your reading.',
           standfirst:
               'Drop a file or paste a link. The more you bring, the '
@@ -141,10 +142,9 @@ class SourcesStep extends StatelessWidget {
         // uploader (web `.ob-added`, F-190) — never after them, and never
         // over nothing on a replay.
         FileUploader(addedTotal: '$indexed indexed · ${documents.length} total'),
-        const KitProcNote(
+        const KitObNote(
           'Indexing runs in the background — you don’t have to wait here for '
           'it to finish.',
-          padding: EdgeInsets.only(top: AppSpacing.s5),
         ),
       ],
     );
@@ -224,14 +224,15 @@ class LibrarianStep extends StatelessWidget {
       const ChapterOpening(
         // Onboarding's own head, not §2.1's (F-80 (4)).
         onboarding: true,
-        folio: '№ 02 · of 04',
-        title: 'Teach your *librarian.*',
+        folio: '№ 02',
+        folioAside: 'of 04',
+        title: 'Teach your librarian.',
         standfirst:
             'Write a short mission — what you’re reading toward, '
             'and what you want kept close. Your librarian uses it to '
             'weight which passages reach your letter.',
       ),
-      const Eyebrow('Start from a mission'),
+      const KitLabel('Start from a mission'),
       const SizedBox(height: AppSpacing.s3),
       // Lit while the box holds exactly its words, so a suggestion the reader
       // rewrote is theirs.
@@ -242,7 +243,7 @@ class LibrarianStep extends StatelessWidget {
           runSpacing: AppSpacing.s2,
           children: [
             for (final p in presets)
-              KitFilterChip(
+              KitObPreset(
                 p.label,
                 selected: prompt.text == p.prompt,
                 onPressed: () => onPreset(p),
@@ -253,19 +254,20 @@ class LibrarianStep extends StatelessWidget {
       const SizedBox(height: AppSpacing.s4),
       KitTextField(
         controller: prompt,
-        minLines: 5,
+        face: KitFieldFace.passage,
+        minLines: 4,
         maxLines: 10,
         // The letter's `purposeText`, bounded as the endpoint bounds it
         // (screens/onboarding.md §Rules, 5.48.0).
         maxLength: missionMax,
         placeholder: 'Describe what you’re reading toward…',
       ),
-      const KitProcNote(
+      const KitObNote(
         'This is saved as your letter’s purpose and can be rewritten any '
         'time in Letter settings.',
       ),
-      const SizedBox(height: AppSpacing.s6),
-      const Eyebrow('What you read'),
+      const SizedBox(height: 26),
+      const KitLabel('What you read'),
       const SizedBox(height: AppSpacing.s3),
       // ONE question, two features (2.28.0). Verse search is client-local
       // (ADR-027 §7) and is written the moment it is answered, because it
@@ -273,42 +275,29 @@ class LibrarianStep extends StatelessWidget {
       // state and waits for the finish.
       ValueListenableBuilder<bool>(
         valueListenable: LocalFlags.scripture,
-        builder: (context, on, _) => KitRowList(
-          raised: true,
-          rows: [
-            KitSettingRow(
-              icon: Icons.menu_book_outlined,
-              title: 'I read scripture',
-              description:
-                  'Turns on verse search — a citation like Mt 16:24-28 is '
-                  'read verse by verse, with the passages on your shelves '
-                  'that answer each one.',
-              below: on
-                  ? const KitRowNote(
-                      'You can add a second letter from the day’s readings '
-                      'in the next step.',
-                    )
-                  : null,
-              trailing: [
-                KitSwitch(
-                  value: on,
-                  tooltip: 'I read scripture',
-                  // Write before move: the stored flag lands first
-                  // ([LocalFlags.setScripture]), then the notifier this
-                  // builder is listening to.
-                  onChanged: (next) => LocalFlags.setScripture(next),
-                ),
-              ],
-            ),
-          ],
+        builder: (context, on, _) => KitObCheck(
+          value: on,
+          title: 'I read scripture',
+          description:
+              'Turns on verse search — a citation like Mt 16:24-28 is read '
+              'verse by verse, with the passages on your shelves that answer '
+              'each one.',
+          note: on
+              ? 'You can add a second letter from the day’s readings in the '
+                    'next step.'
+              : null,
+          // Write before move: the stored flag lands first
+          // ([LocalFlags.setScripture]), then the notifier this builder is
+          // listening to.
+          onChanged: LocalFlags.setScripture,
         ),
       ),
       // The generative-AI switch (5.29.0, ADR-186), under its own
       // eyebrow, as a check row. Unlike scripture it is ACCOUNT state:
       // the answer is held and written on Finish (`fn_ai_settings`, the
       // fourth separate call). The Shelves step is unaffected by it.
-      const SizedBox(height: AppSpacing.s6),
-      const Eyebrow('What NoteLetter writes'),
+      const SizedBox(height: 26),
+      const KitLabel('What NoteLetter writes'),
       const SizedBox(height: AppSpacing.s3),
       KitObCheck(
         key: useAIKey,
@@ -351,8 +340,9 @@ class ShelvesStep extends StatelessWidget {
         const ChapterOpening(
           // Onboarding's own head, not §2.1's (F-80 (4)).
           onboarding: true,
-          folio: '№ 03 · of 04',
-          title: 'Choose your *shelves.*',
+          folio: '№ 03',
+          folioAside: 'of 04',
+          title: 'Choose your shelves.',
           standfirst:
               'Every source is filed on a shelf. Say what you read '
               'about and NoteLetter will suggest some — keep the ones you want.',
@@ -371,7 +361,7 @@ class ShelvesStep extends StatelessWidget {
           SuggestAsk(s: s, autofocus: false),
           SuggestFailure(s: s),
         ],
-        KitProcNote(
+        KitObNote(
           review && n > 0
               ? '$n ${n == 1 ? 'shelf' : 'shelves'} will be created when you '
                     'finish.'
@@ -410,8 +400,9 @@ class LetterStep extends StatelessWidget {
       const ChapterOpening(
         // Onboarding's own head, not §2.1's (F-80 (4)).
         onboarding: true,
-        folio: '№ 04 · of 04',
-        title: 'Tune your *letter.*',
+        folio: '№ 04',
+        folioAside: 'of 04',
+        title: 'Tune your letter.',
         standfirst:
             'A letter is from someone, to someone. Set when yours '
             'arrives and how much it carries.',
@@ -453,13 +444,13 @@ class LetterStep extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: AppSpacing.s6),
-              const Eyebrow('A second letter'),
+              const KitLabel('A second letter'),
               const SizedBox(height: AppSpacing.s3),
               KitRowList(
                 raised: true,
                 rows: [
                   KitSettingRow(
-                    icon: Icons.auto_stories_outlined,
+                    icon: Icons.book_outlined,
                     title: 'The readings letter',
                     description:
                         'The day’s Mass readings, with the passages from '
@@ -552,7 +543,7 @@ class DoneStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const KitMark.seal(KitQuill.icon),
-        const SizedBox(height: AppSpacing.s6),
+        const SizedBox(height: 26),
         ChapterOpening(
           // Onboarding's own head, not §2.1's (F-80 (4)).
           onboarding: true,
@@ -561,7 +552,7 @@ class DoneStep extends StatelessWidget {
               : error != null
               ? 'Not saved'
               : 'Ready',
-          title: 'Your library is *open.*',
+          title: 'Your library is open.',
           standfirst: error != null
               ? (shelvesFailed
                     ? 'Your sources and your letter are set, but your shelves '
@@ -581,88 +572,72 @@ class DoneStep extends StatelessWidget {
           KitFailureInline(error!),
           const SizedBox(height: AppSpacing.s4),
         ],
-        KitRowList(
-          raised: true,
+        KitObSummary(
           rows: [
             // The sources row is **Your sources** (onboarding.md, F-89): it
             // said *Your shelves* over a count of sources.
-            KitSettingRow(
+            KitObSummaryRow(
               icon: KitStackGlyph.icon,
-              title: 'Your sources',
-              description:
+              label: 'Your sources',
+              value:
                   '${documents.length} '
                   '${documents.length == 1 ? 'source' : 'sources'} · '
                   '$indexed indexed so far',
-              trailing: [
-                KitSettingLink('Add more', icon: null, onTap: () => goTo(1)),
-              ],
+              action: 'Add more',
+              onTap: () => goTo(1),
             ),
-            KitSettingRow(
+            KitObSummaryRow(
               icon: Icons.chat_bubble_outline,
-              title: 'Your librarian',
-              description: written.isEmpty
+              label: 'Your librarian',
+              value: written.isEmpty
                   ? 'No purpose written yet'
                   : preset != null
                   ? 'Curating for ${preset.label.toLowerCase()}'
                   : 'Curating for the purpose you wrote',
-              trailing: [
-                KitSettingLink(
-                  written.isEmpty ? 'Write it' : 'Rewrite',
-                  icon: null,
-                  onTap: () => goTo(2),
-                ),
-              ],
+              action: written.isEmpty ? 'Write it' : 'Rewrite',
+              onTap: () => goTo(2),
             ),
             // 5.29.0 (ADR-186): the Librarian step's choice, and the way back
             // to it.
-            KitSettingRow(
+            KitObSummaryRow(
               icon: KitSparkle.icon,
-              title: 'Generative AI',
-              description: useAI ? 'On' : 'Off',
-              trailing: [
-                KitSettingLink('Change', icon: null, onTap: () => goTo(2)),
-              ],
+              label: 'Generative AI',
+              value: useAI ? 'On' : 'Off',
+              action: 'Change',
+              onTap: () => goTo(2),
             ),
-            KitSettingRow(
+            KitObSummaryRow(
               icon: Icons.shelves,
-              title: 'Your shelves',
-              description: shelves.isEmpty
+              label: 'Your shelves',
+              value: shelves.isEmpty
                   ? 'Made as your sources are indexed'
                   : '${shelves.length} ${shelvesMade ? 'created' : 'to create'}'
                         ' · ${shelves.join(' · ')}',
-              trailing: [
-                if (!shelvesMade)
-                  KitSettingLink(
-                    shelves.isEmpty ? 'Choose' : 'Change',
-                    icon: null,
-                    onTap: () => goTo(3),
-                  ),
-              ],
+              action: shelvesMade
+                  ? null
+                  : (shelves.isEmpty ? 'Choose' : 'Change'),
+              onTap: () => goTo(3),
             ),
-            KitSettingRow(
+            KitObSummaryRow(
               icon: Icons.mail_outline,
-              title: 'Your letter',
-              description:
-                  '$freq, $time · about $count min',
-              trailing: [
-                KitSettingLink('Adjust', icon: null, onTap: () => goTo(4)),
-              ],
+              label: 'Your letter',
+              value: '$freq, $time · about $count min',
+              action: 'Adjust',
+              onTap: () => goTo(4),
             ),
             if (showReadings)
-              KitSettingRow(
-                icon: Icons.auto_stories_outlined,
-                title: 'The readings letter',
-                description: 'On · $calendarLabel calendar, at its own hour',
-                trailing: [
-                  KitSettingLink('Adjust', icon: null, onTap: () => goTo(4)),
-                ],
+              KitObSummaryRow(
+                icon: Icons.book_outlined,
+                label: 'The readings letter',
+                value: 'On · $calendarLabel calendar, at its own hour',
+                action: 'Adjust',
+                onTap: () => goTo(4),
               ),
           ],
         ),
-        const KitProcNote(
+        const KitObNote(
           'Indexing continues in the background. Your first letter goes out on '
           'the next scheduled send.',
-          padding: EdgeInsets.only(top: AppSpacing.s5),
         ),
       ],
     );

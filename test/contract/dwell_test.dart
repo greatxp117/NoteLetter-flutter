@@ -153,7 +153,7 @@ void main() {
       ),
     ));
     await tester.pump();
-    expect(find.text('1 PASSAGE · 1 WORD'), findsOneWidget);
+    expect(find.text('1 passage · 1 word'), findsOneWidget);
     expect(find.text('1 passage'), findsOneWidget, reason: 'and the footer');
     expect(find.text('1 word'), findsOneWidget);
     // The dwell's timers, as the tests below dispose them.
@@ -205,7 +205,7 @@ void main() {
     ));
     await tester.pump();
     // The panel bar's `.pf-label`, set in caps by the caller (F-43).
-    expect(find.text('2 PASSAGES · 12 WORDS'), findsOneWidget,
+    expect(find.text('2 passages · 12 words'), findsOneWidget,
         reason: 'the stored count; the passages\' stored text sums to 15, '
             'which the header showed until 4.108.0');
     expect(find.text('12 words'), findsOneWidget, reason: 'and the footer');
@@ -262,9 +262,9 @@ void main() {
     ));
     await tester.pump();
     // One passage is singular (4.109.1); this pinned the raw "1 PASSAGES".
-    expect(find.text('1 PASSAGE · — WORDS'), findsOneWidget);
+    expect(find.text('1 passage · — words'), findsOneWidget);
     expect(find.text('— words'), findsOneWidget);
-    expect(find.textContaining('8 WORDS'), findsNothing);
+    expect(find.textContaining('8 words'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 30));
   });

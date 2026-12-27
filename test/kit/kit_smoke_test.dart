@@ -132,18 +132,18 @@ void main() {
       expect(find.text('10 min'), findsOneWidget);
       // An unstated stat is ABSENT, never a dash or a zero — a placeholder
       // reads as a measured value (§8).
-      expect(find.text('COOK'), findsNothing);
-      expect(find.text('TOTAL'), findsNothing);
+      expect(find.text('Cook'), findsNothing);
+      expect(find.text('Total'), findsNothing);
       expect(find.text('—'), findsNothing);
 
       // Ingredients BEFORE Method, always: a cook reads the whole list first,
       // and the order is the pattern, not a preference.
-      final ing = tester.getTopLeft(find.text('INGREDIENTS')).dy;
-      final method = tester.getTopLeft(find.text('METHOD')).dy;
+      final ing = tester.getTopLeft(find.text('Ingredients')).dy;
+      final method = tester.getTopLeft(find.text('Method')).dy;
       expect(ing, lessThan(method));
 
       // A group label only where the SOURCE grouped.
-      expect(find.text('TO FINISH'), findsOneWidget);
+      expect(find.text('To finish'), findsOneWidget);
     });
 
     testWidgets('a step time with nowhere to go is TEXT, not a control',
@@ -212,8 +212,8 @@ void main() {
     await tester.pumpWidget(const MaterialApp(
         home: Scaffold(
             body: SingleChildScrollView(child: KitRecipeBody(recipe: grouped)))));
-    final eyebrow = tester.getTopLeft(find.text('INGREDIENTS')).dx;
-    expect(tester.getTopLeft(find.text('TO FINISH')).dx, eyebrow);
+    final eyebrow = tester.getTopLeft(find.text('Ingredients')).dx;
+    expect(tester.getTopLeft(find.text('To finish')).dx, eyebrow);
     final tick = tester.getTopLeft(find
             .ancestor(of: find.text('butter'), matching: find.byType(Row))
             .first)
@@ -258,7 +258,7 @@ void main() {
         ),
         size: const Size(900, 1200),
       );
-      expect(find.text('PAGES'), findsOneWidget);
+      expect(find.text('Pages'), findsOneWidget);
       expect(find.text('2 of 3 uploaded'), findsOneWidget);
       expect(find.text('middle.png'), findsOneWidget);
       expect(find.text('3'), findsOneWidget);
@@ -323,7 +323,7 @@ void main() {
         ),
       );
       // The label replaces the brackets; a rendered `[` is the defect.
-      expect(find.text('ON SCREEN'), findsOneWidget);
+      expect(find.text('On screen'), findsOneWidget);
       expect(find.textContaining('['), findsNothing);
     });
   });
@@ -351,7 +351,7 @@ void main() {
           ],
         ),
       );
-      expect(find.text('YOU · 9:41 AM · /ACTIVITY'), findsOneWidget);
+      expect(find.text('You · 9:41 AM · /activity'), findsOneWidget);
       expect(find.text('Received.'), findsOneWidget);
     });
   });
@@ -414,21 +414,25 @@ void main() {
   });
 
   group('type roles', () {
-    testWidgets('eyebrow, lede and the accent clause render', (tester) async {
+    testWidgets('a label and a lede render, in the case they are written in',
+        (tester) async {
       await pumpBoth(
         tester,
         const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Eyebrow('Recently read · 12 sources'),
+            KitLabel('Recently read · 12 sources'),
             Lede('Your daily reading, drawn from your library.'),
           ],
         ),
       );
-      expect(find.text('RECENTLY READ · 12 SOURCES'), findsOneWidget);
+      final label =
+          tester.widget<Text>(find.text('Recently read · 12 sources').first);
+      expect(label.style!.fontFamily, 'Geist');
+      expect(label.style!.letterSpacing, anyOf(isNull, 0));
     });
 
-    testWidgets('KitProcNote is an italic serif sentence and NOTHING else',
+    testWidgets('KitProcNote is one sentence in the sans and NOTHING else',
         (tester) async {
       await pumpBoth(
         tester,
@@ -439,7 +443,9 @@ void main() {
       final text = tester.widget<Text>(
         find.text('Auto-sync is on but no folders are chosen.').first,
       );
-      expect(text.style!.fontStyle, FontStyle.italic);
+      // The app's own words are upright (ADR-319); italic is another voice.
+      expect(text.style!.fontFamily, 'Geist');
+      expect(text.style!.fontStyle, isNot(FontStyle.italic));
       expect(text.style!.fontSize, 13);
       // The absent icon is a REQUIRED part of this pattern: the reference
       // draws the inert state as a bare sentence, and a triangle beside it
@@ -447,28 +453,6 @@ void main() {
       expect(find.byType(KitIcon), findsNothing);
     });
 
-    testWidgets('AccentTitle splits on a single asterisk pair', (tester) async {
-      await pumpBoth(
-        tester,
-        Builder(
-          builder: (context) =>
-              AccentTitle('Good evening, *Xavier*', style: KitText.h2(context)),
-        ),
-      );
-      final rich = tester.widget<Text>(find.byType(Text).first);
-      expect(rich.textSpan, isNotNull);
-    });
-
-    testWidgets('a title with no asterisks renders plain', (tester) async {
-      await pumpBoth(
-        tester,
-        Builder(
-          builder: (context) =>
-              AccentTitle('Sources', style: KitText.h2(context)),
-        ),
-      );
-      expect(find.text('Sources'), findsOneWidget);
-    });
   });
 
   group('headers', () {
@@ -486,7 +470,7 @@ void main() {
             ChapterOpening(
               mark: const KitCoverLead(id: 'm1', type: 'pdf'),
               folio: 'Deep study · 3 programs',
-              title: 'On the *nature* of doctrine',
+              title: 'On the nature of doctrine',
               standfirst: 'A reading drawn from your library.',
               actions: [KitButton.primary('New program', onPressed: () {})],
             ),
@@ -535,7 +519,7 @@ void main() {
         size: const Size(800, 900),
       );
 
-      final title = tester.getRect(find.byType(AccentTitle));
+      final title = tester.getRect(find.text('Quarterly Tax Summary'));
       final actions =
           tester.getRect(find.widgetWithText(KitButton, 'Speed read'));
       expect(actions.top, greaterThan(title.bottom),
@@ -558,7 +542,7 @@ void main() {
         size: const Size(1200, 900),
       );
 
-      final title = tester.getRect(find.byType(AccentTitle));
+      final title = tester.getRect(find.text('Activity'));
       final action = tester.getRect(find.widgetWithText(KitButton, 'Add'));
       expect(action.left, greaterThan(title.right),
           reason: 'one small action beside one word should not wrap — a row '
@@ -631,7 +615,7 @@ void main() {
           ],
         ),
       );
-      expect(find.text('SEND TO'), findsOneWidget);
+      expect(find.text('Send to'), findsOneWidget);
       expect(find.text('optional'), findsOneWidget);
       expect(find.byType(KitSwitch), findsNWidgets(2));
     });
@@ -734,7 +718,7 @@ void main() {
               ),
             ),
             KitHeroCard(
-              title: "Today's *letter*",
+              title: "Today's letter",
               marker: 'No. 128',
               standfirst: 'Drawn from what you added this week.',
               stats: const [KitStat('7', 'sources'), KitStat('12m', 'read')],
@@ -848,7 +832,7 @@ void main() {
       expect(find.text('4 volumes · 213 passages'), findsOneWidget);
       expect(find.text('Pasta Fundamentals'), findsOneWidget);
       expect(find.text('+2 more'), findsOneWidget);
-      expect(find.text('AUTO'), findsOneWidget);
+      expect(find.text('auto'), findsOneWidget);
     });
 
     testWidgets('an empty shelf says so, and a legacy hex still paints', (
@@ -913,7 +897,7 @@ void main() {
           ],
         ),
       );
-      expect(find.text('COLOR'), findsOneWidget);
+      expect(find.text('Color'), findsOneWidget);
       expect(find.text('New shelf'), findsOneWidget);
       // The swatch names the COLOUR, not the token — a control announced as
       // `sage-500` names a variable.
@@ -948,24 +932,20 @@ void main() {
       expect(find.text('Upload a PDF'), findsOneWidget);
     });
 
-    testWidgets('a *clause* in the title is set, never drawn as asterisks',
+    testWidgets('its title is in one color, the page’s ink (ADR-319)',
         (tester) async {
       await pumpBoth(
         tester,
         const KitEmptyState(
           icon: Icons.timeline_outlined,
-          title: 'Nothing has happened *yet.*',
+          title: 'Nothing has happened yet.',
           standfirst: 'This is the record of your account.',
         ),
       );
-      final title = find.byType(AccentTitle);
-      expect(title, findsOneWidget);
-      final rich = tester.widget<Text>(
-          find.descendant(of: title, matching: find.byType(Text)));
-      final spans = (rich.textSpan! as TextSpan).children!.cast<TextSpan>();
-      expect(spans.map((s) => s.text).join(), 'Nothing has happened yet.');
-      final clause = spans.singleWhere((s) => s.text == 'yet.');
-      expect(clause.style!.fontStyle, FontStyle.italic);
+      final title = tester.widget<Text>(find.text('Nothing has happened yet.'));
+      expect(title.textSpan, isNull);
+      expect(title.style!.color,
+          Tokens.of(tester.element(find.byType(KitEmptyState))).fg);
     });
   });
 
@@ -1037,20 +1017,6 @@ void main() {
     });
   });
 
-  group('ground', () {
-    testWidgets('paints without a tile on first frame, then with one', (
-      tester,
-    ) async {
-      await pumpBoth(
-        tester,
-        const SizedBox(
-          height: 200,
-          width: 200,
-          child: KitGround(child: SizedBox()),
-        ),
-      );
-    });
-  });
   group('composer dock (§10)', () {
     testWidgets('scrim, italic serif input and the filled send control', (
       tester,
@@ -1138,9 +1104,9 @@ void main() {
       // Required parts: the mono caps title, the close control (the phone
       // form's — an overlay a reader cannot dismiss is a trap), the group
       // label, and the entry's three lines.
-      expect(find.text('CONVERSATIONS'), findsWidgets);
+      expect(find.text('Conversations'), findsWidgets);
       expect(findKitIcon(Icons.close), findsWidgets);
-      expect(find.text('TODAY'), findsWidgets);
+      expect(find.text('Today'), findsWidgets);
       expect(find.text('New conversation'), findsWidgets);
       expect(find.text('and about tax invoices?'), findsWidgets);
       expect(find.text('8:18 PM'), findsWidgets);
@@ -1182,13 +1148,11 @@ void main() {
           ),
         ),
       );
-      // Mono CAPS, the rail's own idiom — the widget upper-cases it, so a
-      // caller passing the shelf's stored title cannot get a lowercase label.
-      expect(find.text('RECIPES'), findsWidgets);
-      expect(find.text('Recipes'), findsNothing);
+      // The shelf's stored title, as it is stored.
+      expect(find.text('Recipes'), findsOneWidget);
       // The unscoped entry renders no scope of any kind.
-      expect(find.text('ALL'), findsNothing);
-      expect(find.text('LIBRARY'), findsNothing);
+      expect(find.text('All'), findsNothing);
+      expect(find.text('Library'), findsNothing);
     });
 
     testWidgets('the notice stands INSTEAD of the entries', (tester) async {
@@ -1218,7 +1182,7 @@ void main() {
       );
       expect(find.text('Your conversations could not be read.'), findsWidgets);
       expect(find.text('Should not render'), findsNothing);
-      expect(find.text('TODAY'), findsNothing);
+      expect(find.text('Today'), findsNothing);
     });
 
     testWidgets('§9.1 — the cluster is present and the TIME yields to it', (
@@ -1376,7 +1340,7 @@ void main() {
       // `pointer-events: none` and `aria-hidden` while closed, in the form a
       // widget tree has one: the panel is not in the tree at all, so it is not
       // hit-testable, not readable and not a tab stop.
-      expect(find.text('RELEVANCE'), findsNothing);
+      expect(find.text('Relevance'), findsNothing);
       expect(find.text('Similarity'), findsNothing);
     });
 
@@ -1390,7 +1354,7 @@ void main() {
       await tester.tap(find.text('0.81'));
       await tester.pump(const Duration(milliseconds: 200));
 
-      expect(find.text('RELEVANCE'), findsOneWidget);
+      expect(find.text('Relevance'), findsOneWidget);
       expect(find.text('0.8123'), findsOneWidget,
           reason: 'the head figure is the blended score at 4dp');
       // Fixed order: Similarity, then Source priority.
@@ -1782,7 +1746,7 @@ void main() {
       );
       // The versal raises the opening capitals and sets the rest uppercase —
       // which letters rise is not a detail (4.50.1 shipped `NOteLETTER`).
-      expect(find.text('ON QUIET ROOMS'), findsOneWidget);
+      expect(find.text('On Quiet Rooms'), findsOneWidget);
       expect(find.text('3 passages · Sent on request'), findsOneWidget);
     });
 
@@ -1849,13 +1813,13 @@ void main() {
     testWidgets('keeps a crumb there is room for', (tester) async {
       await tester.pumpWidget(bar(600));
       await tester.pumpAndSettle();
-      expect(find.textContaining('READINGS'), findsOneWidget);
+      expect(find.textContaining('Readings'), findsOneWidget);
     });
 
     testWidgets('drops one there is not', (tester) async {
       await tester.pumpWidget(bar(80));
       await tester.pumpAndSettle();
-      expect(find.textContaining('READINGS'), findsNothing);
+      expect(find.textContaining('Readings'), findsNothing);
     });
 
     // A dropped crumb used to leave its flex share EMPTY at the end of the
@@ -1920,7 +1884,7 @@ void main() {
           reason: 'a refused read is not a library of zero');
       expect(find.textContaining('/ 12', findRichText: true), findsNothing,
           reason: '"— / 12" is a claim about a total nothing read');
-      expect(find.text('VOLUMES'), findsOneWidget, reason: 'label unchanged');
+      expect(find.text('Volumes'), findsOneWidget, reason: 'label unchanged');
       final t = Tokens.of(tester.element(find.byType(KitStatCluster)));
       expect(numeralColor(tester, '—'), t.fgSubtle);
     });
@@ -1945,7 +1909,7 @@ void main() {
       expect(numeralColor(tester, '0 / 12'), t.fg);
     });
 
-    testWidgets('the rail card runs the same rule; its highlight cannot fire',
+    testWidgets('the rail card runs the same rule',
         (tester) async {
       await pumpBoth(
         tester,
@@ -1954,7 +1918,7 @@ void main() {
           label: 'Library',
           figures: [
             KitRailFigure(null, 'Volumes'),
-            KitRailFigure(null, 'Unread', highlight: true),
+            KitRailFigure(null, 'Unread'),
             KitRailFigure('0', 'Passages'),
           ],
         ),
@@ -1963,11 +1927,10 @@ void main() {
       expect(find.text('0'), findsOneWidget);
       final t = Tokens.of(tester.element(find.byType(KitRailCard)));
       for (final dash in tester.widgetList<Text>(find.text('—'))) {
-        // Direction D: the rail's labels and its unmeasured figures take one
-        // white step, .54 (kit §1.2 *Rail labels*).
-        expect(dash.style!.color, t.chromeLabel,
-            reason: 'an unread dash is neither the figure colour nor the '
-                'unread highlight');
+        // The rail's labels and its unmeasured figures are one step quieter
+        // than a figure (kit §1.2 *Rail labels*).
+        expect(dash.style!.color, t.chromeSubtle,
+            reason: 'an unread dash is not in the figure’s color');
       }
     });
   });

@@ -215,14 +215,14 @@ void main() {
         // player): nothing is signed to measure it.
         await pump(tester, doc({'type': type, 'duration_seconds': 192}));
         expect(find.text(recording), findsOneWidget);
-        expect(find.text('LISTEN · 3:12'), findsOneWidget);
+        expect(find.text('Listen · 3:12'), findsOneWidget);
         expect(find.text(narration), findsNothing);
 
         await tester.tap(play());
         await settle(tester);
         expect(engine.loaded, ['https://x.test/memo.m4a']);
-        expect(find.text('LISTEN · 3:12'), findsOneWidget);
-        expect(find.textContaining('NARRATION'), findsNothing);
+        expect(find.text('Listen · 3:12'), findsOneWidget);
+        expect(find.textContaining('narration'), findsNothing);
         expect(find.text(recording), findsOneWidget);
       });
     }
@@ -231,14 +231,14 @@ void main() {
       engine.probes['https://x.test/ep.mp3'] = const Duration(seconds: 192);
       await pump(tester,
           doc({'type': 'podcast', 'source_audio_url': 'https://x.test/ep.mp3'}));
-      expect(find.text('LISTEN · 3:12'), findsOneWidget);
+      expect(find.text('Listen · 3:12'), findsOneWidget);
       expect(find.text(episode), findsOneWidget);
     });
 
     testWidgets('a narrated source: narration, read aloud', (tester) async {
       engine.probes['https://x.test/n.mp3'] = const Duration(seconds: 192);
       await pump(tester, doc({'audio_url': 'https://x.test/n.mp3'}));
-      expect(find.text('LISTEN · 3:12 NARRATION'), findsOneWidget);
+      expect(find.text('Listen · 3:12 narration'), findsOneWidget);
       expect(find.text(narration), findsOneWidget);
     });
   });

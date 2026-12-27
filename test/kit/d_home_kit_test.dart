@@ -347,8 +347,8 @@ void main() {
           sched: const KitLetterSchedule(on: true, next: 'Tomorrow, 8:00 AM'),
         ),
         check: (b) async {
-          expect(find.text('THE LETTER · NO. 12'), findsOneWidget);
-          expect(find.text('TWO PASSAGES · 2 MIN READ'), findsOneWidget);
+          expect(find.text('The letter · No. 12'), findsOneWidget);
+          expect(find.text('2 passages · ~2 min read'), findsOneWidget);
           expect(find.text('The long view'), findsOneWidget);
           expect(find.text('On attention'), findsOneWidget);
           expect(find.text('§ 01'), findsOneWidget);
@@ -380,9 +380,9 @@ void main() {
         tester,
         () => card(KitLetterRead(answered: true, letter: l)),
         check: (b) async {
-          expect(find.text('THIS MORNING'), findsOneWidget);
-          expect(find.textContaining('PASSAGE'), findsNothing);
-          expect(find.textContaining('MIN READ'), findsNothing);
+          expect(find.text('This morning'), findsOneWidget);
+          expect(find.textContaining('Passage'), findsNothing);
+          expect(find.textContaining('min read'), findsNothing);
           expect(
             find.text('Letter settings'),
             findsOneWidget,
@@ -515,7 +515,7 @@ void main() {
           ],
         ),
         check: (b) async {
-          expect(find.text('ON YOUR DESK'), findsOneWidget);
+          expect(find.text('On your desk'), findsOneWidget);
           expect(find.text('—'), findsOneWidget);
           expect(find.text('Could not be counted'), findsOneWidget);
           expect(find.text('Queued'), findsNWidgets(3));
@@ -654,7 +654,7 @@ void main() {
             ),
         ]),
         check: (b) async {
-          expect(find.text('8 VOLUMES'), findsOneWidget);
+          expect(find.text('8 volumes'), findsOneWidget);
           expect(find.byType(KitRegisterRow), findsNWidgets(6));
           expect(find.text('0'), findsNothing);
           expect(find.text('The whole library →'), findsOneWidget);
@@ -675,7 +675,7 @@ void main() {
           _doc('p', status: DocumentStatus.queued, chunks: null),
         ]),
         check: (b) async {
-          expect(find.text('TWO BEING READ'), findsOneWidget);
+          expect(find.text('Two being read'), findsOneWidget);
           expect(find.byType(KitRegisterRow), findsNWidgets(2));
         },
       );
@@ -697,7 +697,7 @@ void main() {
         () => recent(const [], loaded: false),
         check: (b) async {
           expect(find.byType(KitSkeletonLines), findsOneWidget);
-          expect(find.textContaining('VOLUME'), findsNothing);
+          expect(find.textContaining('Volume'), findsNothing);
         },
       );
       await pumpBoth(
@@ -708,7 +708,7 @@ void main() {
             find.text('Your library could not be read — Missing permissions.'),
             findsOneWidget,
           );
-          expect(find.textContaining('VOLUME'), findsNothing);
+          expect(find.textContaining('Volume'), findsNothing);
           expect(find.text('Nothing has finished reading yet.'), findsNothing);
         },
       );
@@ -774,11 +774,9 @@ void main() {
           expect(find.text('§ I'), findsOneWidget);
           expect(find.text('§ II'), findsOneWidget);
           expect(find.text('§ —'), findsOneWidget);
-          expect(find.text('LEAD'), findsOneWidget);
-          expect(find.text('MUTED'), findsOneWidget);
-          // A sub-shelf is its §35 label, never a mono caps word
-          // (2026-12-13, `shelf-named-is-its-label`).
-          expect(find.text('INNER'), findsNothing);
+          expect(find.text('Lead'), findsOneWidget);
+          expect(find.text('Muted'), findsOneWidget);
+          // A sub-shelf is its §35 label (2026-12-13).
           expect(
               find.descendant(
                   of: find.byType(KitShelfTag), matching: find.text('Inner')),
@@ -800,8 +798,8 @@ void main() {
         tester,
         () => listing(letterOn: false),
         check: (b) async {
-          expect(find.text('LEAD'), findsNothing);
-          expect(find.text('MUTED'), findsNothing);
+          expect(find.text('Lead'), findsNothing);
+          expect(find.text('Muted'), findsNothing);
           expect(find.text('Ask this shelf'), findsNothing);
         },
       );
@@ -817,7 +815,7 @@ void main() {
           expect(find.byType(KitCoverObject), findsNWidgets(3));
           expect(find.byType(KitCoverItem), findsNothing,
               reason: 'a cover on a card is a picture: the card is pressed');
-          expect(find.text('LEAD'), findsOneWidget);
+          expect(find.text('Lead'), findsOneWidget);
           expect(
               find.descendant(
                   of: find.byType(KitShelfTag), matching: find.text('Inner')),

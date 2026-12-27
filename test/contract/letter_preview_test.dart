@@ -101,7 +101,7 @@ void main() {
               sending: false,
               onSend: () {}));
       expect(find.byType(LetterHost), findsOneWidget);
-      expect(find.text('3 PASSAGES · ~3 MIN READ'), findsOneWidget);
+      expect(find.text('3 passages · ~3 min read'), findsOneWidget);
       expect(find.text('No letter has been built yet.'), findsNothing);
     });
 
@@ -117,7 +117,7 @@ void main() {
               onSend: null));
       expect(find.text('No letter has been built yet.'), findsOneWidget);
       expect(find.byType(LetterHost), findsNothing);
-      expect(find.textContaining('PASSAGES'), findsNothing);
+      expect(find.textContaining('Passages'), findsNothing);
       final copy = tester.widget<KitButton>(
           find.ancestor(of: find.text('Copy'), matching: find.byType(KitButton)));
       expect(copy.onPressed, isNull);

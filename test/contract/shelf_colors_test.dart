@@ -42,7 +42,29 @@ const specOrder = <String, String>{
   'ink-500': 'Graphite',
 };
 
+/// The cloths, out of web's own stylesheet: `--cloth-{name}: #rrggbb`.
+Map<String, Color> _cloths() {
+  final css = File('../NoteLetter-web/src/styles/theme.css').readAsStringSync();
+  return {
+    for (final m in RegExp(r'--cloth-([a-z]+(?:-\d+)?):\s*#([0-9A-Fa-f]{6})').allMatches(css))
+      m.group(1)!: Color(int.parse('FF${m.group(2)}', radix: 16)),
+  };
+}
+
 void main() {
+  // 5.126.0 (ADR-319, kit §33): a cover is bound in one strong color for each
+  // name, the same in both themes.
+  test('each name has one cloth, and it is web\'s', () {
+    final web = _cloths();
+    expect(web.keys.toSet(), {...specOrder.keys, 'none', 'dark'});
+    expect(AppColors.coverCloths.keys.toList(), specOrder.keys.toList());
+    for (final name in specOrder.keys) {
+      expect(AppColors.coverCloths[name], web[name], reason: name);
+    }
+    expect(AppColors.clothNone, web['none']);
+    expect(AppColors.clothDark, web['dark']);
+  });
+
   test('the twenty tokens are the spec\'s twenty, in the spec\'s order', () {
     expect(AppColors.shelfColors.keys.toList(), specOrder.keys.toList());
   });

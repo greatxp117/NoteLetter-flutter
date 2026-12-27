@@ -25,7 +25,6 @@ import 'package:flutter_app/site/landing_page.dart';
 import 'package:flutter_app/site/landing_parts.dart';
 import 'package:flutter_app/state/theme_notifier.dart';
 import 'package:flutter_app/theme/app_theme.dart';
-import 'package:flutter_app/widgets/kit/kit_ground.dart';
 import 'package:flutter_app/widgets/kit/kit_shell.dart' show KitQuill;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -33,7 +32,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> _loadFonts() async {
   const faces = {
-    'Geist': ['Geist-Regular.ttf', 'Geist-Medium.ttf', 'Geist-SemiBold.ttf'],
+    'Geist': ['Geist-Variable.ttf'],
     'Geist Mono': ['GeistMono-Regular.ttf', 'GeistMono-Medium.ttf'],
     'Source Serif 4': ['SourceSerif4-Variable.ttf', 'SourceSerif4-Italic-Variable.ttf'],
   };
@@ -697,8 +696,6 @@ void main() {
       for (final dark in Platform.environment['LANDING_DARK'] == '1' ? [false, true] : [false]) {
         final (size, inset) = sizes[name]!;
         final page = await pump(tester, size, inset: inset, dark: dark);
-        await tester.runAsync(() => KitGround.prepare());
-        await tester.runAsync(() async => precacheImage(const AssetImage(KitGround.grainAsset), _shot.currentContext!));
         Future<void> save(String what) async {
           final rb = _shot.currentContext!.findRenderObject()! as RenderRepaintBoundary;
           await tester.runAsync(() async {

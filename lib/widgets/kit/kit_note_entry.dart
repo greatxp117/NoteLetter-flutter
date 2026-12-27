@@ -10,11 +10,14 @@ import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_lift.dart';
+import 'kit_markers.dart' show kitMarkInHtml;
 import 'kit_busy_mark.dart';
 import 'kit_d_parts.dart' show KitD, KitDTap;
+import 'kit_text.dart' show KitText;
+import 'kit_underline.dart';
 
-/// `.note-entry` — the time (mono caps 10.5 `--fg-subtle`) with, on the same
-/// line and trailing, the entry's quiet actions; then the words, or an edit
+/// `.note-entry` — the time (the label, `--fg-subtle`) with, on the same
+/// baseline and trailing, the entry's quiet actions; then the words, or an edit
 /// in their place; then whatever stands below (shelves, a failure). Entries
 /// are ruled apart by 1px `--rule`, 18 above and 20 below; the first carries
 /// no rule and 4 above.
@@ -48,21 +51,18 @@ class KitNoteEntry extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
             children: [
               Expanded(
                 child: Text(
-                  time.toUpperCase(),
-                  style: AppTheme.mono(
-                    fontSize: 10.5,
-                    letterSpacing: 1.26,
-                    color: t.fgSubtle,
-                  ),
+                  time,
+                  style: KitText.label(context, color: t.fgSubtle),
                 ),
               ),
-              for (var i = 0; i < actions.length; i++) ...[
-                if (i > 0) const SizedBox(width: 14),
-                actions[i],
+              for (final (i, a) in actions.indexed) ...[
+                SizedBox(width: i == 0 ? 12 : 14),
+                a,
               ],
             ],
           ),
@@ -107,16 +107,17 @@ class KitNoteAct extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  label,
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontFamily: AppTheme.fontSans,
-                    fontSize: 12.5,
-                    height: 18 / 12.5,
-                    color: fg,
-                    decoration: TextDecoration.underline,
-                    decorationColor: t.borderStrong,
+                KitUnderline(
+                  color: t.borderStrong,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontFamily: AppTheme.fontSans,
+                      fontSize: 12.5,
+                      height: 18 / 12.5,
+                      color: fg,
+                    ),
                   ),
                 ),
                 if (busy) KitBusyMark(size: 11, color: fg),
@@ -159,7 +160,10 @@ class KitNoteBody extends StatelessWidget {
             t,
             child: Html(
               data: markSanitizedHtml(html),
-              extensions: AppTheme.htmlExtensions,
+              extensions: [
+                ...AppTheme.htmlExtensions,
+                kitMarkInHtml(context, size: 18),
+              ],
               style: {
                 ...AppTheme.htmlStyles(
                   t,
@@ -218,6 +222,7 @@ class KitNoteEditField extends StatelessWidget {
           cursorColor: t.accent,
           decoration: const InputDecoration(
             isCollapsed: true,
+            contentPadding: EdgeInsets.zero,
             filled: false,
             border: InputBorder.none,
             enabledBorder: InputBorder.none,

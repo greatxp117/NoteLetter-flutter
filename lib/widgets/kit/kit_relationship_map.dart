@@ -34,6 +34,7 @@ import 'kit_d_parts.dart' show KitD;
 import 'kit_frame.dart' show KitScrollView;
 import 'kit_icon.dart';
 import 'kit_leave.dart';
+import 'kit_text.dart';
 
 /// §24 — the Relationship map (5.25.0, ADR-177; a field of shelves from
 /// 5.107.0, ADR-300; the spread and the zooming wheel, addendum 1): a shelf is
@@ -51,12 +52,10 @@ import 'kit_leave.dart';
 /// pinned over its top-left corner. Full screen covers the app with all of it
 /// on `--bg`.
 ///
-/// Departures, each because Flutter has no counterpart: no inner shadow on the
-/// canvas (`--shadow-inset`; a hairline would be a different mark, so none);
-/// hover — its card, its lit path, a label's `--shadow-2` — reaches a mouse
-/// only, and a touch selects (the inspector says so); a trackpad's two-finger
-/// scroll arrives as a pan-zoom gesture rather than a wheel, and zooms at the
-/// wheel's rate.
+/// Departures, each because Flutter has no counterpart: hover — its card, its
+/// lit path, a label's `--shadow-2` — reaches a mouse only, and a touch
+/// selects (the inspector says so); a trackpad's two-finger scroll arrives as
+/// a pan-zoom gesture rather than a wheel, and zooms at the wheel's rate.
 class KitRelationshipMap extends StatefulWidget {
   final MapGraph graph;
 
@@ -250,6 +249,7 @@ class _KitRelationshipMapState extends State<KitRelationshipMap> {
   }
 
   void _enterFullScreen() {
+    final part = Tokens.of(context).partName;
     Navigator.of(context, rootNavigator: true).push(
       PageRouteBuilder<void>(
         // It comes in over the page and goes back into it (§40 *Leaving*).
@@ -262,13 +262,17 @@ class _KitRelationshipMapState extends State<KitRelationshipMap> {
               reverseCurve: kitLeaveCurve),
           child: child,
         ),
-        pageBuilder: (ctx, _, _) => _FullScreenMap(
-          session: _s,
-          windowSize: widget.windowSize,
-          onOpen: (n) {
-            Navigator.of(ctx).pop();
-            widget.onOpen(n);
-          },
+        // Over the whole app, still in the color of the page it came from.
+        pageBuilder: (ctx, _, _) => PartScope(
+          part: part,
+          child: _FullScreenMap(
+            session: _s,
+            windowSize: widget.windowSize,
+            onOpen: (n) {
+              Navigator.of(ctx).pop();
+              widget.onOpen(n);
+            },
+          ),
         ),
       ),
     );
@@ -447,13 +451,16 @@ class _NodeMark extends StatelessWidget {
   }
 }
 
-TextStyle _caps(Tokens t, {double spacing = 0.08}) => TextStyle(
-  fontFamily: AppTheme.fontSans,
-  fontSize: 10,
-  fontWeight: FontWeight.w700,
-  letterSpacing: 10 * spacing,
-  color: t.fgSubtle,
-);
+/// `.rm-caps` — what stands beside it: *Inspector*, *Shelf*, *Volumes · 2*.
+TextStyle _caps(BuildContext context) =>
+    KitText.labelSmall(context, color: Tokens.of(context).fgSubtle);
+
+/// The map's own sentences (`.rm-help`, `.rm-none`, `.rm-card-more`).
+TextStyle _said(BuildContext context, double fontSize, [double height = 1.4]) =>
+    KitText.said(context,
+        fontSize: fontSize,
+        height: height,
+        color: Tokens.of(context).fgMuted);
 
 // ----- Toolbar -------------------------------------------------------------
 
@@ -514,21 +521,26 @@ class _Legend extends StatelessWidget {
     final label = TextStyle(
       fontFamily: AppTheme.fontSans,
       fontSize: 12.5,
+      height: 24 / 12.5,
       fontWeight: FontWeight.w700,
       color: t.fgMuted,
     );
-    final count = AppTheme.mono(
+    final count = KitText.count(
+      context,
       fontSize: 12.5,
-      fontWeight: FontWeight.w600,
+      height: 24 / 12.5,
+      weight: FontWeight.w600,
       color: t.fg,
-    ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
-    final note = AppTheme.serif(
-      SerifRole.aside,
-      t,
+    );
+    final note = KitText.bodyReading(
+      context,
       fontSize: 12.5,
-      fontStyle: FontStyle.italic,
+      height: 24,
       color: t.fgMuted,
     );
+    // The figure and its word stand 6 apart, as the glyph before them does:
+    // the space between them is widened to it, so the line still reads
+    // *4 shelves*.
     Widget entry(int n, String one, String many, {Widget? lead}) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -537,14 +549,17 @@ class _Legend extends StatelessWidget {
           TextSpan(
             children: [
               TextSpan(text: '$n', style: count),
-              TextSpan(text: ' ${n == 1 ? one : many}', style: label),
+              TextSpan(
+                text: ' ${n == 1 ? one : many}',
+                style: label.copyWith(wordSpacing: 2.9),
+              ),
             ],
           ),
         ),
       ],
     );
     return Wrap(
-      spacing: 16,
+      spacing: _compact(context) ? 14 : 16,
       runSpacing: 6,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
@@ -605,8 +620,8 @@ class _LegendBridge extends CustomPainter {
   bool shouldRepaint(_LegendBridge old) => old.ring != ring || old.mid != mid;
 }
 
-/// An underline field: a leading search glyph at `--fg-subtle`, the
-/// placeholder in italic serif, a clear control while it holds text.
+/// An underline field: a leading search glyph and the placeholder at
+/// `--fg-subtle`, the reading serif, a clear control while it holds text.
 class _SearchField extends StatelessWidget {
   final _MapSession session;
 
@@ -631,10 +646,7 @@ class _SearchField extends StatelessWidget {
               // An underline field: the app theme's filled input is not this.
               filled: false,
               hintText: 'Find a shelf or volume…',
-              hintStyle: text.copyWith(
-                fontStyle: FontStyle.italic,
-                color: t.fgSubtle,
-              ),
+              hintStyle: text.copyWith(color: t.fgSubtle),
               contentPadding: const EdgeInsets.fromLTRB(22, 8, 22, 8),
               enabledBorder: UnderlineInputBorder(
                 borderSide: BorderSide(color: t.border, width: 1.5),
@@ -700,7 +712,7 @@ class _Inspector extends StatelessWidget {
         decoration: box,
         child: Row(
           children: [
-            Text('INSPECTOR', style: _caps(t)),
+            Text('Inspector', style: _caps(context)),
             const SizedBox(width: 13),
             // One sentence naming the gesture this pointer has
             // (`.rm-help-hover` / `.rm-help-touch`, [KitMapGesture]'s rule).
@@ -715,13 +727,7 @@ class _Inspector extends StatelessWidget {
                   key: const Key('relmap-help'),
                   maxLines: compact ? 2 : 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTheme.serif(
-                    SerifRole.aside,
-                    t,
-                    fontSize: compact ? 13 : 14,
-                    fontStyle: FontStyle.italic,
-                    color: t.fgMuted,
-                  ),
+                  style: _said(context, compact ? 13 : 13.5, 1.45),
                 ),
               ),
             ),
@@ -741,7 +747,7 @@ class _Inspector extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(node.isShelf ? 'SHELF' : 'VOLUME', style: _caps(t)),
+              Text(node.isShelf ? 'Shelf' : 'Volume', style: _caps(context)),
               ConstrainedBox(
                 constraints: BoxConstraints(
                   maxWidth: compact ? double.infinity : 320,
@@ -788,7 +794,7 @@ class _Inspector extends StatelessWidget {
                   Container(width: 1, color: t.rule),
                   const SizedBox(width: 13),
                 ],
-                _section(t, rel.sections[i]),
+                _section(context, rel.sections[i]),
               ],
             ],
           ),
@@ -868,22 +874,13 @@ class _Inspector extends StatelessWidget {
     );
   }
 
-  Widget _section(Tokens t, MapSection s) => Row(
+  Widget _section(BuildContext context, MapSection s) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Text('${s.label.toUpperCase()} · ${s.nodes.length}', style: _caps(t)),
+      Text('${s.label} · ${s.nodes.length}', style: _caps(context)),
       const SizedBox(width: 8),
       if (s.nodes.isEmpty)
-        Text(
-          'none',
-          style: AppTheme.serif(
-            SerifRole.aside,
-            t,
-            fontSize: 13,
-            fontStyle: FontStyle.italic,
-            color: t.fgMuted,
-          ),
-        )
+        Text('none', style: _said(context, 13))
       else
         for (var i = 0; i < s.nodes.length; i++) ...[
           if (i > 0) const SizedBox(width: 8),
@@ -1866,10 +1863,7 @@ class _ZoomPercent extends StatelessWidget {
               valueListenable: view,
               builder: (context, v, _) => Text(
                 '${(v.z * 100).round()}%',
-                style: AppTheme.mono(
-                  fontSize: 11.5,
-                  color: t.fgMuted,
-                ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                style: KitText.count(context, color: t.fgMuted),
               ),
             ),
           ),
@@ -2178,17 +2172,18 @@ class _Label extends StatelessWidget {
               SerifRole.title,
               t,
               fontSize: small ? 12 : 14,
-              height: 1.25,
+              height: 24 / (small ? 12 : 14),
               color: t.fg,
             ),
           ),
           SizedBox(width: small ? 6 : 7),
           Text(
             '${node.count}',
-            style: AppTheme.mono(
-              fontSize: small ? 10 : 11,
-              color: t.fgSubtle,
-            ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+            style: KitText.count(
+              context,
+              fontSize: small ? 10 : 12,
+              height: 24 / (small ? 10 : 12),
+            ),
           ),
         ],
       ),
@@ -2256,15 +2251,10 @@ class _HoverCard extends StatelessWidget {
       SerifRole.title,
       t,
       fontSize: 16,
+      height: 24 / 16,
       color: t.fg,
     );
-    final aside = AppTheme.serif(
-      SerifRole.aside,
-      t,
-      fontSize: 13,
-      fontStyle: FontStyle.italic,
-      color: t.fgMuted,
-    );
+    final said = _said(context, 13);
     Widget row(MapNode n, TextStyle style, {bool small = false}) => Row(
       children: [
         _NodeMark(n, dot: 9),
@@ -2312,6 +2302,7 @@ class _HoverCard extends StatelessWidget {
       final rowStyle = TextStyle(
         fontFamily: AppTheme.fontSans,
         fontSize: 12.5,
+        height: 24 / 12.5,
         fontWeight: FontWeight.w500,
         color: t.fg,
       );
@@ -2331,24 +2322,21 @@ class _HoverCard extends StatelessWidget {
             const SizedBox(width: 8),
             Text(
               '${node.count}',
-              style: AppTheme.mono(
-                fontSize: 11,
-                color: t.fgSubtle,
-              ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+              style: KitText.count(context, height: 24 / 12),
             ),
           ],
         ),
         if (parent != null)
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Text('Inside ${parent.label}', style: aside),
+            child: Text('Inside ${parent.label}', style: _said(context, 12.5)),
           ),
         if (vols.isNotEmpty)
           list([for (final v in vols.take(_cardRows)) row(v, rowStyle)])
         else
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text('No volumes yet.', style: aside),
+            child: Text('No volumes yet.', style: said),
           ),
         if (vols.length > _cardRows)
           Padding(
@@ -2356,7 +2344,7 @@ class _HoverCard extends StatelessWidget {
             child: Text(
               'and ${vols.length - _cardRows} more — select the shelf to see '
               'them all',
-              style: aside,
+              style: said,
             ),
           ),
       ];
@@ -2389,6 +2377,7 @@ class _HoverCard extends StatelessWidget {
                   SerifRole.title,
                   t,
                   fontSize: 13.5,
+                  height: 24 / 13.5,
                   color: t.fg,
                 ),
               ),

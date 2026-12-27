@@ -6,7 +6,9 @@
 /// bar, and the shorter space clips its body. `showDialog` and
 /// `showGeneralDialog` go to the root navigator by default; `showModalBottomSheet`
 /// does NOT, and must say so. `KitOverlay` learned it and fixed itself; the
-/// split-shelf sheet, opened from For your review, never did. The web's twin
+/// split-shelf sheet, opened from For your review, never did. The kit pushes
+/// its docked sheet itself now (`showKitSheet`, so the page behind blurs as
+/// far as the sheet has come), and names the root there. The web's twin
 /// (2026-12-11): `.main` isolates its stacking, so a §15 sheet rendered in
 /// the routed view drew under the dock's head and the tab bar on a phone
 /// (web `tests/contract/overlay-stacking.test.js`).
@@ -14,7 +16,10 @@ library;
 
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_app/router.dart';
+import 'package:flutter_app/theme/app_theme.dart';
+import 'package:flutter_app/widgets/kit/kit.dart';
 import 'package:flutter_app/widgets/support_shell.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -44,18 +49,62 @@ void main() {
 
   test('every bottom sheet opens on the root navigator', () {
     final wrong = <String>[];
-    var seen = 0;
+    final routes = <String>[];
+    var kit = 0;
     for (final f in files) {
       for (final args in _calls(f.value, 'showModalBottomSheet')) {
-        seen++;
         if (!RegExp(r'useRootNavigator:\s*true').hasMatch(args)) wrong.add(f.key);
       }
+      kit += _calls(f.value, 'showKitSheet').length;
+      if (RegExp(r'\bModalBottomSheetRoute\b|\bshowBottomSheet\b')
+          .hasMatch(f.value)) {
+        routes.add(f.key);
+      }
     }
-    // One call is left, the kit's docked §15 sheet (kit_overlay.dart): the
-    // stored split review moved into KitOverlaySheet on 2026-12-14.
-    expect(seen, greaterThanOrEqualTo(1), reason: 'the reader read nothing');
     expect(wrong, isEmpty,
         reason: 'on the shell navigator the sheet sits under the tab bar');
+    expect(kit, greaterThanOrEqualTo(2),
+        reason: 'the reader read nothing: the kit opens it and declares it');
+    expect(routes, ['lib/widgets/kit/kit_leave.dart'],
+        reason: 'a sheet pushed anywhere else picks its own navigator; the '
+            'kit\'s covers the screen (the next test)');
+  });
+
+  testWidgets('the kit\'s docked sheet, opened inside the shell, covers the '
+      'header and the tab bar', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    late BuildContext inShell;
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light,
+      home: Column(children: [
+        const SizedBox(height: 90, child: Text('the header')),
+        Expanded(
+          child: Navigator(
+            onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (c) {
+              inShell = c;
+              return const SizedBox.expand();
+            }),
+          ),
+        ),
+        const SizedBox(height: 84, child: Text('the tab bar')),
+      ]),
+    ));
+    KitOverlaySheet.show(
+      inShell,
+      icon: Icons.add,
+      title: 'Add a source',
+      phoneSheet: true,
+      builder: (_) => const SizedBox(height: 200),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Add a source'), findsOneWidget);
+    expect(tester.getRect(find.byType(ModalBarrier).last),
+        const Rect.fromLTWH(0, 0, 390, 844));
+    expect(find.text('the tab bar').hitTestable(), findsNothing);
+    final sheet = tester.getRect(find.byType(KitOverlaySheet));
+    expect(sheet.bottom, 844, reason: 'it stands at the screen\'s own foot');
   });
 
   test('no dialog is sent back into the shell', () {

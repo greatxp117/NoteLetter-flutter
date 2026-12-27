@@ -89,10 +89,9 @@ planPinnedRows(List<Document> pinned, int? cap) {
   ];
 }
 
-/// In direction D the block is part of the Letters sheet (screens/letters.md
-/// §Composition *Letters*, sheet 3): sheet rows under a mono caps label —
-/// the source's title (opening it, where the page passes [onOpen]), what is
-/// keeping it, and the labelled *Unpin* (web `PinnedSources.jsx`).
+/// The block (screens/letters.md §Composition *Letters*, sheet 3): rows under a
+/// label — the source's title (opening it, where the page passes [onOpen]),
+/// what is keeping it, and the labeled *Unpin* (web `PinnedSources.jsx`).
 class PinnedSources extends StatefulWidget {
   const PinnedSources({super.key, required this.settings, this.onOpen});
 

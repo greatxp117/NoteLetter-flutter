@@ -76,6 +76,11 @@ class KitAnchoredPopover extends StatefulWidget {
   /// figure AND that there is an explanation behind it.
   final String semanticsLabel;
 
+  /// The panel opens from the anchor's leading edge, its beak 18 in from
+  /// there, for an anchor at the start of a narrow column (web
+  /// `.pop{right:auto;left:0}`).
+  final bool leading;
+
   const KitAnchoredPopover({
     super.key,
     required this.child,
@@ -84,6 +89,7 @@ class KitAnchoredPopover extends StatefulWidget {
     required this.body,
     required this.semanticsLabel,
     this.foot,
+    this.leading = false,
   });
 
   /// Reference metrics (web): panel 268 wide, 9px below the anchor and flush
@@ -160,21 +166,12 @@ class _KitAnchoredPopoverState extends State<KitAnchoredPopover> {
                   _focus.requestFocus();
                   _set(!_open);
                 },
-                child: AnimatedContainer(
-                  duration: _durFast,
-                  curve: AppMotion.easeOut,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    borderRadius: AppRadius.xsR,
-                    // The focus treatment §16 requires of the anchor. Nothing
-                    // is drawn when it is merely hovered — the panel is that.
-                    border: Border.all(
-                      color: _focused ? t.accent : const Color(0x00000000),
-                    ),
-                  ),
+                // The focus treatment §16 requires of the anchor. Nothing is
+                // drawn when it is merely hovered — the panel is that. An
+                // outline, as web's: it takes no room, so the figure stands
+                // on its column's edge.
+                child: CustomPaint(
+                  foregroundPainter: _focused ? _FocusRing(t.accent) : null,
                   child: widget.child,
                 ),
               ),
@@ -192,9 +189,11 @@ class _KitAnchoredPopoverState extends State<KitAnchoredPopover> {
       width: KitAnchoredPopover.panelWidth,
       child: CompositedTransformFollower(
         link: _link,
-        // Flush to the anchor's TRAILING edge, the gap below its bottom.
-        targetAnchor: Alignment.bottomRight,
-        followerAnchor: Alignment.topRight,
+        // Flush to the anchor's trailing edge, the gap below its bottom.
+        targetAnchor:
+            widget.leading ? Alignment.bottomLeft : Alignment.bottomRight,
+        followerAnchor:
+            widget.leading ? Alignment.topLeft : Alignment.topRight,
         offset: const Offset(0, KitAnchoredPopover._gap),
         child: IgnorePointer(
           child: KitStay(
@@ -212,6 +211,7 @@ class _KitAnchoredPopoverState extends State<KitAnchoredPopover> {
                         headValue: widget.headValue,
                         body: widget.body,
                         foot: widget.foot,
+                        leading: widget.leading,
                       ),
                     ),
           ),
@@ -219,6 +219,27 @@ class _KitAnchoredPopoverState extends State<KitAnchoredPopover> {
       ),
     );
   }
+}
+
+/// `outline: 2px solid; outline-offset: 3px`.
+class _FocusRing extends CustomPainter {
+  final Color color;
+  const _FocusRing(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          (Offset.zero & size).inflate(4),
+          const Radius.circular(AppRadius.xs),
+        ),
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+
+  @override
+  bool shouldRepaint(_FocusRing old) => old.color != color;
 }
 
 /// Panel · beak · head · body · foot. It enters on `opacity` plus a 4px rise
@@ -229,12 +250,14 @@ class _PopoverPanel extends StatelessWidget {
   final String headValue;
   final List<Widget> body;
   final String? foot;
+  final bool leading;
 
   const _PopoverPanel({
     required this.headLabel,
     required this.headValue,
     required this.body,
     required this.foot,
+    required this.leading,
   });
 
   @override
@@ -258,19 +281,16 @@ class _PopoverPanel extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Head — the mono caps label, the figure in
+              // Head — the label, the figure in
               // serif, closed by a rule.
               Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
                 children: [
                   Expanded(
                     child: Text(
-                      headLabel.toUpperCase(),
-                      style: KitText.capsLabel(
-                        context,
-                        fontSize: 9.5,
-                        letterSpacing: 0.1,
-                        color: t.fgSubtle,
-                      ),
+                      headLabel,
+                      style: KitText.label(context, color: t.fgSubtle),
                     ),
                   ),
                   Text(
@@ -279,7 +299,7 @@ class _PopoverPanel extends StatelessWidget {
                       SerifRole.title,
                       t,
                       fontSize: 18,
-                      height: 1.1,
+                      height: 24 / 18,
                       color: t.fg,
                     ),
                   ),
@@ -289,18 +309,14 @@ class _PopoverPanel extends StatelessWidget {
               Container(height: 1, color: t.rule),
               const SizedBox(height: 9),
               ...body,
+              // Each row brings its own 11 under it.
               if (foot != null) ...[
-                const SizedBox(height: 11),
                 Container(height: 1, color: t.rule),
                 const SizedBox(height: 9),
                 Text(
                   foot!,
-                  style: AppTheme.mono(
-                    fontSize: 9,
-                    height: 13 / 9,
-                    letterSpacing: 0.04 * 9,
-                    color: t.fgSubtle,
-                  ),
+                  style: AppTheme.sans(
+                      fontSize: 11, height: 24 / 11, color: t.fgSubtle),
                 ),
               ],
             ],
@@ -310,7 +326,8 @@ class _PopoverPanel extends StatelessWidget {
         // as one object rather than a panel with a triangle beside it.
         Positioned(
           top: 0,
-          right: KitAnchoredPopover._beakInset,
+          left: leading ? KitAnchoredPopover._beakInset : null,
+          right: leading ? null : KitAnchoredPopover._beakInset,
           child: Transform.rotate(
             angle: 0.7853981633974483, // 45°
             child: Container(
@@ -383,19 +400,20 @@ class KitPopoverMeterRow extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
             children: [
-              Expanded(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontFamily: AppTheme.fontSans,
-                    fontSize: 12,
-                    height: 16 / 12,
-                    fontWeight: FontWeight.w500,
-                    color: t.fg,
-                  ),
+              Text(
+                label,
+                style: TextStyle(
+                  fontFamily: AppTheme.fontSans,
+                  fontSize: 12,
+                  height: 24 / 12,
+                  fontWeight: FontWeight.w500,
+                  color: t.fg,
                 ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                 decoration: BoxDecoration(
@@ -404,13 +422,13 @@ class KitPopoverMeterRow extends StatelessWidget {
                 ),
                 child: Text(
                   '×${weight.toStringAsFixed(1)}',
-                  style: AppTheme.mono(fontSize: 9, color: t.fgMuted),
+                  style: AppTheme.sans(fontSize: 11, height: 24 / 11, color: t.fgMuted),
                 ),
               ),
-              const SizedBox(width: 8),
+              const Spacer(),
               Text(
                 contribution.toStringAsFixed(4),
-                style: AppTheme.mono(fontSize: 11, color: t.accentText),
+                style: KitText.count(context, color: t.accentText, height: 2),
               ),
             ],
           ),
@@ -418,8 +436,7 @@ class KitPopoverMeterRow extends StatelessWidget {
           if (defaultValue)
             Text(
               'default · ${value.toStringAsFixed(2)}',
-              style: AppTheme.mono(fontSize: 10, color: t.fgMuted)
-                  .copyWith(letterSpacing: 0.04 * 10),
+              style: KitText.count(context, color: t.fgMuted, height: 2),
             )
           else
           Container(

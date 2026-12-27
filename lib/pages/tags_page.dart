@@ -18,7 +18,7 @@ import '../shared/shelf_pick.dart' show libraryReadLine;
 /// (`screens/library.md` §Composition — Shelves and a shelf; web
 /// `pages/ShelvesView.jsx` `ShelvesIndex`).
 ///
-/// A shelf **is** a `/tags` document: its title, description and colour are
+/// A shelf **is** a `/tags` document: its title, description and color are
 /// tag fields, written through `fn_create_tag`/`fn_update_tag` (INV-04), and
 /// the volumes on it are a client-side grouping over the documents
 /// subscription (INV-02) — there is no shelves collection.
@@ -28,12 +28,14 @@ import '../shared/shelf_pick.dart' show libraryReadLine;
 /// * **Frame** the D frame ([KitDPage]): folio `The shelves · {N} shelves ·
 ///   {N} volumes`, *Shelves*, the standfirst; the action **New shelf** (the
 ///   rail's `+` form); no settings.
-/// * **Sheet** *The shelves*: the top-level shelves (and *Unshelved*) as
-///   [KitShelfRow]s, the one in view current; *Also*: *Suggest shelves*, *The
-///   shelf map*. On a phone it is the running head (the shelf in view's
-///   swatch and title and `{i} of {N}`), and choosing a shelf folds it.
-/// * **Column** *On the shelves* with the List / Grid toggle, then kit §42's
-///   shelf listing (12 rows a shelf) — or §37's *No shelves yet*.
+/// * **Sheet** *The shelves*, where the running head is (1024 or narrower):
+///   the top-level shelves (and *Unshelved*) as [KitShelfRow]s, the one in
+///   view current; *Also*: *Suggest shelves*. Its line is the shelf in view's
+///   mark and title and `{i} of {N}`, and choosing a shelf folds it. Wider,
+///   nothing stands beside the column.
+/// * **Column** *On the shelves* with the List / Grid / Map toggle, and
+///   *Suggest shelves* before it where there is no sheet to hold it; then kit
+///   §42's shelf listing (12 rows a shelf) — or §37's *No shelves yet*.
 ///
 /// Every figure is counted from the shelves and documents reads: while either
 /// is out, and when either was refused, a figure draws the dash (ADR-109) and
@@ -117,7 +119,7 @@ class _ShelvesPageState extends State<ShelvesPage> {
           const KitSkeletonLines(
             lines: [KitSkelLine(0.7), KitSkelLine(0.6), KitSkelLine(0.7)],
           ),
-        if (bare) const KitDNote('None yet.'),
+        if (bare) const KitDNote('None yet.', top: KitDNote.underLabel),
         if (known && nodes.isNotEmpty)
           ListenableBuilder(
             listenable: _sec,
@@ -162,7 +164,7 @@ class _ShelvesPageState extends State<ShelvesPage> {
           );
         }
         return KitLibPeek(
-          icon: KitStackGlyph.icon,
+          icon: Icons.shelves,
           title: bare ? 'No shelves yet' : 'The shelves',
           wait: !known,
         );
@@ -205,6 +207,7 @@ class _ShelvesPageState extends State<ShelvesPage> {
         peek: peek,
         body: sheet,
         foldOnPick: true,
+        phoneOnly: true,
       ),
       // A refused read is said in the listing's place (§14.2, INV-24) —
       // FIRST: "no shelves yet" is a statement about the library, and a failed
@@ -221,7 +224,7 @@ class _ShelvesPageState extends State<ShelvesPage> {
             )
           : bare
           ? KitEmptyState(
-              icon: KitStackGlyph.icon,
+              icon: Icons.shelves,
               title: 'No shelves yet',
               standfirst:
                   'A shelf groups volumes by subject, project or year, and '
@@ -251,6 +254,12 @@ class _ShelvesPageState extends State<ShelvesPage> {
                     flushTop: true,
                     meta: known ? kitCounted(totalVols, 'volume') : null,
                     actions: [
+                      if (!KitD.chrome(context) && known && totalVols > 0)
+                        KitHxLink(
+                          'Suggest shelves',
+                          icon: KitSparkle.icon,
+                          onTap: suggest,
+                        ),
                       if (known && shelves.isNotEmpty)
                         KitShelvesViewToggle(onMap: () => open('/shelves/map')),
                     ],

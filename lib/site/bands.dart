@@ -7,8 +7,8 @@
 // and on cobalt, in either theme, with nothing there that knows which.
 import 'package:flutter/material.dart';
 
+import '../theme/oklab.dart';
 import '../theme/tokens.dart';
-import '../widgets/kit/kit_d_covers.dart' show kitMixOklab;
 
 enum Band { pink, mint, cobalt, coral, plum, ice, marigold }
 
@@ -21,20 +21,26 @@ class BandTokens extends Tokens {
   BandTokens._(Tokens app, Color ground, Color words, Color line)
       : bg = ground,
         fg = words,
-        fgMuted = kitMixOklab(words, ground, .82),
-        fgSubtle = kitMixOklab(words, ground, .70),
+        fgMuted = mixOklab(words, ground, .82),
+        fgSubtle = mixOklab(words, ground, .70),
         accent = line,
         accentText = line,
         accentFg = ground,
         accentSoft = line.withValues(alpha: .16),
         highlight = line.withValues(alpha: .20),
         seal = line,
-        surface = kitMixOklab(ground, Colors.white, app.siteLeaf),
-        surfaceRaised = kitMixOklab(ground, Colors.white, app.siteLeafRaised),
-        surfaceSunken = kitMixOklab(ground, words, .92),
+        surface = mixOklab(ground, Colors.white, app.siteLeaf),
+        surfaceRaised = mixOklab(ground, Colors.white, app.siteLeafRaised),
+        surfaceSunken = mixOklab(ground, words, .92),
         border = words.withValues(alpha: .13),
         rule = words.withValues(alpha: .10),
         super.over(app.brightness);
+
+  /// A band is a part of the page as a part of the app is: its line is its color.
+  @override
+  Color get part => accent;
+  @override
+  Color get partFg => bg;
 
   static BandTokens _make(Band b, Tokens t) => switch (b) {
         Band.pink => BandTokens._(t, t.sitePink, t.sitePinkInk, t.sitePinkLine),

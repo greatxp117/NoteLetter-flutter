@@ -233,6 +233,69 @@ void main() {
     await tester.pump(const Duration(seconds: 30));
   });
 
+  // Two margins that meet are one, the larger (css): the foot of the passage
+  // before keeps 4 under it, and the drop cap's paragraph 14.
+  testWidgets('a passage opens as far under the one before as web\'s',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(402, 3000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light,
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: ManuscriptPanel(
+            docId: 'doc-1',
+            doc: Document.fromJson('doc-1', {
+              'user_id': 'u1',
+              'title': 'Edges',
+              'type': 'article',
+              'status': 'complete',
+            }),
+            chunks: [
+              _chunk('c0', 0, '<p>The drop cap opens this one.</p><h2>Next</h2>'),
+              _chunk('c1', 1, '<h4>Four</h4><p>Under four.</p>'),
+              _chunk('c2', 2, '<pre>one = 1</pre><p>Under code.</p>'),
+              _chunk('c3', 3, '<ul><li>An item</li><li>The last</li></ul>'),
+              _chunk('c4', 4, '<p>One line.</p>'),
+              _chunk('c5', 5, '<p>The end.</p>'),
+            ],
+            onSaved: () async {},
+            onChunksRead: (_) {},
+          ),
+        ),
+      ),
+    ));
+    await tester.pump(const Duration(seconds: 1));
+    Rect box(String text) {
+      final p = tester
+          .renderObjectList<RenderParagraph>(find.byType(RichText))
+          .firstWhere((p) => p.text.toPlainText().trim() == text);
+      return p.localToGlobal(Offset.zero) & p.size;
+    }
+
+    Rect caption(String id) => tester.getRect(find.descendant(
+        of: find.byKey(ValueKey('ms-readmark-$id')),
+        matching: find.text('Mark as read')));
+    // The caption's own 6, then the larger of the foot's 4 and the block's.
+    expect(box('Four').top - caption('c0').bottom,
+        moreOrLessEquals(6 + 22, epsilon: 2),
+        reason: 'an h4 keeps its 22, and the foot\'s 4 is in it');
+    // 1 of edge and 12 of padding stand over the code.
+    expect(box('one = 1').top - caption('c1').bottom,
+        moreOrLessEquals(6 + 6 + 13, epsilon: 2),
+        reason: 'a block of code keeps 6');
+    double foot(String id, String last) =>
+        caption(id).top - box(last).bottom;
+    expect(foot('c3', 'The last'),
+        moreOrLessEquals(foot('c4', 'One line.'), epsilon: 1),
+        reason: 'the last item of a list has no margin under it');
+    // `.ms-chunk:last-child .ms-readfoot` stands 8 under its words, not 6.
+    expect(foot('c5', 'The end.') - foot('c4', 'One line.'),
+        moreOrLessEquals(2, epsilon: .5));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 30));
+  });
+
   test('no line height through flutter_html\'s × 1.2 factories', () {
     // `LineHeight.number(1.68)` is 2.016 — the factories multiply; the plain
     // constructor `LineHeight(n)` is the number written.

@@ -9,7 +9,7 @@ import '../../models/chunk.dart';
 import '../../models/document.dart';
 import '../../services/api.dart';
 import '../../services/api_service.dart';
-import '../../theme/app_spacing.dart';
+import '../../theme/tokens.dart';
 import '../../shared/share_original.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/kit/kit.dart';
@@ -172,17 +172,16 @@ class _OriginalPanelState extends State<OriginalPanel> {
     return Padding(
       padding: const EdgeInsets.only(top: 22),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Eyebrow(label),
+        KitLabel(label),
         const SizedBox(height: 10),
         // A recipe's full text not in hand: the section's one sentence.
         if (pending != null)
-          Lede(pending, fontSize: 15, height: 23, maxWidth: 480)
+          ReaderNote(pending)
         else
           html.trim().isEmpty
-              ? const KitProcNote(
+              ? const ReaderNote(
                   'Nothing has been extracted from this source yet — the '
-                  'preview appears once processing finishes.',
-                  padding: EdgeInsets.zero)
+                  'preview appears once processing finishes.')
               : KitExtractionPreview(
                   title: doc.title.isEmpty ? 'Captured page' : doc.title,
                   html: html,
@@ -276,15 +275,16 @@ class _OriginalPanelState extends State<OriginalPanel> {
               url: doc.sourceImageUrl!, caption: 'The screenshot you captured'),
           child: KitFigure(
             url: doc.sourceImageUrl!,
-            caption: 'Captured screenshot',
+            radius: BorderRadius.circular(10),
           ),
         ),
-        if (doc.sourceUrl?.isNotEmpty ?? false) ...[
-          const SizedBox(height: AppSpacing.s4),
+        const SizedBox(height: 6),
+        const ReaderNote('Captured screenshot'),
+        const SizedBox(height: 18),
+        if (doc.sourceUrl?.isNotEmpty ?? false)
           KitButton.secondary('View original article',
               icon: Icons.open_in_new,
               onPressed: () => _launch(doc.sourceUrl!)),
-        ],
         _section('The article it resolved to',
             liveUrl: (doc.sourceUrl?.isNotEmpty ?? false) ? doc.sourceUrl : null),
         _raw(
@@ -355,10 +355,7 @@ class _OriginalPanelState extends State<OriginalPanel> {
     final doc = widget.doc;
 
     if (_loading) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 24),
-        child: Center(child: CircularProgressIndicator()),
-      );
+      return const ReaderNote('Loading original…');
     }
 
     // §14.1 — the REQUEST failed. Distinct from the two states below, which are
@@ -393,7 +390,7 @@ class _OriginalPanelState extends State<OriginalPanel> {
       // A successful request that answered "no object". NOT §14: the request
       // did not fail, and dressing a real answer as a failure is ADR-070's own
       // defect in reverse (§15.1 rule 2).
-      return KitProcNote(
+      return ReaderNote(
         doc.status == DocumentStatus.pendingUpload
             ? 'This file hasn’t finished uploading yet — it can be opened as soon as the bytes land.'
             : 'No original file is stored for this source.',
@@ -422,15 +419,20 @@ class _OriginalPanelState extends State<OriginalPanel> {
   Widget _fullOriginal() {
     final url = widget.doc.originalContentUrl;
     if (url == null || url.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.s5),
+    // `.src-fulltext` — under a rule of its own.
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 20),
+      padding: const EdgeInsets.only(top: 16),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: Tokens.of(context).rule)),
+      ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const KitProcNote(
+        const ReaderNote(
           'The manuscript for this source has been reduced to the recipe. '
           'Nothing was thrown away — the full original text is kept here.',
-          padding: EdgeInsets.zero,
         ),
-        const SizedBox(height: AppSpacing.s3),
+        const SizedBox(height: 10),
         KitButton.secondary('Full original text',
             icon: Icons.open_in_new, onPressed: () => _launch(url)),
       ]),

@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'services/analytics.dart';
 import 'shared/cloud_return.dart';
 import 'shared/leave_guard.dart';
+import 'shared/part.dart';
 import 'state/auth_notifier.dart';
+import 'theme/tokens.dart' show PartScope;
 import 'widgets/app_layout.dart';
 import 'widgets/kit/kit_nav.dart';
 import 'widgets/support_shell.dart';
@@ -209,8 +211,13 @@ String? screenViewKey(String? pattern, String? provider) =>
 Page<void> _pushed(GoRouterState state, Widget child) => KitPushPage<void>(
   key: state.pageKey,
   name: state.matchedLocation,
-  child: child,
+  child: _in(state, child),
 );
+
+/// The page in its part's color (§1.6). Round each page rather than the shell,
+/// so a page on its way out keeps its own.
+Widget _in(GoRouterState state, Widget child) =>
+    PartScope(part: partOfPath(state.matchedLocation), child: child);
 
 List<RouteBase> appRoutes() {
   return [
@@ -218,7 +225,9 @@ List<RouteBase> appRoutes() {
     GoRoute(path: '/signin', builder: (context, state) => const SignInPage()),
     // Outside both shells: a sheet over the app that shared, with no rail and
     // no footer, as iOS's extension has neither (INV-22's exemption names it).
-    GoRoute(path: shareRoute, builder: (context, state) => const SharePage()),
+    GoRoute(
+        path: shareRoute,
+        builder: (context, state) => _in(state, const SharePage())),
     // INV-22 — the OUTER shell, and the single place the support footer is
     // composed. Every authenticated route is nested inside it, including the
     // reader, which sits outside the rail-and-pane shell below. `/landing` and
@@ -274,7 +283,7 @@ List<RouteBase> appRoutes() {
             // lives on Sources.
             GoRoute(
               path: '/',
-              builder: (context, state) => const LibraryPage(),
+              builder: (context, state) => _in(state, const LibraryPage()),
             ),
             GoRoute(path: '/library', redirect: (context, state) => '/'),
             // 4.53.0 — the route is `/ask`, as the reference's has always been.
@@ -286,23 +295,23 @@ List<RouteBase> appRoutes() {
               path: '/search',
               // `focus=1` is the widget's link (widgetLinkLocation).
               builder: (context, state) =>
-                  SearchPage(focus: state.uri.queryParameters['focus'] == '1'),
+                  _in(state, SearchPage(focus: state.uri.queryParameters['focus'] == '1')),
             ),
             GoRoute(
               path: '/activity',
-              builder: (context, state) => const ActivityPage(),
+              builder: (context, state) => _in(state, const ActivityPage()),
             ),
             // The Guide (UI-only at 5.118.1, screens/guide.md): the rail's
             // foot and What can I add?'s *Read the guide*.
             GoRoute(
               path: '/guide',
               builder: (context, state) =>
-                  GuidePage(at: state.uri.queryParameters['at']),
+                  _in(state, GuidePage(at: state.uri.queryParameters['at'])),
             ),
             // 4.100.0 (ADR-135) — For your review, the one inbox.
             GoRoute(
               path: '/review',
-              builder: (context, state) => const ReviewPage(),
+              builder: (context, state) => _in(state, const ReviewPage()),
             ),
             // Ask's three forms (4.65.0, ADR-101) — a new conversation, one
             // SCOPED to a shelf (4.62.0, ADR-098), and an OPEN one. The thread
@@ -319,25 +328,25 @@ List<RouteBase> appRoutes() {
             // off) — a bookmark still arrives somewhere that says why.
             GoRoute(
               path: '/ask',
-              builder: (context, state) => const AskGate(child: ChatPage()),
+              builder: (context, state) => _in(state, const AskGate(child: ChatPage())),
             ),
             GoRoute(
               path: '/ask/shelf/:tagId',
-              builder: (context, state) => AskGate(
+              builder: (context, state) => _in(state, AskGate(
                 child: ChatPage(scopeTagId: state.pathParameters['tagId']),
-              ),
+              )),
             ),
             GoRoute(
               path: '/ask/thread/:threadId',
-              builder: (context, state) => AskGate(
+              builder: (context, state) => _in(state, AskGate(
                 child: ChatPage(threadId: state.pathParameters['threadId']),
-              ),
+              )),
             ),
             // Study (2.34.0). `/study/session/:id` is where the session
             // email's CTA lands, so it must be a real route, not a tab.
             GoRoute(
               path: '/study',
-              builder: (context, state) => const StudyPage(),
+              builder: (context, state) => _in(state, const StudyPage()),
             ),
             // *Study this* (5.49.0) pushes here with a [StudySeed] as `extra`
             // — never in the address; without one it is a plain new program.
@@ -378,7 +387,7 @@ List<RouteBase> appRoutes() {
             ),
             GoRoute(
               path: '/settings',
-              builder: (context, state) => const SettingsPage(),
+              builder: (context, state) => _in(state, const SettingsPage()),
             ),
             // Settings' own pages (screens/settings.md §Phone (native),
             // 2026-12-21): each group of the root list opens one.
@@ -458,10 +467,10 @@ List<RouteBase> appRoutes() {
               // The OAuth callback's web target until 5.51.x: a return that
               // still lands here is the connect page's (5.52.0, ADR-203).
               redirect: (context, state) => holdConnectReturn(state),
-              builder: (context, state) => SourcesPage(
+              builder: (context, state) => _in(state, SourcesPage(
                 openCameraRoll:
                     state.uri.queryParameters['camera_roll'] == 'settings',
-              ),
+              )),
             ),
             // The connect page (5.52.0, ADR-203; sources.md §The OAuth
             // return) — its own address, never drawn in place on Sources. The
@@ -469,7 +478,7 @@ List<RouteBase> appRoutes() {
             GoRoute(
               path: '/connect',
               redirect: (context, state) => holdConnectReturn(state),
-              builder: (context, state) => const ConnectPage(),
+              builder: (context, state) => _in(state, const ConnectPage()),
             ),
             GoRoute(
               path: '/connect/:provider',
@@ -481,21 +490,21 @@ List<RouteBase> appRoutes() {
             ),
             GoRoute(
               path: '/branding',
-              builder: (context, state) => const BrandingPage(),
+              builder: (context, state) => _in(state, const BrandingPage()),
             ),
             GoRoute(
               path: '/letters',
-              builder: (context, state) => const LettersPage(),
+              builder: (context, state) => _in(state, const LettersPage()),
             ),
             // The widget's link to the latest letter (5.100.0, ADR-293):
             // resolved when it is opened, never by an id in the address, and
             // `listen=1` starts its player (screens/widget.md §Deep links).
             GoRoute(
               path: '/letters/latest',
-              builder: (context, state) => LettersPage(
+              builder: (context, state) => _in(state, LettersPage(
                 openLatest: true,
                 listen: state.uri.queryParameters['listen'] == '1',
-              ),
+              )),
             ),
             // The letter's form is its own screen, as the reference has it —
             // it was a section inside /settings until F-05.
@@ -516,7 +525,7 @@ List<RouteBase> appRoutes() {
             // deleted screen.
             GoRoute(
               path: '/shelves',
-              builder: (context, state) => const ShelvesPage(),
+              builder: (context, state) => _in(state, const ShelvesPage()),
             ),
             // The shelf map (5.25.0, ADR-177). Ahead of the id form: a shelf
             // id is a 20-character Firestore auto-id, never "map". The shelf

@@ -107,9 +107,9 @@ void main() {
         ),
         b,
       );
-      expect(find.text('SHELF'), findsOneWidget);
+      expect(find.text('Shelf'), findsOneWidget);
       // On the label's line, at its trailing edge.
-      final label = tester.getRect(find.text('SHELF'));
+      final label = tester.getRect(find.text('Shelf'));
       final link = tester.getRect(find.text('All shelves →'));
       expect((link.bottom - label.bottom).abs(), lessThan(4), reason: 'one line');
       expect(link.left, greaterThan(label.right));
@@ -127,7 +127,7 @@ void main() {
       ),
       Brightness.light,
     );
-    expect(find.text('SHELF'), findsOneWidget);
+    expect(find.text('Shelf'), findsOneWidget);
     expect(find.text('All shelves →'), findsNothing);
   });
 

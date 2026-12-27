@@ -359,19 +359,19 @@ void main() {
           ]),
           size: Size(width, 900),
           check: (_) {
-            expect(find.text('WEB CLIP'), findsOneWidget);
-            expect(find.text('EMBEDDING PASSAGES'), findsOneWidget);
-            expect(find.text('ERROR'), findsOneWidget);
+            expect(find.text('Web clip'), findsOneWidget);
+            expect(find.text('Embedding passages'), findsOneWidget);
+            expect(find.text('Error'), findsOneWidget);
             expect(findKitIcon(Icons.warning_amber_rounded), findsOneWidget,
                 reason: 'fail carries the alert glyph');
-            expect(find.text('UPLOADING · 42%'), findsOneWidget);
+            expect(find.text('Uploading · 42%'), findsOneWidget);
             expect(find.byType(KitProgress), findsNWidgets(2),
                 reason: 'an attention row draws no bar');
             if (width < 720) {
               // F-207's retry-wait pair (web's phone frame): the stage ends
               // the first line, the actions share one line, and a working
               // row's bar takes the line before its actions.
-              expect(tester.getTopRight(find.text('ERROR')).dx,
+              expect(tester.getTopRight(find.text('Error')).dx,
                   closeTo(width, 1));
               final tops = {
                 for (final l in ['Retry', 'Remove', 'View file'])
@@ -412,9 +412,10 @@ void main() {
           ),
         ]),
         check: (_) {
+          // Printed on the slip, so in capitals as a cover's words are.
           expect(find.text('COULDN’T BE READ'), findsOneWidget);
           expect(find.text('IRS'), findsOneWidget);
-          expect(find.text('QUEUED'), findsOneWidget);
+          expect(find.text('Queued'), findsOneWidget);
         },
       );
     });
@@ -437,11 +438,11 @@ void main() {
           ),
         ),
         check: (_) {
-          expect(find.text('SHELF'), findsOneWidget);
+          expect(find.text('Shelf'), findsOneWidget);
           expect(find.text('Every shelf'), findsOneWidget);
           final baking = tester.widget<Text>(find.text('Baking'));
-          expect(baking.style?.fontStyle, FontStyle.italic,
-              reason: 'a nested shelf is italic');
+          expect(baking.style?.fontStyle, isNot(FontStyle.italic),
+              reason: 'a nested shelf stands further in, in the same upright');
         },
       );
       await tester.tap(find.text('Every shelf'));
@@ -453,7 +454,7 @@ void main() {
           home: Scaffold(
               body: KitShelfFacet(
                   total: 0, value: null, onChanged: (_) {}, items: const []))));
-      expect(find.text('SHELF'), findsNothing);
+      expect(find.text('Shelf'), findsNothing);
     });
 
     testWidgets('jump letters: a letter with no volumes is held', (tester) async {
@@ -552,8 +553,8 @@ void main() {
           ]),
         ),
         check: (_) {
-          expect(find.text('RECIPES · RECENT'), findsOneWidget);
-          expect(find.text('ORDER'), findsOneWidget);
+          expect(find.text('Recipes · Recent'), findsOneWidget);
+          expect(find.text('Order'), findsOneWidget);
           expect(find.text('Longest'), findsOneWidget);
         },
       );

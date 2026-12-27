@@ -96,7 +96,7 @@ void main() {
         final stage = tester.widget<KitLibStage>(find.byType(KitLibStage));
         expect((stage.label, stage.tone), (failedWord, KitProcTone.fail),
             reason: status);
-        expect(find.text('ERROR'), findsNothing);
+        expect(find.text('Error'), findsNothing);
       }
     });
 
@@ -257,10 +257,12 @@ void main() {
       ));
       await tester.pump();
       await tester.pump();
-      expect(find.byType(KitProcCard), findsNothing);
       expect(find.byType(KitReviewRow), findsNothing);
-      // A held file is the Library's ledger row here, never the pre-D card
-      // (web `:is(.lx-cloud,.dp-review)`).
+      // A held file is an import's own row in the Library's ledger, never a
+      // card of its own (web `:is(.lx-cloud,.dp-review) .proc-row`).
+      for (final row in find.byType(KitProcCard).evaluate()) {
+        expect(KitCloudScope.maybeOf(row), isNotNull);
+      }
       expect(
           KitCloudScope.maybeOf(tester.element(find.textContaining('Report.pdf').first)),
           isNotNull);

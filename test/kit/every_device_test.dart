@@ -33,13 +33,7 @@ import '../support/kit_bar.dart';
 
 Future<void> _loadFonts() async {
   const faces = {
-    'Geist': [
-      'Geist-Light.ttf',
-      'Geist-Regular.ttf',
-      'Geist-Medium.ttf',
-      'Geist-SemiBold.ttf',
-      'Geist-Bold.ttf',
-    ],
+    'Geist': ['Geist-Variable.ttf'],
     'Geist Mono': ['GeistMono-Regular.ttf', 'GeistMono-Medium.ttf'],
     'Source Serif 4': [
       'SourceSerif4-Variable.ttf',
@@ -72,7 +66,7 @@ double _padH(double w) => w <= 680 ? 18 : (0.032 * w).clamp(20.0, 64.0);
 /// keyed so its width can be read.
 Widget _page(KitSections sec) => KitDPage(
   folio: '§ Library · 41 sources · 6 shelves',
-  title: 'Good evening, *reader*',
+  title: 'Good evening, reader',
   stand:
       'Everything you have added, in the order it arrived, with what you '
       'have read of each.',
@@ -316,7 +310,7 @@ void main() {
         await dropSheet(tester);
         final label = find.descendant(
           of: find.byType(KitPhoneBar),
-          matching: find.text('CONTENTS'),
+          matching: find.text('Contents'),
         );
         expect(label, findsOneWidget);
         expect(tester.getTopLeft(label).dx, closeTo(x, 0.5));
@@ -326,45 +320,31 @@ void main() {
 
   // ── 3 · a short screen ───────────────────────────────────────────────────
   group('§26 + §30 a short screen (≤1024 wide, ≤500 tall)', () {
-    double titleSize(WidgetTester tester) => tester
-        .widget<Text>(
-          find.byWidgetPredicate(
-            (w) =>
-                w is Text &&
-                (w.textSpan?.toPlainText().startsWith('Good evening') ?? false),
-          ),
-        )
-        .textSpan!
-        .style!
-        .fontSize!;
+    double titleSize(WidgetTester tester) =>
+        tester.widget<Text>(find.text('Good evening, reader')).style!.fontSize!;
 
     for (final size in const [Size(844, 390), Size(667, 375), Size(932, 430)]) {
       testWidgets('${size.width.toInt()}×${size.height.toInt()}: the phone\'s '
           'masthead, a 52 tab bar with each label beside its glyph, and the '
-          'rule above the bar', (tester) async {
+          'page\'s line above the bar', (tester) async {
         for (final b in Brightness.values) {
           await pumpShell(tester, size, b: b);
           expect(KitD.short(tester.element(bar)), isTrue);
           // §26's phone metrics tightened for a short screen: title 34, the
-          // standfirst 16/24 8 under it, the rule 14 under the standfirst.
+          // standfirst 16/24 8 under it, the page's line 14 under that.
           expect(titleSize(tester), 34);
           final standText = find.textContaining('Everything you have added');
           expect(tester.widget<Text>(standText).style!.fontSize, 16);
-          final title = find.byWidgetPredicate(
-            (w) =>
-                w is Text &&
-                (w.textSpan?.toPlainText().startsWith('Good evening') ?? false),
-          );
+          final title = find.text('Good evening, reader');
           expect(
             tester.getTopLeft(standText).dy - tester.getBottomLeft(title).dy,
             closeTo(8, 0.5),
             reason: 'the standfirst 8 under the title',
           );
-          // The rule's rect carries its margin: its 6px body ends the rect.
           expect(
-            tester.getBottomLeft(rule).dy - 6 - tester.getBottomLeft(standText).dy,
+            tester.getTopLeft(rule).dy - tester.getBottomLeft(standText).dy,
             closeTo(14, 0.5),
-            reason: 'the rule 14 under the standfirst',
+            reason: 'the page\'s line starts 14 under the standfirst',
           );
           // The compact bar: 4 + 44 + 4 = 52 under its 1px rule — 53, as
           // web draws `.mnav` (no bottom inset in the harness).
@@ -392,13 +372,13 @@ void main() {
             tester.getSize(find.byKey(const ValueKey('d-tab-action-pill'))),
             const Size(36, 26),
           );
-          // The first screen shows the page: the masthead's rule ends at
+          // The first screen shows the page: the masthead ends at
           // least 24 above the tab bar (web gate:devices' second layout
           // rule, `fromTop > floor - 24` is red).
           expect(
             tester.getBottomLeft(rule).dy,
             lessThanOrEqualTo(tester.getTopLeft(bar).dy - 24),
-            reason: 'the rule above the tab bar ($b)',
+            reason: 'the masthead above the tab bar ($b)',
           );
         }
       });

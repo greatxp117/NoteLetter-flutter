@@ -45,7 +45,8 @@ const Map<String, String> _cadence = {
 /// `Letters · {N} letters · {when}` (screens/letters.md §Composition
 /// *Letters*): the count is a measurement — the dash until the archive read
 /// answers or while it is refused, a floor once the 30-record window is full —
-/// and `{when}` is absent while delivery is off or unread.
+/// and `{when}` is the schedule, *Paused* while delivery is off, absent while
+/// it is unread.
 @visibleForTesting
 String lettersFolio({
   required bool measured,
@@ -138,11 +139,12 @@ List<LettersMonth> lettersByMonth(List<Newsletter> rows, {DateTime? now}) {
 /// the standfirst); the page's one action *Send now* — or *Add a delivery
 /// address* with no recipient. The latest letter's *Letter settings* and the
 /// readings letter's *Settings* open that page. What Send now answered stands
-/// under the masthead. The sheet
-/// *Contents* (the latest letter, the readings letter, each month, readings
-/// sent), the Delivery figures, what is pinned for the next letter, and *Read
-/// the latest letter*. The column: the latest letter under its kicker, the
-/// readings letter, *Sent* by month, *Readings sent*.
+/// under the masthead. One column: the latest letter, the readings letter,
+/// *Sent* by month, *Readings sent*. The sheet is the running head's (1024 or
+/// narrower): *Contents* (the latest letter, the readings letter, each month,
+/// readings sent), the Delivery figures, what is pinned for the next letter,
+/// and *Read the latest letter*. Wider, the folio says the schedule and what is
+/// pinned follows the letter it is about.
 ///
 /// Opening a letter replaces the list with it ([LetterReaderView]); a readings
 /// letter's *See all* replaces that with its live day ([ScriptureDayView]).
@@ -496,13 +498,31 @@ class _LettersPageState extends State<LettersPage> {
         ? KitLatestState.loading
         : KitLatestState.none;
 
+    // The schedule and what is pinned stand in a phone's sheet. On a computer
+    // the folio says the first, and the second follows the letter it is about.
+    final phone = KitD.chrome(context);
+    // The dash alone reads the same as a schedule still being read (§14,
+    // INV-24).
+    final scheduleError = cfg == null && settings.readError != null
+        ? KitDFailureNote(
+            'The schedule could not be read — ${settings.readError}',
+            top: phone ? 10 : 24,
+          )
+        : null;
+    Widget? pins({required bool inSheet}) => inSheet == phone
+        ? PinnedSources(
+            settings: cfg,
+            onOpen: (d) => context.push('/reader/${d.id}'),
+          )
+        : null;
+
     return KitDPage(
       key: const ValueKey('d-letters'),
       folio: lettersFolio(
         measured: measured,
         daily: daily.length,
         window: window,
-        when: when,
+        when: when ?? (cfg != null ? 'Paused' : null),
       ),
       title: 'Letters',
       stand:
@@ -514,6 +534,7 @@ class _LettersPageState extends State<LettersPage> {
       sheet: KitDSheet(
         label: 'Contents',
         foldOnPick: true,
+        phoneOnly: true,
         peek: KitSecPeek(items: secs, sections: _sec),
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -534,16 +555,8 @@ class _LettersPageState extends State<LettersPage> {
                 ),
               ],
             ),
-            // The dash alone reads the same as a schedule still being read
-            // (§14, INV-24).
-            if (cfg == null && settings.readError != null)
-              KitDFailureNote(
-                'The schedule could not be read — ${settings.readError}',
-              ),
-            PinnedSources(
-              settings: cfg,
-              onOpen: (d) => context.push('/reader/${d.id}'),
-            ),
+            ?scheduleError,
+            ?pins(inSheet: true),
             if (latest != null)
               KitSheetAlso(
                 children: [
@@ -578,10 +591,12 @@ class _LettersPageState extends State<LettersPage> {
                   KitNav.open(context, '/letters/settings'),
             ),
           ),
+          if (!phone) ?scheduleError,
           PurposeReminder(
             onWrite: () =>
                 KitNav.open(context, '/letters/settings?at=librarian'),
           ),
+          ?pins(inSheet: false),
 
           // The readings letter — a second letter beside the one above, never
           // a mode of it. Hidden until its settings document answers; a
@@ -716,14 +731,14 @@ class _LettersPageState extends State<LettersPage> {
                 attempts: n.delivery?.attempts ?? 0,
               ) ??
               n.lede;
-    return KitLetterArchiveRow(
+    return KitLetterRow(
       key: ValueKey('d-lrow-${n.id}'),
-      no: no,
+      number: int.tryParse(no),
       title: letterTitle(n),
       lede: lede,
+      docIds: kitLetterDocIds(n),
       figures: count > 0
-          ? '$count ${count == 1 ? 'passage' : 'passages'} · '
-                '~${letterMinutes(n, count)} min'
+          ? '${kitCounted(count, 'passage')} · ~${letterMinutes(n, count)} min'
           : null,
       date: shortDate(n.generatedAt),
       badge: badge.text,

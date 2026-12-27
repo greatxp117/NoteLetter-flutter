@@ -1,29 +1,27 @@
+import 'dart:math' as math;
+
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
-import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
-import 'kit_controls.dart' show KitCloudScope;
 
 // Beside the styles that take it, so a page that names a role needs no theme.
 export '../../theme/app_theme.dart' show SerifRole;
 
 /// The named type roles (`spec/design-tokens.md` §Type, `component-kit.md`).
 ///
-/// These are the app's `.h1` / `.eyebrow` / `.lede` / `.meta` / `.caps-label`
-/// — semantic roles, not sizes. A screen picks a **role**, never a font size:
-/// `KitText.eyebrow` rather than "mono 11 caps at 0.16em", because the second
-/// form is what drifts when it is retyped on the next screen.
+/// Semantic roles, not sizes: a screen picks a **role**, never a font size,
+/// because a size is what drifts when it is retyped on the next screen.
 ///
-/// Material's `TextTheme` (app_theme.dart) covers display/headline/title/body.
-/// It has no name for the four devices that actually carry this brand — the
-/// eyebrow, the italic serif lede, the mono caps label and the reading measure
-/// — which is why they appeared on five Flutter screens and eleven web ones
-/// (ADR-041). They live here so a screen cannot forget them by accident.
+/// **Whose words they are decides the face** (5.126.0, ADR-319). What somebody
+/// wrote is the serif ([title], [bodyReading]). What NoteLetter says to the
+/// reader is the sans, upright ([said]). What a figure counts, what a field is
+/// and the state a row is in is a [label]: the sans again, in sentence case.
 class KitText {
   KitText._();
 
-  // ── Display / headings — serif, letterpressed, tight ─────────────────────
+  // ── Display / headings — serif, tight ────────────────────────────────────
 
   /// `.h1` — 48/56, the largest heading a screen uses.
   static TextStyle h1(BuildContext context) => AppTheme.serif(
@@ -32,7 +30,7 @@ class KitText {
         fontSize: 48,
         height: 56 / 48,
         color: Tokens.of(context).fg,
-      ).copyWith(shadows: AppShadows.letterpress);
+      );
 
   /// `.h2` — 36/44.
   static TextStyle h2(BuildContext context) => AppTheme.serif(
@@ -62,40 +60,42 @@ class KitText {
         color: Tokens.of(context).fg,
       );
 
-  // ── The four editorial devices ───────────────────────────────────────────
+  // ── The app's own words ──────────────────────────────────────────────────
 
-  /// `.eyebrow` — 11px / 600 / 0.16em caps in the UI sans.
-  ///
-  /// Opens a section. **The most commonly dropped required part in the whole
-  /// kit**, and the one whose absence most changes how a screen reads: without
-  /// it a stack of sections becomes an undifferentiated list.
-  static TextStyle eyebrow(BuildContext context, {Color? color}) => TextStyle(
+  /// `label` — sans 550 13.5/1.35 at `--fg-muted`: a page's folio, a group's
+  /// name, what a figure counts, what a field is. Sentence case: the words are
+  /// written as they are said, never upper-cased.
+  static TextStyle label(BuildContext context, {Color? color}) =>
+      AppTheme.label(color ?? Tokens.of(context).fgMuted);
+
+  /// `label small` — sans 500 12/1.35: a mark on something, a row's stage, and
+  /// with [tabular] the count, date or figure beside a label.
+  static TextStyle labelSmall(BuildContext context,
+          {Color? color, bool tabular = false}) =>
+      AppTheme.labelSmall(color ?? Tokens.of(context).fgMuted,
+          tabular: tabular);
+
+  /// A count, a time, a date or a reference set beside the content it
+  /// describes: sans 12 at `--fg-subtle`, its figures tabular.
+  static TextStyle count(BuildContext context,
+          {Color? color, double fontSize = 12, double? height, FontWeight? weight}) =>
+      TextStyle(
         fontFamily: AppTheme.fontSans,
-        fontSize: 11,
-        height: 16 / 11,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.16 * 11,
-        color: color ?? Tokens.of(context).fgMuted,
+        fontSize: fontSize,
+        height: height,
+        fontWeight: weight ?? FontWeight.w400,
+        fontFeatures: const [FontFeature.tabularFigures()],
+        color: color ?? Tokens.of(context).fgSubtle,
       );
 
-  /// `.lede` — italic serif 18/30 at `--fg-lede`. The standfirst under a page
-  /// title. **Italic serif, never the UI sans**: rendering a standfirst in the
-  /// body face is the second-most-common way a header stops looking like this
-  /// app while every colour in it stays correct.
-  ///
-  /// [color] is for the same italic voice set quieter — a remark about a state
-  /// at `--fg-subtle` (`.rd-empty`, `.cohesive-note`, `.sc-vtext.none`, the
-  /// search field's placeholder), never a second standfirst.
-  static TextStyle lede(BuildContext context,
-          {double fontSize = 18, double? height, Color? color}) =>
-      AppTheme.serif(
-        SerifRole.aside,
-        Tokens.of(context),
-        fontSize: fontSize,
-        height: (height ?? 30) / fontSize,
-        fontStyle: FontStyle.italic,
-        color: color ?? Tokens.of(context).fgLede,
-      );
+  /// What NoteLetter says to the reader — a standfirst, a line under a heading,
+  /// a hint, an empty state, a refusal's detail: the sans at 450, upright.
+  /// 17/1.55 under a page's title, 13 to 16 elsewhere. [height] is the multiple
+  /// the reference writes.
+  static TextStyle said(BuildContext context,
+          {double fontSize = 17, double height = 1.55, Color? color}) =>
+      AppTheme.said(color ?? Tokens.of(context).fgLede,
+          fontSize: fontSize, height: height);
 
   /// CSS's `ch` in [style]: the advance of `0`, at the reader's text scale.
   ///
@@ -114,6 +114,19 @@ class KitText {
     return w;
   }
 
+  /// Another voice than the app's (`aside`): italic serif, and never the app's
+  /// own words.
+  static TextStyle aside(BuildContext context,
+          {double fontSize = 14.5, double height = 1.5, Color? color}) =>
+      AppTheme.serif(
+        SerifRole.aside,
+        Tokens.of(context),
+        fontSize: fontSize,
+        height: height,
+        fontStyle: FontStyle.italic,
+        color: color ?? Tokens.of(context).fgMuted,
+      );
+
   /// `.meta` — sans 14/20 at `--fg-subtle`.
   static TextStyle meta(BuildContext context) => TextStyle(
         fontFamily: AppTheme.fontSans,
@@ -122,32 +135,10 @@ class KitText {
         color: Tokens.of(context).fgSubtle,
       );
 
-  /// `.caps-label` — mono 11 / 500 / 0.08em caps. Stat labels, folio lines,
-  /// group labels, timeline chips.
-  /// `.cfg-label .l`: a setting's name, mono 10 at .12em in `--fg-muted`.
-  static TextStyle cfgLabel(BuildContext context) => AppTheme.mono(
-      fontSize: 10, letterSpacing: 1.2, color: Tokens.of(context).fgMuted);
-
-  /// `.cfg-label .v`: what a setting means, beside its name, mono 11 in
-  /// `--accent-text`.
-  static TextStyle cfgValue(BuildContext context) =>
-      AppTheme.mono(fontSize: 11, color: Tokens.of(context).accentText);
-
-  static TextStyle capsLabel(BuildContext context,
-          {Color? color, double fontSize = 11, double letterSpacing = 0.08}) =>
-      AppTheme.mono(
-        fontSize: fontSize,
-        height: 14 / 11,
-        fontWeight: FontWeight.w500,
-        letterSpacing: letterSpacing * fontSize,
-        color: color ?? Tokens.of(context).fgMuted,
-      );
-
-  /// `.bf-lede` — UPRIGHT serif 17/1.4 at `--fg`: the sentence a review
-  /// answers with ("1 of your 4 sources look like they belong on Pasta.").
-  /// Not [lede]: that is the italic standfirst under a page title, and drawing
-  /// the answer in it set the whole sentence italic and muted. Only the
-  /// figures and the shelf name are emphasised — [reviewEm].
+  /// `.bf-lede` — serif 17/1.4 at `--fg`: the sentence a review answers with
+  /// ("1 of your 4 sources look like they belong on Pasta."). Not [said]: the
+  /// answer is not a standfirst. Only the figures and the shelf name are
+  /// emphasised — [reviewEm].
   static TextStyle reviewLede(BuildContext context) => AppTheme.serif(
         SerifRole.reading,
         Tokens.of(context),
@@ -156,9 +147,9 @@ class KitText {
         color: Tokens.of(context).fg,
       );
 
-  /// `.bf-lede em` — italic at `--accent-text`, inside a [reviewLede].
+  /// `.bf-lede em` — the `title` weight, inside a [reviewLede].
   static TextStyle reviewEm(BuildContext context) => reviewLede(context)
-      .copyWith(fontStyle: FontStyle.italic, color: Tokens.of(context).accentText);
+      .copyWith(fontWeight: SerifRole.title.weight(Tokens.of(context)));
 
   // ── Body ─────────────────────────────────────────────────────────────────
 
@@ -177,6 +168,17 @@ class KitText {
         fontSize: 14,
         color: Tokens.of(context).fg,
       );
+
+  /// A link inside a line of text, in the line's own face: the link's ink over
+  /// the link's line.
+  static TextStyle inlineLink(BuildContext context) {
+    final t = Tokens.of(context);
+    return TextStyle(
+      color: t.link,
+      decoration: TextDecoration.underline,
+      decorationColor: t.linkDecor,
+    );
+  }
 
   // ── UI sans below the body — the working sizes of panels, rows and sheets ─
   //
@@ -230,7 +232,7 @@ class KitText {
 
   /// Sans 14 at `--fg` — a row's or a step's own label (`.history-label`,
   /// `.ob-step-label`), a section title inside a sheet.
-  static TextStyle label(BuildContext context,
+  static TextStyle rowLabel(BuildContext context,
           {Color? color, FontWeight? weight, double? height}) =>
       TextStyle(
         fontFamily: AppTheme.fontSans,
@@ -283,8 +285,6 @@ class KitText {
       height: (height ?? 30) / fontSize,
       color: color ?? Tokens.of(context).fg,
     );
-    // The UI sans is bundled at fixed weights: asked for the serif's 430 it
-    // would answer with its Medium.
     return sans
         ? style.copyWith(
             fontFamily: AppTheme.fontSans,
@@ -295,8 +295,7 @@ class KitText {
 
   /// A serif title between the ramp's steps — the title a card, a row, a
   /// panel or a result carries (`.srctitle` 14 `name`, `.rd-title` 19 `title`,
-  /// `.player-title` 21/1.15 `heading`, `.sc-ref` 30/1.05 `display`,
-  /// letterpressed). [h1]–[h4] are a page's headings; this is the heading of a
+  /// `.player-title` 21/1.15 `heading`, `.sc-ref` 30/1.05 `display`). [h1]–[h4] are a page's headings; this is the heading of a
   /// thing ON the page. [height] is a multiple, as the reference writes it;
   /// [tracking], in em, is for the line that states its own.
   static TextStyle title(BuildContext context,
@@ -304,8 +303,7 @@ class KitText {
           double? height,
           SerifRole role = SerifRole.title,
           double? tracking,
-          Color? color,
-          bool letterpress = false}) =>
+          Color? color}) =>
       AppTheme.serif(
         role,
         Tokens.of(context),
@@ -313,68 +311,34 @@ class KitText {
         height: height,
         letterSpacing: tracking == null ? null : tracking * fontSize,
         color: color ?? Tokens.of(context).fg,
-      ).copyWith(shadows: letterpress ? AppShadows.letterpress : null);
-
-  // ── Mono below the caps label ────────────────────────────────────────────
-
-  /// Mono 11 / 0.04em at `--fg-subtle` — a count, a time, a reference or an
-  /// attribution set beside the content it describes, in its own case
-  /// (`.search-result-count`, `.player-times`, `.history-when`,
-  /// `.rsvp-readout`, `.ms-chunk-words`, `.ms-foot`, `.sc-vno`, `.sc-p-h .r`,
-  /// `.ob-step-sub`). Not [capsLabel]: that is a LABEL, set in caps at 500.
-  static TextStyle monoMeta(BuildContext context,
-          {Color? color,
-          double fontSize = 11,
-          double letterSpacing = 0.04,
-          double? height,
-          FontWeight? weight}) =>
-      AppTheme.mono(
-        fontSize: fontSize,
-        height: height,
-        fontWeight: weight,
-        letterSpacing: letterSpacing * fontSize,
-        color: color ?? Tokens.of(context).fgSubtle,
       );
 
-  /// Mono 13 at `--fg`, untracked — a figure or a typed value read as one: a
-  /// score (`.score .val`, 10 at `--fg-muted`), a percentage, a step number,
-  /// a priority, a glob pattern in its field.
-  static TextStyle monoFigure(BuildContext context,
+  /// A figure read as one: sans 550 tabular at `--fg` — a score, a percentage,
+  /// a step number, a priority.
+  static TextStyle figure(BuildContext context,
           {Color? color, double fontSize = 13, FontWeight? weight}) =>
-      AppTheme.mono(
+      TextStyle(
+        fontFamily: AppTheme.fontSans,
         fontSize: fontSize,
-        fontWeight: weight,
+        fontWeight: weight ?? const FontWeight(550),
+        fontFeatures: const [FontFeature.tabularFigures()],
         color: color ?? Tokens.of(context).fg,
       );
 
-  /// Mono 10 / 0.1em caps at `--fg-subtle`, regular weight — the label of a
-  /// control or of one part of a panel (`.pf-label`, `.player-eyebrow` and
-  /// `.rsvp-stamp` at 0.14em, `.ms-editbadge` 0.08em, `.ms-merge` and
-  /// `.ms-split-label` 0.06em, `.sc-trans` 0.12em, `.sc-par-rel`). Smaller and
-  /// lighter than [capsLabel]; the CALLER uppercases, as for every caps role.
-  static TextStyle monoCaps(BuildContext context,
-          {Color? color, double letterSpacing = 0.1}) =>
+  /// Code, and a reference a reader copies: Geist Mono at `--fg-muted`.
+  static TextStyle code(BuildContext context,
+          {Color? color, double fontSize = 12, double? height}) =>
       AppTheme.mono(
-        fontSize: 10,
-        letterSpacing: letterSpacing * 10,
-        color: color ?? Tokens.of(context).fgSubtle,
+        fontSize: fontSize,
+        height: height,
+        color: color ?? Tokens.of(context).fgMuted,
       );
 
   /// `.or-name` — sans 14.5/600 at `--fg`: the name on an item the connect
   /// page offers (a folder, a file, a database), between [label]'s 14 and a
   /// title (F-191; it was a page's `copyWith(fontSize: 14.5)`).
   static TextStyle offerName(BuildContext context) =>
-      label(context, weight: FontWeight.w600).copyWith(fontSize: 14.5);
-
-  /// `.pull-quote` — italic serif 22/32 at `--fg-muted`.
-  static TextStyle pullQuote(BuildContext context) => AppTheme.serif(
-        SerifRole.aside,
-        Tokens.of(context),
-        fontSize: 22,
-        height: 32 / 22,
-        fontStyle: FontStyle.italic,
-        color: Tokens.of(context).fgMuted,
-      );
+      rowLabel(context, weight: FontWeight.w600).copyWith(fontSize: 14.5);
 
   /// Constrains prose to `--measure`. The frame ceiling and the measure are
   /// **two different constraints** and a reading screen obeys both.
@@ -384,17 +348,9 @@ class KitText {
       );
 }
 
-/// The **process note** (web `.proc-note`) — an italic serif remark at 13 in
-/// `--fg-subtle`, about a state rather than in the app's own voice: the
-/// imported copy that outlived its original, auto-sync switched on with no
-/// folders chosen.
-///
-/// One spelling, in the kit, because there were two (TODO 2026-09-08 → F-09).
-/// The reference draws both of those states as a bare sentence with **no
-/// glyph**; this client drew the reader's as a hand-rolled `copyWith` and the
-/// sync panel's as a warning triangle beside sans meta text. Neither was wrong
-/// on its own token — which is the 4.5.0 shape exactly: a screen can be
-/// token-perfect and still be a different design (ADR-041).
+/// The **process note** (web `.proc-note`) — one quiet sentence about a state,
+/// in the app's own voice at 13 in `--fg-subtle`: the imported copy that
+/// outlived its original, auto-sync switched on with no folders chosen.
 ///
 /// **No icon is a required part, not an omission.** A triangle says something
 /// failed; nothing has. The sentence is the whole pattern.
@@ -411,20 +367,17 @@ class KitProcNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: padding,
-        child: Text(
-          text,
-          style: KitText.lede(context, fontSize: 13, height: 20)
-              .copyWith(color: Tokens.of(context).fgSubtle),
-        ),
+        child: Text(text, style: _procNote(context)),
       );
 }
+
+TextStyle _procNote(BuildContext context) => KitText.said(context,
+    fontSize: 13, height: 1.5, color: Tokens.of(context).fgSubtle);
 
 /// The process note with its key words set bold — the reorganize sheet's
 /// "Each section can be **split** (…) or **copied** (…)" (web
 /// `ReorganizeSheet.jsx`, `.proc-note` with `<strong>`; F-235). [text] marks
-/// each bold run with `*…*`, as [KitFormLede] marks its clause. The line is
-/// the sheet's own 24 (`.proc-note` sets none and inherits `--lh-base`), not
-/// [KitProcNote]'s 20; [padding] is the site's, as there.
+/// each bold run with `*…*`.
 class KitProcNoteMarked extends StatelessWidget {
   final String text;
   final EdgeInsetsGeometry padding;
@@ -434,9 +387,7 @@ class KitProcNoteMarked extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = KitText.lede(context, fontSize: 13, height: 24)
-        .copyWith(color: Tokens.of(context).fgSubtle);
-    // `<strong>` is `bolder`: 700 over the note's `aside`.
+    final base = _procNote(context);
     final strong = base.copyWith(fontWeight: FontWeight.w700);
     final parts = text.split('*');
     return Padding(
@@ -450,39 +401,31 @@ class KitProcNoteMarked extends StatelessWidget {
   }
 }
 
-/// An eyebrow, as a widget. Sections take this rather than styling a [Text]
-/// themselves.
-class Eyebrow extends StatelessWidget {
+/// A group's name over what it heads, as a widget: the `label` role.
+class KitLabel extends StatelessWidget {
   final String text;
   final Color? color;
 
-  const Eyebrow(this.text, {super.key, this.color});
+  const KitLabel(this.text, {super.key, this.color});
 
   @override
-  Widget build(BuildContext context) => Text(
-        text.toUpperCase(),
-        // `.lx-cloud .eyebrow` (web `app-library.css`): inside a connected
-        // service's scope every eyebrow is mono 11/500 at .16em in `--fg`.
-        style: KitCloudScope.maybeOf(context) != null
-            ? KitText.capsLabel(context,
-                letterSpacing: 0.16, color: color ?? Tokens.of(context).fg)
-            : KitText.eyebrow(context, color: color),
-      );
+  Widget build(BuildContext context) =>
+      Text(text, style: KitText.label(context, color: color));
 }
 
-/// The italic serif standfirst under a page title, capped at the 56ch the
-/// reference uses for every header form.
+/// The standfirst under a title: the app's own words in the sans, capped at the
+/// 56ch the reference uses for every header form.
 class Lede extends StatelessWidget {
   final String text;
   final double fontSize;
-  final double? height;
+  final double height;
   final double maxWidth;
 
   const Lede(
     this.text, {
     super.key,
-    this.fontSize = 18,
-    this.height,
+    this.fontSize = 17,
+    this.height = 1.55,
     this.maxWidth = 540,
   });
 
@@ -490,52 +433,176 @@ class Lede extends StatelessWidget {
   Widget build(BuildContext context) => ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxWidth),
         child: Text(text,
-            style: KitText.lede(context, fontSize: fontSize, height: height)),
+            style: KitText.said(context, fontSize: fontSize, height: height)),
       );
 }
 
-/// A display title with the signature **italic accent clause**.
-///
-/// Splits on a single pair of `*asterisks*`: `Good evening, *Xavier*` renders
-/// the second half italic in `--accent`. That clause is the app's signature and
-/// is a required part of the greeting and chapter-opening headers — not
-/// decoration to drop.
-class AccentTitle extends StatelessWidget {
-  final String text;
-  final TextStyle style;
-  final TextAlign? textAlign;
-
-  /// The clause's colour, where the page's `--accent` is not it: **on a chrome
-  /// field the accent is `--brick-400`**, not the brick-500 `--accent` carries
-  /// on paper, which against plum is a muddy near-match rather than a clause
-  /// (`spec/screens/onboarding.md` §Composition). Null is the page accent.
-  final Color? accent;
-
-  const AccentTitle(this.text,
-      {super.key, required this.style, this.textAlign, this.accent});
+/// Lines of about one length (web's `text-wrap: balance`): [child], which is
+/// text, as narrow as it can be set without taking one more line or breaking a
+/// word that fits.
+class KitBalance extends SingleChildRenderObjectWidget {
+  const KitBalance({super.key, required Widget super.child});
 
   @override
-  Widget build(BuildContext context) {
-    final accent = this.accent ?? Tokens.of(context).accent;
-    final parts = text.split('*');
-    if (parts.length < 3) {
-      return Text(text, style: style, textAlign: textAlign);
+  RenderObject createRenderObject(BuildContext context) => _RenderBalance();
+}
+
+class _RenderBalance extends RenderProxyBox {
+  /// The narrowest width from [least] up that keeps the full width's height.
+  double _width(BoxConstraints c, double least, double Function(double w) heightAt) {
+    final full = heightAt(c.maxWidth);
+    var lo = math.max(c.maxWidth / 2, least), hi = c.maxWidth;
+    while (hi - lo > 1) {
+      final mid = (lo + hi) / 2;
+      heightAt(mid) > full + 0.5 ? lo = mid : hi = mid;
     }
-    return Text.rich(
-      TextSpan(
-        style: style,
-        children: [
-          for (var i = 0; i < parts.length; i++)
-            TextSpan(
-              text: parts[i],
-              style: i.isOdd
-                  ? style.copyWith(
-                      fontStyle: FontStyle.italic, color: accent)
-                  : null,
-            ),
-        ],
-      ),
-      textAlign: textAlign,
+    return hi;
+  }
+
+  @override
+  void performLayout() {
+    final text = child!, c = constraints;
+    text.layout(c, parentUsesSize: true);
+    // One line has nothing to even out, and a text cut short needs its width.
+    final line = text.getMinIntrinsicHeight(double.infinity);
+    final cut = text is RenderParagraph && text.didExceedMaxLines;
+    if (c.hasBoundedWidth && text.size.height > line * 1.5 && !cut) {
+      // Its longest word: any narrower and the word itself is broken.
+      final word = text.getMinIntrinsicWidth(double.infinity);
+      final w = _width(c, word, (w) {
+        text.layout(c.copyWith(minWidth: 0, maxWidth: w), parentUsesSize: true);
+        return text.size.height;
+      });
+      text.layout(c.copyWith(minWidth: 0, maxWidth: w), parentUsesSize: true);
+    }
+    size = c.constrain(text.size);
+  }
+}
+
+/// Running text without a stray last word (web's `text-wrap: pretty`):
+/// [child], which is text, broken a little sooner where its last line would be
+/// one word, shorter than a third of the width. It takes no more lines, so
+/// nothing under it moves. A last line of two words stays as it falls, and so
+/// does everything above the last four lines.
+class KitPretty extends SingleChildRenderObjectWidget {
+  const KitPretty({super.key, required Widget super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderPretty();
+}
+
+class _RenderPretty extends RenderProxyBox {
+  /// The text under [box], through what only wraps it (a semantics node).
+  static RenderParagraph? _textIn(RenderObject? box) {
+    while (box is RenderProxyBox) {
+      box = box.child;
+    }
+    return box is RenderParagraph ? box : null;
+  }
+
+  /// The width that sets [text] best, or null where it is well set as it fell.
+  static double? _width(RenderParagraph text) {
+    final full = text.constraints.maxWidth;
+    if (!full.isFinite || text.maxLines != null) return null;
+    final painter = TextPainter(
+      text: text.text,
+      textAlign: text.textAlign,
+      textDirection: text.textDirection,
+      textScaler: text.textScaler,
+      locale: text.locale,
+      strutStyle: text.strutStyle,
+      textHeightBehavior: text.textHeightBehavior,
     );
+    // What stands in the text as a box (a citation's number, a step's timer)
+    // keeps its width.
+    final words = text.text.toPlainText(includeSemanticsLabels: false);
+    PlaceholderDimensions hold(int i) {
+      final boxes = text.getBoxesForSelection(
+          TextSelection(baseOffset: i, extentOffset: i + 1));
+      if (boxes.isEmpty) return PlaceholderDimensions.empty;
+      final box = boxes.first.toRect();
+      return PlaceholderDimensions(
+          size: box.size,
+          alignment: PlaceholderAlignment.baseline,
+          baseline: TextBaseline.alphabetic,
+          baselineOffset: box.height);
+    }
+
+    final held = [
+      for (var i = words.indexOf('\uFFFC');
+          i >= 0;
+          i = words.indexOf('\uFFFC', i + 1))
+        hold(i),
+    ];
+    if (held.isNotEmpty) painter.setPlaceholderDimensions(held);
+    List<LineMetrics> set(double width) {
+      painter.layout(maxWidth: width);
+      return painter.computeLineMetrics();
+    }
+
+    // Whether the last line, as it is set, is a single word.
+    bool stray() {
+      final last = painter
+          .getLineBoundary(TextPosition(
+              offset: words.length, affinity: TextAffinity.upstream))
+          .textInside(words)
+          .trim();
+      return !last.contains(RegExp('[ \u200b\u2013\u2014-]'));
+    }
+
+    try {
+      final fell = set(full);
+      final n = fell.length;
+      if (n < 2 || fell.last.width >= full / 3 || !stray()) return null;
+      if (fell.take(n - 1).any((line) => line.hardBreak)) return null;
+      final from = math.max(0, n - 4);
+      // The closest to full lines, and a last one that is not too short.
+      double cost(List<LineMetrics> lines) {
+        var sum = 10 * math.pow(math.max(0, full / 3 - lines.last.width), 2);
+        for (final line in lines.skip(from).take(n - 1 - from)) {
+          sum += math.pow(full - line.width, 2);
+        }
+        return sum.toDouble();
+      }
+
+      var least = double.infinity;
+      var lines = fell;
+      double? best;
+      for (var tries = 0; tries < 8; tries++) {
+        // Just too narrow for the widest line above the last.
+        final width =
+            lines.take(n - 1).map((line) => line.width).reduce(math.max) - .5;
+        lines = set(width);
+        if (lines.length != n) break;
+        if ([for (var i = 0; i < from; i++) lines[i].width - fell[i].width]
+            .any((moved) => moved.abs() > .01)) {
+          break;
+        }
+        final c = cost(lines);
+        if (c < least && !stray()) {
+          least = c;
+          best = width;
+        }
+        if (lines.last.width >= full / 3) break;
+      }
+      return best;
+    } finally {
+      painter.dispose();
+    }
+  }
+
+  @override
+  void performLayout() {
+    final c = constraints;
+    child!.layout(c, parentUsesSize: true);
+    final text = _textIn(child);
+    if (text != null && c.hasBoundedWidth) {
+      final width = _width(text);
+      if (width != null) {
+        child!.layout(c.copyWith(minWidth: 0, maxWidth: width),
+            parentUsesSize: true);
+      }
+    }
+    size = c.constrain(child!.size);
   }
 }

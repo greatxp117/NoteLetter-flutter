@@ -261,12 +261,9 @@ void main() {
               .first,
         )
         .color;
-    final ink = kitCoverCloth(null, kitCoverHash('d1') % 4, dark: false);
-    final sage = kitCoverCloth(
-      AppColors.shelfColor('sage-500', dark: false),
-      kitCoverHash('d1') % 4,
-      dark: false,
-    );
+    Color boundIn(String? name) =>
+        KitCloth.of(name).toned(kitCoverHash('d1')).cloth;
+    final ink = boundIn(null), sage = boundIn('sage-500');
 
     testWidgets('a source on a shelf takes its cloth from the scope', (
       tester,
@@ -291,16 +288,12 @@ void main() {
     });
 
     testWidgets('a cloth the host holds wins', (tester) async {
-      final teal = AppColors.shelfColor('teal-500', dark: false);
       await _pump(
         tester,
-        KitCoverLead(id: 'd1', type: 'pdf', shelf: teal),
+        const KitCoverLead(id: 'd1', type: 'pdf', shelf: 'teal-500'),
         homes: {'d1': 'sage-500'},
       );
-      expect(
-        clothOf(tester),
-        kitCoverCloth(teal, kitCoverHash('d1') % 4, dark: false),
-      );
+      expect(clothOf(tester), boundIn('teal-500'));
     });
   });
 

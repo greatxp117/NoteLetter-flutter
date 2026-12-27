@@ -73,7 +73,7 @@ void main() {
     final hint = find.textContaining('Turning this on sends the first session');
     expect(notice, findsOneWidget);
     expect(hint, findsOneWidget);
-    expect(_top(tester, find.text('OFF')),
+    expect(_top(tester, find.text('Off')),
         lessThanOrEqualTo(_top(tester, studyNow) + 12),
         reason: 'the switch leads the controls, as web\'s .st-sw does');
     expect(_top(tester, studyNow), lessThan(_top(tester, notice)),
@@ -110,14 +110,22 @@ void main() {
         findsOneWidget);
   });
 
-  testWidgets('the chip is sunken mono caps with a dot; the meter is 2 high in '
-      'the seal on the rule', (tester) async {
+  testWidgets('the chip is a small label with a dot, one neutral shell for '
+      'every status; the meter is 2 high in the seal on the rule',
+      (tester) async {
     await _pump(tester, _program());
-    final chip = tester.widget<Text>(find.text('ACTIVE'));
-    expect(chip.style?.fontFamily, AppTheme.fontMono);
-    expect(chip.style?.fontSize, 10);
-    final ctx = tester.element(find.text('ACTIVE'));
+    final chip = tester.widget<Text>(find.text('Active'));
+    expect(chip.style?.fontFamily, AppTheme.fontSans);
+    expect(chip.style?.fontSize, 12, reason: 'web --label-small');
+    final ctx = tester.element(find.text('Active'));
     final t = Tokens.of(ctx);
+    expect(chip.style?.color, t.fgMuted);
+    BoxDecoration shape(Finder f) =>
+        tester.widget<Container>(f).decoration! as BoxDecoration;
+    final drawn = find.descendant(
+        of: find.byType(KitStudyChip), matching: find.byType(Container));
+    expect(shape(drawn.first).color, t.hoverStrong);
+    expect(shape(drawn.last).color, t.positive, reason: 'active is the dot');
     final meter = find.byWidgetPredicate((w) =>
         w is Container &&
         w.constraints?.maxHeight == 2 &&

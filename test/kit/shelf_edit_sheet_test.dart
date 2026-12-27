@@ -336,8 +336,8 @@ void main() {
         .getTopLeft(find.descendant(of: _sheet, matching: find.text(t)))
         .dy;
     const order = [
-      'NAME', 'DESCRIPTION', 'COLOR', 'INSIDE', 'SUB-SHELVES', 'Laments', //
-      'New sub-shelf', 'IN YOUR LETTER', 'ALSO', 'Find sources for this shelf',
+      'Name', 'Description', 'Color', 'Inside', 'Sub-shelves', 'Laments', //
+      'New sub-shelf', 'In your letter', 'Also', 'Find sources for this shelf',
       'Delete shelf',
     ];
     for (var i = 1; i < order.length; i++) {

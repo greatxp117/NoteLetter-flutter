@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Kit §20.3 Shelves at add (5.73.0, ADR-238): the caps label, the §20 row of
+/// Kit §20.3 Shelves at add (5.73.0, ADR-238): the label, the §20 row of
 /// chips and `+ Shelf`, and the sentence, over a local choice. Nothing is written
 /// until the card adds, so a chip comes and goes at once. The sheet has one add,
 /// so [disabled] holds the row while it is in flight. At ten chosen the add control
@@ -15,9 +15,8 @@ struct ShelfRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("SHELVES")
-                .font(.mono(10))
-                .tracking(1.3)
+            Text("Shelves")
+                .font(.sans(13.5, weight: 550))
                 .foregroundStyle(Theme.fgSubtle)
             ShelfFlow(spacing: 5) {
                 ForEach(store.chosenShelves) { shelf in
@@ -35,7 +34,7 @@ struct ShelfRow: View {
 }
 
 /// Kit §20.4 Priority and pin at add (5.101.0, ADR-294; web
-/// `shared/AddPriority.jsx`), under §20.3 in the card: the caps label, §34's
+/// `shared/AddPriority.jsx`), under §20.3 in the card: the label, §34's
 /// switch in its priority variant (an outlined track, the chosen option on the
 /// solid fill), the sentence, and §6.10's check row. A draft: the switch moves
 /// with the press and the box ticks at once; the card reads [weight] when it
@@ -46,9 +45,8 @@ struct AddPriorityRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("PRIORITY")
-                .font(.mono(10))
-                .tracking(1.3)
+            Text("Priority")
+                .font(.sans(13.5, weight: 550))
                 .foregroundStyle(Theme.fgSubtle)
             HStack(spacing: 0) {
                 ForEach(AddWeight.choices, id: \.id) { c in
@@ -89,7 +87,7 @@ struct AddPriorityRow: View {
                         .foregroundStyle(weight.pin ? Theme.accent : Theme.fgSubtle)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Pin for the next letter")
-                            .font(.sans(14, weight: .medium))
+                            .font(.sans(14, weight: 500))
                             .foregroundStyle(Theme.fg)
                         Text("Jumps the queue, ahead of older passages.")
                             .font(.sans(13))
@@ -109,7 +107,7 @@ struct AddPriorityRow: View {
     }
 }
 
-/// §20's direct chip: a 6px dot in the shelf's colour, the border in that colour,
+/// §20's direct chip: a 6px dot in the shelf's color, the border in that color,
 /// the title, and a remove control that says what comes off.
 private struct ShelfChip: View {
     let shelf: Shelf
@@ -117,9 +115,9 @@ private struct ShelfChip: View {
     let onRemove: () -> Void
 
     var body: some View {
-        let colour = Theme.shelfColor(shelf.color)
+        let color = Theme.shelfColor(shelf.color)
         HStack(spacing: 0) {
-            ShelfDot(size: 6, color: colour)
+            ShelfDot(size: 6, color: color)
             Text(shelf.title)
                 .font(.sans(11))
                 .foregroundStyle(Theme.fg)
@@ -144,7 +142,7 @@ private struct ShelfChip: View {
         .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(Theme.surface))
         .overlay(
             RoundedRectangle(cornerRadius: 5, style: .continuous)
-                .stroke(colour ?? Theme.borderStrong, lineWidth: 1)
+                .stroke(color ?? Theme.borderStrong, lineWidth: 1)
         )
     }
 }
@@ -176,7 +174,7 @@ private struct ShelfAddControl: View {
     }
 }
 
-/// A shelf's dot: its stored colour with the hairline every swatch carries (§6.2).
+/// A shelf's dot: its stored color with the hairline every swatch carries (§6.2).
 struct ShelfDot: View {
     let size: CGFloat
     let color: Color?

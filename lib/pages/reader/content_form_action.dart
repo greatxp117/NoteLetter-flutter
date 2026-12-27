@@ -58,20 +58,8 @@ class ContentFormAction extends StatelessWidget {
       context,
       danger: true,
       title: _isRecipe ? 'Restore the full text?' : 'Reduce this to the recipe?',
-      bodyWidget: Builder(
-        builder: (ctx) => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final line in supersessionLines(
-                isRecipe: _isRecipe, edited: edited, inStudy: inStudy))
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Text(line, style: KitText.meta(ctx)),
-              ),
-          ],
-        ),
-      ),
+      bodyWidget: SupersessionBody(supersessionLines(
+          isRecipe: _isRecipe, edited: edited, inStudy: inStudy)),
       confirmLabel: _isRecipe ? 'Restore full text' : 'Reduce to recipe',
       cancelLabel: 'Keep it as it is',
       onConfirm: () async {

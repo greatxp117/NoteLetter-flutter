@@ -117,7 +117,7 @@ void main() {
     expect(find.text('Nothing of that kind yet.'), findsNothing,
         reason: 'nor does a refused feed claim there is nothing of a kind');
     expect(find.text('No activity yet.'), findsNothing);
-    expect(find.text('ACTIVITY\u00a0· — EVENTS'), findsOneWidget,
+    expect(find.text('Activity\u00a0· — events'), findsOneWidget,
         reason: 'the folio\'s figure is unmeasured, never a zero');
     expect(find.textContaining('permission-denied'), findsOneWidget,
         reason: "§14 PARTS — the server's own sentence, quoted");
@@ -139,7 +139,7 @@ void main() {
         reason: 'web draws §14.1 alone, in the region the feed would fill');
     expect(find.byType(KitSectionHead), findsNothing,
         reason: 'no day section counts what the folio calls unmeasured');
-    expect(find.text('ACTIVITY\u00a0· — EVENTS'), findsOneWidget);
+    expect(find.text('Activity\u00a0· — events'), findsOneWidget);
   });
 
   // Direction D (F-145, screens/activity.md §Composition): an answered feed

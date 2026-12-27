@@ -174,7 +174,7 @@ Finder _link(String label) => find.widgetWithText(KitSettingLink, label);
 /// An organized folder's rescan — the reference's `.proc-cancel` icon control,
 /// its title `Rescan this folder` carrying the wait (`· m:ss`), F-90 (6).
 Finder _folderRescan([String suffix = '']) => find.byWidgetPredicate(
-    (w) => w is KitIconButton && w.tooltip == 'Rescan this folder$suffix');
+    (w) => w is KitFolderRescan && w.tooltip == 'Rescan this folder$suffix');
 
 void main() {
   // The registry's clock, moved by hand: `testWidgets` fakes timers but not

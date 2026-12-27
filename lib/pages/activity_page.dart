@@ -367,11 +367,11 @@ typedef _Kind = ({
 /// The glyph follows web `activityKinds.jsx`: its `IcoAlert` is the TRIANGLE
 /// (`warning_amber_rounded`, the kit's own alert), never the circled `!` this
 /// table drew for all thirteen until 2026-10-05; its `IcoSend` is a right
-/// arrow, never a paper plane.
+/// arrow, never a paper plane. `web_icons_test.dart` holds every row to it.
 const _kinds = <String, _Kind>{
   // ── processing — the document pipeline ─────────────────────────────────────
   'doc_indexed': (family: 'processing', chip: 'Indexed', icon: Icons.check),
-  'doc_processing_note': (family: 'processing', chip: 'Note', icon: Icons.notes_outlined),
+  'doc_processing_note': (family: 'processing', chip: 'Note', icon: Icons.title),
   'doc_processing_failed': (family: 'processing', chip: 'Failed', icon: Icons.warning_amber_rounded),
   'doc_indexing_failed': (family: 'processing', chip: 'Failed', icon: Icons.warning_amber_rounded),
   'doc_skipped': (family: 'processing', chip: 'Skipped', icon: Icons.close),
@@ -381,28 +381,28 @@ const _kinds = <String, _Kind>{
 
   // ── sources — services, imports, cloud organization ────────────────────────
   'service_connected': (family: 'sources', chip: 'Connected', icon: Icons.link),
-  'service_disconnected': (family: 'sources', chip: 'Disconnected', icon: Icons.link_off),
-  'sync_session': (family: 'sources', chip: 'Synced', icon: Icons.sync),
+  'service_disconnected': (family: 'sources', chip: 'Disconnected', icon: Icons.link),
+  'sync_session': (family: 'sources', chip: 'Synced', icon: Icons.restart_alt),
   'cloud_sync_failed': (family: 'sources', chip: 'Sync failed', icon: Icons.warning_amber_rounded),
   // 5.99.0 (ADR-292, INV-45): a capture that was not filed; no document, so no link.
   'capture_refused': (family: 'sources', chip: 'Not added', icon: Icons.warning_amber_rounded),
   'plan_limit_reached': (family: 'sources', chip: 'Plan limit', icon: Icons.warning_amber_rounded),
   'integration_reconnect_required': (family: 'sources', chip: 'Reconnect', icon: Icons.warning_amber_rounded),
-  'organization_move': (family: 'sources', chip: 'Moved', icon: Icons.drive_file_move_outlined),
-  'organization_placement': (family: 'sources', chip: 'Filed', icon: Icons.drive_file_move_outlined),
+  'organization_move': (family: 'sources', chip: 'Moved', icon: Icons.archive_outlined),
+  'organization_placement': (family: 'sources', chip: 'Filed', icon: Icons.archive_outlined),
   'organization_error': (family: 'sources', chip: 'Organizing', icon: Icons.warning_amber_rounded),
   'organization_scope_denied': (family: 'sources', chip: 'Permission', icon: Icons.warning_amber_rounded),
   'readme_written': (family: 'sources', chip: 'README', icon: Icons.description_outlined),
-  'reorg_executed': (family: 'sources', chip: 'Reorganized', icon: Icons.folder_open_outlined),
+  'reorg_executed': (family: 'sources', chip: 'Reorganized', icon: Icons.archive_outlined),
 
   // ── letters — everything outbound ──────────────────────────────────────────
-  'newsletter_sent': (family: 'letters', chip: 'Letter', icon: Icons.mail_outlined),
+  'newsletter_sent': (family: 'letters', chip: 'Letter', icon: Icons.mail_outline),
   'newsletter_delivery_failed': (family: 'letters', chip: 'Not delivered', icon: Icons.warning_amber_rounded),
   'newsletter_delivery_delayed': (family: 'letters', chip: 'Still sending', icon: Icons.arrow_forward),
-  'newsletter_unsubscribed': (family: 'letters', chip: 'Unsubscribed', icon: Icons.unsubscribe_outlined),
-  'scripture_emails_off': (family: 'letters', chip: 'Readings email off', icon: Icons.unsubscribe_outlined),
-  'scripture_newsletter_sent': (family: 'letters', chip: 'Readings', icon: Icons.menu_book_outlined),
-  'scripture_newsletter_empty': (family: 'letters', chip: 'Readings', icon: Icons.menu_book_outlined),
+  'newsletter_unsubscribed': (family: 'letters', chip: 'Unsubscribed', icon: Icons.mail_outline),
+  'scripture_emails_off': (family: 'letters', chip: 'Readings email off', icon: Icons.mail_outline),
+  'scripture_newsletter_sent': (family: 'letters', chip: 'Readings', icon: Icons.book_outlined),
+  'scripture_newsletter_empty': (family: 'letters', chip: 'Readings', icon: Icons.book_outlined),
   'scripture_newsletter_email_failed': (family: 'letters', chip: 'Readings email', icon: Icons.warning_amber_rounded),
   'scripture_delivery_failed': (family: 'letters', chip: 'Not delivered', icon: Icons.warning_amber_rounded),
   'scripture_delivery_delayed': (family: 'letters', chip: 'Still sending', icon: Icons.arrow_forward),
@@ -413,7 +413,7 @@ const _kinds = <String, _Kind>{
   'study_session_failed': (family: 'study', chip: 'Study failed', icon: Icons.warning_amber_rounded),
   'study_session_email_failed': (family: 'study', chip: 'Study email', icon: Icons.arrow_forward),
   'study_material_low': (family: 'study', chip: 'Material low', icon: Icons.speed_outlined),
-  'study_emails_off': (family: 'study', chip: 'Study email off', icon: Icons.unsubscribe_outlined),
+  'study_emails_off': (family: 'study', chip: 'Study email off', icon: Icons.mail_outline),
   'study_items_retired': (family: 'study', chip: 'Retired', icon: Icons.history),
   'study_delivery_failed': (family: 'study', chip: 'Not delivered', icon: Icons.warning_amber_rounded),
   'study_delivery_delayed': (family: 'study', chip: 'Still sending', icon: Icons.arrow_forward),
@@ -422,11 +422,11 @@ const _kinds = <String, _Kind>{
   'shelf_split': (family: 'library', chip: 'Split', icon: Icons.call_split),
   // Background tasks (4.101.0, ADR-136) — the vocab gate's CLIENT-SHORT
   // direction; the task surfaces themselves are QUEUE F-72.
-  'shelf_deleted': (family: 'library', chip: 'Deleted', icon: Icons.delete_outline),
+  'shelf_deleted': (family: 'library', chip: 'Deleted', icon: Icons.close),
   'review_ready': (family: 'library', chip: 'Ready for review', icon: Icons.inbox_outlined),
-  'task_finished': (family: 'library', chip: 'Finished', icon: Icons.check_circle_outline),
+  'task_finished': (family: 'library', chip: 'Finished', icon: Icons.check),
   'task_failed': (family: 'library', chip: 'Failed', icon: Icons.warning_amber_rounded),
-  'support_reply': (family: 'library', chip: 'Support', icon: Icons.support_agent_outlined),
+  'support_reply': (family: 'library', chip: 'Support', icon: Icons.headset_outlined),
   'search_synthesized': (family: 'library', chip: 'Arranged', icon: Icons.auto_awesome_outlined),
 };
 

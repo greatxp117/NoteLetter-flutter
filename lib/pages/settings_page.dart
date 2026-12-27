@@ -407,7 +407,7 @@ class ScriptureSettingsPage extends StatelessWidget {
       builder: (context, on, _) => KitRowList(
         rows: [
           KitSettingRow(
-            icon: Icons.menu_book_outlined,
+            icon: Icons.book_outlined,
             title: 'Verse search',
             description:
                 'Turns a citation like Mt 16:24-28 into a verse-by-verse '
@@ -654,7 +654,7 @@ class _PlanRowState extends State<_PlanRow> {
     final summary = planSummary(_status);
     final err = _err;
     return KitSettingRow(
-      icon: Icons.menu_book_outlined,
+      icon: Icons.book_outlined,
       title: summary.title,
       description: summary.description,
       trailing: [

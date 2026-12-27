@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' show ValueListenable, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_html/flutter_html.dart';
@@ -11,6 +13,7 @@ import 'kit_cards.dart' show KitPassageAction;
 import 'kit_controls.dart';
 import 'kit_failure.dart' show KitFailureInline;
 import 'kit_d_parts.dart' show KitD;
+import 'kit_dash.dart';
 import 'kit_leave.dart';
 import 'kit_lift.dart';
 import 'kit_pdf_stage.dart';
@@ -154,26 +157,10 @@ class KitOverlaySheet extends StatelessWidget {
     assert(navigator == null || !phoneSheet,
         'a docked sheet opens on the root navigator');
     if (phoneSheet && KitD.phone(context)) {
-      return showModalBottomSheet<void>(
+      return showKitSheet<void>(
         context: context,
-        // Over the whole screen, as §15's scrim and web's are: on the shell's
-        // own navigator the sheet sat between the app header and a live tab
-        // bar (kit §30: an open overlay's scrim covers the bar), and the
-        // shorter space clipped its body.
-        useRootNavigator: true,
-        isScrollControlled: true,
-        useSafeArea: true,
         enableDrag: holding == null,
-        backgroundColor: Colors.transparent,
-        elevation: 0,
         barrierColor: Tokens.of(context).scrim,
-        // §40 *Leaving*: up from the foot, and back down to it.
-        sheetAnimationStyle: AnimationStyle(
-          duration: KitD.dur(context, AppMotion.durSlow),
-          reverseDuration: KitD.dur(context, AppMotion.durSlow),
-          curve: AppMotion.easeQuill,
-          reverseCurve: kitLeaveCurve,
-        ),
         builder: (ctx) => KitOverlaySheet(
           icon: icon,
           title: title,
@@ -238,6 +225,7 @@ class KitOverlaySheet extends StatelessWidget {
     final t = Tokens.of(context);
     final size = MediaQuery.sizeOf(context);
     const top = BorderRadius.vertical(top: Radius.circular(AppRadius.xl));
+    final sub = AppTheme.sans(fontSize: 13, height: 24 / 13, color: t.fgMuted);
 
     final panel = Container(
           decoration: BoxDecoration(
@@ -271,65 +259,73 @@ class KitOverlaySheet extends StatelessWidget {
                   ),
                 ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 12, 12),
-                // `.qa-head` is `align-items: flex-start`: a subtitle that
-                // wraps grows DOWN from the mark, it does not re-centre it.
+                // `.qa-head`'s 18/20/15. The close control is 34 across to
+                // web's 30, so it takes 2 of the room above it and at its
+                // side; the mark and the words bring theirs back.
+                padding: const EdgeInsets.fromLTRB(20, 16, 18, 15),
+                // `align-items: flex-start`: a subtitle that wraps grows DOWN
+                // from the mark, it does not re-center it.
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (mark) ...[
-                      lead ??
-                          Container(
-                            width: 36,
-                            height: 36,
-                            decoration: BoxDecoration(
-                              color: t.accentSoft,
-                              borderRadius: AppRadius.smR,
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: lead ??
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: t.accentSoft,
+                                borderRadius: AppRadius.smR,
+                              ),
+                              // `.qa-mark` draws its glyph at --seal, not
+                              // --accent-text (the same value today, the wrong
+                              // name — F-81 (6)).
+                              child: KitGlyph(icon, size: 18, color: t.seal),
                             ),
-                            // `.qa-mark` draws its glyph at --seal, not
-                            // --accent-text (the same value today, the wrong
-                            // name — F-81 (6)).
-                            child: KitGlyph(icon, size: 18, color: t.seal),
-                          ),
-                      const SizedBox(width: 12),
+                      ),
+                      const SizedBox(width: 13),
                     ],
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // `.qa-title` serif 21/1.1 600 and `.qa-sub` sans
-                          // 13 at `--fg-muted`, 3px under it. Both WRAP on the
-                          // web: a one-line ellipsis cut "Fill <shelf>"'s
-                          // subtitle mid-sentence on a phone.
-                          Text(title,
-                              style: AppTheme.serif(
-                                SerifRole.heading,
-                                t,
-                                fontSize: 21,
-                                height: 1.1,
-                                color: t.fg,
-                              )),
-                          if (subtitle != null) ...[
-                            const SizedBox(height: 3),
-                            if (subtitleAction == null)
-                              Text(subtitle,
-                                  style: KitText.ui(context, color: t.fgMuted))
-                            else
-                              Text.rich(
-                                TextSpan(text: '$subtitle ', children: [
-                                  WidgetSpan(
-                                    alignment: PlaceholderAlignment.middle,
-                                    child: subtitleAction!,
-                                  ),
-                                ]),
-                                style: KitText.ui(context, color: t.fgMuted),
-                              ),
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // `.qa-title` serif 21/1.1 and `.qa-sub` sans 13 on
+                            // the page's 24 line, 3 under it. Both WRAP on the
+                            // web: a one-line ellipsis cut "Fill <shelf>"'s
+                            // subtitle mid-sentence on a phone.
+                            Text(title,
+                                style: AppTheme.serif(
+                                  SerifRole.heading,
+                                  t,
+                                  fontSize: 21,
+                                  height: 1.1,
+                                  color: t.fg,
+                                )),
+                            if (subtitle != null) ...[
+                              const SizedBox(height: 3),
+                              if (subtitleAction == null)
+                                Text(subtitle, style: sub)
+                              else
+                                Text.rich(
+                                  TextSpan(text: '$subtitle ', children: [
+                                    WidgetSpan(
+                                      alignment: PlaceholderAlignment.middle,
+                                      child: subtitleAction!,
+                                    ),
+                                  ]),
+                                  style: sub,
+                                ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 11),
                     KitIconButton(
                       Icons.close,
                       tooltip: 'Close',
@@ -359,11 +355,12 @@ class KitOverlaySheet extends StatelessWidget {
         );
 
     if (docked) {
-      // The keyboard lifts the sheet, so the link field stays in view.
+      // The keyboard lifts the sheet, so the link field stays in view. It may
+      // take all but 6 of a hundred of the screen (`.at-foot`'s `6vh`).
       return Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: size.height * heightFactor),
+          constraints: BoxConstraints(maxHeight: size.height * .94),
           child: panel,
         ),
       );
@@ -371,7 +368,7 @@ class KitOverlaySheet extends StatelessWidget {
 
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      insetPadding: _panelInset(context),
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -384,15 +381,30 @@ class KitOverlaySheet extends StatelessWidget {
   }
 }
 
+/// Where a floating panel stands (web `.qs-backdrop`: `11vh 20px 20px`, on a
+/// phone `8vh 12px 12px`), from the top of the screen as web's is. While the
+/// keyboard is up the panel moves into the room over it, so a form keeps the
+/// height it can.
+EdgeInsets _panelInset(BuildContext context) {
+  final phone = KitD.phone(context);
+  final side = phone ? 12.0 : 20.0;
+  if (MediaQuery.viewInsetsOf(context).bottom > 0) return EdgeInsets.all(side);
+  final h = MediaQuery.sizeOf(context).height;
+  // The route already stands under the status bar.
+  final bar = MediaQueryData.fromView(View.of(context)).padding.top;
+  final top = math.max(side, h * (phone ? .08 : .11) - bar);
+  return EdgeInsets.fromLTRB(side, top, side, side);
+}
+
 /// A §15 sheet's body that is a form: its fields one under another at the
-/// sheet's padding (16, and 18 under the last).
+/// sheet's padding (`.qa-body`, 16 and 20).
 class KitSheetForm extends StatelessWidget {
   final List<Widget> children;
   const KitSheetForm({super.key, required this.children});
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
@@ -411,7 +423,7 @@ class KitSheetFoot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
@@ -431,7 +443,7 @@ class KitSheetFoot extends StatelessWidget {
 /// Its head is its own eyebrow, so it shares §15's scrim and the panel's
 /// ground, and nothing of `.qa-head`.
 ///
-/// The scrim is `.qs-backdrop`'s: `rgba(11,13,19,.42)` ([Tokens.scrimSheet]),
+/// The scrim is `.qs-backdrop`'s: `rgba(11,13,19,.42)` ([Tokens.scrim]),
 /// **blurred 3px**, closing on press and on Esc, the panel top-aligned. The
 /// panel is web's: `--surface`, 1px `--border`, `--r-xl`, `--shadow-3`,
 /// padding 24, at most [width] wide and [heightFactor] of the screen high,
@@ -461,7 +473,7 @@ class KitScrimPanel extends StatelessWidget {
       showKitDialog<void>(
         context: navigator?.context ?? context,
         useRootNavigator: navigator == null,
-        barrierColor: Tokens.of(context).scrimSheet,
+        barrierColor: Tokens.of(context).scrim,
         builder: builder,
       );
 
@@ -470,7 +482,7 @@ class KitScrimPanel extends StatelessWidget {
     final t = Tokens.of(context);
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      insetPadding: _panelInset(context),
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -545,7 +557,7 @@ KitStage kitStageFor({String? type, String? mimeType}) {
 /// to the panel that composes this one, which is why the reader shows both and
 /// a processing tray shows only this.
 class KitSourceFileView extends StatelessWidget {
-  /// The toolbar's leading text: the document title, in the mono face.
+  /// The toolbar's leading text: the document title.
   final String title;
 
   /// The signed URL. Never null here — a null URL is a **state** the composing
@@ -610,7 +622,7 @@ class KitSourceFileView extends StatelessWidget {
                   child: Text(
                     title,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTheme.mono(fontSize: 13, color: t.fg),
+                    style: AppTheme.sans(fontSize: 13, color: t.fg),
                   ),
                 ),
                 if (onDownload != null)
@@ -899,7 +911,7 @@ class _KitSourceSetGalleryState extends State<KitSourceSetGallery> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                const Eyebrow('Pages'),
+                const KitLabel('Pages'),
                 Text(count,
                     style: TextStyle(
                         fontFamily: AppTheme.fontSans,
@@ -1178,7 +1190,7 @@ class _Tile extends StatelessWidget {
         Row(
           children: [
             Text('${index + 1}',
-                style: AppTheme.mono(fontSize: 11, color: t.fgSubtle)),
+                style: KitText.count(context, fontSize: 11)),
             const SizedBox(width: 6),
             Expanded(
               child: Text(member.name,
@@ -1289,11 +1301,7 @@ class _DashedBorderPainter extends BoxPainter {
       ..color = d.color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
-    for (final metric in path.computeMetrics()) {
-      for (var at = 0.0; at < metric.length; at += 7) {
-        canvas.drawPath(metric.extractPath(at, at + 4), paint);
-      }
-    }
+    drawDashed(canvas, path, paint);
   }
 }
 
@@ -1344,7 +1352,7 @@ class KitExtractionPreview extends StatelessWidget {
                   child: Text(
                     title,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTheme.mono(fontSize: 13, color: t.fg),
+                    style: AppTheme.sans(fontSize: 13, color: t.fg),
                   ),
                 ),
                 if (onOpenLive != null)
@@ -1425,7 +1433,7 @@ class KitExtractionPreview extends StatelessWidget {
 
 /// The extraction as plain text, exactly as stored (`.orig-raw`, F-185):
 /// collapsed — the same words as the render above, offered for checking
-/// rather than reading. The summary is the [label] in mono caps with the
+/// rather than reading. The summary is the [label] with the
 /// measured word count beside it; open, the [note] and the text on
 /// `--surface-sunken` in mono 12.5/21, capped at 520 and scrolled. Draws
 /// nothing for a text with no words.
@@ -1477,13 +1485,13 @@ class _KitRawTextState extends State<KitRawText> {
                 textBaseline: TextBaseline.alphabetic,
                 children: [
                   Text(_open ? '▾' : '▸',
-                      style: KitText.capsLabel(context, color: t.fgSubtle)),
+                      style: KitText.label(context, color: t.fgSubtle)),
                   const SizedBox(width: 10),
-                  Text(widget.label.toUpperCase(),
-                      style: KitText.capsLabel(context)),
+                  Text(widget.label,
+                      style: KitText.label(context)),
                   const SizedBox(width: 10),
                   Text('$words ${words == 1 ? 'word' : 'words'}',
-                      style: KitText.monoMeta(context, letterSpacing: 0)),
+                      style: KitText.count(context)),
                 ],
               ),
             ),

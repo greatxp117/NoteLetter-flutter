@@ -132,18 +132,21 @@ void main() {
     expect(find.descendant(of: barBack, matching: find.text('The library')),
         findsOneWidget,
         reason: 'the bar\'s way back');
-    expect(find.text('THE LIBRARY'), findsNothing);
-    expect(find.textContaining('ADD A SOURCE'), findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byType(KitMasthead), matching: find.text('The library')),
+        findsNothing);
+    expect(find.textContaining('Add a source'), findsOneWidget);
     expect(find.text('Add to Your Library'), findsOneWidget);
     expect(find.text(AddSourcePage.stand), findsOneWidget);
     // No tools but Search: no page action, no settings.
     expect(KitPageTools.instance.action, isNull);
     expect(KitPageTools.instance.settings, isNull);
     // The sheet: what the library takes, both size rows, and Also.
-    expect(find.text('WHAT YOU CAN ADD'), findsOneWidget);
-    expect(find.text('EACH UP TO'), findsOneWidget);
+    expect(find.text('What you can add'), findsOneWidget);
+    expect(find.text('Each up to'), findsOneWidget);
     expect(find.text('100 MB'), findsOneWidget);
-    expect(find.text('A VIDEO UP TO'), findsOneWidget);
+    expect(find.text('A video up to'), findsOneWidget);
     expect(find.text('2 GB'), findsOneWidget);
     expect(find.text('Go to the library'), findsOneWidget);
     expect(find.text('What can I add?'), findsOneWidget);
@@ -186,29 +189,26 @@ void main() {
     // names the section the reader is in too, once the title has gone under
     // the bar (kit §30.1, ADR-309).
     await showBarLine(tester);
-    expect(
-        find.descendant(
-            of: find.byType(KitScrollView), matching: find.text('Just added')),
-        findsOneWidget);
+    expect(find.widgetWithText(KitSectionHead, 'Just added'), findsOneWidget);
     expect(
         find.descendant(
             of: find.byKey(const ValueKey('d-peek')),
             matching: find.text('Just added')),
         findsOneWidget);
-    expect(find.text('0 OF 1 READY'), findsOneWidget);
+    expect(find.widgetWithText(KitSectionHead, '0 of 1 ready'), findsOneWidget);
     expect(find.byType(ProcessingRow), findsOneWidget);
     expect(find.byType(KitLibProcRow), findsOneWidget);
     expect(find.text('Before'), findsNothing);
     expect(find.text('Go to library →'), findsOneWidget);
     // The sheet says it too.
-    expect(find.text('JUST ADDED'), findsOneWidget);
-    expect(find.text('BEING READ'), findsOneWidget);
+    expect(find.widgetWithText(KitDLabel, 'Just added'), findsOneWidget);
+    expect(find.text('Being read'), findsOneWidget);
 
     await deliver(tester, [
       _doc('n1', 'complete', title: 'Before'),
       _doc('n2', 'complete', title: 'Now'),
     ]);
-    expect(find.text('1 OF 1 READY'), findsOneWidget);
+    expect(find.widgetWithText(KitSectionHead, '1 of 1 ready'), findsOneWidget);
     expect(find.byType(ProcessingRow), findsNothing);
     expect(find.byType(KitRegisterRow), findsOneWidget);
     expect(find.text('Now'), findsOneWidget);
@@ -222,7 +222,7 @@ void main() {
     await pump(tester, shelves: const [reading]);
     await deliver(tester, const []);
     final linkRow = tester.getTopLeft(find.text('Add link')).dy;
-    expect(tester.getTopLeft(find.text('SHELVES')).dy, greaterThan(linkRow));
+    expect(tester.getTopLeft(find.text('Shelves')).dy, greaterThan(linkRow));
     expect(find.text('Optional. NoteLetter still adds its own as it reads.'),
         findsOneWidget);
 
@@ -256,8 +256,8 @@ void main() {
       'they stood, and neither at Default and off (5.101.0)', (tester) async {
     await pump(tester);
     await deliver(tester, const []);
-    expect(tester.getTopLeft(find.text('PRIORITY')).dy,
-        greaterThan(tester.getTopLeft(find.text('SHELVES')).dy));
+    expect(tester.getTopLeft(find.text('Priority')).dy,
+        greaterThan(tester.getTopLeft(find.text('Shelves')).dy));
     expect(find.text(KitAddPriority.sentence), findsOneWidget);
 
     Future<void> add(String url) async {

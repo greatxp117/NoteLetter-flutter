@@ -58,9 +58,10 @@ void main() {
       final src = _read(e.key);
       expect(src, contains('KitCoverLead('));
       if (e.value == 'row') {
+        // `row` by name is only a card holding the lead's column.
         expect(
-          src,
-          isNot(contains('KitCoverLeadSize.')),
+          RegExp(r'KitCoverLeadSize\.(?!row\.width\b)').hasMatch(src),
+          isFalse,
           reason: 'a row host draws the default, 30',
         );
       } else {

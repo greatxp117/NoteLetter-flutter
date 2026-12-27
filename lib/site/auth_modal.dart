@@ -182,15 +182,25 @@ class _AuthModalState extends State<AuthModal> {
               maxWidth: split ? 880 : 440,
               maxHeight: size.height * 0.92,
             ),
-            child: Material(
+            // `0 40px 90px rgba(0,0,0,.28)`.
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: AppRadius.nestR(AppRadius.md, 4),
+                boxShadow: [
+                  BoxShadow(
+                    color: t.scrim.withValues(alpha: 0.28),
+                    offset: const Offset(0, 40),
+                    blurRadius: 90,
+                  ),
+                ],
+              ),
+              child: Material(
               color: t.bg,
               shape: RoundedRectangleBorder(
                 borderRadius: AppRadius.nestR(AppRadius.md, 4),
                 side: BorderSide(color: t.rule),
               ),
               clipBehavior: Clip.antiAlias,
-              elevation: 24,
-              shadowColor: AppShadows.ink(0.5),
               // One scroll view around both halves: a scroll view has no
               // intrinsic height, so it cannot sit inside the IntrinsicHeight
               // that lets the editorial half match the form's.
@@ -207,6 +217,7 @@ class _AuthModalState extends State<AuthModal> {
                       )
                     : _form(t),
               ),
+            ),
             ),
           ),
         ),
@@ -364,12 +375,7 @@ class _ModalType {
     fontSize: 13.5,
     color: t.fgMuted,
   );
-  TextStyle get label => TextStyle(
-    fontFamily: AppTheme.fontMono,
-    fontSize: 11,
-    letterSpacing: 0.06 * 11,
-    color: t.fgSubtle,
-  );
+  TextStyle get label => AppTheme.label(t.fgSubtle);
   TextStyle get input =>
       TextStyle(fontFamily: AppTheme.fontSans, fontSize: 14, color: t.fg);
   TextStyle get small => TextStyle(
@@ -385,12 +391,7 @@ class _ModalType {
     fontSize: 12.5,
     color: t.fgSubtle,
   );
-  TextStyle get legal => TextStyle(
-    fontFamily: AppTheme.fontMono,
-    fontSize: 11.5,
-    height: 1.5,
-    color: t.fgSubtle,
-  );
+  TextStyle get legal => AppTheme.labelSmall(t.fgSubtle);
 }
 
 /// The left half — a quotation under `On reading`, the reference's copy verbatim.
@@ -418,10 +419,7 @@ class _Editorial extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 28),
-          Text(
-            'On reading'.toUpperCase(),
-            style: SiteType(t).asideEyebrow,
-          ),
+          Text('On reading', style: AppTheme.label(t.fgMuted)),
           const SizedBox(height: 14),
           Container(
             decoration: BoxDecoration(
@@ -580,7 +578,7 @@ class _GoogleRow extends StatelessWidget {
   }
 }
 
-/// `AuthField` — a caps label over an icon-led well.
+/// `AuthField` — a label over an icon-led field.
 class _Field extends StatelessWidget {
   final String label;
   final IconData icon;
@@ -607,13 +605,13 @@ class _Field extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(label.toUpperCase(), style: type.label),
+        Text(label, style: type.label),
         const SizedBox(height: 6),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
             color: t.surface,
-            border: Border.all(color: t.rule),
+            border: Border.all(color: t.borderStrong),
             borderRadius: AppRadius.controlR(44),
           ),
           child: Row(
@@ -812,7 +810,7 @@ class _LetterOptIn extends StatelessWidget {
   }
 }
 
-/// The ink submit — `--ink` on `--bg`, which flip together.
+/// The submit, filled in ink.
 class _Submit extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -826,7 +824,7 @@ class _Submit extends StatelessWidget {
     return Opacity(
       opacity: onPressed == null ? AppSpacing.heldOpacity : 1,
       child: Material(
-        color: t.fg,
+        color: t.solid,
         borderRadius: AppRadius.smR,
         child: InkWell(
           onTap: onPressed,
@@ -842,15 +840,15 @@ class _Submit extends StatelessWidget {
                     fontFamily: AppTheme.fontSans,
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
-                    color: t.bg,
+                    color: t.solidFg,
                   ),
                 ),
                 // §6.1 Busy: the mark stands in for the trailing arrow.
                 if (busy)
-                  KitBusyMark(size: 14, color: t.bg)
+                  KitBusyMark(size: 14, color: t.solidFg)
                 else ...[
                   const SizedBox(width: 8),
-                  Icon(Icons.arrow_forward, size: 13, color: t.bg),
+                  Icon(Icons.arrow_forward, size: 13, color: t.solidFg),
                 ],
               ],
             ),

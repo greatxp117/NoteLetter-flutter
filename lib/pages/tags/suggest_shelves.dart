@@ -197,11 +197,8 @@ class SuggestAsk extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('WHAT DO YOU READ ABOUT?',
-            style: KitText.capsLabel(context,
-                color: Tokens.of(context).fgSubtle,
-                fontSize: 10,
-                letterSpacing: 0.1)),
+        Text('What do you read about?',
+            style: KitText.label(context, color: Tokens.of(context).fgSubtle)),
         const SizedBox(height: 6),
         KitTextField(
           key: const ValueKey('suggest-purpose'),
@@ -267,7 +264,8 @@ class SuggestReview extends StatelessWidget {
     final t = Tokens.of(context);
     final lede = KitText.reviewLede(context);
     final em = KitText.reviewEm(context);
-    final sub = KitText.ui(context, color: t.fgMuted);
+    // `.bf-sub`, 13 on the page's own 24 line.
+    final sub = KitText.ui(context, color: t.fgMuted, height: 24);
     final have = s.existing.join(' · ');
     if (s.tags.isEmpty) {
       final already = s.existing.isNotEmpty;
@@ -324,7 +322,8 @@ class SuggestReview extends StatelessWidget {
             ),
           ),
         if (s.existing.isNotEmpty) ...[
-          const SizedBox(height: 14),
+          // `.bf-note`: the column's 14 and 6 of its own.
+          const SizedBox(height: 20),
           Text('Also suggested, and already on your shelves: $have.',
               style: sub.copyWith(height: 1.4)),
         ],
@@ -475,9 +474,7 @@ class _SuggestShelvesBodyState extends State<SuggestShelvesBody> {
   Widget build(BuildContext context) {
     if (_s.phase == SuggestPhase.review) {
       final n = _s.chosen.length;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
+      return KitSheetForm(
         children: [
           SuggestReview(s: _s, disabled: _creating),
           if (_s.tags.isNotEmpty && widget.canBackfill) ...[
@@ -514,9 +511,7 @@ class _SuggestShelvesBodyState extends State<SuggestShelvesBody> {
         ],
       );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
+    return KitSheetForm(
       children: [
         SuggestAsk(s: _s, actions: [
           KitButton.ghost('Cancel', onPressed: widget.close),

@@ -28,13 +28,7 @@ import 'package:flutter_app/widgets/kit/kit.dart';
 
 Future<void> _loadFonts() async {
   const faces = {
-    'Geist': [
-      'Geist-Light.ttf',
-      'Geist-Regular.ttf',
-      'Geist-Medium.ttf',
-      'Geist-SemiBold.ttf',
-      'Geist-Bold.ttf',
-    ],
+    'Geist': ['Geist-Variable.ttf'],
     'Geist Mono': ['GeistMono-Regular.ttf', 'GeistMono-Medium.ttf'],
     'Source Serif 4': [
       'SourceSerif4-Variable.ttf',
@@ -224,7 +218,7 @@ void main() {
         // Four sorts share one line under the label.
         expect({for (final s in sorts) top(tester, s)}.length, 1);
         expect(top(tester, 'Recent'),
-            greaterThan(top(tester, 'ORDER BY') + 8));
+            greaterThan(top(tester, 'Order by') + 8));
       });
     }
   });
@@ -321,8 +315,8 @@ void main() {
           ),
         );
         expect(tester.takeException(), isNull);
-        final lead = find.text('THE LETTER · NO. 3');
-        final figs = find.text('3 PASSAGES · ~3 MIN READ');
+        final lead = find.text('The letter · No. 3');
+        final figs = find.text('3 passages · ~3 min read');
         expect(cut(tester, figs), isFalse);
         expect(tester.getTopLeft(figs).dy,
             greaterThan(tester.getTopLeft(lead).dy),
@@ -347,7 +341,7 @@ void main() {
           tester,
           w,
           KitHeroCard(
-            title: 'A *Letter*',
+            title: 'A letter',
             marker: 'Thu 10 Sep',
             standfirst: 'Three passages found each other today.',
             stats: const [KitStat('3', 'Passages'), KitStat('12', 'Found')],

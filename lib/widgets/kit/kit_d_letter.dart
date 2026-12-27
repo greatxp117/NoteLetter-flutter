@@ -183,6 +183,45 @@ List<KitLetterSection> kitLetterSections(Newsletter? letter) {
   return out;
 }
 
+final RegExp _readerLink = RegExp(
+  r'<a\b[^>]*\bhref="([^"]*/reader/[^"]*)"[^>]*>([\s\S]*?)</a>',
+  caseSensitive: false,
+);
+final RegExp _tag = RegExp(r'<[^>]*>');
+final RegExp _readInContext = RegExp(r'^\s*Read\b[\s\S]*\bin context\b');
+final Expando<List<String>> _drew = Expando<List<String>>();
+
+/// The sources a letter's passages came from, in its order, each once (web
+/// `letterDocIds`): read off its *Read “…” in context* links, the only place it
+/// names one (its echoes, and what was added since, link to the reader too, and
+/// are not what it drew from). A letter's row reads thirty of these at once, so
+/// it is a scan, not a parse, kept per letter. A readings letter's record names
+/// them itself, under each reading.
+List<String> kitLetterDocIds(Newsletter? letter) {
+  if (letter == null) return const [];
+  final known = _drew[letter];
+  if (known != null) return known;
+  final ids = <String>{};
+  if (letter.readings.isNotEmpty) {
+    for (final r in letter.readings) {
+      for (final p in r.passages) {
+        final id = p.documentId;
+        if (id.isNotEmpty) ids.add(id);
+      }
+    }
+  } else {
+    for (final a in _readerLink.allMatches(letter.htmlBody)) {
+      if (!_readInContext.hasMatch(a.group(2)!.replaceAll(_tag, ''))) continue;
+      final m = _readerHref.firstMatch(a.group(1)!);
+      if (m == null) continue;
+      try {
+        ids.add(Uri.decodeComponent(m.group(1)!));
+      } catch (_) {}
+    }
+  }
+  return _drew[letter] = ids.toList(growable: false);
+}
+
 /// Everything Home's letter card draws (web `letterParts`).
 class KitLetterParts {
   final String? vol;

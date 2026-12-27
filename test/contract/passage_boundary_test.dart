@@ -207,12 +207,12 @@ void main() {
       final gesture = await tester.startGesture(start, kind: PointerDeviceKind.touch);
       await gesture.moveBy(const Offset(0, 20));
       await tester.pump();
-      expect(find.text('PASSAGE BEGINS HERE'), findsOneWidget);
+      expect(find.text('Passage begins here'), findsOneWidget);
       await gesture.moveTo(Offset(start.dx, target));
       await tester.pump();
       await gesture.up();
       await tester.pump();
-      expect(find.text('PASSAGE BEGINS HERE'), findsNothing);
+      expect(find.text('Passage begins here'), findsNothing);
       expect(bodies(tester),
           ['Alpha one.\n\nAlpha two.\n\nBeta one.', 'Beta two.']);
       await dispose(tester);
@@ -310,10 +310,10 @@ void main() {
       // A RenderFlex overflow is an exception the test framework reports.
       expect(tester.takeException(), isNull);
       expect(find.byKey(const ValueKey('ms-grip-2')), findsOneWidget);
-      expect(find.text('EDITED'), findsOneWidget);
-      expect(find.text('MERGE UP'), findsOneWidget);
+      expect(find.text('Edited'), findsOneWidget);
+      expect(find.text('Merge up'), findsOneWidget);
       expect(
-          tester.getTopLeft(find.text('MERGE UP')).dy,
+          tester.getTopLeft(find.text('Merge up')).dy,
           greaterThan(tester.getTopLeft(find.byKey(const ValueKey('ms-grip-2'))).dy),
           reason: 'what does not fit takes the next line');
       await dispose(tester);

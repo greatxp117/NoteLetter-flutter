@@ -230,7 +230,12 @@ void main() {
         await _pumpRow(tester, _after(), look: look);
         expect(_muted(), findsOneWidget);
         expect(copyRowOpacity, 0.55, reason: 'web COPY_STYLE, the import\'s skipped row');
-        expect(find.text('ALREADY IN YOUR LIBRARY'), findsWidgets);
+        // An arrival's stamp is set in capitals (`.lx-arr-stamp`), a row's
+        // stage in sentence case.
+        final said = look == ProcessingLook.arrival
+            ? 'ALREADY IN YOUR LIBRARY'
+            : 'Already in your library';
+        expect(find.text(said), findsWidgets);
         expect(findKitIcon(Icons.warning_amber_rounded), findsNothing,
             reason: 'no alert glyph on a copy');
         expect(find.textContaining('Couldn’t be read'), findsNothing);
@@ -242,7 +247,7 @@ void main() {
           expect(slip.stamp, 'Already in your library');
           // The stamp says it once: a stamped slip draws no stage (2026-12-14).
           expect(find.byType(KitLibStage), findsNothing);
-          expect(find.text('ALREADY IN YOUR LIBRARY'), findsOneWidget);
+          expect(find.text(said), findsOneWidget);
         } else {
           expect(tester.widget<KitLibStage>(find.byType(KitLibStage)).tone, KitProcTone.wait);
         }
@@ -328,8 +333,8 @@ void main() {
       expect(CompareCopySheet.title, 'Is this the same picture?');
       expect(_inSheet(find.text(copy.errorMessage!)), findsOneWidget,
           reason: 'its sub-line is the copy\'s sentence');
-      expect(_inSheet(find.text('THIS ONE')), findsOneWidget);
-      expect(_inSheet(find.text('ALREADY IN YOUR LIBRARY')), findsOneWidget);
+      expect(_inSheet(find.text('This one')), findsOneWidget);
+      expect(_inSheet(find.text('Already in your library')), findsOneWidget);
       // Read only now, each through fn_get_raw_document_url.
       expect(rec.to('fn_get_raw_document_url').map((o) => (o.data as Map)['docId']).toSet(),
           {'copy-1', 'cap-dedupe-a'});
@@ -546,7 +551,7 @@ void main() {
         'skip_reason': 'no_text_content', 'error_message': 'No text was found.'});
       await _pumpRow(tester, doc);
       expect(_muted(), findsNothing);
-      expect(find.text(failedWord.toUpperCase()), findsOneWidget);
+      expect(find.text(failedWord), findsOneWidget);
       expect(findKitIcon(Icons.warning_amber_rounded), findsOneWidget);
       expect(find.text('Index it anyway'), findsOneWidget);
       expect(find.text('Add anyway'), findsNothing);

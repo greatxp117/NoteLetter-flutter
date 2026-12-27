@@ -35,7 +35,7 @@ void main() {
         reason: '`.ss-swatch` is border-box: the ring is the circle\'s own');
   });
 
-  testWidgets('an empty shelf says so in the sans italic; spines stand in 56',
+  testWidgets('an empty shelf says so in the sans, upright; spines stand in 56',
       (tester) async {
     await _pump(
         tester,
@@ -43,7 +43,7 @@ void main() {
             title: 'Stories', meta: '0 volumes', volumes: 0, colorToken: 'sage-500'));
     final empty = tester.widget<Text>(find.text('Empty shelf'));
     expect(empty.style?.fontFamily, AppTheme.fontSans);
-    expect(empty.style?.fontStyle, FontStyle.italic);
+    expect(empty.style?.fontStyle, isNot(FontStyle.italic));
   });
 
   testWidgets('a painted glyph keeps its size inside a tile, as Icon does',

@@ -8,6 +8,7 @@ import '../../shared/hyphenate.dart';
 import '../../shared/shelf_pick.dart' show noShelfWord;
 import '../../theme/app_colors.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/oklab.dart';
 import '../../theme/tokens.dart';
 import 'kit_controls.dart' show kKindByType, kitDocKind, kitKindLabel;
 import 'kit_d_library.dart' show KitCoverColumns;
@@ -29,11 +30,11 @@ import '../../state/integrations_read.dart';
 // (`10.4cqi`). Every object below is laid out in those two units, so a cover
 // is the same drawing at 116px on Home and at 52px on the source page's sheet.
 //
-// Colour: a cover is raw colour that does NOT flip, like §21's spines — it
-// keeps its cloth and its paper type in both themes. Every raw step it paints
-// with is one of AppColors' `cover*` constants (one value, no dark twin, so no
-// pair half is ever named), or the shelf colour the caller resolved for the
-// theme; the white and black below are the reference's rgba shades and sheens.
+// Color: a cover does NOT flip — it keeps its cloth and what is printed on it in
+// both themes ([KitCloth]). Every raw step it paints with is one of AppColors'
+// `cover*` and `cloth*` constants (one value, no dark twin, so no pair half is
+// ever named); the white and black below are the reference's rgba shades and
+// sheens.
 
 // ── The type vocabulary ──────────────────────────────────────────────────────
 
@@ -117,130 +118,93 @@ int kitCoverHash(String s) {
   return h;
 }
 
-// ── OKLab ────────────────────────────────────────────────────────────────────
-// The cloth is CSS `color-mix(in oklab, …)` and, in dark, an `oklch(from …)`
-// relative colour; Flutter has neither, so the conversion is here (Björn
-// Ottosson's matrices, the ones CSS Color 4 specifies).
+// ── The binding ──────────────────────────────────────────────────────────────
 
-double _toLinear(double c) =>
-    c <= 0.04045 ? c / 12.92 : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
+/// What a shelf's color paints on a thing that is bound (web `shelfPaint`): the
+/// cloth, what is printed on it, and for the two pale cloths a deep one, which is
+/// that color as ink on paper and as the dark round a film.
+///
+/// **One value in both themes.** A cover was bound, and the lamp does not change
+/// it. So it is made from the color as it is STORED, a name (or, from before the
+/// names, a hex), and never from [AppColors.shelfColor], which is that name
+/// resolved for a page.
+@immutable
+class KitCloth {
+  final Color cloth, print;
+  final Color? _deep;
 
-double _toGamma(double c) => c <= 0.0031308
-    ? 12.92 * c
-    : 1.055 * math.pow(c, 1 / 2.4).toDouble() - 0.055;
+  const KitCloth._(this.cloth, this.print, [this._deep]);
 
-double _cbrt(double x) => x < 0
-    ? -math.pow(-x, 1 / 3).toDouble()
-    : math.pow(x, 1 / 3).toDouble();
+  /// A source on no shelf.
+  static const none = KitCloth._(AppColors.clothNone, AppColors.coverPaper50);
 
-/// sRGB → OKLab `(L, a, b)`.
-@visibleForTesting
-(double, double, double) kitOklab(Color c) {
-  final r = _toLinear(c.r), g = _toLinear(c.g), b = _toLinear(c.b);
-  final l = _cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
-  final m = _cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
-  final s = _cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-  return (
-    0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
-    1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
-    0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s,
-  );
-}
-
-/// OKLab → sRGB, clamped into gamut.
-@visibleForTesting
-Color kitFromOklab(double lightness, double a, double b) {
-  final (r, g, bl) = _linearOf(lightness, a, b);
-  double ch(double v) => _toGamma(v).clamp(0.0, 1.0);
-  return Color.from(alpha: 1, red: ch(r), green: ch(g), blue: ch(bl));
-}
-
-/// CSS `color-mix(in oklab, a wa, b)` for two opaque colours.
-Color kitMixOklab(Color a, Color b, double wa) {
-  final (l1, a1, b1) = kitOklab(a);
-  final (l2, a2, b2) = kitOklab(b);
-  final wb = 1 - wa;
-  return kitFromOklab(l1 * wa + l2 * wb, a1 * wa + a2 * wb, b1 * wa + b2 * wb);
-}
-
-// Light: `color-mix(in oklab, shelf N%, ink-700)` by tone.
-const _lightMix = [0.70, 0.60, 0.74, 0.52];
-// Dark: `oklch(from shelf calc(L0 + (l − .62) × .5) min(c × 1.2, .075) h)`.
-const _darkL0 = [0.4, 0.375, 0.43, 0.355];
-
-/// The cloth: the shelf colour (null → ink-500, an unshelved source) pressed
-/// toward ink-700 in OKLab by [tone] (0..3, `hash(id) % 4`): 70 / 60 / 74 / 52 %.
-/// [dark]: the shelf's hue kept at a lightness paper text reads on —
-/// `L = L0 + (l − .62) × .5` with L0 .4 / .375 / .43 / .355, `C = min(c × 1.2,
-/// .075)`. [shelf] is already resolved for the theme
-/// (`AppColors.shelfColor(name, dark: …)`), as web's `--shelf` is.
-Color kitCoverCloth(Color? shelf, int tone, {required bool dark}) {
-  final base = shelf ?? AppColors.coverInk500;
-  final i = tone % 4;
-  if (!dark) return kitMixOklab(base, AppColors.coverInk700, _lightMix[i]);
-  final (l, a, b) = kitOklab(base);
-  final c = math.sqrt(a * a + b * b);
-  final h = math.atan2(b, a);
-  return _fromOklch(_darkL0[i] + (l - 0.62) * 0.5, math.min(c * 1.2, 0.075), h);
-}
-
-/// §35's spine: CSS `color-mix(in oklab, shelf 72%, ink-700)` in both themes
-/// ([shelf] already resolved for the theme). The mix is premultiplied, as CSS's
-/// is, so a translucent fallback (`--border-strong`, a shelf with no colour)
-/// comes out at the alpha web draws it at.
-Color kitTagCloth(Color shelf) {
-  const ink = AppColors.coverInk700;
-  final w1 = shelf.a * 0.72, w2 = ink.a * 0.28;
-  final alpha = w1 + w2;
-  final (l1, a1, b1) = kitOklab(shelf);
-  final (l2, a2, b2) = kitOklab(ink);
-  return kitFromOklab(
-    (l1 * w1 + l2 * w2) / alpha,
-    (a1 * w1 + a2 * w2) / alpha,
-    (b1 * w1 + b2 * w2) / alpha,
-  ).withValues(alpha: alpha);
-}
-
-// OKLCH → sRGB, gamut-mapped as CSS Color 4 does: where the colour falls
-// outside sRGB (a deep teal at L .38 does), the CHROMA comes down at the same
-// lightness and hue until it fits — clamping each channel instead would turn
-// the hue, and keeping the shelf's hue is the point of the dark cloth.
-Color _fromOklch(double l, double c, double h) {
-  bool fits(double chroma) {
-    final (r, g, b) = _linearOf(l, chroma * math.cos(h), chroma * math.sin(h));
-    const eps = 1e-6;
-    return r >= -eps && r <= 1 + eps && g >= -eps && g <= 1 + eps &&
-        b >= -eps && b <= 1 + eps;
-  }
-
-  var chroma = c;
-  if (!fits(chroma)) {
-    var lo = 0.0, hi = c;
-    for (var i = 0; i < 24; i++) {
-      final mid = (lo + hi) / 2;
-      if (fits(mid)) {
-        lo = mid;
-      } else {
-        hi = mid;
-      }
+  factory KitCloth.of(String? stored) {
+    final name = stored?.trim();
+    if (name == null) return none;
+    final cloth = AppColors.coverCloths[name];
+    if (cloth != null) {
+      return AppColors.paleCloths.contains(name)
+          ? KitCloth._(cloth, AppColors.clothDark,
+              mixOklab(cloth, AppColors.clothDark, 0.46))
+          : KitCloth._(cloth, AppColors.coverPaper50);
     }
-    chroma = lo;
+    // A legacy hex has no cloth of its own: it is pressed into the ink until
+    // paper reads on it.
+    final hex = AppColors.legacyHex(name);
+    return hex == null
+        ? none
+        : KitCloth._(mixOklab(hex, AppColors.coverInk700, 0.38),
+            AppColors.coverPaper50);
   }
-  return kitFromOklab(l, chroma * math.cos(h), chroma * math.sin(h));
+
+  Color get deep => _deep ?? cloth;
+  bool get pale => _deep != null;
+
+  // `data-tone`: only the lightness moves, so a deep one is never a gray one.
+  static const _tones = [0.0, -0.03, 0.018, -0.06];
+
+  /// The same dye a little deeper or lighter by [tone] (`kitCoverHash(id) % 4`),
+  /// so ten volumes of one shelf are ten volumes.
+  KitCloth toned(int tone) => tone % 4 == 0
+      ? this
+      : KitCloth._(stepLightness(cloth, _tones[tone % 4]), print, _deep);
+
+  @override
+  bool operator ==(Object other) =>
+      other is KitCloth &&
+      other.cloth == cloth &&
+      other.print == print &&
+      other._deep == _deep;
+
+  @override
+  int get hashCode => Object.hash(cloth, print, _deep);
 }
 
-// OKLab → linear-light sRGB, unclamped.
-(double, double, double) _linearOf(double lightness, double a, double b) {
-  final l0 = lightness + 0.3963377774 * a + 0.2158037573 * b;
-  final m0 = lightness - 0.1055613458 * a - 0.0638541728 * b;
-  final s0 = lightness - 0.0894841775 * a - 1.2914855480 * b;
-  final l = l0 * l0 * l0, m = m0 * m0 * m0, s = s0 * s0 * s0;
-  return (
-    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-    -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s,
-  );
+/// How wide [title]'s longest word is, in ems of the title's face (web
+/// `longestWordEms`). A word stands whole on its cover: each object knows its room
+/// and sets the title down to it, where one a letter too long dropped that letter
+/// onto a line of its own (*Fundamental / s*).
+double kitLongestWordEms(String title) {
+  var most = 1.0;
+  for (final word in title.split(RegExp(r'[\s/–—-]+'))) {
+    var sum = 0.0;
+    for (final rune in word.runes) {
+      final c = String.fromCharCode(rune);
+      sum += _wide[c] ??
+          (_capOrDigit.hasMatch(c)
+              ? 0.68
+              : _narrow.hasMatch(c)
+                  ? 0.38
+                  : 0.55);
+    }
+    most = math.max(most, sum);
+  }
+  return (most * 100).round() / 100;
 }
+
+const _wide = {'m': 0.92, 'w': 0.92, 'M': 0.95, 'W': 1.05};
+final _capOrDigit = RegExp(r'[A-Z0-9]');
+final _narrow = RegExp(r"[iljtfrI.,'’:;!()]");
 
 // ── Raw colour the cover prints with ─────────────────────────────────────────
 
@@ -292,8 +256,9 @@ BorderRadius _radiusOf(String k, [double grow = 0]) {
 class KitCover extends StatelessWidget {
   final Document doc;
 
-  /// The home shelf's colour, already resolved for the theme; null → ink.
-  final Color? shelf;
+  /// The home shelf's color as it is stored ([KitCloth.of]); null → the plain
+  /// cloth.
+  final String? shelf;
 
   // 0..1 — the item's hover lift, which deepens the cover's own shadow.
   final double _lift;
@@ -301,20 +266,31 @@ class KitCover extends StatelessWidget {
   // §53's sync seal on the object's lower right (Grid's cover item only).
   final Widget? _mark;
 
-  const KitCover({super.key, required this.doc, this.shelf})
-      : _lift = 0,
-        _mark = null;
+  /// How much is printed on it.
+  final KitCoverPrint print;
 
-  const KitCover._lifted(
-      {required this.doc, this.shelf, required double lift, Widget? mark})
-      : _lift = lift,
-        _mark = mark;
+  const KitCover({
+    super.key,
+    required this.doc,
+    this.shelf,
+    this.print = KitCoverPrint.whole,
+  }) : _lift = 0,
+       _mark = null;
+
+  const KitCover._lifted({
+    required this.doc,
+    this.shelf,
+    required double lift,
+    Widget? mark,
+    this.print = KitCoverPrint.whole,
+  }) : _lift = lift,
+       _mark = mark;
 
   @override
   Widget build(BuildContext context) {
     final dark = Tokens.of(context).isDark;
     final (k, label) = kitCoverOf(doc.type);
-    final cloth = kitCoverCloth(shelf, kitCoverHash(doc.id) % 4, dark: dark);
+    final bind = KitCloth.of(shelf).toned(kitCoverHash(doc.id));
     final author = doc.author;
     final date = _short(doc.createdAt);
     return ExcludeSemantics(
@@ -323,25 +299,32 @@ class KitCover extends StatelessWidget {
         child: LayoutBuilder(builder: (context, box) {
           final f = _F(
             w: box.maxWidth,
-            cloth: cloth,
+            bind: bind,
             label: label,
             title: _titleOf(doc),
             by: (author == null || author.isEmpty) ? label : author,
             // The author's place on a note, an image and a set; the label
             // where nothing was stamped.
             date: date.isEmpty ? label : date,
+            print: print,
             t: Tokens.of(context),
           );
           return _frame(f, k,
               dark: dark,
               lift: _lift,
-              unread: doc.viewCount == 0,
+              unread: doc.viewCount == 0 && print == KitCoverPrint.whole,
               mark: _mark);
         }),
       ),
     );
   }
 }
+
+/// How much of a cover is printed (§33). Beside a passage of a letter it says
+/// where the words came from and no more: its title and author, without the
+/// kind, the feather or a ribbon. In a sent letter's row it is 26 wide, and is
+/// only its cloth and its shape.
+enum KitCoverPrint { whole, name, none }
 
 /// §33 Cover lead's three widths (ADR-306) — one per host, web `CoverLead`'s
 /// `size` (`.cvl`, `.cvl-s`, `.cvl-l`).
@@ -376,16 +359,16 @@ enum KitCoverLeadSize {
 /// again). Its ribbon is not drawn. Below 30 the radii and the shadow shrink
 /// and the seal is not drawn.
 ///
-/// [shelf] is a cloth the host already holds, resolved for the theme. Left
+/// [shelf] is a home shelf's color the host already holds, as it is stored. Left
 /// null, the document's home shelf is looked up app-wide ([KitHomeShelf]), so
 /// a host that reads no shelves still draws it; a source on no shelf, and a
-/// row whose document does not exist yet, are ink. Before a document exists
+/// row whose document does not exist yet, take the plain cloth. Before a document exists
 /// [type] is what it will become (`uploadSourceType`, `mimeSourceType`,
 /// `pendingCoverType`); once one does, the document's own `type`.
 class KitCoverLead extends StatelessWidget {
   final String id;
   final String type;
-  final Color? shelf;
+  final String? shelf;
   final KitCoverLeadSize size;
 
   const KitCoverLead({
@@ -400,15 +383,15 @@ class KitCoverLead extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Tokens.of(context).isDark;
     final (k, label) = kitCoverOf(type);
-    final home = shelf ?? KitHomeShelf.of(context, id, dark: dark);
-    final cloth = kitCoverCloth(home, kitCoverHash(id) % 4, dark: dark);
+    final bind = KitCloth.of(shelf ?? KitHomeShelf.of(context, id))
+        .toned(kitCoverHash(id));
     final w = size.width;
     // Web hands the cover `{id, type}` alone, so its hidden words are
     // "Untitled", the label for the author and no date — laid out, as
     // `visibility: hidden` lays them out, so the set title stands where web's
     // does.
     final f = _F(
-        w: w, cloth: cloth, label: label, title: 'Untitled', by: label,
+        w: w, bind: bind, label: label, title: 'Untitled', by: label,
         date: '', lead: true, t: Tokens.of(context));
     return ExcludeSemantics(
       child: SizedBox(
@@ -426,7 +409,7 @@ class KitCoverLead extends StatelessWidget {
 /// in its home shelf's cloth, and none of those screens holds the shelves:
 /// `HomeShelfScope` (`widgets/home_shelf_scope.dart`) fills this once, at the
 /// app's root, from `kitShelfModel(…).homeOf`. Outside it (a bare widget
-/// test) every lead is ink, as §33 says of a source with no home.
+/// test) every lead takes the plain cloth, as §33 says of a source with no home.
 class KitHomeShelf extends InheritedWidget {
   /// Document id → its home shelf's stored colour NAME (null: a shelf with
   /// none). Unshelved documents, and ids that are no document, are absent.
@@ -434,11 +417,10 @@ class KitHomeShelf extends InheritedWidget {
 
   const KitHomeShelf({super.key, required this.colorOf, required super.child});
 
-  /// The home shelf's colour for [docId], resolved for the theme; null is ink.
-  static Color? of(BuildContext context, String docId, {required bool dark}) {
-    final w = context.dependOnInheritedWidgetOfExactType<KitHomeShelf>();
-    return AppColors.shelfColor(w?.colorOf[docId], dark: dark);
-  }
+  /// The home shelf's color for [docId], as it is stored; null is none.
+  static String? of(BuildContext context, String docId) => context
+      .dependOnInheritedWidgetOfExactType<KitHomeShelf>()
+      ?.colorOf[docId];
 
   // A documents snapshot rebuilds the scope; a lead redraws only when a home
   // actually moved.
@@ -446,14 +428,125 @@ class KitHomeShelf extends InheritedWidget {
   bool updateShouldNotify(KitHomeShelf old) => !mapEquals(old.colorOf, colorOf);
 }
 
+/// The documents the app holds, by id, for what names a source by its id alone:
+/// a letter's passages, and the letters already sent (web `useHeldDocs`).
+/// `HomeShelfScope` fills it beside [KitHomeShelf].
+class KitHeldDocs extends InheritedWidget {
+  /// Id → the document; absent: deleted since, or past the window. Null: the
+  /// read has not answered (or was refused), and nothing is known of any.
+  final Map<String, Document>? docs;
+
+  const KitHeldDocs({super.key, required this.docs, required super.child});
+
+  static Map<String, Document>? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<KitHeldDocs>()?.docs;
+
+  @override
+  bool updateShouldNotify(KitHeldDocs old) => !identical(old.docs, docs);
+}
+
+/// The cover of a source named by its id alone, bound in its home shelf's
+/// cloth (web `SourceCover`): a passage in a letter, a letter already sent.
+/// [title] is what the letter calls it, for a source the library no longer
+/// holds: a plain volume with its name on it. Until the library has been read
+/// it is an empty one, so a cover that is another source's, or another shelf's
+/// color, is never seen first. No ribbon: it says where words came from, and
+/// not what is left to read.
+class KitSourceCover extends StatelessWidget {
+  final String? id;
+  final String title;
+  final KitCoverPrint print;
+
+  /// 0..1 — as [KitCoverObject.lift].
+  final double lift;
+
+  const KitSourceCover({
+    super.key,
+    required this.id,
+    this.title = '',
+    this.print = KitCoverPrint.name,
+    this.lift = 0,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final held = KitHeldDocs.of(context);
+    if (held == null) {
+      return ExcludeSemantics(
+        child: AspectRatio(
+          aspectRatio: 7 / 10,
+          child: DecoratedBox(
+            key: const ValueKey('cover-wait'),
+            decoration: BoxDecoration(
+              // `currentColor` is the words' beside it.
+              color: tint(
+                DefaultTextStyle.of(context).style.color ??
+                    Tokens.of(context).fg,
+                0.12,
+              ),
+              borderRadius: print == KitCoverPrint.none
+                  ? _rowRadius
+                  : _besideRadius,
+            ),
+          ),
+        ),
+      );
+    }
+    final doc = held[id] ??
+        Document(
+          id: id ?? title,
+          userId: '',
+          title: title,
+          type: 'epub',
+          status: DocumentStatus.complete,
+          author: '\u00a0',
+          viewCount: 1,
+        );
+    return KitCover._lifted(
+      doc: doc,
+      shelf: KitHomeShelf.of(context, doc.id),
+      lift: lift,
+      print: print,
+    );
+  }
+}
+
+/// What a sent letter drew from (web `LetterCovers`): the first three sources
+/// it names, 26 wide and 5 apart — their cloth and their shape. Nothing where it
+/// names none.
+class KitLetterCovers extends StatelessWidget {
+  final List<String> ids;
+  const KitLetterCovers(this.ids, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    if (ids.isEmpty) return const SizedBox.shrink();
+    return ExcludeSemantics(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (i, id) in ids.take(3).indexed) ...[
+            if (i > 0) const SizedBox(width: 5),
+            SizedBox(
+              width: 26,
+              child: KitSourceCover(id: id, print: KitCoverPrint.none),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 /// A cover's geometry and words: `w` the cover's width, `h` its height, `em`
 /// the reference's `10.4cqi`. [lead]: a §33 Cover lead — the words hidden,
 /// the title set, the ribbon never drawn.
 class _F {
   final double w;
-  final Color cloth;
+  final KitCloth bind;
   final String label, title, by, date;
   final bool lead;
+  final KitCoverPrint print;
 
   /// The theme, for the serif's weight ([SerifRole]); a cover's colours are
   /// its own in both.
@@ -461,17 +554,35 @@ class _F {
 
   const _F({
     required this.w,
-    required this.cloth,
+    required this.bind,
     required this.label,
     required this.title,
     required this.by,
     required this.date,
     this.lead = false,
+    this.print = KitCoverPrint.whole,
     required this.t,
   });
 
   double get h => w * 10 / 7;
   double get em => w * 0.104;
+
+  Color get cloth => bind.cloth;
+
+  /// What is printed on the cloth, and the line round it (`--cv-line`).
+  Color get ink => bind.print;
+  Color get line => tint(ink, 0.28);
+
+  /// The kind, the feather and a book's short rule are drawn.
+  bool get dressed => print == KitCoverPrint.whole;
+
+  /// The title and the author are drawn.
+  bool get named => print != KitCoverPrint.none;
+
+  /// `--cv-fit`: what share of its size the title is set at, so that its longest
+  /// word fits [room], in ems (`--cv-w`).
+  double fit(double room) =>
+      (room / kitLongestWordEms(title)).clamp(0.66, 1.0);
 
   /// A lead below a row's 30 (`.cvl-s`, `.cvl-l`): the radii and the shadow
   /// shrink, and the seal (a 2px speck) is not drawn.
@@ -494,19 +605,26 @@ Widget _frame(_F f, String k,
     required double lift,
     required bool unread,
     Widget? mark}) {
-  final radius = f.small ? _smallRadiusOf(k) : _radiusOf(k);
-  // §33 Cover lead: one small shadow, `0 1px 2px rgba(20,23,31,.28)`; below
-  // 30, `0 1px 1.5px rgba(20,23,31,.26)`.
+  final radius = switch (f.print) {
+    KitCoverPrint.whole => f.small ? _smallRadiusOf(k) : _radiusOf(k),
+    KitCoverPrint.name => _besideRadius,
+    KitCoverPrint.none => _rowRadius,
+  };
+  // On the dark page a deep cloth is close to the page itself, so a hair of light
+  // goes round every one; by day a §33 Cover lead has one small shadow.
   final rest = f.lead
       ? [
-          BoxShadow(
-              color: _a(_ink, f.small ? 0.26 : 0.28),
-              offset: const Offset(0, 1),
-              blurRadius: f.small ? 1.5 : 2),
+          if (dark)
+            BoxShadow(color: _sheen(0.13), spreadRadius: 1)
+          else
+            BoxShadow(
+                color: _a(_ink, f.small ? 0.26 : 0.28),
+                offset: const Offset(0, 1),
+                blurRadius: f.small ? 1.5 : 2),
         ]
       : dark
       ? [
-          BoxShadow(color: _sheen(0.07), spreadRadius: 1),
+          BoxShadow(color: _sheen(0.13), spreadRadius: 1),
           BoxShadow(
               color: _shade(0.7),
               offset: const Offset(0, 12),
@@ -515,28 +633,41 @@ Widget _frame(_F f, String k,
         ]
       : [
           BoxShadow(
-              color: _a(_ink, 0.08),
+              color: _a(_ink800, 0.08),
               offset: const Offset(0, 1),
               blurRadius: 1),
           BoxShadow(
-              color: _a(_ink, 0.5),
+              color: _a(_ink800, 0.5),
               offset: const Offset(0, 12),
               blurRadius: 20,
               spreadRadius: -12),
         ];
-  // `.cvi:hover .cv` — the same in both themes, as the reference's selector
-  // outranks its dark rule.
-  final lifted = [
-    BoxShadow(
-        color: _a(_ink, 0.08), offset: const Offset(0, 1), blurRadius: 1),
-    BoxShadow(
-        color: _a(_ink, 0.55),
-        offset: const Offset(0, 22),
-        blurRadius: 28,
-        spreadRadius: -14),
-  ];
-  final shadows =
-      lift <= 0 ? rest : BoxShadow.lerpList(rest, lifted, lift.clamp(0, 1))!;
+  // `--lift-up`.
+  final lifted = dark
+      ? [
+          BoxShadow(color: _sheen(0.13), spreadRadius: 1),
+          BoxShadow(
+              color: _shade(0.8),
+              offset: const Offset(0, 22),
+              blurRadius: 30,
+              spreadRadius: -14),
+        ]
+      : [
+          BoxShadow(
+              color: _a(_ink800, 0.08),
+              offset: const Offset(0, 1),
+              blurRadius: 1),
+          BoxShadow(
+              color: _a(_ink800, 0.55),
+              offset: const Offset(0, 22),
+              blurRadius: 28,
+              spreadRadius: -14),
+        ];
+  final shadows = !f.named
+      ? const <BoxShadow>[]
+      : lift <= 0
+      ? rest
+      : BoxShadow.lerpList(rest, lifted, lift.clamp(0, 1))!;
 
   // Below a legible size a cover has nothing to draw but the cloth. A lead
   // draws its object at every width (ADR-306): a document's band, a
@@ -552,13 +683,22 @@ Widget _frame(_F f, String k,
         children: [
           ..._ground(f, k),
           // `inset -1px 0 0 rgba(255,255,255,.06)` — the fore-edge catch.
-          Positioned(
-              top: 0,
-              bottom: 0,
-              right: 0,
-              width: 1,
-              child: ColoredBox(color: _sheen(0.06))),
+          if (f.named)
+            Positioned(
+                top: 0,
+                bottom: 0,
+                right: 0,
+                width: 1,
+                child: ColoredBox(color: _sheen(0.06))),
           if (drawn) ..._parts(f, k),
+          // `.lt-cv .cv` casts nothing: a hair of light inside its own edge.
+          if (!f.named)
+            DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: radius,
+                border: Border.all(color: _sheen(0.08)),
+              ),
+            ),
           if (unread)
             Positioned(
               top: 0,
@@ -586,6 +726,12 @@ Widget _frame(_F f, String k,
   );
 }
 
+// `.lc-p-c .cv`, `.lf-c .cv` 1/4/4/1; `.lt-cv .cv` 1/3/3/1.
+const _besideRadius = BorderRadius.horizontal(
+    left: Radius.circular(1), right: Radius.circular(4));
+const _rowRadius = BorderRadius.horizontal(
+    left: Radius.circular(1), right: Radius.circular(3));
+
 // The ground each object is printed on.
 List<Widget> _ground(_F f, String k) {
   final cloth = f.cloth;
@@ -599,7 +745,7 @@ List<Widget> _ground(_F f, String k) {
         DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: [_shade(0.32), _shade(0.08), _sheen(0.07), _sheen(0)],
+              colors: [_shade(0.24), _shade(0.06), _sheen(0.08), _sheen(0)],
               stops: const [0, 0.05, 0.075, 0.12],
             ),
           ),
@@ -633,7 +779,7 @@ List<Widget> _ground(_F f, String k) {
               end: Alignment.bottomCenter,
               colors: [
                 _paper,
-                kitMixOklab(_paper, AppColors.coverInk300, 0.88),
+                mixOklab(_paper, AppColors.coverInk300, 0.88),
               ],
             ),
           ),
@@ -641,7 +787,7 @@ List<Widget> _ground(_F f, String k) {
       ];
     case 'vertical':
       return [
-        ColoredBox(color: kitMixOklab(cloth, _ink800, 0.5)),
+        ColoredBox(color: mixOklab(cloth, _ink800, 0.5)),
         DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -653,7 +799,10 @@ List<Widget> _ground(_F f, String k) {
         ),
       ];
     case 'reel':
-      return [ColoredBox(color: kitMixOklab(cloth, _ink800, 0.7))];
+      return [
+        ColoredBox(
+            color: f.bind.pale ? f.bind.deep : mixOklab(cloth, _ink800, 0.7)),
+      ];
     default:
       // `.cv-flat` — cloth under a top-lit sheen.
       return [
@@ -708,18 +857,21 @@ List<Widget> _parts(_F f, String k) {
 
 /// `.cv-eb` — mono caps .56em, 0.2em tracking, opacity .94 (§33: the smallest
 /// dim that clears 4.5:1 on every cloth), one line.
-Widget _eyebrow(_F f,
-    {Color color = _paper, double opacity = 0.94, IconData? icon}) {
+Widget _eyebrow(_F f, {Color? color, double opacity = 0.94, IconData? icon}) {
+  if (!f.dressed) return const SizedBox.shrink();
   final size = 0.56 * f.em;
-  final c = _a(color, color.a * opacity);
+  final ink = color ?? f.ink;
+  final c = _a(ink, ink.a * opacity);
   final text = Text(
     f.label.toUpperCase(),
     maxLines: 1,
     softWrap: false,
     overflow: TextOverflow.clip,
     textScaler: TextScaler.noScaling,
+    // Its line is a share of its own size, so a cover is one drawing at every size.
     style: AppTheme.mono(
-        fontSize: size, letterSpacing: 0.2 * size, height: 1.2, color: c),
+            fontSize: size, letterSpacing: 0.2 * size, height: 2.42, color: c)
+        .copyWith(leadingDistribution: TextLeadingDistribution.even),
   );
   if (icon == null) return _hidden(f, text);
   return _hidden(
@@ -739,6 +891,7 @@ Widget _eyebrow(_F f,
 /// their place and draw nothing. An empty one takes no place at all, as an
 /// empty flex item has no height (web's lead has no date to print).
 Widget _hidden(_F f, Widget words, {bool empty = false}) {
+  if (!f.named) return const SizedBox.shrink();
   if (!f.lead) return words;
   if (empty) return const SizedBox.shrink();
   return Opacity(opacity: 0, child: words);
@@ -753,6 +906,7 @@ Widget _hidden(_F f, Widget words, {bool empty = false}) {
 /// cassette's label — the objects whose title is printed in ink).
 Widget _set(_F f, Widget title,
     {required bool onPaper, bool centred = false}) {
+  if (!f.named) return const SizedBox.shrink();
   if (!f.lead) return title;
   final box = math.max(3.0, 0.15 * f.w);
   final bar = math.max(1.0, 0.3 * box);
@@ -791,42 +945,44 @@ Widget _set(_F f, Widget title,
 }
 
 /// `.cv-t` — serif `title`, line-height 1.16, clamped (5 lines; 3 in a caption),
-/// with the paper type's `text-shadow`.
+/// set down to what its longest word has [room] for. Its lines are of about one
+/// length (`text-wrap: balance`) but on a document's band ([balance] off:
+/// web sets that one `pretty`).
 Widget _title(
   _F f, {
   double size = 1,
+  required double room,
   int lines = 5,
   double height = 1.16,
-  Color color = _paper,
-  bool shadow = true,
+  Color? color,
   bool italic = false,
   SerifRole role = SerifRole.title,
   TextAlign align = TextAlign.start,
+  bool balance = true,
 }) {
   // `.cv` sets no tracking: web's title is `letter-spacing: normal`. Left
   // null, it took the page's body tracking (0.3) — 5px wider over a caption's
   // line, enough to push "book, three pages" to a third.
-  var style = AppTheme.serif(
+  final style = AppTheme.serif(
     role,
     f.t,
-    fontSize: size * f.em,
+    fontSize: size * f.em * f.fit(room),
     height: height,
-    color: color,
+    color: color ?? f.ink,
     fontStyle: italic ? FontStyle.italic : FontStyle.normal,
     letterSpacing: 0,
   );
-  if (shadow) {
-    style = style.copyWith(
-        shadows: [Shadow(color: _shade(0.25), offset: const Offset(0, 1))]);
-  }
-  return _set(f, _Clamp(f.title, style: style, lines: lines, align: align),
+  return _set(
+      f,
+      _Clamp(f.title,
+          style: style, lines: lines, align: align, balance: balance),
       onPaper: color == _ink, centred: align == TextAlign.center);
 }
 
 /// `.cv-a` — serif italic .8em, one line, ellipsis.
 Widget _authorSerif(_F f, String s,
         {double size = 0.8,
-        Color color = _paper,
+        Color? color,
         TextAlign align = TextAlign.start}) =>
     _hidden(
       f,
@@ -839,7 +995,7 @@ Widget _authorSerif(_F f, String s,
             fontStyle: FontStyle.italic,
             height: 1.25,
             letterSpacing: 0, // `.cv` sets none, as the title
-            color: color),
+            color: color ?? f.ink),
         align: align,
       ),
       empty: s.isEmpty,
@@ -853,7 +1009,7 @@ Widget _authorMono(
   double size = 0.54,
   double tracking = 0.1,
   bool caps = true,
-  Color color = _paper,
+  Color? color,
   double opacity = 0.94,
 }) =>
     _hidden(
@@ -864,7 +1020,7 @@ Widget _authorMono(
           fontSize: size * f.em,
           letterSpacing: tracking * size * f.em,
           height: 1.25,
-          color: _a(color, color.a * opacity),
+          color: tint(color ?? f.ink, opacity),
         ),
       ),
       empty: s.isEmpty,
@@ -883,9 +1039,9 @@ Widget _oneLine(String s, TextStyle style, {TextAlign align = TextAlign.start}) 
 
 /// `.cv-seal` — the feather, 1em, at .7. Not drawn on a lead below 30
 /// (`.cvl-s .cv-seal { display: none }`): a 2px speck.
-Widget _seal(_F f) => f.small
+Widget _seal(_F f) => f.small || !f.dressed
     ? const SizedBox.shrink()
-    : KitQuill(size: f.em, color: _a(_paper, 0.7));
+    : KitQuill(size: f.em, color: _a(f.ink, 0.7));
 
 /// A title clamped to [lines] AND to the lines its slot can hold: CSS clips an
 /// overfull flex column silently, where a Flutter column would overflow — so a
@@ -895,9 +1051,13 @@ class _Clamp extends StatelessWidget {
   final TextStyle style;
   final int lines;
   final TextAlign align;
+  final bool balance;
 
   const _Clamp(this.text,
-      {required this.style, required this.lines, required this.align});
+      {required this.style,
+      required this.lines,
+      required this.align,
+      this.balance = false});
 
   @override
   Widget build(BuildContext context) {
@@ -912,23 +1072,40 @@ class _Clamp extends StatelessWidget {
       // image set's "Kitchen note-/book, three pages" is two lines, not three
       // climbing into its prints.
       final merged = DefaultTextStyle.of(context).style.merge(style);
-      return Text(
-        box.maxWidth.isFinite ? _broken(merged, box.maxWidth, n) : text,
+      final set = box.maxWidth.isFinite
+          ? _broken(merged, box.maxWidth, n)
+          : (said: text, width: box.maxWidth);
+      final words = Text(
+        set.said,
         maxLines: n,
         overflow: TextOverflow.ellipsis,
         textAlign: align,
         textScaler: TextScaler.noScaling,
         style: style,
       );
+      if (set.width >= box.maxWidth) return words;
+      // Balanced, the title is still as wide as its column: a lead's bars are
+      // a share of it.
+      return Align(
+        alignment: align == TextAlign.center
+            ? Alignment.topCenter
+            : Alignment.topLeft,
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: set.width),
+          child: words,
+        ),
+      );
     });
   }
 
   // Keyed by everything the layout reads: a wall rebuilds every cover on
   // each frame of a lift, and the answer does not move.
-  static final Map<String, String> _seen = {};
+  static final Map<String, ({String said, double width})> _seen = {};
 
-  String _broken(TextStyle merged, double width, int n) {
-    final key = '${merged.hashCode}|$width|$n|$text';
+  /// The title as it is set, and the width it is set to.
+  ({String said, double width}) _broken(TextStyle merged, double width, int n) {
+    final key = '${merged.hashCode}|$width|$n|$balance|$text';
     final hit = _seen[key];
     if (hit != null) return hit;
     final tp = TextPainter(
@@ -946,8 +1123,39 @@ class _Clamp extends StatelessWidget {
     // engine's own greedy wrap is the same lines, and the text stays the
     // title, byte for byte.
     final lines = hyphenatedLines(text, fits);
-    final out =
-        lines.take(n).any((l) => l.broke) ? clampHyphenated(lines, n) : text;
+    var out = (
+      said:
+          lines.take(n).any((l) => l.broke) ? clampHyphenated(lines, n) : text,
+      width: width,
+    );
+    if (balance && lines.length > 1 && lines.length <= 10) {
+      // The narrowest the title goes in as many lines, no word overrunning —
+      // as many as it takes, also where fewer are shown. Safari's lines, title
+      // for title; Chrome differs where a word could be hyphenated.
+      // Asked by each line's own width, kept, so the search measures little.
+      final wide = <String, double>{};
+      double of(String line) => wide[line] ??= () {
+            tp.text = TextSpan(text: line, style: merged);
+            tp.layout();
+            return tp.width;
+          }();
+      var lo = 0.0, hi = width;
+      while (hi - lo > 1) {
+        final mid = (lo + hi) / 2;
+        final at = hyphenatedLines(text, (l) => of(l) <= mid);
+        if (at.length > lines.length || at.any((l) => of(l.text) > mid)) {
+          lo = mid;
+        } else {
+          hi = mid;
+          out = (
+            said: at.take(n).any((l) => l.broke)
+                ? clampHyphenated(at, n)
+                : text,
+            width: mid,
+          );
+        }
+      }
+    }
     tp.dispose();
     if (_seen.length > 512) _seen.clear();
     return _seen[key] = out;
@@ -972,7 +1180,7 @@ List<Widget> _epub(_F f) {
       bottom: 0.06 * f.h,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          border: Border.all(color: _a(_paper, 0.26)),
+          border: Border.all(color: f.line),
           borderRadius: BorderRadius.circular(1),
         ),
         child: Padding(
@@ -986,23 +1194,32 @@ List<Widget> _epub(_F f) {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Flexible(
-                        child: _title(f, size: 1.1, align: TextAlign.center)),
-                    Padding(
-                      padding: EdgeInsets.only(top: 0.7 * e, bottom: 0.55 * e),
-                      child: FractionallySizedBox(
-                        widthFactor: 0.16,
-                        child: SizedBox(
-                            height: 1,
-                            child: ColoredBox(color: _a(_paper, 0.55))),
-                      ),
-                    ),
+                        child: _title(f,
+                            size: 1.1, room: 5.7, align: TextAlign.center)),
+                    if (f.dressed)
+                      Padding(
+                        padding:
+                            EdgeInsets.only(top: 0.7 * e, bottom: 0.55 * e),
+                        child: FractionallySizedBox(
+                          widthFactor: 0.16,
+                          child: SizedBox(
+                              height: 1,
+                              child: ColoredBox(color: _a(f.ink, 0.55))),
+                        ),
+                      )
+                    else if (f.named)
+                      // `.lc-p-c .cv-epub .cv-a { margin-top: .5em }`
+                      SizedBox(height: 0.5 * 0.8 * e),
                     _authorSerif(f, f.by, align: TextAlign.center),
                   ],
                 ),
               ),
               // `.cv-epub .cv-seal { margin-top: .4em }` — the margin is the
               // seal's own, and goes with it below 30.
-              if (!f.small) ...[SizedBox(height: 0.4 * e), _seal(f)],
+              if (!f.small && f.dressed) ...[
+                SizedBox(height: 0.4 * e),
+                _seal(f),
+              ],
             ],
           ),
         ),
@@ -1035,7 +1252,11 @@ List<Widget> _pdf(_F f) {
             children: [
               Flexible(
                 child: _title(f,
-                    size: 1.02, lines: 4, color: _ink, shadow: false),
+                    size: 1.02,
+                    room: 6.95,
+                    lines: 4,
+                    color: _ink,
+                    balance: false),
               ),
               SizedBox(height: 0.35 * 0.78 * e),
               _authorSerif(f, f.by, size: 0.78, color: _inkSoft),
@@ -1060,18 +1281,19 @@ List<Widget> _web(_F f) {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _eyebrow(f, icon: Icons.link),
-            SizedBox(height: 0.75 * 1.16 * e),
-            _fill(_title(f, size: 1.16, height: 1.1)),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: _a(_paper, 0.3))),
+            SizedBox(height: 0.75 * 1.16 * e * f.fit(5.95)),
+            _fill(_title(f, size: 1.16, room: 5.95, height: 1.1)),
+            if (f.named)
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border(top: BorderSide(color: f.line)),
+                ),
+                child: Padding(
+                  padding: EdgeInsets.only(top: 0.6 * 0.56 * e),
+                  child: _authorMono(f, f.by,
+                      size: 0.56, tracking: 0.12, opacity: 1),
+                ),
               ),
-              child: Padding(
-                padding: EdgeInsets.only(top: 0.6 * 0.56 * e),
-                child: _authorMono(f, f.by,
-                    size: 0.56, tracking: 0.12, opacity: 1),
-              ),
-            ),
           ],
         ),
       ),
@@ -1090,14 +1312,14 @@ List<Widget> _note(_F f) {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _eyebrow(f, color: f.cloth, opacity: 1),
-            SizedBox(height: 0.6 * 1.12 * e),
+            _eyebrow(f, color: f.bind.deep, opacity: 1),
+            SizedBox(height: 0.6 * 1.12 * e * f.fit(6)),
             _fill(_title(f,
                 size: 1.12,
+                room: 6,
                 italic: true,
                 role: SerifRole.name,
-                color: _ink,
-                shadow: false)),
+                color: _ink)),
             _authorMono(f, f.date,
                 size: 0.56, tracking: 0.1, color: _inkSoft, opacity: 1),
           ],
@@ -1158,10 +1380,10 @@ List<Widget> _typescript(_F f) {
                       lines: 5,
                       align: TextAlign.start,
                       style: AppTheme.mono(
-                        fontSize: 0.72 * e,
+                        fontSize: 0.72 * e * f.fit(6.1),
                         fontWeight: FontWeight.w500,
                         height: 1.42,
-                        letterSpacing: 0.05 * 0.72 * e,
+                        letterSpacing: 0.05 * 0.72 * e * f.fit(6.1),
                         color: _ink,
                       ),
                     ),
@@ -1189,7 +1411,7 @@ List<Widget> _slides(_F f) {
           offset: Offset(off, -off),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: kitMixOklab(_paper, f.cloth, paper),
+              color: mixOklab(_paper, f.cloth, paper),
               borderRadius: card,
             ),
           ),
@@ -1229,10 +1451,10 @@ List<Widget> _slides(_F f) {
                     Flexible(
                       child: _title(f,
                           size: 0.84,
+                          room: 6.5,
                           height: 1.15,
                           lines: 3,
-                          color: _ink,
-                          shadow: false),
+                          color: _ink),
                     ),
                   ],
                 ),
@@ -1278,8 +1500,8 @@ Widget _printFace(_F f) => DecoratedBox(
           end: Alignment.bottomCenter,
           transform: const GradientRotation(-math.pi / 12), // 165deg
           colors: [
-            kitMixOklab(f.cloth, _paper, 0.36),
-            kitMixOklab(f.cloth, _paper, 0.62),
+            mixOklab(f.cloth, _paper, 0.36),
+            mixOklab(f.cloth, _paper, 0.62),
           ],
         ),
       ),
@@ -1310,7 +1532,7 @@ List<Widget> _photo(_F f) {
       ),
     ),
     _caption(f, [
-      _title(f, italic: true, role: SerifRole.name, lines: 3),
+      _title(f, room: 7.4, italic: true, role: SerifRole.name, lines: 3),
       _authorMono(f, f.date),
     ]),
   ];
@@ -1363,7 +1585,7 @@ List<Widget> _prints(_F f) {
       ),
     ),
     _caption(f, [
-      _title(f, italic: true, role: SerifRole.name, lines: 3),
+      _title(f, room: 7.4, italic: true, role: SerifRole.name, lines: 3),
       _authorMono(f, f.date),
     ]),
   ];
@@ -1415,7 +1637,8 @@ List<Widget> _screen(_F f) {
                         decoration: BoxDecoration(
                             color: _a(_paper, 0.92), shape: BoxShape.circle),
                         child: CustomPaint(
-                            painter: _PlayPainter(f.cloth, 0.62 * e, 0.72 * e)),
+                            painter:
+                                _PlayPainter(f.bind.deep, 0.62 * e, 0.72 * e)),
                       ),
                     ),
                   ),
@@ -1424,8 +1647,8 @@ List<Widget> _screen(_F f) {
             ),
             SizedBox(height: 0.95 * e),
             _eyebrow(f),
-            SizedBox(height: 0.45 * 1.04 * e),
-            _fill(_title(f, size: 1.04, lines: 3)),
+            SizedBox(height: 0.45 * 1.04 * e * f.fit(7.1)),
+            _fill(_title(f, size: 1.04, room: 7.1, lines: 3)),
             _authorMono(f, f.by),
           ],
         ),
@@ -1475,12 +1698,12 @@ List<Widget> _print(_F f) {
       [
         _title(f,
             size: 0.94,
+            room: 8.2,
             height: 1.18,
             italic: true,
             role: SerifRole.name,
             lines: 2,
-            color: _ink,
-            shadow: false),
+            color: _ink),
         _authorMono(f, f.by,
             tracking: 0.04, caps: false, color: _inkSoft, opacity: 1),
       ],
@@ -1515,7 +1738,7 @@ List<Widget> _vertical(_F f) {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              ColoredBox(color: f.cloth),
+              ColoredBox(color: f.bind.deep),
               DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -1560,11 +1783,12 @@ List<Widget> _vertical(_F f) {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _eyebrow(f),
+                    _eyebrow(f, color: _paper),
                     SizedBox(height: 0.3 * e),
-                    _title(f, size: 0.84, lines: 4),
+                    _title(f, size: 0.84, room: 6.05, lines: 4, color: _paper),
                     SizedBox(height: 0.3 * e),
-                    _authorMono(f, f.by, tracking: 0.04, caps: false),
+                    _authorMono(f, f.by,
+                        tracking: 0.04, caps: false, color: _paper),
                   ],
                 ),
               ),
@@ -1582,7 +1806,7 @@ List<Widget> _sleeve(_F f) {
   final d = 0.58 * f.w;
   // `circle` gradients size to the farthest corner: half the square's diagonal.
   const corner = 0.7071;
-  final label = kitMixOklab(f.cloth, _paper, 0.58);
+  final label = mixOklab(f.cloth, _paper, 0.58);
   return [
     Positioned(
       top: 0.08 * f.h,
@@ -1598,7 +1822,7 @@ List<Widget> _sleeve(_F f) {
               color: AppColors.coverInk600,
               boxShadow: [
                 BoxShadow(
-                  color: kitMixOklab(f.cloth, _ink800, 0.78),
+                  color: mixOklab(f.cloth, _ink800, 0.78),
                   spreadRadius: 0.3 * e,
                 ),
               ],
@@ -1646,7 +1870,7 @@ List<Widget> _sleeve(_F f) {
     ),
     _caption(f, [
       _eyebrow(f),
-      _title(f, size: 0.98, lines: 3),
+      _title(f, size: 0.98, room: 7.3, lines: 3),
       _authorMono(f, f.by),
     ]),
   ];
@@ -1656,7 +1880,7 @@ List<Widget> _sleeve(_F f) {
 List<Widget> _tape(_F f) {
   final e = f.em;
   final cw = 0.82 * f.w;
-  final stripe = kitMixOklab(f.cloth, _paper, 0.7);
+  final stripe = mixOklab(f.cloth, _paper, 0.7);
   Widget reel() => SizedBox(
         width: 1.35 * e,
         height: 1.35 * e,
@@ -1717,12 +1941,12 @@ List<Widget> _tape(_F f) {
                           alignment: Alignment.topLeft,
                           child: _title(f,
                               size: 0.8,
+                              room: 7.1,
                               height: 1.2,
                               italic: true,
                               role: SerifRole.name,
                               lines: 2,
-                              color: _ink,
-                              shadow: false),
+                              color: _ink),
                         ),
                       ),
                     ],
@@ -1794,8 +2018,8 @@ List<Widget> _reel(_F f) {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _eyebrow(f),
-              SizedBox(height: 0.55 * 0.96 * e),
-              _fill(_title(f, size: 0.96, lines: 5)),
+              SizedBox(height: 0.55 * 0.96 * e * f.fit(5.35)),
+              _fill(_title(f, size: 0.96, room: 5.35, lines: 5)),
               _authorMono(f, f.by),
             ],
           ),
@@ -1956,7 +2180,9 @@ class _SprocketPainter extends CustomPainter {
 /// picture: whoever draws it says its words ([wordsOf]).
 class KitCoverObject extends StatelessWidget {
   final Document doc;
-  final Color? shelf;
+
+  /// As [KitCover.shelf].
+  final String? shelf;
 
   /// 0..1 — the item's lift, which deepens the cover's shadow.
   final double lift;
@@ -1981,18 +2207,18 @@ class KitCoverObject extends StatelessWidget {
 
 // ── The cover item ───────────────────────────────────────────────────────────
 
-/// A cover as a link to its source (§6.4.3) with a mono line under it (§33's
+/// A cover as a link to its source (§6.4.3) with a line under it (§33's
 /// cover item, web `CoverItem`). The cover is hidden from assistive technology;
 /// the item reads the title, *(unread)* while `view_count` is 0, and its
 /// service ([KitCoverObject.wordsOf]).
 class KitCoverItem extends StatefulWidget {
   final Document doc;
 
-  /// The home shelf's colour, resolved for the theme; null → ink.
-  final Color? shelf;
+  /// As [KitCover.shelf].
+  final String? shelf;
 
   /// The line under the cover — its words (absent, never 0, when uncounted)
-  /// or the shelf. Mono 10.5 at `--fg-subtle`, one line.
+  /// or the shelf: sans 12 at `--fg-subtle`, one line.
   final Widget? meta;
 
   /// The in-app open; null → [KitSourceLink]'s default (push the reader).
@@ -2001,6 +2227,10 @@ class KitCoverItem extends StatefulWidget {
   /// The item's width (web `--cv-w`); the cover fills it.
   final double width;
 
+  /// Between the cover and the line under it: 10, or the Library's Grid 8
+  /// (`.lx-cvi`).
+  final double gap;
+
   const KitCoverItem({
     super.key,
     required this.doc,
@@ -2008,6 +2238,7 @@ class KitCoverItem extends StatefulWidget {
     this.meta,
     this.onOpen,
     this.width = 116,
+    this.gap = 10,
   });
 
   @override
@@ -2092,11 +2323,15 @@ class _KitCoverItemState extends State<KitCoverItem> {
                       ),
                     ),
                     if (widget.meta != null) ...[
-                      const SizedBox(height: 10),
+                      SizedBox(height: widget.gap),
                       DefaultTextStyle(
-                        style: AppTheme.mono(
-                          fontSize: 10.5,
-                          letterSpacing: 0.21,
+                        style: TextStyle(
+                          fontFamily: AppTheme.fontSans,
+                          fontSize: 12,
+                          height: 2,
+                          // In the middle of its line, where the mark beside
+                          // it is.
+                          leadingDistribution: TextLeadingDistribution.even,
                           color: _hover ? t.fgMuted : t.fgSubtle,
                         ),
                         maxLines: 1,
@@ -2122,16 +2357,17 @@ class _KitCoverItemState extends State<KitCoverItem> {
 
 /// Home's *Recently added* in Grid (§33's cover strip): the newest volumes
 /// face-out in ONE row — `repeat(auto-fill, minmax(124px, 1fr))`, column gap
-/// 26 (three on a phone, [KitCoverColumns]), 12 above — as many of [items] as fit, the rest not drawn. Each cover in
-/// its own home shelf's cloth, each line its shelf (a 7×9 cloth swatch and the
+/// 26; three on a phone ([KitCoverColumns]), six 28 apart on a window wider
+/// than 1024 — 12 above, as many of [items] as fit, the rest not drawn. Each
+/// cover in its own home shelf's cloth, each line its shelf (its mark and the
 /// name, or *Unshelved* — *—* for a shelved source while the shelves read is
 /// refused, F-201).
 class KitCoverStrip extends StatelessWidget {
   final List<Document> items;
 
-  /// A source's home shelf — its title and its colour resolved for the theme —
-  /// or null when it is on none.
-  final ({String title, Color? color})? Function(Document) homeOf;
+  /// A source's home shelf — its title and its color as it is stored — or null
+  /// when it is on none.
+  final ({String title, String? color})? Function(Document) homeOf;
 
   final void Function(Document)? onOpen;
 
@@ -2151,10 +2387,13 @@ class KitCoverStrip extends StatelessWidget {
       final width = box.maxWidth.isFinite
           ? box.maxWidth
           : math.max(1, items.length) * (_minColumn + _gap) - _gap;
-      // Three to a row on a phone, as every grid of covers is (§33).
+      // Three to a row on a phone, as every grid of covers is (§33); a
+      // computer's column holds six.
+      final wide = MediaQuery.sizeOf(context).width > 1024;
       final row = KitCoverColumns.of(context, width,
           min: _minColumn, colGap: _gap);
-      final columns = row.n;
+      final columns = wide ? 6 : row.n;
+      final gap = wide ? 28.0 : row.colGap;
       final shown = items.take(columns).toList();
 
       Widget item(Document doc) {
@@ -2167,7 +2406,11 @@ class KitCoverStrip extends StatelessWidget {
           onOpen: cb == null ? null : () => cb(doc),
           meta: Row(
             children: [
-              KitShelfMark(home?.color, size: 12),
+              KitShelfMark(
+                AppColors.shelfColor(home?.color,
+                    dark: Tokens.of(context).isDark),
+                size: 12,
+              ),
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
@@ -2188,7 +2431,7 @@ class KitCoverStrip extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               for (var i = 0; i < columns; i++) ...[
-                if (i > 0) SizedBox(width: row.colGap),
+                if (i > 0) SizedBox(width: gap),
                 Expanded(
                   child: i < shown.length
                       ? item(shown[i])

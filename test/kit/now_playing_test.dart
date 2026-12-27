@@ -199,7 +199,7 @@ void main() {
       expect(engine.probed, ['https://x.test/n.mp3']);
       expect(engine.loaded, isEmpty, reason: 'probed, never played');
       expect(find.text('-0:12'), findsOneWidget);
-      expect(find.text('LISTEN · 0:12 NARRATION'), findsOneWidget);
+      expect(find.text('Listen · 0:12 narration'), findsOneWidget);
     });
 
     testWidgets('a reel\'s card reads its stored length and asks nothing',
@@ -210,7 +210,7 @@ void main() {
       expect(engine.probed, isEmpty);
       expect(api.sent, isEmpty);
       expect(find.text('-0:12'), findsOneWidget);
-      expect(find.text('LISTEN · 0:12'), findsOneWidget);
+      expect(find.text('Listen · 0:12'), findsOneWidget);
     });
   });
 
@@ -278,7 +278,7 @@ void main() {
       await np.start(_letterItem());
       await settle(tester);
       expect(bar, findsOneWidget);
-      expect(find.text('THE LETTER, READ ALOUD'), findsOneWidget);
+      expect(find.text('The letter, read aloud'), findsOneWidget);
       expect(find.text('On braising'), findsOneWidget);
       expect(find.byKey(const ValueKey('np-seal')), findsOneWidget,
           reason: 'no artwork: the seal');
@@ -316,7 +316,7 @@ void main() {
       ));
       engine.tick(const Duration(seconds: 4));
       await settle(tester);
-      expect(find.text('NOW READING'), findsOneWidget);
+      expect(find.text('Now reading'), findsOneWidget);
       expect(find.byKey(const ValueKey('np-art')), findsOneWidget);
       final fill = tester
           .widget<FractionallySizedBox>(find.byKey(const ValueKey('np-fill')));

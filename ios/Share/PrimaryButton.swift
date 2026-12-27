@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Primary CTA button — brick accent fill, mirrors the web's .btn-primary.
+/// The main button: plain ink, whatever the page's color (web's `.btn-primary`).
 struct PrimaryButton: View {
     let title: String
     var isLoading: Bool = false
@@ -10,14 +10,14 @@ struct PrimaryButton: View {
         Button(action: action) {
             HStack(spacing: Spacing.s2) {
                 if isLoading {
-                    ProgressView().tint(Theme.accentFg)
+                    ProgressView().tint(Theme.solidFg)
                 }
-                Text(title).font(.sans(15, weight: .semibold))
+                Text(title).font(.sans(15, weight: 600))
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, Spacing.s3)
-            .foregroundStyle(Theme.accentFg)
-            .background(Theme.accent)
+            .foregroundStyle(Theme.solidFg)
+            .background(Theme.solid)
             .clipShape(RoundedRectangle(cornerRadius: Radius.md))
         }
         // §6.1 State — Held: busy, or disabled by the caller.

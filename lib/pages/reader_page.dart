@@ -889,14 +889,7 @@ class _ReaderPageState extends State<ReaderPage> {
                     mounted: sections.isMounted(items[i].id),
                     builder: (context) => SizeChangedLayoutNotifier(
                       child: ReaderSectionScope(
-                        child: !complete && items[i].id != 'summary'
-                            ? ReaderUi(context).empty(
-                                Icons.hourglass_empty,
-                                'Still processing',
-                                'This section needs the finished passages. '
-                                    'Check back once processing completes.',
-                              )
-                            : _section(items[i].id),
+                        child: _section(items[i].id),
                       ),
                     ),
                   ),
@@ -1135,22 +1128,12 @@ class _ReaderPageState extends State<ReaderPage> {
     final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(iso.trim());
     if (m == null) return null;
     const months = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
     ];
-    final mo = int.parse(m.group(2)!);
-    if (mo < 1 || mo > 12) return null;
-    return '${int.parse(m.group(3)!)} ${months[mo - 1]} ${m.group(1)}';
+    final month = int.parse(m[2]!);
+    if (month < 1 || month > 12) return null;
+    return '${months[month - 1]} ${int.parse(m[3]!)}, ${m[1]}';
   }
 
 

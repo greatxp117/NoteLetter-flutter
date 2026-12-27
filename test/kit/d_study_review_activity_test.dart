@@ -5,9 +5,11 @@
 // running heads' lines, and the new kit parts in both themes.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -217,11 +219,12 @@ void main() {
         sessions: const _Read.out(),
       );
       await _pumpPage(tester, const StudyPage());
-      expect(find.text('DEEP STUDY\u00a0· …'), findsOneWidget);
-      expect(find.byType(KitSkeletonLines), findsNWidgets(2),
-          reason: 'the programs register and Today, each while its read is out');
+      expect(find.text('Deep study\u00a0· …'), findsOneWidget);
+      expect(find.byType(KitSkeletonLines), findsOneWidget,
+          reason: 'the programs register; Today is drawn only when it is known');
+      expect(find.byType(KitStudyToday), findsNothing);
       expect(find.text('Go deeper on one subject'), findsNothing);
-      expect(find.text('Nothing is waiting today.'), findsNothing);
+      expect(find.textContaining('Nothing waiting'), findsNothing);
       await _unmount(tester);
     });
 
@@ -229,7 +232,7 @@ void main() {
         (tester) async {
       FirestoreService.instance = _Study(programs: const _Read.refused());
       await _pumpPage(tester, const StudyPage());
-      expect(find.text('DEEP STUDY\u00a0· — PROGRAMS'), findsOneWidget);
+      expect(find.text('Deep study\u00a0· — programs'), findsOneWidget);
       expect(find.text('Your study programs could not be read.'), findsOneWidget);
       expect(find.text('Go deeper on one subject'), findsNothing);
       await _unmount(tester);
@@ -242,13 +245,14 @@ void main() {
       for (final b in Brightness.values) {
         KitPageTools.instance.reset();
         await _pumpPage(tester, const StudyPage(), brightness: b);
-        expect(find.text('DEEP STUDY\u00a0· 0 PROGRAMS'), findsOneWidget);
+        expect(find.text('Deep study\u00a0· 0 programs'), findsOneWidget,
+            reason: 'with no program, nothing waiting is not news');
         expect(find.text('Study Programs'), findsOneWidget);
         expect(find.text('Go deeper on one subject'), findsOneWidget);
         expect(find.text('One subject at a time'), findsOneWidget);
         expect(find.byType(KitNumberedMove), findsNothing,
             reason: 'the moves are a ruled list in D, not three cards');
-        expect(find.text('Nothing is waiting today.'), findsOneWidget);
+        expect(find.byType(KitStudyToday), findsNothing);
         await tester.pump();
         expect(KitPageTools.instance.action?.short, 'New program');
         await _unmount(tester);
@@ -265,18 +269,17 @@ void main() {
         ]),
       );
       await _pumpPage(tester, const StudyPage());
-      expect(find.text('DEEP STUDY\u00a0· 2 PROGRAMS\u00a0· 1 ON'), findsOneWidget);
-      expect(find.text('2 PROGRAMS · 1 ON'), findsOneWidget,
+      expect(find.text('Deep study\u00a0· 2 programs\u00a0· 1 on'), findsOneWidget);
+      expect(find.text('2 programs · 1 on'), findsOneWidget,
           reason: 'the Programs head\'s meta');
-      expect(find.text('TODAY'), findsOneWidget);
-      expect(find.text('questions waiting'), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byType(KitDeskLedger),
-          matching: find.text('2'),
-        ),
-        findsOneWidget,
-      );
+      // Today: the newest session's two ungraded questions, said in words.
+      Finder today(String s) =>
+          find.descendant(of: find.byType(KitStudyToday), matching: find.text(s));
+      expect(today('Today'), findsOneWidget);
+      expect(today('Two questions waiting'), findsOneWidget);
+      expect(today('1 of 3 answered'), findsOneWidget);
+      expect(today('Cooking fundamentals'), findsOneWidget);
+      expect(today('Resume session'), findsOneWidget);
       expect(find.byType(KitProgramCard), findsNWidgets(2));
       expect(
         find.ancestor(
@@ -293,14 +296,26 @@ void main() {
         findsNothing,
         reason: 'a program is a ruled register entry in D, not a card',
       );
-      expect(find.byType(KitStudyHistoryRow), findsOneWidget);
-      expect(find.text('1 of 3 answered'), findsOneWidget);
-      // The sheet's Contents: Programs and Sessions, each counted.
-      final contents = find.byType(KitContents);
       expect(
-        find.descendant(of: contents, matching: find.text('Sessions')),
+        find.descendant(
+          of: find.byType(KitStudyHistoryRow),
+          matching: find.text('1 of 3 answered'),
+        ),
         findsOneWidget,
       );
+      expect(find.byType(KitContents), findsNothing,
+          reason: 'one column: the sheet is a phone\'s');
+      await _unmount(tester);
+
+      // A phone's sheet is the page's Contents: Programs and Sessions, counted.
+      KitPageTools.instance.reset();
+      await _pumpPage(tester, const StudyPage(), size: _phone);
+      await dropSheet(tester);
+      final rows = tester.widget<KitContents>(find.byType(KitContents)).items;
+      expect([for (final r in rows) (r.label, r.count)], [
+        ('Programs', '2'),
+        ('Sessions', '1'),
+      ]);
       await _unmount(tester);
     });
 
@@ -310,10 +325,13 @@ void main() {
         programs: _Read.answers([_program('p1')]),
         sessions: const _Read.refused(),
       );
-      await _pumpPage(tester, const StudyPage());
-      expect(find.text('TODAY'), findsNothing);
-      expect(find.text('Nothing is waiting today.'), findsNothing);
+      await _pumpPage(tester, const StudyPage(), size: _phone);
+      expect(find.byType(KitStudyToday), findsNothing);
+      expect(find.textContaining('Nothing waiting'), findsNothing,
+          reason: 'a refused read says neither that something waits nor that '
+              'nothing does');
       expect(find.text('Your recent sessions could not be read.'), findsOneWidget);
+      await dropSheet(tester);
       final rows = tester
           .widget<KitContents>(find.byType(KitContents))
           .items;
@@ -337,7 +355,12 @@ void main() {
         ]),
       );
       await _pumpPage(tester, const StudyPage());
-      expect(find.text('Nothing is waiting today.'), findsOneWidget);
+      expect(find.byType(KitStudyToday), findsNothing);
+      expect(
+        find.text('Deep study\u00a0· 1 program\u00a0· 1 on'
+            '\u00a0· Nothing waiting today'),
+        findsOneWidget,
+      );
       await _unmount(tester);
     });
   });
@@ -391,7 +414,7 @@ void main() {
           brightness: b,
         );
         await _settle(tester, 10);
-        expect(find.text('SESSION\u00a0· FRIDAY, OCTOBER 30'), findsOneWidget);
+        expect(find.text('Session\u00a0· Friday, October 30'), findsOneWidget);
         expect(find.text('Cooking fundamentals'), findsOneWidget);
         expect(find.text('2 new, 1 for review.'), findsOneWidget);
         await showBarLine(tester);
@@ -407,11 +430,11 @@ void main() {
         );
         expect(qs.marked, 1, reason: 'the question to answer next');
         expect([for (final q in qs.items) q.grade], ['Good', null, null]);
-        expect(find.text('SPACE'), findsNothing);
+        expect(find.text('Space'), findsNothing);
         // Key hints hide below 1024 (5.45.0): on a phone the sheet has no
         // Keys figure (the wide case is F-148's test below).
         expect(find.text('Space'), findsNothing, reason: 'no keys figure below 1024');
-        expect(find.text('1 OF 3 ANSWERED'), findsOneWidget);
+        expect(find.text('1 of 3 answered'), findsOneWidget);
         await _unmount(tester);
       }
     });
@@ -470,15 +493,15 @@ void main() {
       FirestoreService.instance = svc;
       await _pumpPage(tester, const SessionPlayerPage(sessionId: 's1'));
       // The new unit's excerpt stands beside its questions at once.
-      expect(find.text('FROM PASTA FUNDAMENTALS'), findsNWidgets(2));
-      expect(find.text('FROM HOUSEHOLD BUDGET 2026'), findsNothing);
+      expect(find.text('From Pasta Fundamentals'), findsNWidgets(2));
+      expect(find.text('From Household budget 2026'), findsNothing);
       await tester.ensureVisible(find.text('Show answer').last);
       await tester.tap(find.text('Show answer').last);
       await _settle(tester, 4);
       await tester.ensureVisible(find.text('Show the excerpt'));
       await tester.tap(find.text('Show the excerpt'));
       await _settle(tester, 4);
-      expect(find.text('FROM HOUSEHOLD BUDGET 2026'), findsOneWidget);
+      expect(find.text('From Household budget 2026'), findsOneWidget);
       await _unmount(tester);
       expect([for (final l in svc.logged) '${l.$1}:${l.$2.join(',')}'], [
         'd1:c1',
@@ -520,7 +543,7 @@ void main() {
     testWidgets('while the feed is out: the ellipsis and skeleton lines, '
         'never "Nothing of that kind yet."', (tester) async {
       await pump(tester, _Activity(loading: true));
-      expect(find.text('ACTIVITY\u00a0· …'), findsOneWidget);
+      expect(find.text('Activity\u00a0· …'), findsOneWidget);
       expect(find.byType(KitSkeletonLines), findsOneWidget);
       expect(find.text('Nothing of that kind yet.'), findsNothing);
       expect(find.text('No activity yet.'), findsNothing);
@@ -535,7 +558,7 @@ void main() {
         item('c', 'doc_indexed', old),
       ]);
       await pump(tester, a);
-      expect(find.text('ACTIVITY\u00a0· 3 EVENTS'), findsOneWidget);
+      expect(find.text('Activity\u00a0· 3 events'), findsOneWidget);
       final facet = tester.widget<KitFacet>(find.byType(KitFacet));
       expect(
         [for (final i in facet.items) (i.id, i.count, i.disabled)],
@@ -647,7 +670,7 @@ void main() {
           KitDeskLedger(label: 'Today', rows: [], loading: true, quiet: true),
         ]),
         () async {
-          expect(find.text('TODAY'), findsNWidgets(2));
+          expect(find.text('Today'), findsNWidgets(2));
           expect(find.text('Nothing is waiting today.'), findsOneWidget);
           expect(find.byType(KitSkeletonLines), findsOneWidget);
         },
@@ -676,7 +699,7 @@ void main() {
             ('Proposals · 1', 56.0),
           ]);
           expect(find.text('Dismiss all'), findsOneWidget);
-          expect(find.text('ELSEWHERE'), findsOneWidget,
+          expect(find.text('Elsewhere'), findsOneWidget,
               reason: 'outside the scope the header is unchanged');
         },
       );
@@ -748,7 +771,7 @@ void main() {
         KitPageTools.instance.reset();
         await _pumpPage(tester, const StudyHowPage(), brightness: b);
         expect(find.text('How Deep Study Works'), findsOneWidget);
-        expect(find.text('DEEP STUDY · HOW IT WORKS'), findsOneWidget);
+        expect(find.text('Deep study · How it works'), findsOneWidget);
         expect(find.byType(KitDBackControl), findsOneWidget);
         expect(find.byType(KitDSheet), findsNothing, reason: 'no sheet');
         expect(studyHowSteps.first.$2, startsWith('Up to ten finished documents'));
@@ -775,8 +798,9 @@ void main() {
       for (final r in studyHowRefs) {
         await tester.tap(find.text(r.title));
       }
-      await tester.tap(find.text('spaced repetition'));
-      await tester.tap(find.text('the testing effect'));
+      for (final o in studyHowOverviews) {
+        await tester.tapOnText(find.textRange.ofSubstring(o.$1));
+      }
       expect(opened, [
         for (final r in studyHowRefs) r.href,
         for (final o in studyHowOverviews) o.$2,
@@ -813,6 +837,112 @@ void main() {
       expect(find.text('Before.'), findsOneWidget, reason: 'Space still reveals');
       expect(find.text('Keys 1–4 grade, space reveals.'), findsNothing);
       await _unmount(tester);
+    });
+  });
+
+  group('KitPretty (text-wrap: pretty)', () {
+    const style = TextStyle(fontFamily: 'Geist', fontSize: 16, height: 1.5);
+    Future<List<double>> lines(WidgetTester tester, String words, double width,
+        {required bool pretty}) async {
+      final text = Text(words, style: style);
+      await tester.pumpWidget(MaterialApp(
+        home: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+              width: width, child: pretty ? KitPretty(child: text) : text),
+        ),
+      ));
+      final p = tester.renderObject<RenderParagraph>(find.byType(RichText));
+      final rows = <double, double>{};
+      for (final b in p.getBoxesForSelection(
+          TextSelection(baseOffset: 0, extentOffset: words.length))) {
+        rows[b.top] = math.max(rows[b.top] ?? 0, b.right);
+      }
+      return rows.values.toList();
+    }
+
+    testWidgets('a stray last word takes company; no line is added',
+        (tester) async {
+      const words = 'one two three four five six seven eight nine ten x';
+      // As narrow as leaves the last word by itself.
+      double? width;
+      for (var w = 400.0; w > 160 && width == null; w -= 1) {
+        final fell = await lines(tester, words, w, pretty: false);
+        if (fell.length > 1 && fell.last < w / 6) width = w;
+      }
+      final fell = await lines(tester, words, width!, pretty: false);
+      final set = await lines(tester, words, width, pretty: true);
+      expect(set.length, fell.length);
+      expect(set.last, greaterThan(fell.last));
+      expect(tester.getSize(find.byType(KitPretty)).height,
+          fell.length * 24);
+    });
+
+    testWidgets('a last line of two short words stays as it fell',
+        (tester) async {
+      const words = 'one two three four five six seven eight nine a b';
+      // As narrow as leaves the two last words by themselves.
+      double? width;
+      for (var w = 400.0; w > 160 && width == null; w -= 1) {
+        final fell = await lines(tester, words, w, pretty: false);
+        final two = await lines(tester, 'a b', w, pretty: false);
+        if (fell.length > 1 && (fell.last - two.single).abs() < .5) width = w;
+      }
+      expect(await lines(tester, words, width!, pretty: true),
+          await lines(tester, words, width, pretty: false));
+    });
+
+    testWidgets('a box standing on the words\' baseline is one of the words',
+        (tester) async {
+      const span = TextSpan(style: style, children: [
+        TextSpan(text: 'one two three four five '),
+        // As a citation's number stands in an answer.
+        WidgetSpan(
+          alignment: PlaceholderAlignment.baseline,
+          baseline: TextBaseline.alphabetic,
+          child: SizedBox(width: 24, height: 12),
+        ),
+        TextSpan(text: ' six seven eight nine ten x'),
+      ]);
+      // Where the last word starts, and how high the text stands.
+      Future<(double, double)> set(double width, {required bool pretty}) async {
+        const text = Text.rich(span);
+        await tester.pumpWidget(MaterialApp(
+          home: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+                width: width,
+                child: pretty ? const KitPretty(child: text) : text),
+          ),
+        ));
+        final p = tester.renderObject<RenderParagraph>(find.byType(RichText));
+        final end = span.toPlainText().length;
+        final last = p.getBoxesForSelection(
+            TextSelection(baseOffset: end - 1, extentOffset: end));
+        return (last.single.left, p.size.height);
+      }
+
+      double? width;
+      for (var w = 400.0; w > 160 && width == null; w -= 1) {
+        final (left, height) = await set(w, pretty: false);
+        if (height > 24 && left == 0) width = w;
+      }
+      final (_, fell) = await set(width!, pretty: false);
+      final (left, height) = await set(width, pretty: true);
+      expect(left, greaterThan(0), reason: 'the last word takes company');
+      expect(height, fell);
+    });
+
+    testWidgets('a last line that is long enough stays as it fell',
+        (tester) async {
+      const words = 'one two three four five six seven eight nine ten';
+      double? width;
+      for (var w = 400.0; w > 160 && width == null; w -= 1) {
+        final fell = await lines(tester, words, w, pretty: false);
+        if (fell.length > 1 && fell.last > w * .5) width = w;
+      }
+      expect(await lines(tester, words, width!, pretty: true),
+          await lines(tester, words, width, pretty: false));
     });
   });
 }

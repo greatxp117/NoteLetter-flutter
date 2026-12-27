@@ -189,19 +189,19 @@ void main() {
       await pumpFor(tester, 2500);
       expect(onRow(CameraRollCopy.rowOff), findsOneWidget);
       await tap(tester, onRow('Connect'));
-      expect(find.text('CAMERA ROLL · 1 OF 4'), findsOneWidget);
+      expect(find.text('Camera roll · 1 of 4'), findsOneWidget);
       expect(find.text(CameraRollCopy.introTitle), findsOneWidget);
       await tap(tester, find.text(CameraRollCopy.continueLabel));
-      expect(find.text('CAMERA ROLL · 2 OF 4'), findsOneWidget);
+      expect(find.text('Camera roll · 2 of 4'), findsOneWidget);
       await tap(tester, find.text(CameraRollCopy.allowAccess));
-      await waitFor(tester, 'step 3', () => find.text('CAMERA ROLL · 3 OF 4').evaluate().isNotEmpty);
+      await waitFor(tester, 'step 3', () => find.text('Camera roll · 3 of 4').evaluate().isNotEmpty);
       expect(host.ledger!.enabled, isFalse, reason: 'access is not on');
       await waitFor(tester, 'the counts',
           () => find.text(CameraRollCopy.photos(page.total)).evaluate().isNotEmpty,
           seconds: 30);
       debugPrint('DEVICE-RUN F-146 step 3: The last year · ${CameraRollCopy.photos(page.total)}');
       await tap(tester, find.text(CameraRollCopy.continueLabel));
-      expect(find.text('CAMERA ROLL · 4 OF 4'), findsOneWidget);
+      expect(find.text('Camera roll · 4 of 4'), findsOneWidget);
       expect(find.text(CameraRollCopy.askNote), findsOneWidget);
       expect(find.text(CameraRollCopy.lookBackNote), findsOneWidget);
       await tap(tester, find.text(CameraRollCopy.startLooking));
@@ -209,7 +209,7 @@ void main() {
       // ── 3. Looking back: the walk counted, nothing sent ────────────────────
       final svc = host.service!;
       await waitFor(tester, 'Looking back', () =>
-          find.text('CAMERA ROLL · LOOKING BACK').evaluate().isNotEmpty);
+          find.text('Camera roll · Looking back').evaluate().isNotEmpty);
       expect(host.ledger!.enabled, isTrue);
       expect(host.ledger!.reach, SweepReach.year);
       expect(host.ledger!.mode, SweepMode.review);

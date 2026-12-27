@@ -211,7 +211,7 @@ void main() {
         expect(cover.doc.type, t.type);
         expect(cover.doc.title, t.name);
         expect(cover.doc.viewCount, 1, reason: 'read: no ribbon');
-        expect(cover.shelf, AppColors.shelfColor(s.cloth, dark: false));
+        expect(cover.shelf, s.cloth, reason: 'the cloth, by name');
       }
       // A group's eyebrow over its specimens, in the file's group order.
       expect(
@@ -240,10 +240,7 @@ void main() {
       );
       for (final (i, l) in leads.indexed) {
         expect(l.size, KitCoverLeadSize.row);
-        expect(
-          l.shelf,
-          AppColors.shelfColor(g.clothOf(g.cases[i].type!), dark: false),
-        );
+        expect(l.shelf, g.clothOf(g.cases[i].type!));
       }
     });
 

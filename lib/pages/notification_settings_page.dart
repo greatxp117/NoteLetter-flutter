@@ -537,6 +537,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
         KitFieldGroup(
           label: 'Label',
           note: 'optional',
+          noteBeside: true,
           child: KitTextField(
             controller: _labelCtrl,
             wraps: true,

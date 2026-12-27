@@ -9,16 +9,16 @@ import '../../theme/app_shadows.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_controls.dart';
-import 'kit_rows.dart' show KitSettingLink;
+import 'kit_rows.dart' show KitReach, KitSettingLink;
 import '../../theme/app_motion.dart';
 import 'kit_icon.dart';
 import 'kit_leave.dart';
+import 'kit_text.dart';
 
 /// The manuscript's reading controls (reader.md §Reading state & typography,
 /// web `ManuscriptPanel.jsx` + `app-source.css` `.ms-type` · `.ms-progress` ·
-/// `.ms-resume` · `::first-letter`). F-74 left them for this file: F-43
-/// recomposed the panel's type and left these four, each a behaviour rather
-/// than a type role.
+/// `.ms-resume` · `::first-letter`): four behaviors of the manuscript page,
+/// each a part of its own.
 
 /// One row of the type panel: its label and the choices, the chosen one on.
 class KitTypeGroup {
@@ -36,8 +36,8 @@ class KitTypeGroup {
 }
 
 /// `.ms-type` — the **Aa** ghost control beside Edit text, and the panel it
-/// opens: one row per preference (a mono caps label over a small segmented
-/// track), on `--surface`, 1px `--border`, `--r-md`, `--shadow-3`, 268 wide,
+/// opens: one row per preference (a small label over a small segmented track),
+/// on `--surface`, 1px `--border`, `--r-md`, `--shadow-3`, 268 wide,
 /// 8 under the control and flush to its trailing edge.
 ///
 /// Unlike §16's anchored popover — which explains a control and holds none —
@@ -176,11 +176,8 @@ class _TypePanel extends StatelessWidget {
           children: [
             for (var i = 0; i < groups.length; i++) ...[
               if (i > 0) const SizedBox(height: 12),
-              Text(groups[i].label.toUpperCase(),
-                  style: AppTheme.mono(
-                      fontSize: 10,
-                      letterSpacing: 1.0,
-                      color: t.fgSubtle)),
+              Text(groups[i].label,
+                  style: KitText.labelSmall(context, color: t.fgSubtle)),
               const SizedBox(height: 6),
               _TypeTrack(group: groups[i]),
             ],
@@ -370,23 +367,25 @@ class KitResumeOffer extends StatelessWidget {
         borderRadius: AppRadius.smR,
         border: Border.all(color: t.border),
       ),
-      child: Wrap(
-        spacing: 10,
-        runSpacing: 6,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          Text(
-            'You stopped about ${(fraction * 100).round()}% of the way '
-            'through.',
-            style: TextStyle(
-                fontFamily: AppTheme.fontSans,
-                fontSize: 13,
-                color: t.fgMuted),
-          ),
-          KitSettingLink('Pick up where you left off',
-              icon: null, onTap: onResume),
-          KitSettingLink('Start over', icon: null, onTap: onDismiss),
-        ],
+      child: KitReach(
+        child: Wrap(
+          spacing: 10,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              'You stopped about ${(fraction * 100).round()}% of the way '
+              'through.',
+              style: TextStyle(
+                  fontFamily: AppTheme.fontSans,
+                  fontSize: 13,
+                  color: t.fgMuted),
+            ),
+            KitSettingLink('Pick up where you left off',
+                icon: null, onTap: onResume),
+            KitSettingLink('Start over', icon: null, onTap: onDismiss),
+          ],
+        ),
       ),
     );
   }

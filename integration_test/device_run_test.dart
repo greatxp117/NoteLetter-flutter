@@ -647,7 +647,7 @@ void main() {
         reason: 'a half of the History failed against the emulator');
     expect(indexed, findsOneWidget,
         reason: "the source's doc_indexed event is not in its History");
-    expect(find.text('ACTIVITY', skipOffstage: false), findsOneWidget);
+    expect(find.text('Activity', skipOffstage: false), findsOneWidget);
     final viewed = find.text('Viewed a passage (Passage 1)', skipOffstage: false);
     expect(viewed, findsOneWidget, reason: 'the reading half is missing');
     debugPrint('DEVICE-RUN F-147 History: ${find.byType(HistoryPanel).evaluate().length} panel, '
@@ -723,7 +723,7 @@ void main() {
     await tester.ensureVisible(find.byType(SourcePriorityRow));
     await pumpFor(tester, total: const Duration(milliseconds: 400));
 
-    final label = find.text('PRIORITY');
+    final label = find.text('Priority');
     expect(label, findsOneWidget,
         reason: 'the sheet draws no Priority row under its Shelves row');
     final track = find.descendant(
@@ -776,7 +776,7 @@ void main() {
     // ── the masthead: crumb (back, then the folio under it), title ──
     final back = find.byType(KitDBackControl);
     expect(back, findsOneWidget, reason: 'the crumb draws the way back');
-    final folio = find.textContaining(RegExp(r'^FINANCE · DOCUMENT · ADDED '));
+    final folio = find.textContaining(RegExp(r'^Finance · Document · Added '));
     expect(folio, findsOneWidget, reason: 'the folio is {shelf} · {kind} · Added');
     expect(tester.getTopLeft(folio).dy,
         greaterThan(tester.getTopLeft(back).dy + 10),
@@ -899,7 +899,7 @@ void main() {
         reason: 'a source has no settings of its own to open');
     await _dropHead(tester);
     final order = [
-      for (final t in const ['SHELVES', 'PRIORITY', 'THE CATALOG CARD'])
+      for (final t in const ['SHELVES', 'Priority', 'THE CATALOG CARD'])
         tester.getTopLeft(find.text(t)).dy,
     ];
     expect(order, [...order]..sort(),
@@ -923,7 +923,7 @@ void main() {
     await pumpFor(tester, total: const Duration(milliseconds: 800));
     expect(find.byKey(const ValueKey('shelf-pick-search')), findsNothing,
         reason: 'a press beside the picker closes it');
-    expect(find.text('PRIORITY').hitTestable(), findsOneWidget,
+    expect(find.text('Priority').hitTestable(), findsOneWidget,
         reason: 'and leaves the sheet as it was');
     expect(tester.takeException(), isNull);
   });
@@ -1001,7 +1001,7 @@ void main() {
     debugPrint('DEVICE-RUN F-132 drop line ${y0.round()} -> ${y1.round()} '
         '(picture top ${tester.getTopLeft(picture.first).dy.round()})');
     expect(y1, lessThan(y0 - 20), reason: 'the line did not follow the finger');
-    expect(find.text('PASSAGE BEGINS HERE'), findsOneWidget);
+    expect(find.text('Passage begins here'), findsOneWidget);
     await g.up();
     await pumpFor(tester, total: const Duration(milliseconds: 800));
     expect(line, findsNothing, reason: 'the line outlived the release');
@@ -1086,7 +1086,7 @@ void main() {
     expect(find.byType(KitDPage), findsOneWidget);
     expect(find.byType(ChapterOpening), findsNothing);
     expect(find.text('The Library'), findsOneWidget);
-    expect(find.textContaining(RegExp('VOLUMES?'), findRichText: true),
+    expect(find.textContaining(RegExp('volumes?'), findRichText: true),
         findsWidgets,
         reason: 'the folio carries the volumes');
 
@@ -1291,7 +1291,7 @@ void main() {
     // Direction D (F-145, activity.md §Composition): the masthead, its folio
     // the rows the feed read — `Activity · {N} events`.
     expect(find.byType(KitMasthead), findsOneWidget);
-    expect(find.textContaining('ACTIVITY\u00a0· '), findsOneWidget);
+    expect(find.textContaining('Activity\u00a0· '), findsOneWidget);
     expect(find.text('Activity'), findsWidgets);
 
     final seeded = find.byType(KitTimeline).evaluate().isNotEmpty;
@@ -1485,7 +1485,7 @@ void main() {
     for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }
-    expect(find.text('RELEVANCE'), findsOneWidget,
+    expect(find.text('Relevance'), findsOneWidget,
         reason: 'the score element opens the §16 explainer');
     expect(find.text('Similarity'), findsOneWidget);
     expect(find.text('Source priority'), findsOneWidget,
@@ -1533,7 +1533,7 @@ void main() {
 
     // The D frame, its folio, the dock (§38).
     expect(find.byType(KitDPage), findsOneWidget);
-    expect(find.textContaining('GROUNDED IN YOUR LIBRARY'), findsOneWidget);
+    expect(find.textContaining('Grounded in your library'), findsOneWidget);
     expect(find.byType(KitAskComposer), findsOneWidget);
     expect(find.text('Ask Your Library'), findsOneWidget);
 
@@ -1566,7 +1566,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('ask-send')));
     for (var i = 0; i < 200; i++) {
       await tester.pump(const Duration(milliseconds: 250));
-      if (find.text('YOUR LIBRARY').evaluate().isNotEmpty &&
+      if (find.text('Your library').evaluate().isNotEmpty &&
           find.text('Reading your notes…').evaluate().isEmpty) {
         break;
       }
@@ -1614,8 +1614,8 @@ void main() {
     // subscription, not from local state.
     expect(ask.messages.length, greaterThanOrEqualTo(2));
     expect(ask.activeId, isNotNull);
-    expect(find.text('YOU'), findsWidgets);
-    expect(find.text('YOUR LIBRARY'), findsWidgets);
+    expect(find.text('You'), findsWidgets);
+    expect(find.text('Your library'), findsWidgets);
     expect(find.byType(KitAskCitation), findsWidgets,
         reason: 'the citations, as a ruled register');
 
@@ -1667,7 +1667,7 @@ void main() {
     await _dropHead(tester);
     final entries = find.byType(KitAskConvo);
     expect(entries.hitTestable(), findsWidgets);
-    expect(find.text('TODAY').hitTestable(), findsOneWidget,
+    expect(find.text('Today').hitTestable(), findsOneWidget,
         reason: 'entries are grouped under mono caps labels (§9)');
     final entry = tester.widgetList<KitAskConvo>(entries).first;
     expect(entry.active, isTrue,
@@ -1683,7 +1683,7 @@ void main() {
     }
     expect(find.text('Reading your notes…'), findsNothing,
         reason: 'restoring a thread is not thinking (screens/ask.md §States)');
-    expect(find.text('YOUR LIBRARY'), findsWidgets);
+    expect(find.text('Your library'), findsWidgets);
     expect(entries.hitTestable(), findsNothing,
         reason: 'choosing an entry folds the running head');
 
@@ -1770,7 +1770,7 @@ void main() {
     // it holds for a shelf whose title is not known yet: the turn is scoped
     // either way, and dropping the scope from the copy would be the screen
     // claiming it searched the library.
-    expect(find.textContaining('GROUNDED IN ONE SHELF'), findsOneWidget);
+    expect(find.textContaining('Grounded in one shelf'), findsOneWidget);
 
     final field = find.descendant(
         of: find.byKey(const ValueKey('ask-field')),
@@ -2055,7 +2055,7 @@ void main() {
     router.go('/letters');
     for (var i = 0; i < 40; i++) {
       await tester.pump(const Duration(milliseconds: 200));
-      if (find.byType(KitLetterArchiveRow).evaluate().isNotEmpty) break;
+      if (find.byType(KitLetterRow).evaluate().isNotEmpty) break;
     }
     await pumpFor(tester, total: const Duration(seconds: 1));
 
@@ -2073,15 +2073,15 @@ void main() {
     expect(find.byType(KitLetterKicker), findsOneWidget);
     expect(find.byType(KitLetterMonthHead), findsWidgets,
         reason: 'the archive is filed by month');
-    expect(find.byType(KitLetterArchiveRow), findsWidgets);
+    expect(find.byType(KitLetterRow), findsWidgets);
     expect(find.byType(Card), findsNothing);
     expect(find.byType(ListTile), findsNothing);
 
     // The two axes on the rows (INV-23): `delivered` is the ONLY state that
     // may read as "Delivered"; an `empty` row is informational, not a failure.
-    expect(find.text('DELIVERED', skipOffstage: false), findsWidgets);
-    expect(find.text('NOTHING NEW', skipOffstage: false), findsOneWidget);
-    expect(find.text('FAILED', skipOffstage: false), findsNothing,
+    expect(find.text('Delivered', skipOffstage: false), findsWidgets);
+    expect(find.text('Nothing new', skipOffstage: false), findsOneWidget);
+    expect(find.text('Failed', skipOffstage: false), findsNothing,
         reason: 'an empty result is not a failure (2.2.0, ADR-011)');
 
     // The readings letter — a SECOND letter beside the first, never a mode of
@@ -2170,7 +2170,7 @@ void main() {
 
     // The Live statement states a MEASURED count, and one section per
     // reading names its own citation.
-    expect(find.text('LIVE'), findsOneWidget);
+    expect(find.text('Live'), findsOneWidget);
     expect(find.text('Col 3:12-17'), findsOneWidget);
     expect(find.text('Ps 150'), findsOneWidget);
     expect(find.text('Lk 6:27-38'), findsOneWidget);
@@ -2295,7 +2295,7 @@ void main() {
 
     // §26 — folio, title; the counts are the two subscriptions'.
     expect(find.byType(KitDPage), findsOneWidget);
-    expect(find.text('THE SHELVES · 4 SHELVES · 7 VOLUMES'),
+    expect(find.text('The shelves · 4 shelves · 7 volumes'),
         findsOneWidget);
     expect(find.text('Shelves'), findsOneWidget);
     // §42 — the catalogue over the top-level shelves; the sheet lists them.
@@ -2316,11 +2316,11 @@ void main() {
     router.go('/shelves/seed-tag-recipes');
     for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 200));
-      if (find.text('ALL SHELVES').evaluate().isNotEmpty) break;
+      if (find.text('All shelves').evaluate().isNotEmpty) break;
     }
     await pumpFor(tester, total: const Duration(seconds: 1));
-    expect(find.text('ALL SHELVES'), findsOneWidget);
-    expect(find.text('SHELF · 2 VOLUMES · 4 PASSAGES'),
+    expect(find.text('All shelves'), findsOneWidget);
+    expect(find.text('Shelf · 2 volumes · 4 passages'),
         findsOneWidget);
     expect(find.byType(KitRegisterRow), findsNWidgets(2));
 
@@ -2588,10 +2588,10 @@ void main() {
     expect(inRecipes, isNotNull, reason: 'no open point inside Recipes');
     await tester.tapAt(inRecipes!);
     await pumpFor(tester, total: const Duration(milliseconds: 800));
-    expect(find.text('SHELF'), findsOneWidget);
-    expect(find.text('INSIDE · 0'), findsOneWidget);
-    expect(find.text('SUB-SHELVES · 1'), findsOneWidget);
-    expect(find.text('VOLUMES · 2'), findsOneWidget);
+    expect(find.text('Shelf'), findsOneWidget);
+    expect(find.text('Inside · 0'), findsOneWidget);
+    expect(find.text('Sub-shelves · 1'), findsOneWidget);
+    expect(find.text('Volumes · 2'), findsOneWidget);
     expect(find.text('Pasta Fundamentals'), findsWidgets,
         reason: 'the inspector lists its volumes');
     expect(find.widgetWithText(KitButton, 'Open shelf'), findsOneWidget);
@@ -2602,7 +2602,7 @@ void main() {
     // Its label selects it too.
     await tester.tap(find.byKey(Key('relmap-node-$bakingKey')));
     await pumpFor(tester, total: const Duration(milliseconds: 800));
-    expect(find.text('INSIDE · 1'), findsOneWidget,
+    expect(find.text('Inside · 1'), findsOneWidget,
         reason: 'Baking sits inside Recipes');
     await tester.tap(find.byKey(Key('relmap-node-$bakingKey')));
     await pumpFor(tester, total: const Duration(milliseconds: 800));
@@ -2679,8 +2679,8 @@ void main() {
     expect(router.state.matchedLocation, '/shelves/map');
     expect(router.routerDelegate.currentConfiguration.uri.toString(),
         '/shelves/map', reason: 'the focus rode navigation state (INV-25b)');
-    expect(find.text('SHELF'), findsOneWidget);
-    expect(find.text('VOLUMES · 2'), findsOneWidget);
+    expect(find.text('Shelf'), findsOneWidget);
+    expect(find.text('Volumes · 2'), findsOneWidget);
 
     // ── Grid on the map: the choice written, then the index in Grid ───────
     final onMap = find.byType(KitShelvesViewToggle);
@@ -2763,7 +2763,7 @@ void main() {
     router.go('/shelves/seed-tag-recipes');
     for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 200));
-      if (find.text('ALL SHELVES').evaluate().isNotEmpty) break;
+      if (find.text('All shelves').evaluate().isNotEmpty) break;
     }
     await pumpFor(tester, total: const Duration(seconds: 1));
     expect(
@@ -2772,7 +2772,7 @@ void main() {
         findsOneWidget);
     debugPrint('DEVICE-RUN F-143 shelf head "${_peekText(tester)}"');
     expect(_peekText(tester), contains('Recipes'));
-    expect(_peekText(tester), isNot(contains('RECENT')),
+    expect(_peekText(tester), isNot(contains('Recent')),
         reason: 'the order is the sheet\'s; in the bar it cut the name '
             '(F-266)');
     await _dropHead(tester);
@@ -2834,7 +2834,7 @@ void main() {
         .hitTestable());
     await pumpFor(tester, total: const Duration(seconds: 2));
     expect(router.state.matchedLocation, '/shelves/seed-tag-baking');
-    expect(find.text('RECIPES'), findsOneWidget,
+    expect(find.text('Recipes'), findsOneWidget,
         reason: 'the crumb: All shelves, then Recipes');
     debugPrint('DEVICE-RUN F-143 sub-shelf head "${_peekText(tester)}"');
     await _dropHead(tester);
@@ -2846,10 +2846,10 @@ void main() {
     router.go('/shelves/seed-tag-finance');
     for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 200));
-      if (find.text('ALL SHELVES').evaluate().isNotEmpty) break;
+      if (find.text('All shelves').evaluate().isNotEmpty) break;
     }
     await pumpFor(tester, total: const Duration(seconds: 1));
-    expect(find.text('RECIPES'), findsNothing, reason: 'Finance is top level');
+    expect(find.text('Recipes'), findsNothing, reason: 'Finance is top level');
     try {
       await _openShelfEdit(tester);
       final select = find.byType(KitShelfSelect);
@@ -2859,17 +2859,17 @@ void main() {
       await pumpFor(tester, total: const Duration(milliseconds: 800));
       await tester.tap(find.text('Recipes').hitTestable().last);
       await pumpFor(tester, total: const Duration(milliseconds: 600));
-      expect(find.text('RECIPES'), findsNothing,
+      expect(find.text('Recipes'), findsNothing,
           reason: 'nothing moves until Save');
       await tester.tap(find.text('Save'));
       for (var i = 0; i < 60; i++) {
         await tester.pump(const Duration(milliseconds: 200));
-        if (find.text('RECIPES').evaluate().isNotEmpty) break;
+        if (find.text('Recipes').evaluate().isNotEmpty) break;
       }
       debugPrint('DEVICE-RUN F-143 move into: crumb '
-          '${find.text('RECIPES').evaluate().length}, refusal '
+          '${find.text('Recipes').evaluate().length}, refusal '
           '${find.byType(KitFailureInline).evaluate().length}');
-      expect(find.text('RECIPES'), findsOneWidget,
+      expect(find.text('Recipes'), findsOneWidget,
           reason: 'the stored parent came back on the subscription: the '
               'crumb names it');
       await _openShelfEdit(tester);
@@ -2882,9 +2882,9 @@ void main() {
       await tester.tap(find.text('Save'));
       for (var i = 0; i < 60; i++) {
         await tester.pump(const Duration(milliseconds: 200));
-        if (find.text('RECIPES').evaluate().isEmpty) break;
+        if (find.text('Recipes').evaluate().isEmpty) break;
       }
-      expect(find.text('RECIPES'), findsNothing,
+      expect(find.text('Recipes'), findsNothing,
           reason: 'back to the top level');
     } finally {
       // Put the seed back, whatever happened above.
@@ -2911,7 +2911,7 @@ void main() {
         .descendant(of: find.byType(KitFacet), matching: find.text('YouTube'))
         .hitTestable();
     expect(youtube, findsOneWidget, reason: 'the Kind facet, dropped');
-    expect(find.text('READ AS').hitTestable(), findsOneWidget,
+    expect(find.text('Read as').hitTestable(), findsOneWidget,
         reason: 'Read as, while generative AI is on');
     // Web's Search passes its sheet no `foldOn`: a kind is chosen in place,
     // the sheet stays dropped, and the line says the new kind.
@@ -3026,7 +3026,7 @@ void main() {
       // programs · N on` folio, then the programs as a ruled register: no
       // card.
       expect(find.byType(KitMasthead), findsOneWidget);
-      expect(find.textContaining('DEEP STUDY\u00a0· 1 PROGRAM'), findsOneWidget);
+      expect(find.textContaining('Deep study\u00a0· 1 program'), findsOneWidget);
       expect(find.text('Study Programs'), findsOneWidget);
       expect(find.text('Device run — braising'), findsOneWidget);
       expect(find.byType(KitCard), findsNothing);
@@ -3095,7 +3095,7 @@ void main() {
     await pumpFor(tester, total: const Duration(seconds: 1));
     expect(find.textContaining('Up to ten finished documents'), findsOneWidget);
     expect(find.textContaining('fifty'), findsNothing);
-    expect(find.textContaining('DEEP STUDY · HOW IT WORKS'), findsOneWidget);
+    expect(find.textContaining('Deep study · How it works'), findsOneWidget);
 
     // Its New program opens the editor on a new program.
     final make = find.widgetWithText(KitButton, 'New program');
@@ -3556,7 +3556,7 @@ void main() {
       // three moves.
       expect(find.byType(ChapterOpening), findsOneWidget);
       expect(find.byType(ChapterRule), findsNothing);
-      expect(find.textContaining('SETTING UP · A FEW MINUTES'), findsOneWidget);
+      expect(find.textContaining('Setting up · a few minutes'), findsOneWidget);
       expect(find.textContaining('Welcome to'), findsWidgets);
       expect(find.byType(KitNumberedMove), findsNWidgets(3));
 
@@ -3802,7 +3802,7 @@ void main() {
         reason: "the Shelves row's + is drawn whatever the library holds");
     final card = find.byType(KitReaderCard);
     expect(card, findsOneWidget);
-    expect(find.descendant(of: card, matching: find.text('READER’S CARD')),
+    expect(find.descendant(of: card, matching: find.text('Reader’s card')),
         findsOneWidget);
     // Its stub: the count from the ONE activity subscription — measured once
     // the feed has answered (a number), the dash before it and when refused.
@@ -3917,7 +3917,7 @@ void main() {
     expect(find.byType(KitDPage), findsOneWidget);
     expect(find.byType(KitSearchField), findsNothing,
         reason: 'at 1024 and under the masthead rail keeps only its folio');
-    expect(find.text('§ DEVICE RUN · TWO SECTIONS'), findsOneWidget);
+    expect(find.text('§ Device run · two sections'), findsOneWidget);
 
     // The page's action at the tab bar's centre, by its short label.
     expect(find.descendant(of: centre, matching: find.text('Write')),
@@ -4054,7 +4054,7 @@ void main() {
     await oneHead();
     // The masthead sets each ` · ` with a no-break space before the dot
     // (kitFolioText, since F-143): a plain-space finder matched nothing.
-    final folio = find.textContaining('SOURCES\u00a0·', findRichText: true);
+    final folio = find.textContaining('sources\u00a0·', findRichText: true);
     await waitFor(folio, "the folio's figures");
     final folioText = tester.widget<KitMasthead>(find.byType(KitMasthead)).folio;
     debugPrint('DEVICE-RUN F-141 home folio "$folioText"');
@@ -4071,7 +4071,7 @@ void main() {
       expect(find.descendant(of: find.byType(KitContents), matching: find.text(l)),
           findsOneWidget, reason: 'Contents lacks "$l"');
     }
-    expect(find.text('ON YOUR DESK'), findsOneWidget,
+    expect(find.text('On your desk'), findsOneWidget,
         reason: 'the desk ledger is the sheet’s figures');
     debugPrint('DEVICE-RUN F-141 ledger: review '
         '${find.text('set aside for your review').evaluate().isNotEmpty ? 'drawn' : 'absent'}'
@@ -4104,7 +4104,7 @@ void main() {
     // ── the Library: a facet, an order, List ↔ Grid ──
     router.go('/sources');
     await waitFor(find.text('The Library'), 'the Library');
-    await waitFor(find.textContaining('VOLUMES\u00a0·', findRichText: true),
+    await waitFor(find.textContaining('volumes\u00a0·', findRichText: true),
         "the Library's folio");
     await waitFor(find.text('The catalogue'), 'the catalogue');
     await oneHead();
@@ -4174,7 +4174,7 @@ void main() {
       await oneHead();
       expect(find.descendant(of: peek, matching: find.text('What you can add')),
           findsOneWidget, reason: 'an empty library offers what it can take');
-      expect(find.textContaining('0 VOLUMES', findRichText: true), findsWidgets,
+      expect(find.textContaining('0 volumes', findRichText: true), findsWidgets,
           reason: 'a measured 0 is drawn');
       await waitFor(find.text('Drop files to begin'), 'the drop zone');
       expect(byType('KitLibRegister'), findsNothing);
@@ -4230,7 +4230,7 @@ void main() {
       await pumpFor(tester, total: const Duration(milliseconds: 500));
       expect(find.text('F-141 Arrival'), findsWidgets,
           reason: 'before anything finished, Recently added lists arrivals');
-      expect(find.text('ONE BEING READ'), findsOneWidget,
+      expect(find.text('One being read'), findsOneWidget,
           reason: "Recently added's meta counts what is being read");
       expect(find.byKey(const ValueKey('d-first-dz')), findsNothing,
           reason: 'a reading library offers no first sources');
@@ -4325,7 +4325,7 @@ void main() {
 
     // ── Study programs ──
     router.go('/study');
-    await waitFor(find.textContaining('DEEP STUDY'), 'the study masthead');
+    await waitFor(find.textContaining('Deep study'), 'the study masthead');
     await pumpFor(tester, total: const Duration(seconds: 1));
     expect(KitPageTools.instance.action?.short, 'New program',
         reason: "New program is the tab bar's centre");
@@ -4392,7 +4392,7 @@ void main() {
       expect([for (final i in peek.items) i.label], ['Programs', 'Sessions']);
       await toggleHead();
       expect(headOpen(), isTrue);
-      expect(find.text('TODAY'), findsOneWidget);
+      expect(find.text('Today'), findsOneWidget);
       expect(
         find.descendant(
           of: find.byType(KitDeskLedger),
@@ -4418,9 +4418,9 @@ void main() {
       debugPrint('DEVICE-RUN F-145 session head: "№ 2 · ${line.title} · '
           '${line.count}${line.tail}" rule=${barBox.width.toStringAsFixed(1)}');
       await toggleHead();
-      expect(find.text('THIS SESSION'), findsOneWidget);
-      expect(find.text('QUESTIONS'), findsOneWidget);
-      expect(find.text('KEYS'), findsOneWidget);
+      expect(find.text('This session'), findsOneWidget);
+      expect(find.text('Questions'), findsOneWidget);
+      expect(find.text('Keys'), findsOneWidget);
       final qs = tester.widget<KitStudyQuestions>(
           find.byType(KitStudyQuestions));
       expect(qs.marked, 1, reason: 'the marked row is the question to answer '
@@ -4458,8 +4458,8 @@ void main() {
     expect(line.title, 'All activity');
     final all = line.count;
     await toggleHead();
-    expect(find.text('KIND'), findsOneWidget);
-    expect(find.text('WHEN'), findsOneWidget);
+    expect(find.text('Kind'), findsOneWidget);
+    expect(find.text('When'), findsOneWidget);
     final when = tester
         .widgetList<KitContents>(find.byType(KitContents))
         .single
@@ -4528,14 +4528,14 @@ void main() {
         // as the OLD user. Never the empty state while refused (INV-24) —
         // asserted here — and the page's own Retry re-subscribes all four.
         expect(find.text('Nothing waiting for you'), findsNothing);
-        expect(find.textContaining('— WAITING'), findsOneWidget);
+        expect(find.textContaining('— waiting'), findsOneWidget);
         await tester.tap(find.descendant(
             of: find.byType(KitFailureBlock).first,
             matching: find.text('Try again')));
         await pumpFor(tester, total: const Duration(seconds: 3));
       }
       await waitFor(find.text('Nothing waiting for you'), 'the empty state');
-      expect(find.text('FOR YOUR REVIEW\u00a0· NOTHING WAITING'),
+      expect(find.text('For your review\u00a0· Nothing waiting'),
           findsOneWidget);
       for (final offer in ['Add to your library',
           'Ask before importing large files']) {
@@ -4747,7 +4747,7 @@ void main() {
     router.go('/letters');
     for (var i = 0; i < 40; i++) {
       await tester.pump(const Duration(milliseconds: 200));
-      if (find.byType(KitLetterArchiveRow).evaluate().isNotEmpty) break;
+      if (find.byType(KitLetterRow).evaluate().isNotEmpty) break;
     }
     await pumpFor(tester, total: const Duration(seconds: 1));
     final uid = FirebaseAuth.instance.currentUser!.uid;
@@ -4809,7 +4809,7 @@ void main() {
         reason: 'the build did not land on its own; the archive was not live');
     final pending = find.byWidgetPredicate(
         (w) =>
-            w is KitLetterArchiveRow &&
+            w is KitLetterRow &&
             (w.key as ValueKey<String>?)?.value.startsWith('d-lrow-pending-') == true,
         skipOffstage: false);
     expect(pending, findsNothing,
@@ -5139,7 +5139,7 @@ void main() {
       await opened('the empty drop zone');
       await waitFor(find.text('Add these 3 images as one source?'),
           'the one-source question for a seeded pick');
-      expect(find.text('GOING TO YOUR LIBRARY'), findsNothing,
+      expect(find.text('Going to your library'), findsNothing,
           reason: 'nothing is sent before the answer');
       await close();
 
@@ -5165,7 +5165,7 @@ void main() {
       await tester.tap(find.text('Drop files, or tap to add one'));
       await waitFor(find.text('Source code files aren’t supported (.py).'),
           'the refused file’s reason');
-      expect(find.text('GOING TO YOUR LIBRARY'), findsOneWidget);
+      expect(find.text('Going to your library'), findsOneWidget);
       // Add a link: one real fn_ingest_url, into this throwaway account.
       final link = 'https://example.com/f152-${DateTime.now().millisecondsSinceEpoch}';
       final linkRow = find.byType(KitQaLinkRow);
@@ -5190,7 +5190,7 @@ void main() {
           'doc=${row.docId} error=${row.errorMessage}');
       expect(row.status.name, 'completed',
           reason: 'fn_ingest_url answered: ${row.errorMessage}');
-      await waitFor(find.text('FILED'), 'the filed link row');
+      await waitFor(find.text('Filed'), 'the filed link row');
       expect(find.text('1 of 2 filed'), findsOneWidget);
       // (6) More options → Add a source.
       await tester.tap(find.text('More options →'));
@@ -5475,7 +5475,7 @@ void main() {
     await tester.tap(peek);
     await pumpFor(tester, total: const Duration(milliseconds: 1200));
     expect(row, findsOneWidget, reason: 'the dropped sheet leads with the way back');
-    final back = find.descendant(of: row, matching: find.text('LIBRARY'));
+    final back = find.descendant(of: row, matching: find.text('Library'));
     expect(back, findsOneWidget);
     await tester.tap(back);
     await pumpFor(tester, total: const Duration(seconds: 4));
@@ -5485,7 +5485,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('d-peek')));
     await pumpFor(tester, total: const Duration(milliseconds: 1200));
     double y(String t) => tester.getTopLeft(find.text(t).first).dy;
-    expect(y('ORDER'), lessThan(y('KIND')));
+    expect(y('ORDER'), lessThan(y('Kind')));
   });
 
   // F-157 (5.56.0, ADR-208): an import is not one request. The provider is the
@@ -5673,7 +5673,7 @@ void main() {
           scrollable: find.byType(Scrollable).first);
       await tester.pump(const Duration(milliseconds: 300));
       expect(said, findsWidgets, reason: 'the row says why it was skipped');
-      expect(find.text('ALREADY IMPORTED'), findsWidgets);
+      expect(find.text('Already imported'), findsWidgets);
       debugPrint('DEVICE-RUN F-158 the row and the note both drew');
     } finally {
       await rest.delete('/cloud_import_jobs/device-f158-dup');
@@ -6360,7 +6360,7 @@ void main() {
       expect(bar, findsOneWidget, reason: 'no bar once the reader was left');
       expect(find.descendant(of: bar, matching: find.text(source)),
           findsOneWidget);
-      expect(find.descendant(of: bar, matching: find.text('NOW READING')),
+      expect(find.descendant(of: bar, matching: find.text('Now reading')),
           findsOneWidget);
       await lockScreen('the source', title: source);
 
@@ -6424,7 +6424,7 @@ void main() {
           findsOneWidget);
       expect(
           find.descendant(
-              of: bar, matching: find.text('THE LETTER, READ ALOUD')),
+              of: bar, matching: find.text('The letter, read aloud')),
           findsOneWidget);
       expect(handler.mediaItem.value?.artist, 'The letter, read aloud');
       await lockScreen('the letter', title: letter);

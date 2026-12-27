@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart'
     show
-        Checkbox,
         DropdownButton,
         DropdownButtonHideUnderline,
         DropdownMenuItem,
@@ -30,6 +29,7 @@ import 'kit_progress.dart';
 import 'kit_d_parts.dart' show KitDScope;
 import 'kit_d_settings.dart' show KitDSetScope;
 import 'kit_lift.dart';
+import 'kit_rows.dart' show KitReach;
 import 'kit_shell.dart' show KitGlyph;
 import 'kit_text.dart';
 import 'kit_wait.dart';
@@ -40,7 +40,8 @@ part 'kit_proc.dart';
 
 /// §6.1 — the four button variants, and **the variant carries meaning**.
 enum KitButtonVariant {
-  /// `--accent`. The only primary CTA colour in the app.
+  /// `--solid`: ink on paper, paper in the dark. A filled button is never a
+  /// part's color (ADR-319).
   primary,
 
   /// `--secondary` — plum on paper, a white wash on ink.
@@ -65,6 +66,23 @@ enum KitButtonVariant {
 /// defaults are a different design system, and a screen that reaches for one
 /// gets Material's radius, ripple, elevation and padding — none of which appear
 /// in any token file.
+/// How large a [KitButton] is: its height, its side room and its words.
+enum KitButtonSize {
+  /// `.btn`, everywhere.
+  regular(36, 14, 14),
+
+  /// `.ob-btn` — the welcome steps' foot.
+  step(42, 20, 14),
+
+  /// `.ob-btn-lg` — its first and last: *Begin*, *Open your library*.
+  begin(46, 26, 15);
+
+  final double height;
+  final double room;
+  final double type;
+  const KitButtonSize(this.height, this.room, this.type);
+}
+
 class KitButton extends StatefulWidget {
   final String label;
   final IconData? icon;
@@ -107,6 +125,8 @@ class KitButton extends StatefulWidget {
   /// `.kit-notice .btn`). Null: the ghost's own `--fg-muted` / `--fg`.
   final Color? ink;
 
+  final KitButtonSize size;
+
   const KitButton(
     this.label, {
     super.key,
@@ -119,6 +139,7 @@ class KitButton extends StatefulWidget {
     this.wait = 0,
     this.busy = false,
     this.ink,
+    this.size = KitButtonSize.regular,
   });
 
   const KitButton.primary(this.label,
@@ -128,7 +149,8 @@ class KitButton extends StatefulWidget {
       this.iconTrailing = false,
       this.autofocus = false,
       this.wait = 0,
-      this.busy = false})
+      this.busy = false,
+      this.size = KitButtonSize.regular})
       : variant = KitButtonVariant.primary,
         center = false,
         ink = null;
@@ -142,7 +164,8 @@ class KitButton extends StatefulWidget {
       this.busy = false})
       : variant = KitButtonVariant.secondary,
         iconTrailing = false,
-        ink = null;
+        ink = null,
+        size = KitButtonSize.regular;
   const KitButton.danger(this.label,
       {super.key,
       this.icon,
@@ -153,14 +176,16 @@ class KitButton extends StatefulWidget {
       : variant = KitButtonVariant.danger,
         iconTrailing = false,
         center = false,
-        ink = null;
+        ink = null,
+        size = KitButtonSize.regular;
   const KitButton.dangerText(this.label,
       {super.key, this.icon, this.onPressed, this.autofocus = false, this.busy = false})
       : variant = KitButtonVariant.dangerText,
         iconTrailing = false,
         center = false,
         wait = 0,
-        ink = null;
+        ink = null,
+        size = KitButtonSize.regular;
   const KitButton.ghost(this.label,
       {super.key,
       this.icon,
@@ -169,7 +194,8 @@ class KitButton extends StatefulWidget {
       this.wait = 0,
       this.center = false,
       this.busy = false,
-      this.ink})
+      this.ink,
+      this.size = KitButtonSize.regular})
       : variant = KitButtonVariant.ghost,
         iconTrailing = false;
 
@@ -185,7 +211,7 @@ class _KitButtonState extends State<KitButton> {
   /// platform's highlight mode, so a touch screen never draws the ring).
   bool _focusRing = false;
 
-  static const double _height = 36;
+  double get _height => widget.size.height;
 
   @override
   Widget build(BuildContext context) {
@@ -200,9 +226,8 @@ class _KitButtonState extends State<KitButton> {
 
     switch (widget.variant) {
       case KitButtonVariant.primary:
-        bg = _hover ? t.accentHover : t.accent;
-        fg = t.accentFg;
-        shadow = AppShadows.s1;
+        bg = _hover ? t.solidHover : t.solid;
+        fg = t.solidFg;
       case KitButtonVariant.secondary:
         bg = _hover ? t.secondaryHover : t.secondary;
         fg = t.secondaryFg;
@@ -252,7 +277,7 @@ class _KitButtonState extends State<KitButton> {
             height: quiet ? null : _height,
             padding: quiet
                 ? const EdgeInsets.symmetric(vertical: 4)
-                : const EdgeInsets.symmetric(horizontal: 14),
+                : EdgeInsets.symmetric(horizontal: widget.size.room),
             decoration: BoxDecoration(
               color: bg,
               borderRadius: AppRadius.controlR(_height),
@@ -280,7 +305,7 @@ class _KitButtonState extends State<KitButton> {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontFamily: AppTheme.fontSans,
-                      fontSize: quiet ? 13 : 14,
+                      fontSize: quiet ? 13 : widget.size.type,
                       height: 1,
                       fontWeight: quiet ? FontWeight.w400 : FontWeight.w500,
                       color: fg,
@@ -364,7 +389,7 @@ class _KitButtonState extends State<KitButton> {
   }
 }
 
-/// A key hint (`.rsvp-hint`): the key as a `kbd` chip — mono 10 at
+/// A key hint (`.rsvp-hint`): the key as a `kbd` chip — sans 11 at
 /// `--fg-muted` on `--surface-sunken`, a 1px `--border` at `--r-xs`, 3/5
 /// padding — then what it does, sans 12 at `--fg-subtle`.
 ///
@@ -390,7 +415,7 @@ class KitKeyHint extends StatelessWidget {
             borderRadius: AppRadius.xsR,
           ),
           child: Text(keyLabel,
-              style: AppTheme.mono(fontSize: 10, height: 1, color: t.fgMuted)),
+              style: AppTheme.sans(fontSize: 11, height: 1, color: t.fgMuted)),
         ),
         const SizedBox(width: 4),
         Text(text,
@@ -508,8 +533,9 @@ class KitTag extends StatelessWidget {
               style: TextStyle(
                 fontFamily: AppTheme.fontSans,
                 fontSize: 12,
+                height: 2,
                 fontWeight: FontWeight.w500,
-                color: dot != null && variant == KitTagVariant.shelf ? fg : fg,
+                color: fg,
               ),
             );
             return clip ? Flexible(child: text) : text;
@@ -541,7 +567,7 @@ class KitTag extends StatelessWidget {
   }
 }
 
-/// §6.3 — a status pill. Mono 10 / 0.1em caps.
+/// §6.3 — a status pill, in `--label-small`.
 class KitStatusPill extends StatelessWidget {
   final String label;
   final bool positive;
@@ -558,13 +584,8 @@ class KitStatusPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
-        label.toUpperCase(),
-        style: KitText.capsLabel(
-          context,
-          fontSize: 10,
-          letterSpacing: 0.1,
-          color: positive ? t.positiveChipFg : t.fgMuted,
-        ),
+        label,
+        style: KitText.labelSmall(context, color: positive ? t.positiveChipFg : t.fgMuted),
       ),
     );
   }
@@ -1024,9 +1045,10 @@ class KitThemeToggle extends StatelessWidget {
 }
 
 /// A checkbox as the reference draws one: the platform's own 13px box,
-/// tinted by `accent-color: var(--accent)` — a 1px `--border-strong` square at
+/// tinted by `accent-color: var(--accent)` — a 1px `--fg-subtle` square at
 /// 2px radius on `--surface`, filled `--accent` with an `--accent-fg` tick
-/// when checked. Material's is an 18px square with a 2px rule, which read as
+/// when checked. The outline is all there is to find an empty one by, so it
+/// keeps 3:1 against the surface in both themes. Material's is an 18px square with a 2px rule, which read as
 /// a heavier control than every other on the row (F-79 (4)). The tap target
 /// is the slot the caller gives it, not the 13px drawn.
 class KitCheckbox extends StatelessWidget {
@@ -1054,7 +1076,7 @@ class KitCheckbox extends StatelessWidget {
             decoration: BoxDecoration(
               color: value ? t.accent : t.surface,
               borderRadius: const BorderRadius.all(Radius.circular(2)),
-              border: Border.all(color: value ? t.accent : t.borderStrong),
+              border: Border.all(color: value ? t.accent : t.fgSubtle),
             ),
             child: value
                 ? KitIcon(Icons.check, size: 11, color: t.accentFg)
@@ -1209,7 +1231,7 @@ class KitControlBar extends StatelessWidget {
 class KitFilterChip extends StatefulWidget {
   final String label;
 
-  /// The trailing count, in the mono face. Null renders no count at all —
+  /// The trailing count, in even figures. Null renders no count at all —
   /// which is not the same as `0`, and `0` is what disables the chip.
   final int? count;
   final bool selected;
@@ -1288,10 +1310,8 @@ class _KitFilterChipState extends State<KitFilterChip> {
                   const SizedBox(width: 7),
                   Text(
                     '${widget.count}',
-                    style: AppTheme.mono(
-                      fontSize: 10.5,
-                      color: fg.withValues(alpha: 0.7),
-                    ),
+                    style: KitText.count(context,
+                        color: fg.withValues(alpha: 0.7), fontSize: 12),
                   ),
                 ],
               ],
@@ -1305,7 +1325,7 @@ class _KitFilterChipState extends State<KitFilterChip> {
 }
 
 /// Web's `.daypill`: 38 tall, `--r-sm`, a `--border` on `--surface` with
-/// `--fg-muted` words, and `--chrome` under `--paper-50` while on. A row of them
+/// `--fg-muted` words, and `--solid` under `--solid-fg` while on. A row of them
 /// is the §Sync control's *Ask before importing*.
 class KitDayPill extends StatelessWidget {
   final String label;
@@ -1371,9 +1391,7 @@ class _DayPillBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     final disabled = onPressed == null;
-    // `--chrome` is the same dark ground in both themes, so its words are the
-    // chrome's own step and never a semantic that flips.
-    final fg = on ? t.chromeFg : t.fgMuted;
+    final fg = on ? t.solidFg : t.fgMuted;
     return MouseRegion(
       cursor: disabled ? SystemMouseCursors.basic : SystemMouseCursors.click,
       child: GestureDetector(
@@ -1389,7 +1407,7 @@ class _DayPillBox extends StatelessWidget {
             constraints: const BoxConstraints(minWidth: 72),
             padding: const EdgeInsets.symmetric(horizontal: 14),
             decoration: BoxDecoration(
-              color: on ? t.chrome : t.surface,
+              color: on ? t.solid : t.surface,
               borderRadius: AppRadius.smR,
               border: Border.all(
                   color: on ? const Color(0x00000000) : t.border),
@@ -1568,8 +1586,9 @@ class KitSegmentedMulti extends StatelessWidget {
 /// [KitSegmentedMulti] in D (web `.seg.seg-multi`): `width: 100%; flex-wrap:
 /// wrap`, no ground, a 1px `--border-strong` inset at the control radius of
 /// 32, 3 inside and 2 between; each segment 26 tall, `0 12px`, at the control
-/// radius of 24, sans 12.5/400 — `--fg-muted`, or raised onto `--surface`
-/// with `--shadow-1` in `--fg` when pressed. Segments grow from their own
+/// radius of 24, sans 12.5/400 — `--fg-muted`, or raised onto `--surface-raised`
+/// with `--shadow-1` in `--fg` when pressed (any number can be on at once, so each
+/// says so by itself). Segments grow from their own
 /// width by an equal share of their line (`flex: 1 1 auto`) and wrap when
 /// they cannot share one. Held (no handler): every segment at the token.
 class _SegMultiD extends StatelessWidget {
@@ -1620,7 +1639,7 @@ class _SegMultiD extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: _padX),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: on ? t.surface : (up ? t.hover : const Color(0x00000000)),
+                color: on ? t.surfaceRaised : (up ? t.hover : const Color(0x00000000)),
                 borderRadius: AppRadius.controlR(24),
                 boxShadow: on ? AppShadows.s1 : null,
               ),
@@ -2038,9 +2057,10 @@ List<({int index, double width})> _segResolve(
   ];
 }
 
-/// The switch (`.switch`, app-responsive.css): a 38×22 pill, `--surface-sunken`
-/// with a 1px `--border` at rest and the accent fill when on, a 16px knob that
-/// travels 2 → 18. Used by every setting row that is a yes/no.
+/// The switch (`.switch`, app-responsive.css): a 38×22 pill, `--border-strong`
+/// at rest and the part's own color when on, a 16px knob that travels 2 → 18:
+/// paper while off, `--accent-fg` once on. Used by every setting row that is a
+/// yes/no.
 ///
 /// **Write before move.** This widget has no state of its own: it draws
 /// [value] and reports [onChanged]. The screen awaits its request and only
@@ -2063,9 +2083,9 @@ class KitSwitch extends StatelessWidget {
     this.busy = false,
   });
 
-  static const double _w = 38;
-  static const double _h = 22;
-  static const double _knob = 16;
+  static const double _w = 40;
+  static const double _h = 23;
+  static const double _knob = 17;
 
   @override
   Widget build(BuildContext context) {
@@ -2095,36 +2115,30 @@ class KitSwitch extends StatelessWidget {
               width: _w,
               height: _h,
               decoration: BoxDecoration(
-                color: value ? t.accent : t.surfaceSunken,
+                color: value ? t.accent : t.borderStrong,
                 borderRadius: AppRadius.pillR(_h),
-                border: Border.all(
-                  color: value ? const Color(0x00000000) : t.border,
-                ),
               ),
               child: Stack(
                 children: [
                   AnimatedPositioned(
                     duration: AppMotion.durBase,
                     curve: AppMotion.easeQuill,
-                    top: 2,
-                    left: value ? _w - _knob - 4 : 2,
+                    top: 3,
+                    left: value ? _w - _knob - 3 : 3,
                     child: Container(
                       width: _knob,
                   height: _knob,
                   alignment: Alignment.center,
-                  decoration: const BoxDecoration(
-                        // literal-ok: a switch knob is white on both of its
-                        // grounds — the accent fill when on, --surface-sunken
-                        // when off — which is the control's convention, not a
-                        // surface that flips (`.switch i` on the web).
-                        color: Color(0xFFFFFFFF),
+                  decoration: BoxDecoration(
+                        // Paper on the track while off, in both themes; on, the
+                        // words' color for that fill, so the knob is seen on
+                        // plum ink and on a bright part alike.
+                        color: value ? t.accentFg : AppColors.coverPaper50,
                         shape: BoxShape.circle,
                         boxShadow: AppShadows.s1,
                       ),
-                  // The knob is a literal white in both themes, so the mark on
-                  // it is a raw dark step in both (`.switch i .busy-mark`).
                   child: busy
-                      ? const KitBusyMark(size: 11, color: AppColors.mutedForeground, dots: true) // pair-ok: the knob is white in both themes
+                      ? KitBusyMark(size: 11, color: value ? t.accent : AppColors.mutedForeground, dots: true) // pair-ok: a paper knob in both themes
                       : null,
                     ),
                   ),
@@ -2140,15 +2154,14 @@ class KitSwitch extends StatelessWidget {
 
 /// The bordered text field (`.timefield`): 1px `--border`, `--r-sm`,
 /// `--surface`, padding `10px 14px`, an optional 16px leading icon at
-/// `--fg-muted`, and the value in the **mono** face at 15 — an address, a time,
-/// a label are all data the reader typed, and the reference sets them mono.
+/// `--fg-muted`, and the value in the sans at 15 with even figures — an address,
+/// a time, a label are all data the reader typed.
 ///
-/// [face] picks the typeface role for the value and its placeholder — mono by
-/// default, because that is the data-field case above. A field whose value is
-/// a *name* or a *sentence* is not data: web's shelf form sets the name in
-/// `.ss-input` (serif 15) and "What belongs here?" in `.sf-desc` (sans 13/1.45),
-/// and drawing either in mono read as a different form. The frame is the same
-/// for every face; only the type changes.
+/// [face] picks the typeface role for the value and its placeholder: the data
+/// field's by default. A field whose value is a *name* or a *sentence* is not
+/// data: web's shelf form sets the name in `.ss-input` (serif 15) and "What
+/// belongs here?" in `.sf-desc` (sans 13/1.45). The frame is the same for every
+/// face; only the type changes.
 class KitTextField extends StatefulWidget {
   final TextEditingController controller;
   final KitFieldFace face;
@@ -2196,7 +2209,7 @@ class KitTextField extends StatefulWidget {
     this.enabled = true,
     this.maxLength,
     this.autofocus = false,
-    this.face = KitFieldFace.mono,
+    this.face = KitFieldFace.data,
     this.sunken = false,
     this.focusNode,
     this.wraps = false,
@@ -2208,8 +2221,8 @@ class KitTextField extends StatefulWidget {
 
 class _KitTextFieldState extends State<KitTextField> {
   // `.ss-input:focus` draws the accent border and a 4px `--accent-soft` ring;
-  // `.timefield` (the mono data field) draws no focus state at all, so the
-  // ring belongs to the serif and sans faces only.
+  // `.timefield` (the data field) draws no focus state at all, so the ring
+  // belongs to the serif and sans faces only.
   FocusNode? _own;
   late final FocusNode _focus = widget.focusNode ?? (_own = FocusNode());
 
@@ -2228,15 +2241,16 @@ class _KitTextFieldState extends State<KitTextField> {
     super.dispose();
   }
 
-  // Tracking is pinned to 0 on EVERY face: a TextField merges its style over
-  // the Material 3 `bodyLarge`, whose 0.5 letter-spacing otherwise leaks in —
-  // F-38 found it on the serif and sans faces and pinned those; the mono
-  // `.timefield` kept it, so every data field (an address, a time) drew ~8%
-  // wider than web's for as long as the kit had one (F-49).
+  // Tracking is pinned to 0 on every face: a TextField merges its style over
+  // the theme's `bodyLarge`, which in Material 3 is spaced (F-38, F-49).
   TextStyle _style(Color color) => switch (widget.face) {
         // `.timefield input`
-        KitFieldFace.mono =>
-          AppTheme.mono(fontSize: 15, color: color, letterSpacing: 0),
+        KitFieldFace.data => AppTheme.sans(
+            fontSize: 15,
+            height: 20 / 15,
+            color: color,
+            letterSpacing: 0,
+            features: const [FontFeature.tabularFigures()]),
         // `.ss-input`
         KitFieldFace.serif =>
           AppTheme.serif(SerifRole.reading, Tokens.of(context),
@@ -2256,24 +2270,38 @@ class _KitTextFieldState extends State<KitTextField> {
             letterSpacing: 0,
             color: color,
           ),
+        // `.ob-prompt`
+        KitFieldFace.passage =>
+          AppTheme.serif(SerifRole.reading, Tokens.of(context),
+              fontSize: 15.5, height: 1.6, color: color, letterSpacing: 0),
       };
 
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    final ring = widget.face != KitFieldFace.mono && _focus.hasFocus;
+    final ring = widget.face != KitFieldFace.data && _focus.hasFocus;
     final sunken = widget.sunken;
+    final passage = widget.face == KitFieldFace.passage;
     return Container(
       padding: sunken
           ? EdgeInsets.symmetric(horizontal: 11, vertical: widget.wraps ? 8 : 0)
-          : const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          : switch (widget.face) {
+              // `.ss-input` and its `.sf-desc`
+              KitFieldFace.serif || KitFieldFace.sans =>
+                const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+              KitFieldFace.passage =>
+                const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+              _ => const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            },
       constraints:
           sunken ? const BoxConstraints(minHeight: 38) : const BoxConstraints(),
       alignment: sunken ? Alignment.centerLeft : null,
       decoration: BoxDecoration(
         color: sunken ? t.surfaceSunken : t.surface,
-        borderRadius: AppRadius.smR,
-        border: Border.all(color: ring ? t.accent : t.border),
+        borderRadius: passage ? AppRadius.mdR : AppRadius.smR,
+        border: Border.all(
+          color: ring ? t.accent : (passage ? t.borderStrong : t.border),
+        ),
         boxShadow: ring
             ? [BoxShadow(color: t.accentSoft, spreadRadius: 4)]
             : null,
@@ -2339,10 +2367,11 @@ class _KitTextFieldState extends State<KitTextField> {
 }
 
 /// The typeface role of a [KitTextField]'s value (design-tokens.md §Type:
-/// serif for reading and names, sans for UI sentences, mono for data).
+/// serif for reading and names, sans for the rest).
 enum KitFieldFace {
-  /// Geist Mono 15 — data the reader typed: an address, a time, a label.
-  mono,
+  /// Geist 15/20 in even figures — data the reader typed: an address, a time,
+  /// a label.
+  data,
 
   /// Source Serif 15 (`.ss-input`) — a name: a shelf's title.
   serif,
@@ -2353,15 +2382,23 @@ enum KitFieldFace {
   /// Geist 13.5 (`.rl-input input`) — a value in the long forms that share
   /// the readings letter's field: the program editor's name, time and email.
   ui,
+
+  /// Source Serif 15.5/1.6 in a larger box with a stronger edge (`.ob-prompt`)
+  /// — a paragraph of the reader's own: the mission setup starts from.
+  passage,
 }
 
-/// A labelled field group (`.cfg-group` + `.cfg-label`): a mono caps label,
-/// with an optional trailing note in the accent text role ("optional"), over
+/// A labeled field group (`.cfg-group` + `.cfg-label`): a label, with an
+/// optional trailing note in the quiet sans ("optional"), over
 /// the control; groups stack with a 1px `--rule` between them, none above the
 /// first. The settings-form rhythm — the same block letter settings uses.
 class KitFieldGroup extends StatelessWidget {
   final String label;
   final String? note;
+
+  /// The note follows the label as one line (*Label optional*, web's `.v`
+  /// inside `.l`), rather than standing at the row's far end.
+  final bool noteBeside;
   final Widget child;
   final bool first;
 
@@ -2374,6 +2411,7 @@ class KitFieldGroup extends StatelessWidget {
     super.key,
     required this.label,
     this.note,
+    this.noteBeside = false,
     required this.child,
     this.first = false,
     this.second = false,
@@ -2383,7 +2421,7 @@ class KitFieldGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     // Direction D's Settings and Notifications (web `.dp-set .d-main
-    // .cfg-label .l`): the label mono 10.5/0.14em; the first group under a
+    // .cfg-label .l`): the first group under a
     // §31 head stands on the head's own spacing, unruled
     // (`.dp-notif .dp-sh + .set-section > .cfg-group:first-child`).
     final d = KitDSetScope.of(context);
@@ -2402,18 +2440,19 @@ class KitFieldGroup extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                label.toUpperCase(),
-                style: d
-                    ? KitText.capsLabel(context,
-                        fontSize: 10.5, letterSpacing: 0.14, color: t.fgMuted)
-                    : KitText.capsLabel(context,
-                        fontSize: 10, letterSpacing: 0.12),
-              ),
-              if (note != null)
+              Text.rich(TextSpan(
+                text: label,
+                style: KitText.label(context, color: t.fgMuted),
+                children: [
+                  if (note != null && noteBeside)
+                    TextSpan(text: ' $note', style: const TextStyle(fontSize: 12)),
+                ],
+              )),
+              if (note != null && !noteBeside)
                 Text(
                   note!,
-                  style: AppTheme.mono(fontSize: 11, color: t.accentText),
+                  style: KitText.label(context)
+                      .copyWith(fontSize: 12, fontWeight: FontWeight.w400),
                 ),
             ],
           ),
@@ -2458,7 +2497,7 @@ class KitObField extends StatelessWidget {
   }
 }
 
-/// The mono caps label that names a trailing control in a [KitControlBar]
+/// The label that names a trailing control in a [KitControlBar]
 /// ("Order by"). Sits beside the control, not above it.
 class KitControlLabel extends StatelessWidget {
   final String text;
@@ -2467,11 +2506,8 @@ class KitControlLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(
-        text.toUpperCase(),
-        style: KitText.capsLabel(context,
-            fontSize: 10,
-            letterSpacing: 0.1,
-            color: Tokens.of(context).fgSubtle),
+        text,
+        style: KitText.label(context, color: Tokens.of(context).fgSubtle),
       );
 }
 
@@ -2638,7 +2674,7 @@ class KitSelect<T> extends StatelessWidget {
   /// The chosen value's face. A select is not a typed field: web's
   /// `.timefield select` sets it in the SANS at 14 — a zone is a choice from a
   /// list, not data the reader typed — and that is the default here. It drew
-  /// mono 15 (the text field's data face) until F-51 put the letter-settings
+  /// the text field's data face until F-51 put the letter-settings
   /// zone beside the reference. The re-shelve picker is `.ss-input`, a shelf
   /// NAME, and passes [KitFieldFace.serif].
   final KitFieldFace? face;
@@ -2685,11 +2721,18 @@ class KitSelect<T> extends StatelessWidget {
                 isExpanded: true,
                 isDense: true,
                 dropdownColor: t.surface,
-                iconEnabledColor: t.fgMuted,
+                icon: Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: KitGlyph(
+                    Icons.keyboard_arrow_down,
+                    size: 18,
+                    color: onChanged == null ? t.fgSubtle : t.fg,
+                  ),
+                ),
                 style: face == KitFieldFace.serif
                     ? AppTheme.serif(SerifRole.reading, t, fontSize: 15, color: t.fg)
-                    : face == KitFieldFace.mono
-                        ? AppTheme.mono(fontSize: 15, color: t.fg)
+                    : face == KitFieldFace.data
+                        ? AppTheme.sans(fontSize: 14, color: t.fg, features: const [FontFeature.tabularFigures()])
                         : TextStyle(
                             fontFamily: AppTheme.fontSans,
                             fontSize: face == KitFieldFace.ui ? 13.5 : 14,
@@ -2874,13 +2917,15 @@ class KitCheckRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 20,
-            height: 20,
-            child: Checkbox(
-              value: value,
-              onChanged: change == null ? null : (v) => change(v ?? false),
-              activeColor: t.accent,
+          // `margin-top: 3px`, over a browser's own `3px 3px 3px 4px`.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 3, 3, 3),
+            child: SizedBox.square(
+              dimension: 13,
+              child: KitCheckbox(
+                value: value,
+                onChanged: change == null ? null : () => change(!value),
+              ),
             ),
           ),
           const SizedBox(width: 10),
@@ -2894,11 +2939,16 @@ class KitCheckRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title,
-                      style: KitText.meta(context)
-                          .copyWith(color: t.fg, fontWeight: FontWeight.w500)),
-                  if (subtitle != null)
+                      style: KitText.meta(context).copyWith(
+                          color: t.fg,
+                          fontWeight: FontWeight.w500,
+                          height: 24 / 14)),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2),
                     Text(subtitle!,
-                        style: KitText.small(context, height: 18)),
+                        style: KitText.small(context)
+                            .copyWith(fontSize: 12.5, height: 1.45)),
+                  ],
                   if (action != null) ...[
                     const SizedBox(height: 6), // `.bf-text` gap 2 + margin 4
                     action!,
@@ -2916,7 +2966,7 @@ class KitCheckRow extends StatelessWidget {
 /// The reference's `.stepper` (app-responsive.css): `−` · the number · `+` · a
 /// unit line. The buttons are 34×34 at `--r-sm` with a sans 18 glyph, the
 /// number serif `heading` 28 in a 28 minimum width, the unit sans 13 at
-/// `--fg-muted`, 12 between parts. It drew a 32 pill and the number in mono 15
+/// `--fg-muted`, 12 between parts. It drew a 32 pill and a small number
 /// until 2026-10-14 (found composing the program editor's session caps; no
 /// frame had shown one). The bounds are the caller's — the control never
 /// invents a range.
@@ -3171,7 +3221,7 @@ class KitPanel extends StatelessWidget {
   }
 }
 
-/// One row of a [KitPanel] (`.ss-row`): a fixed-width mono caps label naming
+/// One row of a [KitPanel] (`.ss-row`): a fixed-width label naming
 /// the control beside it. The label column is fixed so the controls of a panel
 /// line up with each other rather than with their own labels.
 ///
@@ -3267,7 +3317,7 @@ class KitSyncSwitch extends StatelessWidget {
             children: [
               Text(label,
                   style: KitText.ui(context, weight: FontWeight.w500)
-                      .copyWith(fontSize: 13.5)),
+                      .copyWith(fontSize: 13.5, height: 24 / 13.5)),
               const SizedBox(height: 3),
               Text(sub,
                   style: KitText.small(context, color: t.fgSubtle, height: 17)),

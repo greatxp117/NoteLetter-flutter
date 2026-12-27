@@ -28,13 +28,15 @@ enum SerifRole {
   /// The name of one row among many.
   name(550, 530, 18),
 
-  /// A large italic numeral.
+  /// A large numeral, upright.
   figure(600, 580, 36),
 
   /// Text that is read.
   reading(430, 410, 18),
 
-  /// Italic: a lede, a caption, a note.
+  /// Italic: another voice beside ours. An author's name, where a passage came
+  /// from, a quotation, a muted excerpt. What NoteLetter itself says to the
+  /// reader is the sans, upright ([AppTheme.said]).
   aside(450, 430, 18);
 
   const SerifRole(this.light, this.dark, this.opsz, [this.track]);
@@ -102,9 +104,7 @@ class AppTheme {
         // A fragment that was never annotated carries none of these, so this
         // costs nothing where it does not apply.
         //
-        // Each names its weight: the UI sans and the mono are bundled at fixed
-        // weights, and asked for the 430 of the serif around them they answer
-        // with their Medium.
+        // Each names its weight, or it would take the 430 of the serif around it.
         '.x-mark-aside': Style(
           margin: Margins.symmetric(vertical: 10),
           padding: HtmlPaddings.only(left: 12),
@@ -114,11 +114,10 @@ class AppTheme {
         '.x-mark-aside .x-mark-label': Style(
           display: Display.block,
           color: t.fgSubtle,
-          fontFamily: fontMono,
-          fontWeight: FontWeight.w400,
-          fontSize: FontSize(10),
-          letterSpacing: 1.6,
-          textTransform: TextTransform.uppercase,
+          fontFamily: fontSans,
+          fontWeight: const FontWeight(550),
+          fontSize: FontSize(13.5),
+          lineHeight: LineHeight(1.35),
         ),
         '.x-mark-aside .x-mark-body': Style(
           margin: Margins.only(top: 3),
@@ -146,11 +145,9 @@ class AppTheme {
         '.x-mark-inline': Style(color: t.fgSubtle),
         '.x-mark-inline .x-mark-label': Style(
           color: t.fgSubtle,
-          fontFamily: fontMono,
-          fontWeight: FontWeight.w400,
-          fontSize: FontSize(10),
-          letterSpacing: 1.6,
-          textTransform: TextTransform.uppercase,
+          fontFamily: fontSans,
+          fontWeight: const FontWeight(550),
+          fontSize: FontSize(13.5),
           margin: Margins.symmetric(horizontal: 4),
         ),
         // 0.88em and `--fg-subtle`, not the host's size at `--fg-muted`:
@@ -192,15 +189,25 @@ class AppTheme {
   AppTheme._();
 
   // Per design-tokens.md: serif `Source Serif 4` for display/headings/reading,
-  // sans `Geist` for UI body, mono `Geist Mono` for code/caps-labels. All three
-  // are bundled as OFL assets (see pubspec `fonts:` + assets/fonts/) and
-  // referenced by family name — nothing is fetched at runtime.
+  // sans `Geist` for the app's own words and labels, mono `Geist Mono` for code
+  // and a cover's small print. All three are bundled as OFL assets (see pubspec
+  // `fonts:` + assets/fonts/) and referenced by family name — nothing is
+  // fetched at runtime.
   static const String fontSans = 'Geist';
   static const String fontMono = 'Geist Mono';
   static const String fontSerif = 'Source Serif 4';
 
+  /// The letter spacing is named: Material's own text styles carry 0.25 px and
+  /// more, and every line that said nothing about it took that, about 4% wider
+  /// than web's.
   static TextStyle _geist(double size, FontWeight weight, Color color) =>
-      TextStyle(fontFamily: fontSans, fontSize: size, fontWeight: weight, color: color);
+      TextStyle(
+        fontFamily: fontSans,
+        fontSize: size,
+        fontWeight: weight,
+        letterSpacing: 0,
+        color: color,
+      );
 
   /// Serif (`Source Serif 4`) — display, headings and reading text, in one of
   /// its seven roles ([SerifRole]). A call names the role, the theme it is
@@ -270,11 +277,59 @@ class AppTheme {
         color: t.fg,
       );
 
-  /// Mono (`Geist Mono`) — code and caps-labels.
-  ///
-  /// design-tokens.md names Geist Mono; this app had been calling
-  /// `GoogleFonts.robotoMono`, which is both a different typeface from the one
-  /// the tokens specify and a second runtime fetch.
+  /// The `label` role (§Type, 5.126.0): what a figure counts, what a field is,
+  /// a row's state, a group's name. The sans at 550, in sentence case, untracked.
+  /// It was spaced monospace capitals until ADR-319.
+  static TextStyle label(Color color, {double fontSize = 13.5}) => TextStyle(
+      fontFamily: fontSans,
+      fontSize: fontSize,
+      height: 1.35,
+      fontWeight: const FontWeight(550),
+      color: color);
+
+  /// `label small`: 500 at 12, a mark on something. A count, a date or a figure
+  /// beside a label is this with [tabular].
+  static TextStyle labelSmall(Color color, {bool tabular = false}) => TextStyle(
+      fontFamily: fontSans,
+      fontSize: 12,
+      height: 1.35,
+      fontWeight: FontWeight.w500,
+      fontFeatures: tabular ? const [FontFeature.tabularFigures()] : null,
+      color: color);
+
+  /// What NoteLetter says to the reader (§Type, *Whose words they are decides
+  /// the face*): a standfirst, a line under a heading, a hint, an empty state, a
+  /// refusal's detail. The sans, upright, at 450. What somebody WROTE is the
+  /// serif.
+  static TextStyle said(Color color, {double fontSize = 15, double height = 1.5}) =>
+      TextStyle(
+          fontFamily: fontSans,
+          fontSize: fontSize,
+          height: height,
+          fontWeight: const FontWeight(450),
+          color: color);
+
+  /// The sans at a size a rule states: a control's words, a row's name.
+  static TextStyle sans({
+    double? fontSize,
+    FontWeight? fontWeight,
+    Color? color,
+    double? height,
+    double? letterSpacing,
+    List<FontFeature>? features,
+  }) =>
+      TextStyle(
+        fontFamily: fontSans,
+        fontSize: fontSize,
+        fontWeight: fontWeight,
+        color: color,
+        height: height,
+        letterSpacing: letterSpacing,
+        fontFeatures: features,
+      );
+
+  /// Mono (`Geist Mono`) — code, a reference a reader copies, and what is
+  /// printed on a cover.
   static TextStyle mono({
     double? fontSize,
     FontWeight? fontWeight,
@@ -317,31 +372,30 @@ class AppTheme {
   /// The light scheme, **written out from the semantic tokens** rather than
   /// generated.
   ///
-  /// This app previously built its live scheme with
-  /// `ColorScheme.fromSeed(seedColor: brick-500)`. That takes ONE token and
-  /// derives a whole tonal palette from it by algorithm, so almost every
-  /// Material surface, chip, switch and button drew a colour that appears
-  /// nowhere in `design-tokens.md` — the token file was correct and largely
-  /// unread. Nothing failed, because a generated palette is always
-  /// self-consistent; it was simply a different design.
+  /// This app once built its live scheme with
+  /// `ColorScheme.fromSeed(seedColor: brick-500)`, which derives a whole tonal
+  /// palette from one token, so almost every Material surface, chip and button
+  /// drew a color that appears nowhere in `design-tokens.md`. Nothing failed,
+  /// because a generated palette is always self-consistent; it was simply a
+  /// different design. Every role below names the token it carries.
   ///
-  /// Every role below therefore names the token it carries. Roles the token
-  /// layer has no opinion about are given the nearest semantic surface rather
-  /// than left to a default, because a default here means "seeded again".
+  /// Material's `primary` is a filled control and a caret, so it is `--solid`,
+  /// the ink. A page's bright color is its part's ([Tokens.accent]), which a
+  /// scheme for the whole app cannot know.
   static const ColorScheme lightScheme = ColorScheme(
     brightness: Brightness.light,
-    primary: AppColors.primary, // --accent
-    onPrimary: AppColors.primaryForeground, // --accent-fg
-    primaryContainer: AppColors.accentSoftLight, // --accent-soft
+    primary: AppColors.foregroundLight, // --solid
+    onPrimary: AppColors.backgroundLight, // --solid-fg
+    primaryContainer: AppColors.hoverStrongLight, // --hover-strong
     onPrimaryContainer: AppColors.foregroundLight,
-    secondary: AppColors.secondaryFillLight, // --secondary
-    onSecondary: AppColors.secondaryFg, // --secondary-fg
+    secondary: AppColors.hoverStrongLight, // --secondary
+    onSecondary: AppColors.foregroundLight, // --secondary-fg
     secondaryContainer: AppColors.surfaceRaisedLight, // --surface-raised
     onSecondaryContainer: AppColors.foregroundLight,
-    tertiary: AppColors.positive, // --positive
-    onTertiary: AppColors.primaryForeground,
-    error: AppColors.critical, // --critical
-    onError: AppColors.primaryForeground,
+    tertiary: AppColors.positiveLight, // --positive
+    onTertiary: AppColors.backgroundLight,
+    error: AppColors.criticalLight, // --critical
+    onError: AppColors.criticalFgLight, // --critical-fg
     surface: AppColors.cardLight, // --surface (the sheet, not the page)
     onSurface: AppColors.foregroundLight, // --fg
     surfaceContainerLowest: AppColors.cardLight,
@@ -354,61 +408,87 @@ class AppTheme {
     outlineVariant: AppColors.borderLight, // --border
     inverseSurface: AppColors.foregroundLight,
     onInverseSurface: AppColors.backgroundLight,
-    inversePrimary: AppColors.primaryDark,
-    // M3 tints every elevated surface with `surfaceTint` (primary by default),
-    // which would quietly reintroduce a generated hue over the card colours we
-    // just pinned. The design has no elevation tint — a card is a clean sheet
-    // laid on the checkered ground.
+    inversePrimary: AppColors.foregroundDark,
+    // M3 tints every elevated surface with `surfaceTint` (primary by default).
+    // The design has no elevation tint: a card is a clean sheet on the page.
     surfaceTint: Colors.transparent,
   );
 
-  static ThemeData get light {
-    const colorScheme = lightScheme;
+  /// The dark scheme — the SAME semantic layer resolved for dark, never a
+  /// second palette.
+  static const ColorScheme darkScheme = ColorScheme(
+    brightness: Brightness.dark,
+    primary: AppColors.foregroundDark, // --solid (dark)
+    onPrimary: AppColors.backgroundDark, // --solid-fg (dark)
+    primaryContainer: AppColors.hoverStrongDark, // --hover-strong (dark)
+    onPrimaryContainer: AppColors.foregroundDark,
+    secondary: AppColors.hoverStrongDark, // --secondary (dark)
+    onSecondary: AppColors.foregroundDark, // --secondary-fg (dark)
+    secondaryContainer: AppColors.surfaceRaisedDark, // --surface-raised (dark)
+    onSecondaryContainer: AppColors.foregroundDark,
+    tertiary: AppColors.positiveDark, // --positive (dark)
+    onTertiary: AppColors.backgroundDark,
+    error: AppColors.criticalDark, // --critical (dark)
+    onError: AppColors.criticalFgDark, // --critical-fg (dark)
+    surface: AppColors.cardDark, // --surface (dark)
+    onSurface: AppColors.foregroundDark, // --fg (dark)
+    surfaceContainerLowest: AppColors.surfaceSunkenDark,
+    surfaceContainerLow: AppColors.backgroundDark, // --bg (dark)
+    surfaceContainer: AppColors.cardDark,
+    surfaceContainerHigh: AppColors.surfaceRaisedDark,
+    surfaceContainerHighest: AppColors.surfaceRaisedDark,
+    onSurfaceVariant: AppColors.mutedForegroundDark, // --fg-muted (dark)
+    outline: AppColors.borderStrongDark, // --border-strong (dark)
+    outlineVariant: AppColors.borderDark, // --border (dark)
+    inverseSurface: AppColors.foregroundDark,
+    onInverseSurface: AppColors.backgroundDark,
+    inversePrimary: AppColors.foregroundLight,
+    surfaceTint: Colors.transparent,
+  );
+
+  static ThemeData get light => _theme(Tokens.light, lightScheme);
+  static ThemeData get dark => _theme(Tokens.dark, darkScheme);
+
+  static ThemeData _theme(Tokens t, ColorScheme cs) {
+    OutlineInputBorder field(Color color, [double width = 1]) =>
+        OutlineInputBorder(
+          borderRadius: AppRadius.controlR(56),
+          borderSide: BorderSide(color: color, width: width),
+        );
     return ThemeData(
-      colorScheme: colorScheme,
+      colorScheme: cs,
       fontFamily: fontSans,
-      textTheme: _buildTextTheme(
-          Tokens.light, AppColors.foregroundLight, AppColors.foregroundLight),
-      scaffoldBackgroundColor: AppColors.backgroundLight,
+      textTheme: _buildTextTheme(t, t.fg, t.fg),
+      scaffoldBackgroundColor: t.bg,
       pageTransitionsTheme: plainPageTransitions,
       cardTheme: CardThemeData(
-        color: AppColors.cardLight,
+        color: t.surface,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: AppRadius.mdR,
-          side: const BorderSide(color: AppColors.borderLight),
+          side: BorderSide(color: t.border),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.cardLight,
-        border: OutlineInputBorder(
-          borderRadius: AppRadius.controlR(56),
-          borderSide: const BorderSide(color: AppColors.borderLight),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: AppRadius.controlR(56),
-          borderSide: const BorderSide(color: AppColors.borderLight),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: AppRadius.controlR(56),
-          borderSide: const BorderSide(color: AppColors.primary, width: 2),
-        ),
+        fillColor: t.surface,
+        border: field(t.border),
+        enabledBorder: field(t.border),
+        focusedBorder: field(t.fg, 2),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       ),
       appBarTheme: AppBarTheme(
-        backgroundColor: AppColors.sidebarLight,
+        backgroundColor: t.bg,
         elevation: 0,
-        titleTextStyle: serif(SerifRole.title, Tokens.light,
-            fontSize: 18, color: AppColors.foregroundLight),
-        iconTheme: const IconThemeData(color: AppColors.foregroundLight),
+        titleTextStyle: serif(SerifRole.title, t, fontSize: 18, color: t.fg),
+        iconTheme: IconThemeData(color: t.fg),
       ),
-      dividerColor: AppColors.borderLight,
-      hoverColor: AppColors.hoverLight, // --hover
-      filledButtonTheme: _filled(colorScheme),
-      outlinedButtonTheme: _outlined(colorScheme),
-      textButtonTheme: _text(colorScheme),
-      chipTheme: _chip(colorScheme, AppColors.borderLight),
+      dividerColor: t.border,
+      hoverColor: t.hover, // --hover
+      filledButtonTheme: _filled(cs),
+      outlinedButtonTheme: _outlined(cs),
+      textButtonTheme: _text(cs),
+      chipTheme: _chip(cs),
       useMaterial3: true,
     );
   }
@@ -445,105 +525,12 @@ class AppTheme {
         ),
       );
 
-  static ChipThemeData _chip(ColorScheme cs, Color border) => ChipThemeData(
+  static ChipThemeData _chip(ColorScheme cs) => ChipThemeData(
         backgroundColor: cs.surfaceContainerHigh,
         selectedColor: cs.primaryContainer,
         checkmarkColor: cs.primary,
-        side: BorderSide(color: border),
+        side: BorderSide(color: cs.outlineVariant),
         labelStyle: _geist(12, FontWeight.w500, cs.onSurface),
         shape: RoundedRectangleBorder(borderRadius: AppRadius.controlR(32)),
       );
-
-  /// The dark scheme — the SAME semantic layer resolved for dark, never a
-  /// second palette. Clients implement light and dark from one token API
-  /// (design-tokens.md); mixing a semantic token with a raw step is how
-  /// white-on-white once shipped while every element was individually correct.
-  ///
-  /// `--positive` and `--critical` deliberately do NOT flip: theme.css leaves
-  /// both at sage-500 / brick-500 in dark.
-  static const ColorScheme darkScheme = ColorScheme(
-    brightness: Brightness.dark,
-    primary: AppColors.primaryDark, // --accent (dark)
-    onPrimary: AppColors.primaryForegroundDark, // --accent-fg (dark)
-    primaryContainer: AppColors.accentSoftDark, // --accent-soft (dark)
-    onPrimaryContainer: AppColors.foregroundDark,
-    secondary: AppColors.secondaryFillDark, // --secondary (dark)
-    onSecondary: AppColors.secondaryFg, // --secondary-fg
-    secondaryContainer: AppColors.surfaceRaisedDark, // --surface-raised (dark)
-    onSecondaryContainer: AppColors.foregroundDark,
-    // Both DO flip, since 4.21.0 (ADR-057): the three severities were shared
-    // with light mode, so an error drew brick-500 on the near-black ground at
-    // about 2:1 — the severity a feed exists to surface was the least legible
-    // thing on it. app_colors.dart has carried the dark steps since; this is
-    // the ColorScheme catching up with its own token file.
-    tertiary: AppColors.positiveDark, // --positive (dark)
-    onTertiary: AppColors.foregroundDark,
-    error: AppColors.criticalDark, // --critical (dark)
-    onError: AppColors.foregroundDark,
-    surface: AppColors.cardDark, // --surface (dark)
-    onSurface: AppColors.foregroundDark, // --fg (dark)
-    surfaceContainerLowest: AppColors.surfaceSunkenDark,
-    surfaceContainerLow: AppColors.backgroundDark, // --bg (dark)
-    surfaceContainer: AppColors.cardDark,
-    surfaceContainerHigh: AppColors.surfaceRaisedDark,
-    surfaceContainerHighest: AppColors.surfaceRaisedDark,
-    onSurfaceVariant: AppColors.mutedForegroundDark, // --fg-muted (dark)
-    outline: AppColors.borderStrongDark, // --border-strong (dark)
-    outlineVariant: AppColors.borderDark, // --border (dark)
-    inverseSurface: AppColors.foregroundDark,
-    onInverseSurface: AppColors.backgroundDark,
-    inversePrimary: AppColors.primary,
-    surfaceTint: Colors.transparent,
-  );
-
-  static ThemeData get dark {
-    const colorScheme = darkScheme;
-    return ThemeData(
-      colorScheme: colorScheme,
-      fontFamily: fontSans,
-      textTheme: _buildTextTheme(
-          Tokens.dark, AppColors.foregroundDark, AppColors.foregroundDark),
-      scaffoldBackgroundColor: AppColors.backgroundDark,
-      pageTransitionsTheme: plainPageTransitions,
-      cardTheme: CardThemeData(
-        color: AppColors.cardDark,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: AppRadius.mdR,
-          side: const BorderSide(color: AppColors.borderDark),
-        ),
-      ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: AppColors.cardDark,
-        border: OutlineInputBorder(
-          borderRadius: AppRadius.controlR(56),
-          borderSide: const BorderSide(color: AppColors.borderDark),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: AppRadius.controlR(56),
-          borderSide: const BorderSide(color: AppColors.borderDark),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: AppRadius.controlR(56),
-          borderSide: const BorderSide(color: AppColors.primaryDark, width: 2),
-        ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      ),
-      appBarTheme: AppBarTheme(
-        backgroundColor: AppColors.sidebarDark,
-        elevation: 0,
-        titleTextStyle: serif(SerifRole.title, Tokens.dark,
-            fontSize: 18, color: AppColors.foregroundDark),
-        iconTheme: const IconThemeData(color: AppColors.foregroundDark),
-      ),
-      dividerColor: AppColors.borderDark,
-      hoverColor: AppColors.hoverDark, // --hover (dark)
-      filledButtonTheme: _filled(colorScheme),
-      outlinedButtonTheme: _outlined(colorScheme),
-      textButtonTheme: _text(colorScheme),
-      chipTheme: _chip(colorScheme, AppColors.borderDark),
-      useMaterial3: true,
-    );
-  }
 }

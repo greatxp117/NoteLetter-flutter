@@ -1,19 +1,18 @@
 // The letter, drawn in the app's own type (screens/letters.md §The full
-// letter; Xavier, 2026-12-21: "make the full more readable, perhaps as a sheet
-// with the same style of headings that update").
+// letter).
 //
-// A letterheaded `html_body` (4.50.0, ADR-087) is HTML MAIL: nested tables,
-// inline styles, a 640px page built for an inbox. Hosted bare in the app it
-// read as an email inside an app — small type on a phone, the letter's own
-// masthead under the app's. The full letter reads the SAME stored body, parsed
-// inert by `package:html` (nothing runs, nothing loads), into the parts the
-// backend wrote — the librarian's note, each passage card (its source, title,
-// passage, *Why this, today*, its link back, its echo), *Added since your last
-// letter*, the closing — and draws them as the source page draws a source:
-// §31 numbered heads, the reader's serif, the running line following them.
-// Nothing is rewritten: every word drawn is a word the letter carries. A
-// letter written before the letterhead has no cards and yields no document;
-// it is shown as it was sent.
+// A letterheaded `html_body` (ADR-087) is HTML MAIL: nested tables, inline
+// styles, a 640px page built for an inbox. Hosted bare in the app it reads as
+// an email inside an app: small type on a phone, the letter's own masthead
+// under the app's. The full letter reads the SAME stored body, parsed inert by
+// `package:html` (nothing runs, nothing loads), into the parts the backend
+// wrote: the librarian's note, each passage card (its source, title, passage,
+// *Why this, today*, its link back, its echo), *Added since your last letter*,
+// the closing. It draws them as the source page draws a source: §31 numbered
+// heads, the reader's serif, the running line following them. Nothing is
+// rewritten: every word drawn is a word the letter carries. A letter written
+// before the letterhead has no cards and yields no document; it is shown as it
+// was sent.
 
 import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/widgets.dart';
@@ -21,12 +20,16 @@ import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html_parser;
 
 import '../../models/newsletter.dart';
+import '../../theme/app_radius.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_d_covers.dart' show KitSourceCover;
 import 'kit_d_letter.dart' show kitLetterCardHeads;
 import 'kit_d_parts.dart';
 import 'kit_icon.dart';
+import 'kit_letter.dart' show KitLetterPiece, kitLetterFlow;
 import 'kit_source_link.dart';
+import 'kit_text.dart';
 
 // ── The document ────────────────────────────────────────────────────────────
 
@@ -89,7 +92,13 @@ class KitLetterEcho {
   final String quote;
   final String? source;
   final String? docId;
-  const KitLetterEcho({required this.quote, this.source, this.docId});
+  final String? chunkId;
+  const KitLetterEcho({
+    required this.quote,
+    this.source,
+    this.docId,
+    this.chunkId,
+  });
 }
 
 /// One passage card.
@@ -423,7 +432,7 @@ const String _addedHead = 'Added since your last letter';
 const String _noteHead = 'A note from your librarian';
 
 /// The div among [e]'s descendants (or [e]) that holds exactly [text] and no
-/// element: the letter's mono labels.
+/// element: the letter's small labels.
 dom.Element? _label(dom.Element e, String text) {
   for (final d in e.querySelectorAll('div')) {
     if (d.children.isEmpty && _clean(d.text) == text) return d;
@@ -465,10 +474,12 @@ KitLetterCardDoc _card(dom.Element h2, int n) {
           ? _clean(divs.last.text).replaceAll(RegExp(r'\s*→$'), '')
           : null;
       if (quote.isNotEmpty) {
+        final (id, passage) = _ids(a?.attributes['href']);
         echo = KitLetterEcho(
           quote: quote,
           source: src == null || src.isEmpty ? null : src,
-          docId: _ids(a?.attributes['href']).$1,
+          docId: id,
+          chunkId: passage,
         );
       }
       continue;
@@ -599,21 +610,20 @@ KitLetterDoc? kitLetterDocOf(String html) {
 
 // ── Drawing it ──────────────────────────────────────────────────────────────
 
-TextStyle _sans({
-  required double fontSize,
-  double? height,
-  required Color color,
-}) => TextStyle(
-  fontFamily: AppTheme.fontSans,
-  fontSize: fontSize,
-  height: height,
-  color: color,
-);
+/// `@media (max-width: 620px)`: the note's inset and the covers' width on a
+/// phone.
+bool _small(BuildContext context) => MediaQuery.sizeOf(context).width <= 620;
 
-/// The letter in the app's own type: the librarian's note, then each passage
-/// under its §31 numbered head (keyed by [headKey], so the running line and
-/// Contents follow them), *Added since your last letter*, the closing. The
-/// masthead, the player and the sheet are the page's.
+/// What a passage's part is called: *On screen*, *Elsewhere in your library*.
+TextStyle _named(BuildContext context) =>
+    KitText.label(context, color: Tokens.of(context).fgSubtle);
+
+/// The letter in the app's own type: the librarian's note on the letter's own
+/// sheet of color, the one filled thing on the page; then each passage beside
+/// the cover of what it is from, under its §31 numbered head (keyed by
+/// [headKey], so the running line and Contents follow them); *Added since your
+/// last letter*; the closing. The masthead, the player and the sheet are the
+/// page's.
 class KitLetterNative extends StatelessWidget {
   final KitLetterDoc doc;
   final Key Function(int i)? headKey;
@@ -622,303 +632,372 @@ class KitLetterNative extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Tokens.of(context);
-    final body = AppTheme.serif(
-      SerifRole.reading,
-      t,
-      fontSize: 18,
-      height: 30 / 18,
-      color: t.fg,
-    );
-    final quiet = AppTheme.serif(
-      SerifRole.aside,
-      t,
-      fontSize: 16,
-      height: 25 / 16,
-      fontStyle: FontStyle.italic,
-      color: t.fgLede,
-    );
-    final mono = AppTheme.mono(
-      fontSize: 10.5,
-      letterSpacing: 0.16 * 10.5,
-      color: t.fgSubtle,
-    );
-
-    Widget label(String s) => Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Text(s.toUpperCase(), style: mono),
-    );
-
+    final noted = doc.note.isNotEmpty;
     return Column(
       key: const ValueKey('letter-native'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (doc.note.isNotEmpty)
-          Container(
-            key: const ValueKey('letter-note'),
-            margin: const EdgeInsets.only(bottom: 40),
-            padding: const EdgeInsets.only(left: 16),
-            decoration: BoxDecoration(
-              border: Border(left: BorderSide(color: t.accent, width: 2)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (doc.noteLabel != null) label(doc.noteLabel!),
-                for (final p in doc.note)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Text(
-                      p,
-                      style: quiet.copyWith(fontSize: 17, height: 27 / 17),
-                    ),
-                  ),
-                if (doc.noteSign != null) Text(doc.noteSign!, style: quiet),
-              ],
-            ),
-          ),
-        for (var i = 0; i < doc.cards.length; i++)
+        if (noted) ...[
+          GroundScope(ground: AppGround.letter, child: _Note(doc)),
+          SizedBox(height: _small(context) ? 40 : 48),
+        ],
+        for (final (i, card) in doc.cards.indexed) ...[
+          if (i > 0) const SizedBox(height: 44),
           _Card(
-            card: doc.cards[i],
+            card: card,
             i: i,
             headKey: headKey?.call(i),
-            body: body,
-            quiet: quiet,
-            mono: mono,
+            ruled: noted || i > 0,
           ),
-        if (doc.added.isNotEmpty)
-          Container(
-            key: const ValueKey('letter-added'),
-            margin: const EdgeInsets.only(top: 48),
-            padding: const EdgeInsets.only(top: 20),
-            decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: t.rule)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                label(_addedHead),
-                if (doc.addedSentence != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Text(
-                      doc.addedSentence!,
-                      style: _sans(
-                        fontSize: 14,
-                        height: 21 / 14,
-                        color: t.fgMuted,
-                      ),
-                    ),
-                  ),
-                for (final a in doc.added) _AddedRow(a),
-                if (doc.addedMore != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: Text(
-                      doc.addedMore!,
-                      style: _sans(fontSize: 14, color: t.accentText),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        if (doc.closing.isNotEmpty)
-          Container(
-            margin: const EdgeInsets.only(top: 48),
-            padding: const EdgeInsets.only(top: 20),
-            decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: t.border)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final p in doc.closing)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Text(p, style: quiet),
-                  ),
-              ],
-            ),
-          ),
+        ],
+        if (doc.added.isNotEmpty) ...[
+          const SizedBox(height: 48),
+          _Added(doc),
+        ],
+        if (doc.closing.isNotEmpty) ...[
+          const SizedBox(height: 48),
+          _Closing(doc.closing),
+        ],
       ],
     );
   }
 }
 
+/// `.lf-note` — what the librarian says of the letter, on the letter's color.
+class _Note extends StatelessWidget {
+  final KitLetterDoc doc;
+  const _Note(this.doc);
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const ValueKey('letter-note'),
+    padding: _small(context)
+        ? const EdgeInsets.fromLTRB(22, 20, 22, 18)
+        : const EdgeInsets.fromLTRB(28, 24, 28, 22),
+    decoration: BoxDecoration(
+      color: Tokens.of(context).ground,
+      borderRadius: AppRadius.xlR,
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (doc.noteLabel != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(doc.noteLabel!, style: _named(context)),
+          ),
+        for (final p in doc.note)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(p, style: KitText.said(context, fontSize: 16.5)),
+          ),
+        if (doc.noteSign != null)
+          Text(
+            doc.noteSign!,
+            style: KitText.said(context, fontSize: 16, height: 25 / 16),
+          ),
+      ],
+    ),
+  );
+}
+
+/// `.lf-card` — one passage: the cover of its source (100 wide with the words
+/// 28 past it, 74 and 18 on a phone; none where the letter names no source),
+/// and its words. A rule stands 26 over every one but a letter's first line.
 class _Card extends StatelessWidget {
   final KitLetterCardDoc card;
   final int i;
   final Key? headKey;
-  final TextStyle body;
-  final TextStyle quiet;
-  final TextStyle mono;
+  final bool ruled;
 
   const _Card({
     required this.card,
     required this.i,
-    required this.body,
-    required this.quiet,
-    required this.mono,
+    required this.ruled,
     this.headKey,
   });
 
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
+    final small = _small(context);
     final meta = [if (card.lead) 'Lead', ?card.source].join(' · ');
-    return Column(
-      key: ValueKey('letter-card-$i'),
+    final words = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         KeyedSubtree(
           key: headKey ?? ValueKey('letter-head-$i'),
-          child: KitSecHead(n: i, title: card.title),
+          child: KitLetterCardHead(n: i, title: card.title),
         ),
-        if (meta.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: _SourceLine(
-              meta: meta,
-              docId: card.docId,
-              chunkId: card.chunkId,
+        const SizedBox(height: 8),
+        ...kitLetterFlow([
+          if (meta.isNotEmpty)
+            (
+              child: _SourceLine(
+                meta: meta,
+                docId: card.docId,
+                chunkId: card.chunkId,
+              ),
+              top: 0,
+              bottom: 16,
+            ),
+          for (final b in card.blocks) _block(context, b),
+          if (card.why != null) (child: _Why(card.why!), top: 6, bottom: 0),
+          if (card.echo != null) (child: _Echo(card.echo!), top: 16, bottom: 0),
+        ]),
+      ],
+    );
+    return Container(
+      key: ValueKey('letter-card-$i'),
+      padding: EdgeInsets.only(top: ruled ? 26 : 0),
+      decoration: ruled
+          ? BoxDecoration(border: Border(top: BorderSide(color: t.border)))
+          : null,
+      child: card.docId == null
+          ? words
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: small ? 74 : 100,
+                  child: KitSourceCover(
+                    id: card.docId,
+                    title: card.source ?? card.title,
+                  ),
+                ),
+                SizedBox(width: small ? 18 : 28),
+                Expanded(child: words),
+              ],
+            ),
+    );
+  }
+}
+
+/// A passage's §31 head inside the letter: [KitSecHead]'s numeral and title,
+/// with no rule and no room of its own; the card brings both.
+class KitLetterCardHead extends StatelessWidget {
+  /// Zero-based, as [KitSecHead.n].
+  final int n;
+  final String title;
+  const KitLetterCardHead({super.key, required this.n, required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        ExcludeSemantics(
+          child: Text(
+            '§ ${KitD.numeral(n)}',
+            style: AppTheme.serif(
+              SerifRole.figure,
+              t,
+              fontSize: 32,
+              height: 1,
+              letterSpacing: -0.02 * 32,
+              color: t.fgMuted,
             ),
           ),
-        for (final b in card.blocks) _block(context, b),
-        if (card.why != null)
-          Container(
-            margin: const EdgeInsets.only(top: 6),
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-            decoration: BoxDecoration(
-              color: t.surfaceSunken,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: 'Why this, today  ',
-                    style: AppTheme.mono(
-                      fontSize: 10.5,
-                      letterSpacing: 0.12 * 10.5,
-                      color: t.accentText,
-                    ),
-                  ),
-                  TextSpan(text: card.why, style: quiet),
-                ],
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Semantics(
+            header: true,
+            child: Text(
+              title,
+              style: AppTheme.serif(
+                SerifRole.heading,
+                t,
+                fontSize: 28,
+                height: 1.1,
+                color: t.fg,
               ),
             ),
           ),
-        if (card.echo != null) _Echo(card.echo!),
+        ),
       ],
     );
   }
+}
 
-  Widget _block(BuildContext context, KitLetterBlock b) {
+/// `.lf-p`, `.lf-list li`: the passage itself, serif 18/30.
+TextStyle _reading(BuildContext context) =>
+    KitText.bodyReading(context, fontSize: 18, height: 30);
+
+KitLetterPiece _block(BuildContext context, KitLetterBlock b) => switch (b) {
+  KitLetterPara(:final spans) => (
+    child: _Words(spans),
+    top: 0,
+    bottom: 16,
+  ),
+  KitLetterHeading(:final text) => (
+    child: Semantics(
+      header: true,
+      child: Text(
+        text,
+        style: AppTheme.serif(
+          SerifRole.title,
+          Tokens.of(context),
+          fontSize: 19,
+          height: 25 / 19,
+          color: Tokens.of(context).fg,
+        ),
+      ),
+    ),
+    top: 6,
+    bottom: 10,
+  ),
+  KitLetterList(:final items, :final ordered) => (
+    child: _List(items, ordered: ordered),
+    top: 0,
+    bottom: 16,
+  ),
+  KitLetterImage(:final src, :final alt) => (
+    child: _Picture(src: src, alt: alt),
+    top: 0,
+    bottom: 18,
+  ),
+  KitLetterAside(:final label, :final text) => (
+    child: _Aside(label, text),
+    top: 0,
+    bottom: 16,
+  ),
+  KitLetterRule() => (
+    child: SizedBox(
+      height: 1,
+      child: ColoredBox(color: Tokens.of(context).rule),
+    ),
+    top: 14,
+    bottom: 14,
+  ),
+};
+
+/// A paragraph's words, or a list item's, with their bold, their italic and the
+/// letter's mark: a solid fill, stronger than the reader's wash
+/// (screens/letters.md §A letter). The fill is as tall as the letters and not
+/// as their line, so a mark over two lines is two strips.
+class _Words extends StatelessWidget {
+  final List<KitLetterSpan> spans;
+  const _Words(this.spans);
+
+  @override
+  Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    return switch (b) {
-      KitLetterPara(:final spans) => Padding(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: Text.rich(TextSpan(children: _spans(context, spans, body))),
-      ),
-      KitLetterHeading(:final text) => Padding(
-        padding: const EdgeInsets.only(top: 6, bottom: 10),
-        child: Semantics(
-          header: true,
-          child: Text(
-            text,
-            style: AppTheme.serif(
-              SerifRole.title,
-              t,
-              fontSize: 19,
-              height: 25 / 19,
-              color: t.fg,
-            ),
-          ),
-        ),
-      ),
-      KitLetterList(:final items, :final ordered) => Padding(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var k = 0; k < items.length; k++)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: 26,
-                      child: Text(
-                        ordered ? '${k + 1}.' : '•',
-                        style: body.copyWith(color: t.fgMuted),
-                      ),
-                    ),
-                    Expanded(
-                      child: Text.rich(
-                        TextSpan(children: _spans(context, items[k], body)),
-                      ),
-                    ),
-                  ],
-                ),
+    final reading = _reading(context);
+    return Text.rich(
+      strutStyle: StrutStyle.fromTextStyle(reading),
+      TextSpan(
+        style: reading,
+        children: [
+          for (final s in spans)
+            TextSpan(
+              text: s.text,
+              style: TextStyle(
+                fontWeight: s.bold
+                    ? FontWeight.w700
+                    : (s.marked ? FontWeight.w600 : null),
+                fontStyle: s.italic ? FontStyle.italic : null,
+                color: s.marked ? t.accentFg : null,
+                height: s.marked ? kTextHeightNone : null,
+                background: s.marked ? (Paint()..color = t.accent) : null,
               ),
-          ],
-        ),
-      ),
-      KitLetterImage(:final src, :final alt) => Padding(
-        padding: const EdgeInsets.only(bottom: 18),
-        child: _Picture(src: src, alt: alt),
-      ),
-      KitLetterAside(:final label, :final text) => Container(
-        margin: const EdgeInsets.only(bottom: 16),
-        padding: const EdgeInsets.only(left: 12),
-        decoration: BoxDecoration(
-          border: Border(left: BorderSide(color: t.rule, width: 2)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label.toUpperCase(), style: mono),
-            const SizedBox(height: 3),
-            Text(
-              text,
-              style: _sans(fontSize: 15, height: 22 / 15, color: t.fgMuted),
             ),
-          ],
-        ),
+        ],
       ),
-      KitLetterRule() => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        child: SizedBox(height: 1, child: ColoredBox(color: t.rule)),
-      ),
-    };
+    );
   }
 }
 
-List<InlineSpan> _spans(
-  BuildContext context,
-  List<KitLetterSpan> spans,
-  TextStyle base,
-) {
-  final t = Tokens.of(context);
-  return [
-    for (final s in spans)
-      TextSpan(
-        text: s.text,
-        style: base.copyWith(
-          fontWeight: s.bold || s.marked ? FontWeight.w600 : null,
-          fontStyle: s.italic ? FontStyle.italic : null,
-          // The letter's mark is a solid fill, stronger than the reader's
-          // wash (screens/letters.md §A letter).
-          color: s.marked ? t.accentFg : null,
-          background: s.marked ? (Paint()..color = t.accent) : null,
-        ),
-      ),
-  ];
+/// `.lf-list`: the items 6 apart, their marks in the 26 before the words.
+class _List extends StatelessWidget {
+  final List<List<KitLetterSpan>> items;
+  final bool ordered;
+  const _List(this.items, {required this.ordered});
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Tokens.of(context).fgMuted;
+    final number = _reading(context).copyWith(color: muted);
+    // The disc keeps its place beside words the reader has made larger.
+    final k = MediaQuery.textScalerOf(context).scale(18) / 18;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, item) in items.indexed) ...[
+          if (i > 0) const SizedBox(height: 6),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 26,
+                child: ordered
+                    ? Padding(
+                        padding: const EdgeInsets.only(right: 4),
+                        child: Text(
+                          '${i + 1}.',
+                          textAlign: TextAlign.end,
+                          softWrap: false,
+                          overflow: TextOverflow.visible,
+                          style: number,
+                        ),
+                      )
+                    // A browser's disc: 6 across, 13 before the words, its
+                    // middle 7 over their baseline.
+                    : Container(
+                        height: 6 * k,
+                        margin: EdgeInsets.fromLTRB(7, 12.5 * k, 19 - 6 * k, 0),
+                        decoration: BoxDecoration(
+                          color: muted,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+              ),
+              Expanded(child: _Words(item)),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
 }
 
-/// `{Lead · }{source}` in mono caps, a link to the passage in its source when
-/// the card names one.
+/// `.lf-aside`: a §17 marker's words behind a rule, under what they are.
+class _Aside extends StatelessWidget {
+  final String label;
+  final String text;
+  const _Aside(this.label, this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    return Container(
+      padding: const EdgeInsets.only(left: 12),
+      decoration: BoxDecoration(
+        border: Border(left: BorderSide(color: t.rule, width: 2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: _named(context)),
+          const SizedBox(height: 4),
+          Text(
+            text,
+            style: AppTheme.sans(
+              fontSize: 15,
+              height: 22 / 15,
+              color: t.fgMuted,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// `{Lead · }{source}` (serif aside 15/20), a link to the passage in its source
+/// when the card names one.
 class _SourceLine extends StatelessWidget {
   final String meta;
   final String? docId;
@@ -928,35 +1007,37 @@ class _SourceLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    Widget line(bool hover) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Flexible(
-          child: Text(
-            meta,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: AppTheme.serif(
-              SerifRole.aside,
-              t,
-              fontSize: 15,
-              height: 20 / 15,
-              fontStyle: FontStyle.italic,
-              color: hover ? t.fg : t.fgMuted,
+    Widget line(bool hover) {
+      final ink = hover ? t.fg : t.fgMuted;
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              meta,
+              style: AppTheme.serif(
+                SerifRole.aside,
+                t,
+                fontSize: 15,
+                height: 20 / 15,
+                fontStyle: FontStyle.italic,
+                color: ink,
+              ),
             ),
           ),
-        ),
-        if (docId != null) ...[
-          const SizedBox(width: 6),
-          KitIcon(Icons.arrow_forward, size: 13, color: t.fgMuted),
+          if (docId != null) ...[
+            const SizedBox(width: 6),
+            KitIcon(Icons.arrow_forward, size: 14, color: ink),
+          ],
         ],
-      ],
-    );
+      );
+    }
+
     final id = docId;
     if (id == null) return line(false);
     return KitSourceLink(
       docId: id,
-      query: chunkId == null ? null : 'p=${Uri.encodeQueryComponent(chunkId!)}',
+      query: _at(chunkId),
       builder: (context, open) => KitDTap(
         label: 'Read it in context: $meta',
         onTap: open,
@@ -966,6 +1047,44 @@ class _SourceLine extends StatelessWidget {
   }
 }
 
+/// The passage a link opens its source at.
+String? _at(String? chunkId) =>
+    chunkId == null ? null : 'p=${Uri.encodeQueryComponent(chunkId)}';
+
+/// `.lf-why` — the librarian's reason, on the sunken ground.
+class _Why extends StatelessWidget {
+  final String why;
+  const _Why(this.why);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: t.surfaceSunken,
+        borderRadius: AppRadius.controlR(32),
+      ),
+      child: Text.rich(
+        TextSpan(
+          style: KitText.said(context, fontSize: 15, height: 1.5),
+          children: [
+            TextSpan(
+              text: 'Why this, today',
+              style: KitText.label(context, color: t.accentText),
+            ),
+            // The space between them, and the name's own 6 after it.
+            const TextSpan(text: ' ', style: TextStyle(letterSpacing: 6)),
+            TextSpan(text: why),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// `.lf-echo` — a passage from elsewhere in the library that answers this one:
+/// the quote in its writer's italic, and its source, the way to it.
 class _Echo extends StatelessWidget {
   final KitLetterEcho echo;
   const _Echo(this.echo);
@@ -973,56 +1092,102 @@ class _Echo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    final quote = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          _echoHead.toUpperCase(),
-          style: AppTheme.mono(
-            fontSize: 10.5,
-            letterSpacing: 0.16 * 10.5,
-            color: t.fgSubtle,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          echo.quote,
-          style: AppTheme.serif(
-            SerifRole.aside,
-            t,
-            fontSize: 16,
-            height: 25 / 16,
-            fontStyle: FontStyle.italic,
-            color: t.fgMuted,
-          ),
-        ),
-        if (echo.source != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              '${echo.source} →',
-              style: _sans(fontSize: 13.5, color: t.fgMuted),
-            ),
-          ),
-      ],
-    );
-    final box = Container(
+    final id = echo.docId;
+    Widget box(bool hover) => Container(
       key: const ValueKey('letter-echo'),
-      margin: const EdgeInsets.only(top: 16),
       padding: const EdgeInsets.only(left: 14),
       decoration: BoxDecoration(
         border: Border(left: BorderSide(color: t.border, width: 2)),
       ),
-      child: quote,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(_echoHead, style: _named(context)),
+          const SizedBox(height: 6),
+          Text(
+            echo.quote,
+            style: AppTheme.serif(
+              SerifRole.aside,
+              t,
+              fontSize: 16,
+              height: 25 / 16,
+              fontStyle: FontStyle.italic,
+              color: t.fgMuted,
+            ),
+          ),
+          if (echo.source != null)
+            Padding(
+              // 6, and where the sans sits in the 24 its line inherits.
+              padding: const EdgeInsets.only(top: 10, bottom: 1),
+              child: Text(
+                id == null ? echo.source! : '${echo.source} →',
+                style: AppTheme.sans(
+                  fontSize: 13.5,
+                  height: 19 / 13.5,
+                  color: hover ? t.fg : t.fgMuted,
+                ),
+              ),
+            ),
+        ],
+      ),
     );
-    final id = echo.docId;
-    if (id == null) return box;
+    if (id == null) return box(false);
     return KitSourceLink(
       docId: id,
+      query: _at(echo.chunkId),
       builder: (context, open) => KitDTap(
         label: 'Elsewhere in your library: ${echo.source ?? ''}',
         onTap: open,
-        builder: (context, hover, focus) => box,
+        builder: (context, hover, focus) => box(hover),
+      ),
+    );
+  }
+}
+
+/// `.lf-added` — what reached the library since the last letter.
+class _Added extends StatelessWidget {
+  final KitLetterDoc doc;
+  const _Added(this.doc);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    return Container(
+      key: const ValueKey('letter-added'),
+      padding: const EdgeInsets.only(top: 20),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: t.rule)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(_addedHead, style: _named(context)),
+          ),
+          if (doc.addedSentence != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                doc.addedSentence!,
+                style: AppTheme.sans(
+                  fontSize: 14,
+                  height: 1.5,
+                  color: t.fgMuted,
+                ),
+              ),
+            ),
+          const SizedBox(height: 12),
+          for (final a in doc.added) _AddedRow(a),
+          if (doc.addedMore != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(
+                doc.addedMore!,
+                style: KitText.meta(context).copyWith(color: t.accentText),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -1034,12 +1199,8 @@ class _AddedRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Tokens.of(context);
-    Widget row(bool hover) => Container(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.rule)),
-      ),
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.baseline,
         textBaseline: TextBaseline.alphabetic,
@@ -1047,40 +1208,54 @@ class _AddedRow extends StatelessWidget {
           Expanded(
             child: Text(
               a.title,
-              style: AppTheme.serif(
-                SerifRole.reading,
-                t,
-                fontSize: 16.5,
-                height: 22 / 16.5,
-                color: t.fg,
-              ).copyWith(decoration: hover ? TextDecoration.underline : null),
+              style: KitText.bodyReading(context, fontSize: 16.5, height: 22),
             ),
           ),
           if (a.count != null) ...[
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Text(
-              a.count!.toUpperCase(),
-              style: AppTheme.mono(
-                fontSize: 10,
-                letterSpacing: 0.12 * 10,
-                color: t.fgSubtle,
-              ),
+              a.count!,
+              style: KitText.small(context, color: Tokens.of(context).fgSubtle),
             ),
           ],
         ],
       ),
     );
     final id = a.docId;
-    if (id == null) return row(false);
+    if (id == null) return row;
     return KitSourceLink(
       docId: id,
       builder: (context, open) => KitDTap(
         label: a.title,
         onTap: open,
-        builder: (context, hover, focus) => row(hover),
+        builder: (context, hover, focus) => row,
       ),
     );
   }
+}
+
+/// `.lf-end` — how the letter ends.
+class _Closing extends StatelessWidget {
+  final List<String> lines;
+  const _Closing(this.lines);
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.only(top: 20),
+    decoration: BoxDecoration(
+      border: Border(top: BorderSide(color: Tokens.of(context).border)),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final p in lines)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(p, style: KitText.said(context, fontSize: 15.5)),
+          ),
+      ],
+    ),
+  );
 }
 
 /// A picture the letter carries: a stored URL, or a `data:` image it inlined.
@@ -1116,13 +1291,13 @@ class _Picture extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ClipRRect(borderRadius: BorderRadius.circular(8), child: image),
+        ClipRRect(borderRadius: AppRadius.xsR, child: image),
         if (alt.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
               alt,
-              style: _sans(fontSize: 13, height: 19 / 13, color: t.fgSubtle),
+              style: KitText.ui(context, color: t.fgSubtle, height: 19),
             ),
           ),
       ],

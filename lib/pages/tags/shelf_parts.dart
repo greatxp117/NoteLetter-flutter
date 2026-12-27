@@ -61,8 +61,8 @@ class ShelfSwatches extends StatelessWidget {
     final current = selected;
     final dark = Tokens.of(context).isDark;
     return Wrap(
-      spacing: 4,
-      runSpacing: 4,
+      spacing: 8,
+      runSpacing: 8,
       children: [
         // A swatch paints what the name paints in this theme (ADR-154): the
         // keys are the stored names, the colour is the theme's.

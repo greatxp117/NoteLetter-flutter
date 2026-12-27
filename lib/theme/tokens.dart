@@ -1,25 +1,42 @@
 import 'package:flutter/material.dart' show Theme;
 import 'package:flutter/widgets.dart';
-import 'app_colors.dart';
-import 'app_shadows.dart';
 
-/// The semantic token layer, resolved for the current theme.
+import 'app_colors.dart';
+import 'app_part.dart';
+import 'app_shadows.dart';
+import 'oklab.dart';
+
+export 'app_part.dart' show AppPart;
+
+/// The two sheets of solid color: the letter, and what Study asks for today.
+/// One to a page, and no other card is filled.
+enum AppGround {
+  letter(AppPart.letters),
+  study(AppPart.study);
+
+  const AppGround(this.part);
+  final AppPart part;
+}
+
+/// The semantic token layer, resolved for the theme and for the part of the app
+/// it is read in.
 ///
-/// `Tokens.of(context)` hands back every semantic colour already switched for
-/// light or dark, so a widget writes `t.fgMuted` instead of
-/// `isDark ? AppColors.mutedForegroundDark : AppColors.mutedForeground`.
+/// `Tokens.of(context)` hands back every semantic color already switched, so a
+/// widget writes `t.fgMuted` and `t.accentText` and never asks which theme or
+/// which page it is on. Everything a screen may consume is on this object; if a
+/// token is missing here, add it here rather than reaching past it. A raw step
+/// does not flip with the theme, and mixing the two shipped white-on-white in
+/// dark mode while every element was individually correct.
 ///
-/// That is not only ergonomics. The inline-ternary style is how a widget ends
-/// up reaching for a **raw** step when the pair it wants has no name yet —
-/// and raw steps do not flip with the theme. Mixing the two shipped
-/// white-on-white in dark mode while every element was individually correct.
-/// Everything a screen may consume is on this object; if a token is missing
-/// here, add it here rather than reaching past it.
+/// **One bright color to a page.** [accent] and its family are the page's part,
+/// worked out from [part] as `theme.css`'s `[data-part]` rows work them out: on
+/// a page of no part they are the ink. A section that belongs to another part
+/// stands in a [PartScope], and what stands on a sheet of solid color in a
+/// [GroundScope].
 ///
-/// **Chrome is deliberately not part of the pair.** `chrome`/`chromeFg` and the
-/// alphas beside them are identical in both themes — the plum chrome "stays
-/// warm either way" — so a foreground taken from `fg` instead of `chromeFg`
-/// turns near-black in light mode and disappears.
+/// **Chrome is not part of the pair.** The plum is one value in both themes, so
+/// a foreground taken from [fg] instead of [chromeFg] turns near-black by day
+/// and disappears.
 @immutable
 class Tokens {
   final Brightness brightness;
@@ -37,13 +54,27 @@ class Tokens {
   /// owns a theme toggle, and once the user has chosen, following the OS would
   /// render a screen in the theme they just turned off.
   static Tokens of(BuildContext context) {
-    final scope =
-        context.dependOnInheritedWidgetOfExactType<_TokenScope>();
+    final scope = context.dependOnInheritedWidgetOfExactType<_TokenScope>();
     return scope?.tokens ??
         (Theme.of(context).brightness == Brightness.dark ? dark : light);
   }
 
+  /// The app's tokens on a page of [part] (null: of no part).
+  static Tokens forPart(AppPart? part, {required bool dark}) => part == null
+      ? (dark ? Tokens.dark : light)
+      : (dark ? _PartTokens._dark : _PartTokens._light)[part.index];
+
+  /// The app's tokens on a sheet of [ground].
+  static Tokens forGround(AppGround ground, {required bool dark}) =>
+      (dark ? _GroundTokens._dark : _GroundTokens._light)[ground.index];
+
+  /// These tokens in the other theme, or themselves in their own.
+  Tokens inTheme(Brightness b) => b == Brightness.dark ? dark : light;
+
   bool get isDark => brightness == Brightness.dark;
+
+  /// Which part this is, for what the app opens from here. Null on ink.
+  AppPart? get partName => null;
 
   T _p<T>(T lightValue, T darkValue) => isDark ? darkValue : lightValue;
 
@@ -54,6 +85,9 @@ class Tokens {
       _p(AppColors.surfaceRaisedLight, AppColors.surfaceRaisedDark);
   Color get surfaceSunken =>
       _p(AppColors.surfaceSunkenLight, AppColors.surfaceSunkenDark);
+
+  /// What is under the ink here: the page, or the sheet of color it stands on.
+  Color get ground => bg;
 
   // ── Text ─────────────────────────────────────────────────────────────────
   Color get fg => _p(AppColors.foregroundLight, AppColors.foregroundDark);
@@ -86,122 +120,115 @@ class Tokens {
   /// a row and a plate show while they are up (component-kit §49).
   BoxShadow get liftEdge => AppShadows.liftEdge(border);
 
-  // ── Primary CTA (brick) ──────────────────────────────────────────────────
-  Color get accent => _p(AppColors.primary, AppColors.primaryDark);
-  Color get accentHover =>
-      _p(AppColors.accentHoverLight, AppColors.accentHoverDark);
-  Color get accentFg =>
-      _p(AppColors.primaryForeground, AppColors.primaryForegroundDark);
-  Color get accentSoft =>
-      _p(AppColors.accentSoftLight, AppColors.accentSoftDark);
+  // ── The page's part, and the accent worked out from it (§1.6) ────────────
+  /// The page's one bright color, the words on a fill of it, its line (which may
+  /// be livelier than words can be) and its color on the plum.
+  Color get part => fg;
+  Color get partFg => bg;
+  Color get partLine => part;
+  Color get partLit => chromeFg;
 
-  // ── Secondary CTA (plum on paper, a white wash on ink) ───────────────────
-  Color get secondary =>
-      _p(AppColors.secondaryFillLight, AppColors.secondaryFillDark);
-  Color get secondaryFg => AppColors.secondaryFg;
+  Color get accent => part;
+  Color get accentHover => mixOklab(part, fg, .86);
+  Color get accentFg => partFg;
+  Color get accentText => part;
+  Color get accentSoft => tint(part, .14);
+  Color get accentChipBg => tint(part, .12);
+  Color get accentChipFg => part;
+
+  /// A chip is its tint and has no edge. The line keeps its place, so a chip
+  /// and a bordered control beside it are one height.
+  Color get accentChipBorder => const Color(0x00000000);
+
+  /// A mark in a passage, and the mark on the one being read.
+  Color get highlight => tint(part, .22);
+  Color get highlightStrong => tint(part, .34);
+  Color get seal => part;
+
+  /// A link is ink: the **underline** is what says it is one, which is why a
+  /// control that drops it is invisible as a control (component-kit §13).
+  Color get link => fg;
+  Color get linkDecor => part;
+
+  // ── Buttons: a filled control is ink, never the part's color ─────────────
+  Color get solid => fg;
+  Color get solidFg => bg;
+  Color get solidHover => mixOklab(fg, bg, .88);
+  Color get secondary => hoverStrong;
+  Color get secondaryFg => fg;
   Color get secondaryHover =>
       _p(AppColors.secondaryHoverLight, AppColors.secondaryHoverDark);
 
-  // ── Solid neutral control (inverts) ──────────────────────────────────────
-  Color get solid => _p(AppColors.solidLight, AppColors.solidDark);
-  Color get solidFg => _p(AppColors.solidFgLight, AppColors.solidFgDark);
-  Color get solidHover =>
-      _p(AppColors.solidHoverLight, AppColors.solidHoverDark);
-
   // ── Event-family tones (--tone-*, component-kit §4.2) ────────────────────
-  // Two of the four are aliases and stay aliases: the accent tone IS the
-  // accent and the ink tone IS --fg-muted, in the reference too. The other two
-  // are their own pair, because a raw step does not flip and the feed is the
-  // screen that proves it.
-  /// The accent tone is the family's TEXT step, like the other three — not the
-  /// fill. It was `accent` here and `var(--accent)` on the reference, which is
-  /// 3.67:1 on --surface in dark: under the floor its siblings clear, on the
-  /// one screen whose job is to be read (4.34.9).
-  Color get toneAccent => accentText;
+  Color get toneAccent => part;
   Color get toneSage => _p(AppColors.toneSageLight, AppColors.toneSageDark);
   Color get tonePlum => _p(AppColors.tonePlumLight, AppColors.tonePlumDark);
   Color get toneInk => fgMuted;
 
-  // ── Decorative ───────────────────────────────────────────────────────────
-  Color get highlight =>
-      _p(AppColors.highlightLight, AppColors.highlightDark);
-  /// The stronger mark: the passage being read, not one being listed.
-  Color get highlightStrong =>
-      _p(AppColors.highlightStrongLight, AppColors.highlightStrongDark);
-  Color get seal => _p(AppColors.sealLight, AppColors.sealDark);
-
-  /// The family TEXT steps (ADR-069). [seal] is the wax seal and its siblings
-  /// — decorative, floored at the 3:1 a graphic gets — and copy written in it
-  /// is the misuse that ADR split out: 56 rules to 9 on the web. The gate's
-  /// ROLE direction reads this client's WIDGETS for the same claim, so a
-  /// `TextStyle(color: t.seal)` fails now instead of merely being wrong.
-  Color get accentText =>
-      _p(AppColors.accentTextLight, AppColors.accentTextDark);
+  // ── Status ───────────────────────────────────────────────────────────────
+  // The three severities `level` carries (data-model.md /activity_events). A
+  // fill and its words are two steps (ADR-069, ADR-072): one sized to be a dot
+  // or a button is under the floor as 12px copy.
+  Color get positive => _p(AppColors.positiveLight, AppColors.positiveDark);
   Color get positiveText =>
       _p(AppColors.positiveTextLight, AppColors.positiveTextDark);
-
-  /// The positive chip triple (`--positive-chip-*`) — the shelf chip, the
-  /// status pill. Three widgets drew this pair from hand-written literals, one
-  /// of which (`0xFFA8B894`) is not any step in the palette.
   Color get positiveChipBg =>
       _p(AppColors.positiveChipBgLight, AppColors.positiveChipBgDark);
   Color get positiveChipFg =>
       _p(AppColors.positiveChipFgLight, AppColors.positiveChipFgDark);
   Color get positiveChipBorder =>
       _p(AppColors.positiveChipBorderLight, AppColors.positiveChipBorderDark);
-  /// `--link` — near-black ink in light, paper in dark. It is deliberately
-  /// NOT the accent: a link in this design is distinguished by its
-  /// **underline** ([linkDecor]), which is why a control that drops the
-  /// underline is invisible as a control (component-kit.md §13).
-  Color get link => _p(AppColors.linkLight, AppColors.linkDark);
-  Color get linkDecor =>
-      _p(AppColors.linkDecorLight, AppColors.linkDecorDark);
-
-  /// The accent chip triple (`--accent-chip-*`) — eyebrow chips, cite pills,
-  /// the folio seal.
-  Color get accentChipBg =>
-      _p(AppColors.accentChipBgLight, AppColors.accentSoftDark);
-  /// Its own step, not [seal]: the accent fill set as 12px copy inside its own
-  /// tinted chip is 3.16:1 in dark, which is what ADR-067 split it for. A
-  /// mirror that resolves the chip text to the seal is the shape of drift
-  /// `token_contrast_check.py`'s MIRROR direction exists to name.
-  Color get accentChipFg =>
-      _p(AppColors.accentChipFgLight, AppColors.accentChipFgDark);
-  Color get accentChipBorder => _p(
-        const Color(0x389D352D), // rgba(157,53,45,.22)
-        const Color(0x52D9482F), // rgba(217,72,47,.32)
-      );
-
-  // ── Status ───────────────────────────────────────────────────────────────
-  // The three severities `level` carries (data-model.md /activity_events). All
-  // three now FLIP (4.21.0, ADR-057): they used to be shared with light mode,
-  // so an error node drew brick-500 on the near-black dark ground at about 2:1
-  // — the severity a feed exists to surface was the least legible thing on it.
-  Color get positive => _p(AppColors.positive, AppColors.positiveDark);
-
-  /// `warning` had no token at all until 4.21.0. It has been a `level` value
-  /// since 2.5.0 (ADR-014); the web asked for `var(--gold-600, var(--accent))`
-  /// and every warning has been drawing in the accent colour ever since.
-  Color get warning => _p(AppColors.warning, AppColors.warningDark);
-
-  Color get critical => _p(AppColors.critical, AppColors.criticalDark);
-
-  /// The severity when it is WORDS. [critical] is the fill of a destructive
-  /// control, a 16–18px icon and a node ring; set as 11–14px copy it is under
-  /// the small-text floor on a raised card and inside its own tint (4.35.0,
-  /// ADR-072) — the same split [accentText] and [positiveText] already have.
+  Color get warning => _p(AppColors.warningLight, AppColors.warningDark);
+  Color get critical => _p(AppColors.criticalLight, AppColors.criticalDark);
   Color get criticalText =>
       _p(AppColors.criticalTextLight, AppColors.criticalTextDark);
-
-  /// A filled destructive control needs the same fg/hover pair [accent] has.
-  /// This was `paper-50` in BOTH themes, under a comment saying anything on
-  /// critical is labelled paper-50 — true until 4.21.0 made `--critical` flip,
-  /// after which the label measured 3.10:1 on the dark #E4695E fill (4.30.0,
-  /// ADR-067). ink-800 on that fill is 5.99.
   Color get criticalFg =>
       _p(AppColors.criticalFgLight, AppColors.criticalFgDark);
   Color get criticalHover =>
       _p(AppColors.criticalHoverLight, AppColors.criticalHoverDark);
+
+  // ── The six parts and the two sheets, by name ────────────────────────────
+  // For the scopes below and nothing else: a section drawn in another part's
+  // token is the second color that made the first round of this look restless.
+  Color get partHome => _p(AppColors.partHomeLight, AppColors.partHomeLit);
+  Color get partHomeFg => _p(AppColors.backgroundLight, AppColors.partHomeFgDark);
+  Color get partHomeLit => AppColors.partHomeLit;
+  Color get partLibrary =>
+      _p(AppColors.partLibraryLight, AppColors.partLibraryLit);
+  Color get partLibraryFg =>
+      _p(AppColors.backgroundLight, AppColors.partLibraryFgDark);
+  Color get partLibraryLit => AppColors.partLibraryLit;
+  Color get partShelves =>
+      _p(AppColors.partShelvesLight, AppColors.partShelvesLit);
+  Color get partShelvesFg =>
+      _p(AppColors.backgroundLight, AppColors.partShelvesFgDark);
+  Color get partShelvesLit => AppColors.partShelvesLit;
+  Color get partShelvesLine =>
+      _p(AppColors.partShelvesLineLight, AppColors.partShelvesLit);
+  Color get partAsk => _p(AppColors.partAskLight, AppColors.partAskLit);
+  Color get partAskFg => _p(AppColors.backgroundLight, AppColors.partAskFgDark);
+  Color get partAskLit => AppColors.partAskLit;
+  Color get partLetters =>
+      _p(AppColors.partLettersLight, AppColors.partLettersLit);
+  Color get partLettersFg =>
+      _p(AppColors.backgroundLight, AppColors.partLettersFgDark);
+  Color get partLettersLit => AppColors.partLettersLit;
+  Color get partStudy => _p(AppColors.partStudyLight, AppColors.partStudyLit);
+  Color get partStudyFg =>
+      _p(AppColors.backgroundLight, AppColors.partStudyFgDark);
+  Color get partStudyLit => AppColors.partStudyLit;
+  Color get groundLetter =>
+      _p(AppColors.groundLetterLight, AppColors.groundLetterDark);
+  Color get groundLetterFg =>
+      _p(AppColors.groundLetterFgLight, AppColors.groundLetterFgDark);
+  Color get groundStudy =>
+      _p(AppColors.groundStudyLight, AppColors.groundStudyDark);
+  Color get groundStudyFg =>
+      _p(AppColors.groundStudyFgLight, AppColors.groundStudyFgDark);
+
+  // ── Covers (§33): one cloth to a source on no shelf, one dark print ──────
+  Color get clothNone => AppColors.clothNone;
+  Color get clothDark => AppColors.clothDark;
 
   // ── The landing's seven colors (ADR-317) ─────────────────────────────────
   // Read by `site/bands.dart` alone, which makes each band's tokens from them.
@@ -253,32 +280,144 @@ class Tokens {
   double get siteLeaf => _p(0.34, 0.94);
   double get siteLeafRaised => _p(0.60, 0.89);
 
-  // ── Chrome — identical in both themes ────────────────────────────────────
+  // ── Chrome — identical in both themes (§1.2) ─────────────────────────────
   Color get chrome => AppColors.chrome;
   Color get chromeFg => AppColors.chromeForeground;
+
+  /// A row at rest; a label, a count or an age.
   Color get chromeMuted => AppColors.chromeMuted;
-  Color get chromeControl => AppColors.chromeControl;
-  Color get chromeTrack => AppColors.chromeTrack;
   Color get chromeSubtle => AppColors.chromeSubtle;
+
+  /// What stands on it: a card or the row under the hand, the open one, an
+  /// edge, and the disc a count or an initial stands in.
   Color get chromeHover => AppColors.chromeHover;
-  Color get chromeActive => AppColors.chromeActive;
-  Color get chromeBorder => AppColors.chromeBorder;
+  Color get chromeHoverStrong => AppColors.chromeHoverStrong;
+  Color get chromeLine => AppColors.chromeLine;
+  Color get chromeFill => AppColors.chromeFill;
 
-  /// Direction D's rail labels (.54) and the rail's unread numeral.
-  Color get chromeLabel => AppColors.chromeLabel;
-  Color get chromeUnread => AppColors.chromeUnread;
-  Color get chromeCard => AppColors.chromeCard;
-  Color get chromeRaised => AppColors.chromeRaised;
-  Color get chromeEdge => AppColors.chromeEdge;
-  Color get chromeGearHover => AppColors.chromeGearHover;
-  Color get chromeStub => AppColors.chromeStub;
-  Color get chromeSearch => AppColors.chromeSearch;
-  Color get scrimPanel => AppColors.scrimPanel;
-  Color get scrimSheet => AppColors.scrimSheet;
-
-  /// The backdrop behind an overlay (§9's phone form, §15). Fixed, not paired.
+  /// Behind an overlay; behind a panel read beside the page; behind a picture.
   Color get scrim => AppColors.scrim;
-  Color get chromeAccentBar => AppColors.chromeAccentBar;
+  Color get scrimSoft => AppColors.scrimSoft;
+  Color get scrimDeep => AppColors.scrimDeep;
+}
+
+/// A page of a part: the four values its part is, and what is mixed from them
+/// kept, since a page asks for them on every build.
+class _PartTokens extends Tokens {
+  _PartTokens(this.partName, super.brightness) : super.over();
+
+  static final _light = [
+    for (final p in AppPart.values) _PartTokens(p, Brightness.light)
+  ];
+  static final _dark = [
+    for (final p in AppPart.values) _PartTokens(p, Brightness.dark)
+  ];
+
+  @override
+  final AppPart partName;
+
+  @override
+  Tokens inTheme(Brightness b) =>
+      Tokens.forPart(partName, dark: b == Brightness.dark);
+
+  @override
+  Color get part => switch (partName) {
+        AppPart.home => partHome,
+        AppPart.library => partLibrary,
+        AppPart.shelves => partShelves,
+        AppPart.ask => partAsk,
+        AppPart.letters => partLetters,
+        AppPart.study => partStudy,
+      };
+
+  @override
+  Color get partFg => switch (partName) {
+        AppPart.home => partHomeFg,
+        AppPart.library => partLibraryFg,
+        AppPart.shelves => partShelvesFg,
+        AppPart.ask => partAskFg,
+        AppPart.letters => partLettersFg,
+        AppPart.study => partStudyFg,
+      };
+
+  @override
+  Color get partLine =>
+      partName == AppPart.shelves ? partShelvesLine : part;
+
+  @override
+  Color get partLit => switch (partName) {
+        AppPart.home => partHomeLit,
+        AppPart.library => partLibraryLit,
+        AppPart.shelves => partShelvesLit,
+        AppPart.ask => partAskLit,
+        AppPart.letters => partLettersLit,
+        AppPart.study => partStudyLit,
+      };
+
+  @override
+  late final Color accentHover = super.accentHover;
+  @override
+  Color get solidHover => _solidHover;
+  late final Color _solidHover = mixedSolidHover();
+
+  /// The filled button's hover, worked out once.
+  Color mixedSolidHover() => super.solidHover;
+}
+
+/// On a sheet of solid color (`[data-ground]`): the words, the hairlines, the
+/// tints and the button are the sheet's, worked out from its ground and the
+/// words on it, so a component on one is the same component.
+class _GroundTokens extends _PartTokens {
+  _GroundTokens(this.sheet, Brightness b) : super(sheet.part, b);
+
+  static final _light = [
+    for (final g in AppGround.values) _GroundTokens(g, Brightness.light)
+  ];
+  static final _dark = [
+    for (final g in AppGround.values) _GroundTokens(g, Brightness.dark)
+  ];
+
+  final AppGround sheet;
+
+  @override
+  Tokens inTheme(Brightness b) =>
+      Tokens.forGround(sheet, dark: b == Brightness.dark);
+
+  @override
+  Color get ground =>
+      sheet == AppGround.letter ? groundLetter : groundStudy;
+  @override
+  Color get fg => sheet == AppGround.letter ? groundLetterFg : groundStudyFg;
+  @override
+  Color get fgLede => fg;
+  @override
+  late final Color fgMuted = mixOklab(fg, ground, .86);
+  @override
+  Color get fgSubtle => fgMuted;
+  @override
+  Color get border => tint(fg, .24);
+  @override
+  Color get borderStrong => tint(fg, .40);
+  @override
+  Color get rule => border;
+  @override
+  Color get hover => tint(fg, .08);
+  @override
+  Color get hoverStrong => tint(fg, .14);
+  @override
+  Color get accent => fg;
+  @override
+  Color get accentFg => ground;
+  @override
+  Color get accentText => fg;
+  @override
+  Color get linkDecor => fg;
+  @override
+  Color get solidFg => ground;
+  @override
+  Color mixedSolidHover() => mixOklab(fg, ground, .88);
+  @override
+  Color get secondaryHover => tint(fg, .20);
 }
 
 /// Publishes the app's chosen brightness to [Tokens.of], so token resolution
@@ -298,11 +437,62 @@ class TokenScope extends StatelessWidget {
       _TokenScope(tokens: tokens, child: child);
 }
 
-class _TokenScope extends InheritedWidget {
+/// Everything under it is of [part]: the web's `data-part`. The router puts one
+/// round each page; a section of another part puts one round itself, and what
+/// goes by it (the page's line) takes its color too.
+class PartScope extends StatelessWidget {
+  final AppPart? part;
+  final Widget child;
+
+  const PartScope({super.key, required this.part, required this.child});
+
+  @override
+  Widget build(BuildContext context) => _TokenScope(
+        tokens: Tokens.forPart(part, dark: Tokens.of(context).isDark),
+        // The page's line takes the block's color going by (§54).
+        child: PagePart(part: part, child: child),
+      );
+}
+
+/// Everything under it stands on [ground]: the web's `data-ground`. It names
+/// the sheet's colors; the card itself paints [Tokens.ground].
+class GroundScope extends StatelessWidget {
+  final AppGround ground;
+  final Widget child;
+
+  const GroundScope({super.key, required this.ground, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.forGround(ground, dark: Tokens.of(context).isDark);
+    return _TokenScope(
+      tokens: t,
+      child: DefaultTextStyle.merge(
+        style: TextStyle(color: t.fg),
+        child: IconTheme.merge(
+          data: IconThemeData(color: t.fg),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// An [InheritedTheme], so a sheet or a dialog opened from a page is of that
+/// page's part though it stands on the root's stack. It is carried by name and
+/// resolved again where it lands: a sheet that is open when the phone turns
+/// dark at sunset turns dark with it.
+class _TokenScope extends InheritedTheme {
   final Tokens tokens;
 
   const _TokenScope({required this.tokens, required super.child});
 
   @override
   bool updateShouldNotify(_TokenScope old) => !identical(old.tokens, tokens);
+
+  @override
+  Widget wrap(BuildContext context, Widget child) => _TokenScope(
+        tokens: tokens.inTheme(Tokens.of(context).brightness),
+        child: child,
+      );
 }

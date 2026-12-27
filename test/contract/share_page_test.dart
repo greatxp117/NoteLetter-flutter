@@ -359,7 +359,13 @@ void main() {
       ]) {
         await pump(tester, c);
         expect(find.byType(SubScreenHeader), findsOneWidget, reason: '$c');
-        expect(find.text('ADD TO NOTELETTER'), findsOneWidget, reason: '$c');
+        // The header names the screen; the button in the card says the same.
+        expect(
+            find.descendant(
+                of: find.byType(SubScreenHeader),
+                matching: find.text('Add to NoteLetter')),
+            findsOneWidget,
+            reason: '$c');
         expect(find.text('Cancel'), findsOneWidget, reason: '$c');
         expect(find.byType(KitCard), findsOneWidget, reason: '$c');
       }
@@ -388,7 +394,7 @@ void main() {
         tester,
         const SharedLink('https://www.youtube.com/watch?v=abc', 'youtube'),
       );
-      expect(find.text('LINK'), findsOneWidget);
+      expect(find.text('Link'), findsOneWidget);
       expect(find.text('https://www.youtube.com/watch?v=abc'), findsOneWidget);
       expect(find.text('Files as: YouTube video'), findsOneWidget);
       expect(button(tester, 'Add to NoteLetter').onPressed, isNotNull);
@@ -401,7 +407,7 @@ void main() {
           tester,
           SharedImages([_s('a.jpg', 'image/jpeg'), _s('b.jpg', 'image/jpeg')]),
         );
-        expect(find.text('PHOTOS'), findsOneWidget);
+        expect(find.text('Photos'), findsOneWidget);
         expect(find.text('2 photos selected'), findsOneWidget);
         expect(find.text(kScrollHint), findsOneWidget);
         expect(find.byType(KitTextField), findsOneWidget);
@@ -453,7 +459,7 @@ void main() {
 
     testWidgets('a file: its name and Upload File', (tester) async {
       await pump(tester, SharedFile(_s('Lecture 4.m4a', 'audio/mp4')));
-      expect(find.text('FILE'), findsOneWidget);
+      expect(find.text('File'), findsOneWidget);
       expect(find.text('Lecture 4.m4a'), findsOneWidget);
       expect(button(tester, 'Upload File').onPressed, isNotNull);
     });
@@ -546,7 +552,7 @@ void main() {
           (SharedFile(_s('a.pdf', 'application/pdf')), 'a.pdf', 'Upload File'),
         ]) {
           await pump(tester, content);
-          final y = tester.getTopLeft(find.text('SHELVES')).dy;
+          final y = tester.getTopLeft(find.text('Shelves')).dy;
           expect(tester.getTopLeft(find.text(line)).dy, lessThan(y));
           expect(
             y,
@@ -567,8 +573,8 @@ void main() {
           SharedFile(_s('a.pdf', 'application/pdf')),
         ]) {
           await pump(tester, content);
-          final shelves = tester.getTopLeft(find.text('SHELVES')).dy;
-          final label = tester.getTopLeft(find.text('PRIORITY')).dy;
+          final shelves = tester.getTopLeft(find.text('Shelves')).dy;
+          final label = tester.getTopLeft(find.text('Priority')).dy;
           final pin = tester.getTopLeft(find.text(KitAddPriority.pinTitle)).dy;
           expect(shelves, lessThan(label));
           expect(label, lessThan(pin));
@@ -585,7 +591,7 @@ void main() {
           const SharedNothing(),
         ]) {
           await pump(tester, c);
-          expect(find.text('SHELVES'), findsNothing, reason: '$c');
+          expect(find.text('Shelves'), findsNothing, reason: '$c');
         }
       });
 
@@ -598,7 +604,7 @@ void main() {
           signedIn: false,
         );
         await tester.pump();
-        expect(find.text('SHELVES'), findsNothing);
+        expect(find.text('Shelves'), findsNothing);
         expect(tags.starts, 0);
       });
 
@@ -610,7 +616,7 @@ void main() {
 
       testWidgets('a share starts with none, and sends no key', (tester) async {
         await pump(tester, const SharedLink('https://example.com', 'article'));
-        await tester.tap(find.text('Add to NoteLetter'));
+        await tester.tap(find.widgetWithText(KitButton, 'Add to NoteLetter'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
         expect(wire.bodies.single.containsKey('tagIds'), isFalse);
@@ -623,7 +629,7 @@ void main() {
         wire.hold = Completer<void>();
         await pump(tester, const SharedLink('https://example.com', 'article'));
         await choose(tester, 'Attention');
-        await tester.tap(find.text('Add to NoteLetter'));
+        await tester.tap(find.widgetWithText(KitButton, 'Add to NoteLetter'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 20));
         expect(wire.bodies.single['tagIds'], ['a']);
@@ -676,7 +682,7 @@ void main() {
           await pump(tester, content);
           expect(find.byType(KitBusyMark), findsNothing, reason: '$label idle');
 
-          await tester.tap(find.text(label));
+          await tester.tap(find.widgetWithText(KitButton, label));
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 20));
           final pressed = button(tester, label);
@@ -714,7 +720,7 @@ void main() {
           wire.answer = const {'error': said};
           await pump(tester, const SharedLink('https://example.com', 'article'));
           await choose(tester, 'Attention');
-          await tester.tap(find.text('Add to NoteLetter'));
+          await tester.tap(find.widgetWithText(KitButton, 'Add to NoteLetter'));
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 50));
           expect(find.widgetWithText(KitFailureInline, said), findsOneWidget);
@@ -731,7 +737,7 @@ void main() {
         wire.hold = Completer<void>();
         await pump(tester, const SharedLink('https://example.com', 'article'));
         await choose(tester, 'Attention');
-        await tester.tap(find.text('Add to NoteLetter'));
+        await tester.tap(find.widgetWithText(KitButton, 'Add to NoteLetter'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 20));
         ShareIntake.instance.show(
@@ -776,7 +782,7 @@ void main() {
 
       Future<void> add(WidgetTester tester, SharedLink link) async {
         await pump(tester, link);
-        await tester.tap(find.text('Add to NoteLetter'));
+        await tester.tap(find.widgetWithText(KitButton, 'Add to NoteLetter'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
       }
@@ -822,7 +828,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 200));
         await tester.tap(find.text('Attention'));
         await tester.pump();
-        await tester.tap(find.text('Add to NoteLetter'));
+        await tester.tap(find.widgetWithText(KitButton, 'Add to NoteLetter'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
         final w = (wire.requests.single.body['writes'] as List).single as Map;
@@ -845,8 +851,9 @@ void main() {
         await tester.ensureVisible(find.text(KitAddPriority.pinTitle));
         await tester.tap(find.text(KitAddPriority.pinTitle));
         await tester.pump();
-        await tester.ensureVisible(find.text('Add to NoteLetter'));
-        await tester.tap(find.text('Add to NoteLetter'));
+        await tester.ensureVisible(
+            find.widgetWithText(KitButton, 'Add to NoteLetter'));
+        await tester.tap(find.widgetWithText(KitButton, 'Add to NoteLetter'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
       }

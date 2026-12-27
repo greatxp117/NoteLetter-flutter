@@ -22,6 +22,7 @@ import '../../theme/app_spacing.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/kit/kit.dart';
 import 'reader_ui.dart';
+import 'supersession_confirm.dart' show SupersessionBody;
 import 'passage_boundary.dart';
 import 'passage_mark.dart';
 import 'passage_shelves.dart';
@@ -311,10 +312,23 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
     final ok = await KitConfirm.show(
       context,
       title: 'Discard your edits?',
-      body: 'Your unsaved changes to this manuscript will be lost. Nothing has '
-          'been sent yet, so the stored passages are exactly as they were. '
-          'Staying takes you back to the manuscript, where Save & re-index '
-          'keeps them.',
+      bodyWidget: Builder(
+        builder: (context) => Text.rich(
+          TextSpan(children: [
+            const TextSpan(
+                text: 'Your unsaved changes to this manuscript will be lost. '
+                    'Nothing has been sent yet, so the stored passages are '
+                    'exactly as they were. Staying takes you back to the '
+                    'manuscript, where '),
+            TextSpan(
+                text: 'Save & re-index',
+                style: SupersessionBody.type(context)
+                    .copyWith(fontWeight: FontWeight.w700)),
+            const TextSpan(text: ' keeps them.'),
+          ]),
+          style: SupersessionBody.type(context),
+        ),
+      ),
       confirmLabel: 'Discard and leave',
       cancelLabel: 'Stay and keep editing',
       onConfirm: () async => null,
@@ -994,8 +1008,8 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
     return out;
   }
 
-  /// `.ms-dropline` — a 2px accent rule across the sheet, labelled at its
-  /// right end in mono 9 caps on the accent.
+  /// `.ms-dropline` — a 2px accent rule across the sheet, labeled at its
+  /// right end in 12 on the accent.
   Widget _dropLine(Tokens t) => IgnorePointer(
         child: SizedBox(
           height: 2,
@@ -1010,10 +1024,8 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
                   color: t.accent,
                   borderRadius: AppRadius.xsR,
                 ),
-                // The caller sets caps (F-33); the words are the spec's.
-                child: Text('Passage begins here'.toUpperCase(),
-                    style: KitText.monoMeta(context,
-                        fontSize: 9, letterSpacing: 0.08, color: t.accentFg)),
+                child: Text('Passage begins here',
+                    style: KitText.labelSmall(context, color: t.accentFg)),
               ),
             ),
           ]),
@@ -1029,15 +1041,20 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
       keys.add(GlobalKey());
     }
     if (keys.length > blocks.length) keys.removeRange(blocks.length, keys.length);
+    final drawn = [
+      for (final b in blocks) _markShared(markSanitizedHtml(b.trim())),
+    ];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      for (var j = 0; j < blocks.length; j++)
+      for (var j = 0; j < drawn.length; j++)
         KeyedSubtree(
           key: keys[j],
           child: _html(
               _edgesFlush(
-                _markShared(markSanitizedHtml(blocks[j].trim())),
-                first: j == 0,
-                last: j == blocks.length - 1,
+                drawn[j],
+                // The passage's head keeps 13 under it.
+                over: j == 0 ? 13 : _roomUnder(drawn[j - 1]),
+                opens: j == 0,
+                last: j == drawn.length - 1,
               ),
               ui),
         ),
@@ -1424,37 +1441,31 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
             ? 'Edit a passage, split one in two, or merge it with the one above — saving re-embeds the changed passages. Images and tables can be removed but not edited.'
             : "This is the content NoteLetter read out of your source. Switch on editing to correct the text or adjust how it’s split into passages.",
       ),
-      // `.panel-bar` — the count as a `.pf-label`, and the edit control: a
-      // ghost button at rest, the secondary while editing. F-43: the count was
-      // sans 11/600 and the control an outlined then a FILLED button, which
-      // made Done & save louder than the dock's Save & re-index.
-      Row(children: [
-        Expanded(
-          child: Text(
-              '$passagesLabel · $wordsLabel'.toUpperCase(),
-              style: KitText.monoCaps(context)),
-        ),
-        const SizedBox(width: 12),
-        // `.ms-type` — Aa at rest only, as the reference hides it while
-        // editing: the editor sets the passage in the sheet's own type.
-        if (!_editing) ...[
-          _typeControls(),
-          const SizedBox(width: 12),
+      // `.panel-bar` — the count as a label, and the edit control: a ghost
+      // button at rest, the secondary while editing, so it is never louder
+      // than the dock's Save & re-index.
+      KitPanelBar(
+        lead: Text('$passagesLabel · $wordsLabel',
+            style: KitText.label(context, color: ui.subtle)),
+        controls: [
+          // `.ms-type` — Aa at rest only, as the reference hides it while
+          // editing: the editor sets the passage in the sheet's own type.
+          if (!_editing) _typeControls(),
+          _editing
+              ? KitButton.secondary('Done & save',
+                  icon: Icons.check,
+                  busy: _saving && _savePressed == 'done',
+                  onPressed: _saving
+                      ? null
+                      : () {
+                          _savePressed = 'done';
+                          _save();
+                        })
+              : KitButton.ghost('Edit text',
+                  icon: Icons.edit_outlined,
+                  onPressed: () => setState(() => _editing = true)),
         ],
-        _editing
-            ? KitButton.secondary('Done & save',
-                icon: Icons.check,
-                busy: _saving && _savePressed == 'done',
-                onPressed: _saving
-                    ? null
-                    : () {
-                        _savePressed = 'done';
-                        _save();
-                      })
-            : KitButton.ghost('Edit text',
-                icon: Icons.edit_outlined,
-                onPressed: () => setState(() => _editing = true)),
-      ]),
+      ),
       // ADR-056 obligation 3 — the rejection renders AT THE CONTROL THAT
       // FAILED, as component-kit §14.2's Inline form (ADR-070): the server's
       // message verbatim, no reference id, because this is a value the reader
@@ -1668,7 +1679,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
       // it is what is saved.
       Padding(
         padding: const EdgeInsets.only(top: 16),
-        child: Wrap(spacing: 16, runSpacing: 4, children: [
+        child: Wrap(spacing: 16, children: [
           Text(passagesLabel, style: _foot(context)),
           Text('·', style: _foot(context)),
           Text(wordsLabel, style: _foot(context)),
@@ -1693,10 +1704,22 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
           // do not fit one line, and the Row overflowed by 105 the first time
           // a phone held unsaved edits on a device (F-142's batch). The
           // buttons keep the trailing edge while they fit beside it.
-          child: Wrap(
+          //
+          // `.edit-dock` — a raised slab with an edge and shadow 3, 9 round
+          // its controls and 20 before its words.
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(20, 9, 9, 9),
+            decoration: BoxDecoration(
+              color: ui.surface,
+              borderRadius: AppRadius.pillR(54),
+              border: Border.all(color: ui.border),
+              boxShadow: AppShadows.s3,
+            ),
+            child: Wrap(
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 12,
+              spacing: 14,
               runSpacing: 10,
               children: [
             Column(
@@ -1704,9 +1727,9 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
               Text('Text edited',
-                  style: KitText.ui(context, color: ui.fg, weight: FontWeight.w600)),
+                  style: KitText.ui(context, height: 19.5, color: ui.fg)),
               Text('saving re-embeds changed passages',
-                  style: KitText.fine(context, color: ui.muted)),
+                  style: KitText.fine(context, color: ui.subtle)),
             ]),
             Row(mainAxisSize: MainAxisSize.min, children: [
             KitButton.ghost('Discard',
@@ -1726,6 +1749,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
             ),
             ]),
           ]),
+          ),
         ),
     ]);
   }
@@ -1859,7 +1883,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
   }
 
   static TextStyle _foot(BuildContext context, {Color? color}) =>
-      KitText.monoMeta(context, color: color);
+      KitText.count(context, color: color, height: 24 / 12);
 
   /// `toLocaleString()` for a count: thousands grouped with commas.
   static String _grouped(int n) => n.toString().replaceAllMapped(
@@ -1868,7 +1892,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
   /// `.ms-sheet` — the manuscript is one card, `--shadow-1` at rest; editing
   /// rings it in the accent (`--shadow-2` plus a 4px `--accent-soft` halo)
   /// and pins the `.ms-editbadge` to its top-right corner. 52/60 padding,
-  /// 30/24 on a phone.
+  /// 30/24 on a phone, whose top opens to 62 under the badge.
   Widget _sheet(ReaderUi ui, List<Widget> chunks) {
     final t = ui.tokens;
     final narrow = MediaQuery.sizeOf(context).width <= 680;
@@ -1876,12 +1900,12 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
       AnimatedContainer(
         duration: AppMotion.durBase,
         width: double.infinity,
+        // On a phone the badge stands over the text while it is edited.
         padding: narrow
-            ? const EdgeInsets.symmetric(horizontal: 24, vertical: 30)
+            ? EdgeInsets.fromLTRB(24, _editing ? 62 : 30, 24, 30)
             : const EdgeInsets.symmetric(horizontal: 60, vertical: 52),
         decoration: BoxDecoration(
           color: t.surface,
-          image: KitGround.grainImage,
           borderRadius: AppRadius.mdR,
           border: Border.all(color: _editing ? t.accent : t.border),
           boxShadow: _editing
@@ -1936,9 +1960,8 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               KitIcon(Icons.edit_outlined, size: 12, color: t.accentText),
               const SizedBox(width: 6),
-              Text('EDITING',
-                  style: KitText.monoCaps(context,
-                      letterSpacing: 0.08, color: t.accentText)),
+              Text('Editing',
+                  style: KitText.labelSmall(context, color: t.accentText)),
             ]),
           ),
         ),
@@ -1959,16 +1982,12 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
     final c = visible[i];
     final dragging = _drag != null && identical(_drag!.b, c);
     final number = '№ ${(i + 1).toString().padLeft(2, '0')}';
-    final numberStyle = KitText.monoMeta(context,
-        letterSpacing: 0.08,
-        // `.ms-chunk.dragging .ms-chunk-no`: the dragged passage's number in
-        // the accent.
-        color: dragging ? t.accentFg : t.accentText);
+    final numberStyle = KitText.count(context, color: dragging ? t.accentFg : t.accentText);
     final words = '~${_words(c)} words';
-    final wordsStyle = KitText.monoMeta(context, color: t.fgMuted);
-    final editedStyle = KitText.monoCaps(context, letterSpacing: 0.06);
+    final wordsStyle = KitText.count(context, color: t.fgMuted);
+    final editedStyle = KitText.labelSmall(context, color: Tokens.of(context).fgSubtle);
     final mergeStyle =
-        KitText.monoCaps(context, letterSpacing: 0.06, color: t.fgMuted);
+        KitText.labelSmall(context, color: t.fgMuted);
     final canMerge = i > 0 && !c.atomic && !visible[i - 1].atomic;
 
     final grip = i > 0
@@ -1997,13 +2016,13 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
       ),
       child: Text(number, style: numberStyle),
     );
-    // `.ms-sheet.editing .ms-chunk-words` (web 13c910c): mono 11 at
-    // --fg-muted. Shown only while editing, so always the muted step.
+    // `.ms-sheet.editing .ms-chunk-words`, at --fg-muted. Shown only while
+    // editing, so always the muted step.
     final wordsLabel = Text(words, style: wordsStyle);
     // reader.md §Sections asks for the `user_edited` badge; the reference
     // draws none in the manuscript. This client keeps the spec's, said in
     // the head's own voice rather than as a pill of its own.
-    final edited = c.userEdited ? Text('EDITED', style: editedStyle) : null;
+    final edited = c.userEdited ? Text('Edited', style: editedStyle) : null;
     final merge = canMerge ? _mergeControl(t, i, mergeStyle) : null;
     final remove = IconButton(
       tooltip: 'Remove passage',
@@ -2030,8 +2049,8 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
           w(number, numberStyle) + 18 +
           24 +
           w(words, wordsStyle) +
-          (edited == null ? 0 : 12 + w('EDITED', editedStyle)) +
-          (merge == null ? 0 : 12 + 35 + w('MERGE UP', mergeStyle)) +
+          (edited == null ? 0 : 12 + w('Edited', editedStyle)) +
+          (merge == null ? 0 : 12 + 35 + w('Merge up', mergeStyle)) +
           40;
       if (box.maxWidth.isFinite && need > box.maxWidth) {
         return Wrap(
@@ -2067,7 +2086,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
     });
   }
 
-  /// `.ms-merge` — mono caps on `--surface-sunken`.
+  /// `.ms-merge` — a small control on `--surface-sunken`.
   Widget _mergeControl(Tokens t, int i, TextStyle style) => Material(
         color: t.surfaceSunken,
         shape: RoundedRectangleBorder(
@@ -2080,7 +2099,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               KitIcon(Icons.vertical_align_top, size: 12, color: t.fgMuted),
               const SizedBox(width: 5),
-              Text('MERGE UP', style: style),
+              Text('Merge up', style: style),
             ]),
           ),
         ),
@@ -2106,8 +2125,8 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
           const SizedBox(width: 10),
           KitIcon(Icons.content_cut, size: 12, color: t.fgSubtle),
           const SizedBox(width: 5),
-          Text('SPLIT HERE',
-              style: KitText.monoCaps(context, letterSpacing: 0.06)),
+          Text('Split here',
+              style: KitText.labelSmall(context, color: Tokens.of(context).fgSubtle)),
           const SizedBox(width: 10),
           Expanded(child: ui.dashedRule()),
         ]),
@@ -2116,7 +2135,8 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
   }
 
   /// [dropCap] — this is the first passage, whose first paragraph opens with
-  /// the drop cap (`.ms-chunk:first-child … p:first-child::first-letter`).
+  /// the drop cap (`.ms-chunk:first-child … p:first-child::first-letter`). The
+  /// foot of the passage before any other keeps 4 under it.
   Widget _rendered(_EditChunk c, ReaderUi ui, {bool dropCap = false}) {
     // A Notion page link whose page is in the library opens it here
     // (ADR-212): drawn only, so an edit shows, and a save stores, Notion's
@@ -2136,8 +2156,10 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
       ]);
     }
     final (lead, rest) = dropCap ? _htmlLead(html) : (null, html);
-    final body = _html(_edgesFlush(rest), ui);
-    if (lead == null) return body;
+    if (lead == null) {
+      return _html(_edgesFlush(rest, over: dropCap ? 0 : 4), ui);
+    }
+    final body = _html(_edgesFlush(rest, over: 14, opens: false), ui);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       KitDropCap(lead, style: type),
       if (rest.trim().isNotEmpty) ...[
@@ -2150,20 +2172,20 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
   Widget _html(String html, ReaderUi ui) {
     final p = ReaderPrefs.current.value;
     final t = ui.tokens;
+    Marker mark({required bool ring}) => kitListMark(
+        fontSize: p.px, line: p.px * p.leading, serif: !p.sans, ring: ring);
+    final blocks = kitManuscriptBlocks(
+      context,
+      size: p.px,
+      altStyle: _sheetType(context),
+      onOpen: (url, alt) => KitLightbox.show(context, url: url, caption: alt),
+    );
     return AppTheme.htmlSerif(t, child: Html(
       data: html,
       // Only while reading: editing is not reading, and nothing at rest
       // here is a field the reader could be typing into.
       onLinkTap: _editing ? null : _onLinkTap,
-      // `.ms-body img` — framed, and a tap opens it full size.
-      extensions: [
-        ...AppTheme.htmlExtensions,
-        kitManuscriptImage(
-          altStyle: _sheetType(context),
-          onOpen: (url, alt) =>
-              KitLightbox.show(context, url: url, caption: alt),
-        ),
-      ],
+      extensions: [...AppTheme.htmlExtensions, ...blocks],
       style: _tableAt15({
         ...AppTheme.htmlStyles(
           t,
@@ -2181,11 +2203,63 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
             color: ui.fg,
           ),
         ),
-        // `.ms-body p, li, blockquote { margin: 0 0 14px }` — this ran on
-        // flutter_html's default `1em 0` (19 above AND below), which opened
-        // every seam between passages by a paragraph's worth (F-224).
-        for (final tag in const ['p', 'li', 'blockquote'])
-          tag: Style(margin: Margins.only(top: 0, bottom: 14)),
+        // `.ms-body p, li, blockquote { margin: 0 0 14px }`, `li` 6, a list
+        // 26 in. A block that names its bottom padding, none here, lets its
+        // last child's margin meet its own, and the larger is kept.
+        for (final (tag, under, inset) in const [
+          ('p', 14.0, 0.0),
+          ('ul', 14.0, 26.0),
+          ('ol', 14.0, 26.0),
+          ('li', 6.0, 0.0),
+        ])
+          tag: Style(
+            margin: Margins.only(top: 0, bottom: under),
+            padding: HtmlPaddings.only(inlineStart: inset, bottom: 0),
+          ),
+        // The author's own quotation: italic, a step quieter, 14 in from an
+        // edge of 3.
+        'blockquote': Style(
+          margin: Margins.only(top: 0, bottom: 14),
+          padding: HtmlPaddings.only(left: 14, bottom: 0),
+          border: Border(left: BorderSide(color: t.accentChipBorder, width: 3)),
+          color: t.fgMuted,
+          fontStyle: FontStyle.italic,
+        ),
+        // A list's marks: a disc, and a ring for a list inside a list.
+        'ul > li': Style(marker: mark(ring: false)),
+        'ul ul > li': Style(marker: mark(ring: true)),
+        'ol ul > li': Style(marker: mark(ring: true)),
+        // `.ms-body img, figure { margin: 6px 0 14px }`, the picture inside a
+        // figure with none of its own and its line 8 under it.
+        for (final tag in const ['img', 'figure', 'pre'])
+          tag: Style(
+            margin: Margins.only(top: 6, bottom: 14),
+            padding: HtmlPaddings.only(bottom: 0),
+            display: Display.block,
+          ),
+        'figure img': Style(margin: Margins.zero),
+        'figcaption': Style(
+          margin: Margins.only(top: 8, bottom: 0),
+          fontFamily: AppTheme.fontSans,
+          fontWeight: FontWeight.w400,
+          fontSize: FontSize(12.5),
+          color: t.fgSubtle,
+          display: Display.block,
+        ),
+        'code': Style(
+          fontFamily: AppTheme.fontMono,
+          fontWeight: FontWeight.w400,
+          // In px: flutter_html applies an em to a tag inside a tag twice.
+          fontSize: FontSize(p.px * .9),
+        ),
+        // A link keeps the color of the words it stands in, and the kit's
+        // underline says it is one.
+        'a': Style(
+          color: ui.fg,
+          textDecoration: TextDecoration.underline,
+          textDecorationColor: t.linkDecor,
+        ),
+        'blockquote a': Style(color: t.fgMuted),
         // `.ms-body h1 … h4`: an author's own headings. The package's h1 is
         // twice the text around it.
         for (final (tag, size) in const [
@@ -2195,10 +2269,15 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
           ('h4', 19.0),
         ])
           tag: AppTheme.htmlHeading(t, size, top: 22, bottom: 12),
-        // `Margins.only` sets a side it is not given to 0: an edge names both.
-        '.$_firstHeading': Style(margin: Margins.only(top: 0, bottom: 12)),
-        '.$_lastHeading': Style(margin: Margins.only(top: 22, bottom: 0)),
-        '.$_lastBlock': Style(margin: Margins.only(bottom: 0)),
+        // The passage's edges ([_edgesFlush]). `Margins.only` sets a side it
+        // is not given to 0, so an edge names both.
+        for (final m in {
+          for (final m in _edge.allMatches(html)) m[0]!: m,
+        }.values)
+          '.${m[0]}': Style(
+            margin: Margins.only(
+                top: double.parse(m[1]!), bottom: double.parse(m[2]!)),
+          ),
       }),
     ));
   }
@@ -2239,29 +2318,59 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
     return (text, frag.outerHtml);
   }
 
-  /// `.ms-body > :last-child { margin-bottom: 0 }` — the passage ends at its
-  /// last line, so the foot under it sits 6 below as web's does (its 14
-  /// with the foot's −8 borrowed). flutter_html has no `:last-child`, so the
-  /// last top-level block carries [_lastBlock]; a negative margin on the body
-  /// is not collapsed the way CSS collapses it (F-224 measured 12.7 of 14).
-  ///
-  /// `.ms-body > h1:first-child` (h2 and h3 too) starts at its passage's top
-  /// in the same way, under [_firstHeading]. An atomic passage being edited
-  /// draws a block at a time, so only its [first] and [last] are edges.
-  static const _lastBlock = 'ms-last';
-  static const _firstHeading = 'ms-first';
-  static const _lastHeading = 'ms-last-h';
-  static String _edgesFlush(String html, {bool first = true, bool last = true}) {
+  /// What a block of the manuscript keeps above and under it (`.ms-body`).
+  static (double, double) _room(dom.Element block) => switch (
+          block.classes.contains('x-mark-aside') ? 'aside' : block.localName) {
+        'h1' || 'h2' || 'h3' || 'h4' => (22, 12),
+        'img' || 'figure' || 'pre' || 'table' => (6, 14),
+        'hr' => (18, 18),
+        'aside' => (10, 10),
+        'li' => (0, 6),
+        'p' || 'ul' || 'ol' || 'blockquote' => (0, 14),
+        _ => (0, 0),
+      };
+
+  /// What the last block of [html] keeps under it.
+  static double _roomUnder(String html) {
+    final blocks = html_parser.parseFragment(html).children;
+    return blocks.isEmpty ? 0 : _room(blocks.last).$2;
+  }
+
+  /// The class of a block that keeps so much above it and so much under it.
+  static final _edge = RegExp(r'ms-edge-(\d+)-(\d+)');
+
+  /// The room at a passage's edges. A browser takes the larger of two margins
+  /// that meet, so its first block keeps only what the [over] pixels already
+  /// above it do not give (the foot of the passage before, the drop cap's
+  /// paragraph, the head while editing), and a heading that [opens] the
+  /// passage keeps none (`.ms-body > h1:first-child`, h2 and h3 too). Its last
+  /// block keeps none under it (`.ms-body > :last-child`), and in a list or a
+  /// quotation nor does the last item in it, so the foot sits 6 below the last
+  /// line. An atomic passage being edited draws a block at a time, so only its
+  /// [last] is the passage's.
+  static String _edgesFlush(String html,
+      {double over = 0, bool opens = true, bool last = true}) {
     final frag = html_parser.parseFragment(html);
-    final blocks = frag.nodes.whereType<dom.Element>();
-    if (blocks.isEmpty || !(first || last)) return html;
-    if (first && const {'h1', 'h2', 'h3'}.contains(blocks.first.localName)) {
-      blocks.first.classes.add(_firstHeading);
-    }
+    final blocks = frag.children;
+    if (blocks.isEmpty) return html;
+    void keep(dom.Element block, double top, double bottom) => block.classes
+        .add('ms-edge-${top.round()}-${bottom.round()}');
+    final first = blocks.first, end = blocks.last;
+    final heading =
+        opens && const {'h1', 'h2', 'h3'}.contains(first.localName);
+    keep(
+      first,
+      heading ? 0 : math.max(0, _room(first).$1 - over),
+      last && identical(first, end) ? 0 : _room(first).$2,
+    );
     if (last) {
-      final heading = RegExp(r'^h[1-4]$').hasMatch(blocks.last.localName ?? '') &&
-          !blocks.last.classes.contains(_firstHeading);
-      blocks.last.classes.add(heading ? _lastHeading : _lastBlock);
+      if (!identical(first, end)) keep(end, _room(end).$1, 0);
+      var held = end;
+      const holds = {'ul', 'ol', 'li', 'blockquote'};
+      while (holds.contains(held.localName) && held.children.isNotEmpty) {
+        held = held.children.last;
+        keep(held, _room(held).$1, 0);
+      }
     }
     return frag.outerHtml;
   }

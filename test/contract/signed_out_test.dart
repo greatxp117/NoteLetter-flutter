@@ -19,7 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// would overflow what the real type fits at a phone's width.
 Future<void> _loadFonts() async {
   const faces = {
-    'Geist': ['Geist-Regular.ttf', 'Geist-Medium.ttf', 'Geist-SemiBold.ttf'],
+    'Geist': ['Geist-Variable.ttf'],
     'Geist Mono': ['GeistMono-Regular.ttf', 'GeistMono-Medium.ttf'],
     'Source Serif 4': [
       'SourceSerif4-Variable.ttf',
@@ -146,13 +146,13 @@ void main() {
     await tester.pump();
     final order = [
       '← Back to the site',
-      '§ SIGN IN',
-      'EMAIL',
-      'PASSWORD',
+      '§ Sign in',
+      'Email',
+      'Password',
       'Sign in',
-      'OR',
+      'or',
       'Continue with Google',
-      'WHY NOTELETTER',
+      'Why NoteLetter',
     ];
     double y(String s) => tester.getTopLeft(find.text(s).first).dy;
     for (var i = 1; i < order.length; i++) {
@@ -164,7 +164,7 @@ void main() {
     // `.si-pw-row`: "Forgot it?" shares the password label's row.
     expect(
         (tester.getBottomLeft(find.text('Forgot it?')).dy -
-                tester.getBottomLeft(find.text('PASSWORD')).dy)
+                tester.getBottomLeft(find.text('Password')).dy)
             .abs(),
         lessThan(4));
     // Nothing the reference deliberately left out.

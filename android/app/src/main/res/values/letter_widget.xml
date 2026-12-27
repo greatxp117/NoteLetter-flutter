@@ -1,18 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The widget's tokens (design-tokens.md; source NoteLetter-web/src/styles/
-     theme.css), light here and dark in values-night: semantic tokens flip
-     with the theme, so both halves are written as pairs. -->
+<!-- The widget is the latest letter, so it is drawn on the letter's own sheet of
+     color and in that sheet's words (design-tokens.md, Grounds; 5.126.0). Light
+     here and dark in values-night. test/contract/native_colors_test.dart compares
+     both with the app's own. -->
 <resources>
-    <color name="nl_bg">#FAFAF7</color>
-    <color name="nl_fg">#14171F</color>
-    <color name="nl_fg_lede">#4E5566</color>
-    <color name="nl_fg_subtle">#686E7D</color>
-    <color name="nl_accent">#9D352D</color>
-    <color name="nl_accent_fg">#FAFAF7</color>
-    <color name="nl_accent_text">#6E1F18</color>
-    <color name="nl_secondary">#2D1F2E</color>
-    <color name="nl_secondary_fg">#FAFAF7</color>
-    <color name="nl_border">#1A14171F</color>
+    <color name="nl_ground">#FFBFCA</color>
+    <color name="nl_fg">#3A1319</color>
+    <color name="nl_fg_muted">#53282E</color>
+    <color name="nl_secondary">#243A1319</color>
+    <color name="nl_border">#3D3A1319</color>
     <string name="nl_widget_description">Your latest letter, Search, and the letter read aloud.</string>
     <style name="NlWidgetPassage">
         <item name="android:layout_width">match_parent</item>
@@ -23,7 +19,7 @@
         <item name="android:fontFamily">serif</item>
         <item name="android:maxLines">1</item>
         <item name="android:textColor">@color/nl_fg</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:textSize">14sp</item>
         <item name="android:visibility">gone</item>
     </style>
 </resources>

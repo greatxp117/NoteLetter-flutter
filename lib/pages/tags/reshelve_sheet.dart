@@ -212,9 +212,8 @@ class _ShelfReshelveReviewState extends State<ShelfReshelveReview> {
 
   Widget _body(BuildContext context) {
     final n = widget.sources.length;
-    // `.bf-lede` is KitText.reviewLede (upright serif 17 at fg) with the
-    // figures and the shelf name in reviewEm — not the italic standfirst
-    // `lede`, which set the whole answer italic and muted (F-38's finding).
+    // `.bf-lede`: the answer at `--fg`, its figures and the shelf's name in
+    // the `title` weight.
     final lede = KitText.reviewLede(context);
     final em = KitText.reviewEm(context);
     if (_shelfCount == 0) {
@@ -296,12 +295,18 @@ class _ShelfReshelveReviewState extends State<ShelfReshelveReview> {
             'any source you want to file.',
             style: lede,
           ),
-        if (unconsidered > 0)
-          KitProcNote(
-              '$unconsidered more ${unconsidered == 1 ? 'source' : 'sources'} '
-              'on this shelf ${unconsidered == 1 ? 'was' : 'were'} not asked '
-              'about.'),
-        const SizedBox(height: 12),
+        // `.bf-note`: the column's 14 and 6 of its own.
+        if (unconsidered > 0) ...[
+          const SizedBox(height: 20),
+          Text(
+            '$unconsidered more ${unconsidered == 1 ? 'source' : 'sources'} '
+            'on this shelf ${unconsidered == 1 ? 'was' : 'were'} not asked '
+            'about.',
+            style: KitText.ui(context, color: t.fgMuted, height: 13 * 1.4),
+          ),
+        ],
+        const SizedBox(height: 14),
+        Container(height: 1, color: t.rule), // `.bf-list`'s top
         for (final s in widget.sources)
           _row(context, t, s, _choice[s.id] ?? _unshelved, reasons[s.id]),
         if (_applyError != null) ...[
@@ -369,7 +374,7 @@ class _ShelfReshelveReviewState extends State<ShelfReshelveReview> {
     // the title and takes the whole line.
     final phone = MediaQuery.sizeOf(context).width <= 560;
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: t.rule)),
       ),
@@ -403,7 +408,7 @@ class _ShelfReshelveReviewState extends State<ShelfReshelveReview> {
   }
 
   Widget _actions(List<Widget> buttons) => Wrap(
-        spacing: 10,
+        spacing: 8,
         runSpacing: 8,
         children: buttons,
       );

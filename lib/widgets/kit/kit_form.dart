@@ -36,12 +36,12 @@ TextStyle _sans(double size, Color color, {double? line, FontWeight? weight}) =>
       color: color,
     );
 
-/// `.st-sec` — one section of the form: an eyebrow (and, beside it, a mono
+/// `.st-sec` — one section of the form: its label (and, beside it, a
 /// count), a sans 13/20 paragraph at `--fg-muted` capped at 62ch, then the
 /// section's body. 32 above every section.
 ///
-/// [lede] may carry one `*clause*`, set as web's `.st-sec-p em` — the serif
-/// italic at 14.5 in `--fg` ("A program teaches *one subject.*").
+/// [lede] may carry one `*clause*`, set as web's `.st-sec-p em` — the reading
+/// serif at 14.5 in `--fg` ("A program teaches *one subject.*").
 class KitFormSection extends StatelessWidget {
   final String eyebrow;
   final String? count;
@@ -74,11 +74,12 @@ class KitFormSection extends StatelessWidget {
           KitDGroupHead(
             eyebrow,
             top: first ? 0 : 48,
-            bottom: 6,
+            // The paragraph brings its own 8.
+            bottom: lede != null && count == null ? 0 : 6,
             trailing: [
               if (count != null)
                 Text(count!,
-                    style: KitText.monoMeta(context, letterSpacing: 0)),
+                    style: KitText.count(context)),
             ],
           ),
           if (lede != null) KitFormLede(lede!),
@@ -95,9 +96,9 @@ class KitFormSection extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Expanded(child: Eyebrow(eyebrow, color: t.fgMuted)),
+              Expanded(child: KitLabel(eyebrow, color: t.fgMuted)),
               if (count != null)
-                Text(count!, style: KitText.monoMeta(context, letterSpacing: 0)),
+                Text(count!, style: KitText.count(context)),
             ],
           ),
           if (count != null) const SizedBox(height: 4),
@@ -122,25 +123,31 @@ class KitFormLede extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     final base = _sans(13, t.fgMuted, line: 20);
-    final em = KitText.lede(context, fontSize: 14.5, height: 20, color: t.fg);
+    final em = AppTheme.serif(SerifRole.reading, t,
+        fontSize: 14.5, height: 20 / 14.5, color: t.fg);
     final parts = text.split('*');
     return Padding(
       padding: EdgeInsets.only(top: tight ? 0 : 8, bottom: tight ? 8 : 14),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: 62 * KitText.ch(context, base)),
-        child: Text.rich(TextSpan(style: base, children: [
-          for (var i = 0; i < parts.length; i++)
-            if (parts[i].isNotEmpty)
-              TextSpan(text: parts[i], style: i.isOdd ? em : null),
-        ])),
+      // A form's column stretches, and a width handed down overrules a cap.
+      child: Align(
+        alignment: AlignmentDirectional.topStart,
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: 62 * KitText.ch(context, base)),
+          child: Text.rich(TextSpan(style: base, children: [
+            for (var i = 0; i < parts.length; i++)
+              if (parts[i].isNotEmpty)
+                TextSpan(text: parts[i], style: i.isOdd ? em : null),
+          ])),
+        ),
       ),
     );
   }
 }
 
-/// `.st-row` — one row of a form's list: a mono step number, the source as
+/// `.st-row` — one row of a form's list: a step number, the source as
 /// its object ([cover], §33 Cover lead, 30; the plate until ADR-306), a
-/// title over a sans 12 line, a mono count, then the row's own controls.
+/// title over a sans 12 line, a count, then the row's own controls.
 /// 12/14 padding, 14 between parts. [plain] sets the title in the UI sans
 /// (`.st-row-t.plain`, 13.5/600) — a document named in a setting rather than
 /// listed as a source.
@@ -223,14 +230,13 @@ class KitFormRow extends StatelessWidget {
           width: 22,
           child: Text(number!,
               textAlign: TextAlign.center,
-              style: KitText.monoMeta(context,
-                  fontSize: 12, letterSpacing: 0, color: t.accentText)),
+              style: KitText.count(context, height: 24 / 12)),
         ),
       ?cover,
     ];
     final tail = <Widget>[
       if (count_ != null)
-        Text(count_, style: KitText.monoMeta(context, letterSpacing: 0)),
+        Text(count_, style: KitText.count(context)),
       ...trailing,
     ];
     final pad = const EdgeInsets.symmetric(horizontal: 14, vertical: 12);
@@ -351,7 +357,7 @@ class KitRowTextButton extends StatelessWidget {
 }
 
 /// `.st-unitchip` — a choice in a row (My notes · A reading): 24 high, a 1px
-/// `--border-strong` outline, mono 11 at `--fg-muted`; chosen, the accent chip
+/// `--border-strong` outline, sans 12 at `--fg-muted`; chosen, the accent chip
 /// with a check. Held at the token while its write is in flight.
 class KitChoiceChip extends StatelessWidget {
   final String label;
@@ -391,8 +397,7 @@ class KitChoiceChip extends StatelessWidget {
                 const SizedBox(width: 4),
               ],
               Text(label,
-                  style: KitText.monoMeta(context,
-                      fontSize: 11, letterSpacing: 0, color: fg)),
+                  style: KitText.count(context, color: fg)),
               if (busy) KitBusyMark(size: 11, color: fg),
             ]),
           ),
@@ -447,16 +452,21 @@ class KitFineNote extends StatelessWidget {
     final style = _sans(12, t.fgSubtle, line: 18);
     return Padding(
       padding: EdgeInsets.only(top: top, bottom: bottom),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: 62 * KitText.ch(context, style)),
-        child: Text(text, style: style),
+      child: Align(
+        alignment: AlignmentDirectional.topStart,
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints:
+              BoxConstraints(maxWidth: 62 * KitText.ch(context, style)),
+          child: Text(text, style: style),
+        ),
       ),
     );
   }
 }
 
-/// `.st-picker-h` — a list's own small head inside a section: a mono caps
-/// label, and a mono count at the trailing edge. 8 below.
+/// `.st-picker-h` — a list's own small head inside a section: a label, and
+/// a count at the trailing edge. 8 below.
 class KitFormSubhead extends StatelessWidget {
   final String label;
   final String? count;
@@ -471,10 +481,10 @@ class KitFormSubhead extends StatelessWidget {
           textBaseline: TextBaseline.alphabetic,
           children: [
             Expanded(
-                child: Text(label.toUpperCase(),
-                    style: KitText.capsLabel(context))),
+                child: Text(label,
+                    style: KitText.label(context))),
             if (count != null)
-              Text(count!, style: KitText.monoMeta(context, letterSpacing: 0)),
+              Text(count!, style: KitText.count(context)),
           ],
         ),
       );
@@ -696,7 +706,6 @@ class _KitFormNoteState extends State<KitFormNote> {
 
   @override
   Widget build(BuildContext context) {
-    final t = Tokens.of(context);
     _tap.onTap = widget.onLink;
     final base = KitText.note(context);
     return Padding(
@@ -708,11 +717,7 @@ class _KitFormNoteState extends State<KitFormNote> {
           TextSpan(
             text: widget.link,
             recognizer: _tap,
-            style: base.copyWith(
-              color: t.link,
-              decoration: TextDecoration.underline,
-              decorationColor: t.linkDecor,
-            ),
+            style: KitText.inlineLink(context),
           ),
         ],
       ])),
@@ -721,7 +726,7 @@ class _KitFormNoteState extends State<KitFormNote> {
 }
 
 /// `.st-row.st-plan-row` — one row of the syllabus plan (web
-/// `SyllabusPlanEditor.jsx`, `app-study.css`; F-235): [number] in the mono 12
+/// `SyllabusPlanEditor.jsx`, `app-study.css`; F-235): [number] in the 12
 /// accent text (a topic's place; ✳ for an assessment), the [name] field, the
 /// row's other [fields], then [remove]. 12 above and below.
 ///
@@ -757,13 +762,12 @@ class KitStudyPlanRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     final phone = KitD.phone(context);
-    // A mark that is not a figure is asked for in its TEXT form: the mono
+    // A mark that is not a figure is asked for in its TEXT form: the sans
     // face has no ✳, and iOS's fallback drew it as the green emoji tile —
     // U+FE0E alone did not move it (measured) — where web's is a glyph in the
     // accent text. The symbol faces that carry it come first.
     final figure = RegExp(r'^\d+$').hasMatch(number);
-    final style = KitText.monoMeta(context,
-        fontSize: 12, letterSpacing: 0, color: t.accentText);
+    final style = KitText.count(context, height: 24 / 12);
     final n = SizedBox(
       width: 22,
       child: Text(figure ? number : '$number︎',

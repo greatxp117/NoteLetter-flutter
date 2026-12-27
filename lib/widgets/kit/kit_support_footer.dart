@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_d_parts.dart' show KitAttentionPill;
+import 'kit_underline.dart';
 
 /// §13 — the support footer. **The way out of every screen.**
 ///
@@ -17,7 +18,7 @@ import 'kit_d_parts.dart' show KitAttentionPill;
 /// **Required parts** (a pattern's required parts are not a starting point to
 /// trim): the plain question `Bugs? Feature Requests?`, then
 /// `Chat with support…` as an **underlined** control, in that order, on one
-/// line, plus an optional trailing unread count in mono. No icon, no button
+/// line, plus an optional trailing unread count. No icon, no button
 /// chrome, no dismiss.
 ///
 /// **The underline is the specification, not a suggestion.** `--link` is
@@ -80,12 +81,11 @@ class _KitSupportFooterState extends State<KitSupportFooter> {
             onExit: (_) => setState(() => _hover = false),
             child: GestureDetector(
               onTap: widget.onOpen,
-              child: Text(
-                'Chat with support…',
-                style: copy.copyWith(
-                  color: _hover ? t.accentText : t.link,
-                  decoration: TextDecoration.underline,
-                  decorationColor: _hover ? t.accent : t.linkDecor,
+              child: KitUnderline(
+                color: _hover ? t.accent : t.linkDecor,
+                child: Text(
+                  'Chat with support…',
+                  style: copy.copyWith(color: _hover ? t.accentText : t.link),
                 ),
               ),
             ),

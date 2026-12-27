@@ -83,7 +83,7 @@ void main() {
     expect(f[4], 'Mixed',
         reason: '"In your letter" is the shelf\'s own stored mode');
     // The folio's counts are the same measurements.
-    expect(find.text('SHELF\u00a0· — VOLUMES\u00a0· — WORDS'), findsOneWidget);
+    expect(find.text('Shelf\u00a0· — volumes\u00a0· — words'), findsOneWidget);
   });
 
   testWidgets('a read that has not arrived is not zero either',

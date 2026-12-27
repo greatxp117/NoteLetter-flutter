@@ -12,6 +12,7 @@ import '../state/review_inbox.dart';
 import '../state/auth_notifier.dart';
 import '../state/documents_notifier.dart';
 import '../theme/app_spacing.dart';
+import '../theme/tokens.dart' show AppPart;
 import 'kit/kit.dart';
 
 /// The chrome rail (`component-kit.md` §1.2), composed from the kit.
@@ -134,6 +135,7 @@ class _RailContentState extends State<RailContent> {
             KitNavItem(
               icon: Icons.home_outlined,
               label: 'Home',
+              part: AppPart.home,
               active: route == '/',
               onTap: () => go('/'),
             ),
@@ -157,6 +159,7 @@ class _RailContentState extends State<RailContent> {
             KitRailCard(
               icon: Icons.menu_book_outlined,
               label: 'Library',
+              part: AppPart.library,
               // Add a source (/sources/add) and the connect page (/connect,
               // 5.52.0) are the Library's pages too.
               active: route == '/sources' ||
@@ -172,11 +175,7 @@ class _RailContentState extends State<RailContent> {
                   ok && volumes == 1 ? 'Volume' : 'Volumes',
                 ),
                 KitRailFigure(ok ? '$passages' : null, 'Passages'),
-                KitRailFigure(
-                  ok ? '$unread' : null,
-                  'Unread',
-                  highlight: unread > 0,
-                ),
+                KitRailFigure(ok ? '$unread' : null, 'Unread'),
               ],
             ),
             // Absent while generative AI is off or not yet read — absent,
@@ -185,6 +184,7 @@ class _RailContentState extends State<RailContent> {
               KitNavItem(
                 icon: Icons.chat_bubble_outline,
                 label: 'Ask',
+                part: AppPart.ask,
                 active: route.startsWith('/ask'),
                 onTap: () => go('/ask'),
               ),
@@ -200,6 +200,7 @@ class _RailContentState extends State<RailContent> {
             KitNavItem(
               icon: Icons.mail_outlined,
               label: 'Letters',
+              part: AppPart.letters,
               // Active on Letter settings too (kit §1.2).
               active: route == '/letters' || route.startsWith('/letters/'),
               onTap: () => go('/letters'),
@@ -207,6 +208,7 @@ class _RailContentState extends State<RailContent> {
             KitNavItem(
               icon: KitCardsGlyph.icon,
               label: 'Study',
+              part: AppPart.study,
               active: route.startsWith('/study'),
               onTap: () => go('/study'),
             ),

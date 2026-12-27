@@ -25,8 +25,7 @@ still painting moves tens of thousands. The bar is between them.
 
 BLANK counts TEXT-like pixels in the content band (15%–92% of the height):
 a pixel that differs from its own 25px neighbourhood by more than 60 levels.
-The paper grain and the flat sheet are under that everywhere; any glyph is
-over it. Measured over every committed Flutter frame (2026-10-14): the
+A flat sheet is under that everywhere; any glyph is over it. Measured over every committed Flutter frame (2026-10-14): the
 emptiest real screen is reader-history with one event, 0.0067; an empty
 region of the same frame reads 0.0000. The bar sits well under the first and
 well over the second.

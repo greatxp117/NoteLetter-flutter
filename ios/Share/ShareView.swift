@@ -42,8 +42,7 @@ struct ShareView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     // Nothing is cancelled once the request has landed.
                     Button(didComplete ? "Done" : "Cancel") { onDone() }
-                        // A word in the bar: --accent-text (ruled 2026-10-14).
-                        .foregroundStyle(Theme.accentText)
+                        .foregroundStyle(Theme.fg)
                 }
             }
         }
@@ -208,7 +207,7 @@ struct ShareView: View {
         AppCard {
             VStack(alignment: .leading, spacing: Spacing.s4) {
                 VStack(alignment: .leading, spacing: Spacing.s1) {
-                    Text("Link").eyebrowStyle()
+                    Text("Link").labelStyle()
                     Text(url.absoluteString)
                         .metaStyle()
                         .lineLimit(2)
@@ -232,7 +231,7 @@ struct ShareView: View {
         AppCard {
             VStack(alignment: .leading, spacing: Spacing.s4) {
                 VStack(alignment: .leading, spacing: Spacing.s1) {
-                    Text("Photos").eyebrowStyle()
+                    Text("Photos").labelStyle()
                     Text("\(items.count) photo\(items.count == 1 ? "" : "s") selected")
                         .metaStyle()
                     // Verbatim (sources.md §Endpoints used, 5.10.0, ADR-170):
@@ -257,7 +256,7 @@ struct ShareView: View {
         AppCard {
             VStack(alignment: .leading, spacing: Spacing.s4) {
                 VStack(alignment: .leading, spacing: Spacing.s1) {
-                    Text("File").eyebrowStyle()
+                    Text("File").labelStyle()
                     Text(item.filename).metaStyle()
                 }
                 shelfRow

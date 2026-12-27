@@ -293,9 +293,9 @@ void main() {
     await _pump(tester, [_shelf('a', 'Pasta'), _shelf('b', 'Stories')]);
     expect(find.text('all shelves'), findsOneWidget);
     await _pump(tester, const []);
-    expect(find.text('DRAW FROM'), findsNothing);
+    expect(find.text('Draw from'), findsNothing);
     await _pump(tester, const [], refused: 'You are offline.');
-    expect(find.text('DRAW FROM'), findsOneWidget);
+    expect(find.text('Draw from'), findsOneWidget);
     expect(
       find.text('Your shelves could not be read — You are offline.'),
       findsOneWidget,

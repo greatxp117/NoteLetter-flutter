@@ -4,6 +4,9 @@ import '../../services/api.dart';
 import '../../services/api_service.dart';
 import '../../shared/cooldown.dart';
 import '../../shared/reader_origin.dart';
+import '../../theme/app_radius.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/tokens.dart';
 import '../../widgets/kit/kit.dart';
 import 'reader_ui.dart';
 
@@ -29,7 +32,17 @@ import 'reader_ui.dart';
 class _RegenerateControl extends StatefulWidget {
   final String docId;
   final ValueChanged<Map<String, dynamic>> onRegenerated;
-  const _RegenerateControl({required this.docId, required this.onRegenerated});
+
+  /// In the empty state, whose lines are all centered.
+  final bool centered;
+
+  /// The room above it: 18, and 24 under the topics, which keep that much.
+  final double top;
+  const _RegenerateControl(
+      {required this.docId,
+      required this.onRegenerated,
+      this.centered = false,
+      this.top = 18});
 
   @override
   State<_RegenerateControl> createState() => _RegenerateControlState();
@@ -104,13 +117,15 @@ class _RegenerateControlState extends State<_RegenerateControl> {
 
   Widget _control(BuildContext context, CooldownWait wait) {
     return Padding(
-      padding: const EdgeInsets.only(top: 18),
+      padding: EdgeInsets.only(top: widget.top),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: widget.centered
+            ? CrossAxisAlignment.center
+            : CrossAxisAlignment.start,
         children: [
           Wrap(
             spacing: 14,
-            runSpacing: 8,
+            runSpacing: 14,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               KitButton.secondary(
@@ -124,20 +139,21 @@ class _RegenerateControlState extends State<_RegenerateControl> {
               // field that changes it. Permissive (SHOULD).
               // The style's one home is Settings (kit §28); its back control
               // names this source.
-              KitSettingLink('Edit your summary style',
-                  icon: Icons.arrow_forward,
-                  onTap: () {
+              SizedBox(
+                height: 24,
+                child: Center(
+                  widthFactor: 1,
+                  child: KitHxLink('Edit your summary style →', onTap: () {
                     KitNav.open(context, settingsFrom(
                       '/settings/summaries',
                       '/reader/${widget.docId}',
                     ));
                   }),
+                ),
+              ),
+              if (_failure != null) KitFailureInline(_failure!),
             ],
           ),
-          if (_failure != null) ...[
-            const SizedBox(height: 8),
-            KitFailureInline(_failure!),
-          ],
           const SizedBox(height: 6),
           // The 429 is the 60s cooldown and reads as CALM COPY — never a §14
           // failure, because the summary on screen is still correct and
@@ -147,14 +163,23 @@ class _RegenerateControlState extends State<_RegenerateControl> {
           if (wait.sentence != null)
             KitWaitNote(wait.sentence!)
           else
-            Lede(
-              _note ??
-                  'Rewrites the summary, key points and themes under your summary '
-                      'style. The title and passages don’t change.',
-              fontSize: 14,
-              height: 21,
-              maxWidth: 440,
-            ),
+            // `.sources-sub`: 15.5/1.55, at most 56ch.
+            Builder(builder: (context) {
+              final style =
+                  KitText.said(context, fontSize: 15.5, height: 1.55);
+              return ConstrainedBox(
+                constraints: BoxConstraints(
+                    maxWidth: 56 * KitText.ch(context, style)),
+                child: Text(
+                  _note ??
+                      'Rewrites the summary, key points and themes under your '
+                          'summary style. The title and passages don’t change.',
+                  textAlign:
+                      widget.centered ? TextAlign.center : TextAlign.start,
+                  style: style,
+                ),
+              );
+            }),
         ],
       ),
     );
@@ -191,17 +216,14 @@ class SummaryPanel extends StatelessWidget {
           // The empty state is where regenerate matters MOST: it is what a
           // failed analysis parse leaves behind — so it IS the §7 offer here,
           // not a control stranded under an apology.
-          ui.empty(
-            Icons.auto_awesome_outlined,
+          ReaderEmpty(
             'No summary yet.',
             "This source hasn't been summarized.",
-            // Bounded: §7's action row lays its children out with an
-            // UNBOUNDED main axis, and the control wraps its button and link.
             action: _canRegenerate
-                ? ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 440),
-                    child: _RegenerateControl(
-                        docId: doc.id, onRegenerated: onRegenerated!),
+                ? _RegenerateControl(
+                    docId: doc.id,
+                    onRegenerated: onRegenerated!,
+                    centered: true,
                   )
                 : null,
           ),
@@ -209,6 +231,9 @@ class SummaryPanel extends StatelessWidget {
       );
     }
 
+    final lede = doc.summary?.isNotEmpty ?? false;
+    final topics = doc.themes.isNotEmpty;
+    final points = doc.keyPoints;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -217,23 +242,24 @@ class SummaryPanel extends StatelessWidget {
         // The page draws none: it tried to at 4.64.0 and every section got two,
         // which is what the fidelity pair caught.
         ui.intro('Summary'),
-        // In D the Summary's lede is the first section's: serif 22/34 at
-        // most 60ch (19/30 on a phone) — `screens/reader.md` §Composition.
-        if (doc.summary?.isNotEmpty ?? false)
+        // In D the Summary's lede is the first section's: 22/34 at most
+        // 60ch (19/30 on a phone) — `screens/reader.md` §Composition.
+        if (lede)
           ui.inSection ? KitSummaryLede(doc.summary!) : ui.note(doc.summary!),
-        const SizedBox(height: 20),
-        if (doc.themes.isNotEmpty) ...[
+        if (topics) ...[
+          if (lede) const SizedBox(height: 15),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [for (final t in doc.themes) KitTag(t)],
+            spacing: 7,
+            runSpacing: 7,
+            children: [for (final t in doc.themes) _Topic(t)],
           ),
-          const SizedBox(height: 24),
         ],
-        if (doc.keyPoints.isNotEmpty) ...[
-          // A mono caps label, as the reference sets it — the eyebrow opens the
-          // PANEL and a second one inside it would read as a second panel.
-          Text('Key points', style: KitText.capsLabel(context, fontSize: 11)),
+        if (points.isNotEmpty) ...[
+          if (topics || lede) SizedBox(height: topics ? 24 : 18),
+          // A label: the section's head opens the PANEL, and a second head
+          // inside it would read as a second panel. It stands in a line of 24.
+          Text('Key points',
+              style: KitText.label(context).copyWith(height: 24 / 13.5)),
           const SizedBox(height: 10),
           // Key points are prose the model wrote about the document, so they
           // take the reading serif and the reading measure — not the UI sans.
@@ -241,35 +267,45 @@ class SummaryPanel extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final kp in doc.keyPoints)
+                for (final (i, point) in points.indexed)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(top: 12, right: 12),
-                          child: Container(
-                            width: 5,
-                            height: 5,
-                            decoration: BoxDecoration(
-                                color: ui.subtle, shape: BoxShape.circle),
-                          ),
-                        ),
-                        Expanded(
-                          child:
-                              Text(kp, style: KitText.bodyReading(context)),
-                        ),
-                      ],
-                    ),
+                    padding: EdgeInsets.only(top: i == 0 ? 0 : 8),
+                    child: KitDiscItem(point,
+                        indent: 22, style: KitText.bodyReading(context)),
                   ),
               ],
             ),
           ),
         ],
         if (_canRegenerate)
-          _RegenerateControl(docId: doc.id, onRegenerated: onRegenerated!),
+          _RegenerateControl(
+            docId: doc.id,
+            onRegenerated: onRegenerated!,
+            top: topics && points.isEmpty ? 24 : 18,
+          ),
       ],
+    );
+  }
+}
+
+/// `.ms-tag` — one of the summary's topics: a word in a pill on the sunken
+/// ground, `--fg-muted` on `--border`.
+class _Topic extends StatelessWidget {
+  final String word;
+  const _Topic(this.word);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: t.surfaceSunken,
+        borderRadius: AppRadius.pillR(22),
+        border: Border.all(color: t.border),
+      ),
+      child: Text(word,
+          style: AppTheme.sans(fontSize: 12, height: 1, color: t.fgMuted)),
     );
   }
 }

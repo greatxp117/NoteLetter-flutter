@@ -155,22 +155,22 @@ void main() {
       final barrier = tester
           .widgetList<ModalBarrier>(find.byType(ModalBarrier))
           .last;
-      expect(barrier.color, Tokens.light.scrimSheet,
+      expect(barrier.color, Tokens.light.scrim,
           reason: '`.qs-backdrop`: rgba(11,13,19,.42), not the black barrier');
       final blur = tester.widget<BackdropFilter>(find.byType(BackdropFilter));
       expect(blur.filter, ImageFilter.blur(sigmaX: 3, sigmaY: 3));
       expect(find.byType(KitScrimPanel), findsOneWidget);
     });
 
-    testWidgets('a section is a proc card: serif title, MONO summary, the '
+    testWidgets('a section is a proc card: serif title, sans summary, the '
         'select and the switch beneath', (tester) async {
       await open(tester);
       final row = find.byType(KitProcChoiceRow);
       expect(row, findsOneWidget);
       final summary = tester.widget<Text>(
           find.text('Flour, eggs and resting time. · 2 passages'));
-      expect(summary.style?.fontFamily, AppTheme.mono().fontFamily,
-          reason: '`.proc-sub` is mono 11');
+      expect(summary.style?.fontFamily, AppTheme.fontSans);
+      expect(summary.style?.fontSize, 12, reason: '`.proc-sub` is sans 12');
       final title = tester.widget<Text>(find.text('Fresh dough'));
       expect(title.style?.fontFamily, AppTheme.fontSerif);
       expect(find.descendant(of: row, matching: find.byType(KitSlideSwitch<String>)),

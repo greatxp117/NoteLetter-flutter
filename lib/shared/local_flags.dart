@@ -66,14 +66,15 @@ class LocalFlags {
   static final ValueNotifier<int> activityLastSeen = ValueNotifier<int>(0);
 
   /// Direction D's ONE choice for every listing of sources (kit §32): `list`
-  /// or `grid`, List by default, kept on this device under `nl-source-view`.
-  /// An unknown or unreadable value reads as List. The pre-D keys
+  /// or `grid`, kept on this device under `nl-source-view`. Covers until a
+  /// person asks for the list (5.126.0; it was the list until then): only a
+  /// stored `list` reads as List. The pre-D keys
   /// (`nl-sources-view`, `nl-recent-view`, `nl-shelves-view`: list / cards /
   /// shelf, per section) are retired with their views (F-141) and ignored,
   /// never migrated. A [ValueNotifier], so every toggle and every listing on
   /// screen follows a change at once (web broadcasts it).
   static const String sourceViewKey = 'nl-source-view';
-  static final ValueNotifier<String> sourceView = ValueNotifier('list');
+  static final ValueNotifier<String> sourceView = ValueNotifier('grid');
 
   /// The Library's setup checklist (web `shared/OnboardingChecklist.jsx`):
   /// hidden for good (`nl-onboard-dismissed`), opened or closed
@@ -170,7 +171,7 @@ class LocalFlags {
     shelfCollapsed.value = {...?prefs.getStringList(shelfCollapsedKey)};
     purposeRestedAt.value = prefs.getInt(purposeRestKey) ?? 0;
     sourceView.value =
-        prefs.getString(sourceViewKey) == 'grid' ? 'grid' : 'list';
+        prefs.getString(sourceViewKey) == 'list' ? 'list' : 'grid';
     loaded.value = true;
   }();
 

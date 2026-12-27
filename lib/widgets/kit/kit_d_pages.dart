@@ -8,10 +8,10 @@
 import 'package:flutter/widgets.dart';
 
 import '../../theme/app_motion.dart';
-import '../../theme/app_shadows.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_d_parts.dart';
+import 'kit_text.dart';
 
 /// The running head's leading mark in text (web `.d-peek-x`): a session's
 /// `№ 2` — or `§` once nothing is left to answer — in accent serif `title` 16.5,
@@ -69,7 +69,7 @@ class KitPeekBar extends StatelessWidget {
   }
 }
 
-/// A D page's ruled register: its entries under a 1px `--fg` rule, each
+/// A D page's ruled register: its entries under a 1px `--border` rule, each
 /// entry drawing its own `--rule` beneath it — Study's programs (`.st-list`),
 /// its sessions (`.st-hist`) and the empty state's moves (`.st-moves`), where
 /// before D each was a card or a pile of cards.
@@ -80,7 +80,7 @@ class KitRuledRegister extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
-      border: Border(top: BorderSide(color: Tokens.of(context).fg)),
+      border: Border(top: BorderSide(color: Tokens.of(context).border)),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -147,14 +147,14 @@ class KitDGroupHead extends StatelessWidget {
           fontSize: 22,
           height: 1.2,
           color: t.fg,
-        ).copyWith(shadows: AppShadows.letterpress),
+        ),
       ),
     );
     return Container(
       margin: EdgeInsets.only(top: top, bottom: bottom),
       padding: const EdgeInsets.only(top: 12),
       decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: t.fg)),
+        border: Border(top: BorderSide(color: t.border)),
       ),
       child: trailing.isEmpty
           ? Align(alignment: Alignment.centerLeft, child: head)
@@ -178,8 +178,8 @@ class KitDGroupHead extends StatelessWidget {
 }
 
 /// A group's standing sentence on a ported D page (For your review's *Dismissing
-/// only clears it from here…*; web `.dp-review .review-standing`): serif
-/// italic 14/21 in `--fg-lede`, 14 above the group's rows.
+/// only clears it from here…*; web `.dp-review .review-standing`): the app's
+/// own words at 14/1.5, 14 above the group's rows.
 class KitDStanding extends StatelessWidget {
   final String text;
   const KitDStanding(this.text, {super.key});
@@ -189,14 +189,7 @@ class KitDStanding extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 14),
     child: Text(
       text,
-      style: AppTheme.serif(
-        SerifRole.aside,
-        Tokens.of(context),
-        fontSize: 14,
-        height: 21 / 14,
-        fontStyle: FontStyle.italic,
-        color: Tokens.of(context).fgLede,
-      ),
+      style: KitText.said(context, fontSize: 14, height: 1.5),
     ),
   );
 }

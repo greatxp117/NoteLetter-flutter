@@ -10,7 +10,7 @@ import '../../theme/app_radius.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_controls.dart';
-import 'kit_d_parts.dart';
+import 'kit_d_parts.dart' show KitGrowField;
 import 'kit_failure.dart';
 import '../../theme/app_motion.dart';
 
@@ -27,9 +27,9 @@ String noteFailure(Object e) {
 /// the HOST's ([tagIds], fixed — a shelf files on itself, Unshelved notes on
 /// none), and the classifier adds the rest.
 ///
-/// §38's field (serif italic, three lines while empty, growing to ~7) in a
-/// bordered card, because it sits in the column rather than docked at its
-/// foot; its answer is said beside *Save note*, muted.
+/// §38's field, three lines while empty, in a bordered card, because it sits
+/// in the column rather than docked at its foot; its answer is said beside
+/// *Save note*, muted.
 ///
 /// Write before you move (5.114.0, ADR-307, rule 2): *Save note* WRITES the
 /// note as a capture ([NoteCapture]), and the field empties only once that
@@ -172,6 +172,7 @@ class _KitNoteComposerState extends State<KitNoteComposer> {
                 controller: _text,
                 focusNode: _focus,
                 placeholder: widget.placeholder,
+                serif: true,
                 // Three lines while empty, and Enter is a new line: a note is
                 // often more than one (kit §46).
                 minLines: 3,

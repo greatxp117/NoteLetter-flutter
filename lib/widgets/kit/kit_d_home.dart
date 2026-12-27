@@ -11,14 +11,13 @@ import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/widgets.dart';
 
 import '../../models/document.dart';
-import '../../theme/app_colors.dart';
 import '../../theme/app_radius.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_lift.dart';
 import 'kit_controls.dart' show KitButton;
-import 'kit_d_covers.dart' show KitCoverStrip;
+import 'kit_d_covers.dart' show KitCoverStrip, KitLetterCovers;
 import 'kit_d_format.dart';
 import 'kit_d_letter.dart';
 import 'kit_d_library.dart' show KitDropCard;
@@ -26,13 +25,14 @@ import 'kit_d_parts.dart';
 import 'kit_d_shelves.dart';
 import 'kit_failure.dart' show KitFailureInline;
 import 'kit_shell.dart' show KitCardsGlyph, KitGlyph, KitQuill, KitUploadGlyph;
-import 'kit_text.dart' show KitText;
+import 'kit_text.dart' show KitBalance, KitPretty, KitText;
 import 'kit_busy_mark.dart';
 import 'kit_d_letters.dart' show KitLatestState;
 import 'kit_letter_compact.dart';
 import 'kit_progress.dart';
 import '../../shared/shelf_pick.dart' show libraryReadLine;
 import 'kit_icon.dart';
+import 'kit_underline.dart';
 
 // ── Small D type every listing uses ─────────────────────────────────────────
 
@@ -51,6 +51,10 @@ class KitHxLink extends StatelessWidget {
   /// §6.1 Busy (ADR-237): this link's own request is in flight.
   final bool busy;
 
+  /// In full ink: Search's *Open source*, the one such link that is an address
+  /// (web's `<a class="hx-link">`). The others are muted until hovered.
+  final bool leads;
+
   const KitHxLink(
     this.label, {
     super.key,
@@ -58,6 +62,7 @@ class KitHxLink extends StatelessWidget {
     this.iconSize = 13,
     this.onTap,
     this.busy = false,
+    this.leads = false,
   });
 
   @override
@@ -71,7 +76,7 @@ class KitHxLink extends StatelessWidget {
         enabled: onTap != null,
         onTap: onTap,
         builder: (context, hover, focus) {
-          final fg = hover ? t.fg : t.fgMuted;
+          final fg = hover || leads ? t.fg : t.fgMuted;
           final text = Text(
             label,
             maxLines: 1,
@@ -82,10 +87,12 @@ class KitHxLink extends StatelessWidget {
               fontSize: 13,
               height: 1.3,
               color: fg,
-              decoration: TextDecoration.underline,
-              decorationColor: t.linkDecor,
-              decorationThickness: hover ? 2 : 1,
             ),
+          );
+          final written = KitUnderline(
+            color: t.linkDecor,
+            thickness: hover ? 2 : 1,
+            child: text,
           );
           return DecoratedBox(
             decoration: BoxDecoration(
@@ -103,7 +110,10 @@ class KitHxLink extends StatelessWidget {
                   KitGlyph(icon!, size: iconSize, color: fg),
                   const SizedBox(width: 6),
                 ],
-                  if (c.maxWidth.isFinite) Flexible(child: text) else text,
+                  if (c.maxWidth.isFinite)
+                    Flexible(child: written)
+                  else
+                    written,
                   if (busy) KitBusyMark(size: iconSize, color: fg),
                 ],
               ),
@@ -157,16 +167,17 @@ class KitProcLink extends StatelessWidget {
               child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  label,
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontFamily: AppTheme.fontSans,
-                    fontSize: 13,
-                    fontWeight: strong ? FontWeight.w500 : FontWeight.w400,
-                    color: fg,
-                    decoration: TextDecoration.underline,
-                    decorationColor: strong ? t.linkDecor : t.borderStrong,
+                KitUnderline(
+                  color: strong ? t.linkDecor : t.borderStrong,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontFamily: AppTheme.fontSans,
+                      fontSize: 13,
+                      fontWeight: strong ? FontWeight.w500 : FontWeight.w400,
+                      color: fg,
+                    ),
                   ),
                 ),
                 if (busy) KitBusyMark(size: 13, color: fg),
@@ -180,7 +191,7 @@ class KitProcLink extends StatelessWidget {
   }
 }
 
-/// `.hx-none` — a listing's own quiet sentence: serif italic 16 `--fg-lede`,
+/// `.hx-none` — a listing's own quiet sentence: sans 15.5/1.5 `--fg-lede`,
 /// [top] and [bottom] around it (the Library's `.lx-none`: 24 each), and an
 /// optional [link] after it (*No volumes match.* · *Show every volume*).
 class KitDNone extends StatelessWidget {
@@ -197,12 +208,10 @@ class KitDNone extends StatelessWidget {
     this.bottom = 0,
   });
 
-  static TextStyle style(BuildContext context) => AppTheme.serif(
-    SerifRole.aside,
-    Tokens.of(context),
-    fontSize: 16,
-    height: 1.4,
-    fontStyle: FontStyle.italic,
+  static TextStyle style(BuildContext context) => KitText.said(
+    context,
+    fontSize: 15.5,
+    height: 1.5,
     color: Tokens.of(context).fgLede,
   );
 
@@ -238,7 +247,7 @@ class KitHomeCheckSlot extends StatelessWidget {
 
 /// The card under the letter that offers one thing to do (web `.hm-due`): 28
 /// under what is above it, `16 20` on `--surface` with a 1px `--border` at
-/// `--r-md`; the mark (a glyph 17 in `--seal` on a 38 `--accent-soft` disc),
+/// `--r-lg`; the mark (a glyph 17 in `--seal` on a 38 `--accent-soft` disc),
 /// the eyebrow, the title (serif `title` 18/24), a line (sans 13/19 `--fg-muted`)
 /// and its [actions]. At 720 and under (web's breakpoint) the actions share the
 /// full width under the text.
@@ -280,7 +289,7 @@ class KitOfferBand extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(eyebrow.toUpperCase(), style: KitText.eyebrow(context)),
+        Text(eyebrow, style: KitText.label(context)),
         const SizedBox(height: 3),
         Text(
           title,
@@ -314,7 +323,7 @@ class KitOfferBand extends StatelessWidget {
         decoration: BoxDecoration(
           color: t.surface,
           border: Border.all(color: t.border),
-          borderRadius: AppRadius.mdR,
+          borderRadius: AppRadius.lgR,
         ),
         child: narrow
             ? Column(
@@ -379,6 +388,10 @@ class KitStudyBand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return PartScope(part: AppPart.study, child: Builder(builder: _band));
+  }
+
+  Widget _band(BuildContext context) {
     final t = Tokens.of(context);
     final sent = kitSentPhrase(due.at, now);
     final (lead, rest) = kitStudyBandLine(due);
@@ -450,9 +463,9 @@ class KitPurposeBand extends StatelessWidget {
   );
 }
 
-/// `ed-lower` — Recently added beside Earlier letters, 72 below the letter:
-/// `minmax(0,1fr) minmax(320px,400px)` with a 44 gap, one column (48 apart)
-/// in a column 1180 or narrower.
+/// `ed-lower` — Recently added, then Earlier letters under it: one column, 88
+/// below the letter and 84 apart (64 and 64 on a phone), so the page's line has
+/// one place to cross each at (§54).
 class KitHomeLower extends StatelessWidget {
   final Widget recent;
   final Widget? earlier;
@@ -461,27 +474,19 @@ class KitHomeLower extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 72),
-    child: LayoutBuilder(
-      builder: (context, c) {
-        if (earlier == null) return recent;
-        if (c.maxWidth <= 1180) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [recent, const SizedBox(height: 48), earlier!],
-          );
-        }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: recent),
-            const SizedBox(width: 44),
-            SizedBox(width: 400, child: earlier),
-          ],
-        );
-      },
+    padding: EdgeInsets.only(top: KitD.phone(context) ? 64 : 88),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        recent,
+        if (earlier != null) ...[SizedBox(height: gap(context)), earlier!],
+      ],
     ),
   );
+
+  /// Between two of Home's lower sections, *The shelves* (`.ed-shelves`)
+  /// included.
+  static double gap(BuildContext context) => KitD.phone(context) ? 64 : 84;
 }
 
 // ── The letter, as it is sent ───────────────────────────────────────────────
@@ -497,15 +502,12 @@ String kitNextInSentence(String s) => s.replaceFirstMapped(
   (m) => m[1]!.toLowerCase(),
 );
 
-/// Home's letter as it is sent (web `EditionLetter`): a paper card under its
-/// **letterhead** — the seal disc and feather, the wordmark *NoteLetter* with
-/// its initials raised, a mono caps meta line (`Vol. I · No. 253 · This
-/// morning · Three passages · 4 min read`, each part only when the record
-/// says it) over a 2px `--fg` rule — then, by state: refused (§14.2 and *Go
-/// to Letters*), in flight (a skeleton headline, busy), none built (what
-/// starts the first letter, and *Letter settings*), or built (the headline,
-/// the lede, the first three passages read from the letterheaded body as
-/// TEXT, *Read the letter* and the ghost *Next letter …* / *Letter settings*).
+/// Home's letter (web `EditionLetter`): the one compact card
+/// ([KitLetterCompact]), by state — refused (§14.2 and *Go to Letters*), in
+/// flight (a skeleton headline, busy), none built (what starts the first
+/// letter, and *Letter settings*), or built (the headline, the lede, the way in
+/// with the ghost *Next letter …* / *Letter settings*, and the first three
+/// passages read from the letterheaded body as TEXT).
 class KitEditionLetter extends StatelessWidget {
   final KitLetterRead read;
   final KitLetterParts? parts;
@@ -623,8 +625,8 @@ class KitEditionLetter extends StatelessWidget {
       parts: p,
       figures: n == null
           ? null
-          : '${kitCap(kitSay(n))} ${n == 1 ? 'passage' : 'passages'} · '
-                '${p.minutes ?? n} min read',
+          : '$n ${n == 1 ? 'passage' : 'passages'} · '
+                '~${p.minutes ?? n} min read',
       onRead: onRead ?? onLetters,
       onListen: onListen,
       onPassage: onPassage,
@@ -663,7 +665,8 @@ List<String> kitReviewParts({
 
 /// One thing waiting on the reader: a numeral ([n] null is unmeasured — the
 /// dash), a serif line, an optional sans sub-line, the volumes being read
-/// ([reading]), and where it opens.
+/// ([reading]), where it opens, and the [part] of the app that is, when it is
+/// not the ledger's own.
 class KitLedgerRow {
   final String id;
   final String? n;
@@ -671,6 +674,7 @@ class KitLedgerRow {
   final String? sub;
   final List<Document> reading;
   final VoidCallback onTap;
+  final AppPart? part;
 
   const KitLedgerRow({
     required this.id,
@@ -679,25 +683,26 @@ class KitLedgerRow {
     required this.onTap,
     this.sub,
     this.reading = const [],
+    this.part,
   });
 }
 
 /// The desk ledger under *On your desk* (web `Ledger`): one row per thing
-/// waiting — each a button (a large italic numeral in `--accent-text`, a serif
-/// line, an optional sans sub-line, a chevron nudging 2px on hover) — or, when
-/// [quiet], *Nothing is waiting on you. The library is quiet.* The host says
-/// quiet only when every read behind the ledger ANSWERED with nothing.
+/// waiting — each a button (a large numeral, a serif line, an optional sans
+/// sub-line, a chevron nudging 2px on hover) — or, when [quiet], *Nothing is
+/// waiting on you. The library is quiet.* The host says quiet only when every
+/// read behind the ledger ANSWERED with nothing.
 ///
-/// One part for every ledger (web QA 139e34e, kit `Ledger`): Study's *Today*
-/// (F-145, `screens/study.md` §Composition) is this widget with its own
-/// [label] and [quietText], and [loading] draws skeleton lines in place of the
-/// rows while the read behind them is out.
+/// [wide]: one row across a computer's column, 36 under the letter, in place
+/// of a list in a sheet — the head is then only read out, the rows are drawn
+/// without a chevron or a rule, and nothing is drawn where nothing waits.
 class KitDeskLedger extends StatelessWidget {
   final List<KitLedgerRow> rows;
   final bool quiet;
   final String label;
   final String quietText;
   final bool loading;
+  final bool wide;
 
   const KitDeskLedger({
     super.key,
@@ -706,11 +711,13 @@ class KitDeskLedger extends StatelessWidget {
     this.label = 'On your desk',
     this.quietText = 'Nothing is waiting on you. The library is quiet.',
     this.loading = false,
+    this.wide = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
+    if (wide) return rows.isEmpty ? const SizedBox.shrink() : _across(context);
     return Padding(
       padding: const EdgeInsets.only(top: 28),
       child: Column(
@@ -719,20 +726,11 @@ class KitDeskLedger extends StatelessWidget {
           Container(
             padding: const EdgeInsets.only(bottom: 12),
             decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: t.fg)),
+              border: Border(bottom: BorderSide(color: t.border)),
             ),
             child: Semantics(
               header: true,
-              child: Text(
-                label.toUpperCase(),
-                style: AppTheme.mono(
-                  fontSize: 11,
-                  height: 14 / 11,
-                  fontWeight: FontWeight.w500,
-                  letterSpacing: 0.16 * 11,
-                  color: t.fg,
-                ),
-              ),
+              child: Text(label, style: KitText.label(context, color: t.fg)),
             ),
           ),
           if (loading)
@@ -751,9 +749,46 @@ class KitDeskLedger extends StatelessWidget {
       ),
     );
   }
+
+  /// `.ledger-wide`: three columns 12 apart, `36 0 0` / `0 17`; one, 4 apart,
+  /// in a column 760 or narrower.
+  Widget _across(BuildContext context) => Semantics(
+    container: true,
+    label: label,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(17, 36, 17, 0),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final cells = [for (final r in rows) _LedgerRowView(r, wide: true)];
+          if (c.maxWidth + 34 <= 760) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, cell) in cells.indexed) ...[
+                  if (i > 0) const SizedBox(height: 4),
+                  cell,
+                ],
+              ],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < 3; i++) ...[
+                if (i > 0) const SizedBox(width: 12),
+                Expanded(
+                  child: i < cells.length ? cells[i] : const SizedBox.shrink(),
+                ),
+              ],
+            ],
+          );
+        },
+      ),
+    ),
+  );
 }
 
-/// The ledger's quiet sentence (web `.ledger-none`): italic serif 15 in
+/// The ledger's quiet sentence (web `.ledger-none`): sans 14.5/1.5 in
 /// `--fg-lede`. A sheet that counts what waits says its nothing in this voice
 /// too (For your review's *Nothing is waiting on you.*).
 class KitLedgerNone extends StatelessWidget {
@@ -763,11 +798,10 @@ class KitLedgerNone extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text,
-    style: AppTheme.serif(
-      SerifRole.aside,
-      Tokens.of(context),
-      fontSize: 15,
-      fontStyle: FontStyle.italic,
+    style: KitText.said(
+      context,
+      fontSize: 14.5,
+      height: 1.5,
       color: Tokens.of(context).fgLede,
     ),
   );
@@ -775,67 +809,90 @@ class KitLedgerNone extends StatelessWidget {
 
 class _LedgerRowView extends StatelessWidget {
   final KitLedgerRow row;
-  const _LedgerRowView(this.row);
+  final bool wide;
+  const _LedgerRowView(this.row, {this.wide = false});
 
   @override
   Widget build(BuildContext context) {
+    final part = row.part;
+    if (part == null) return Builder(builder: _row);
+    return PartScope(part: part, child: Builder(builder: _row));
+  }
+
+  Widget _line(BuildContext context, String line) {
+    final t = Tokens.of(context);
+    final text = Text(
+      line,
+      style: AppTheme.serif(
+        SerifRole.name,
+        t,
+        fontSize: wide ? 19 : 18,
+        height: 24 / (wide ? 19 : 18),
+        color: t.fg,
+      ),
+    );
+    return wide
+        ? Align(
+            alignment: Alignment.centerLeft,
+            heightFactor: 1,
+            child: KitBalance(child: text),
+          )
+        : text;
+  }
+
+  Widget _row(BuildContext context) {
     final t = Tokens.of(context);
     final r = row;
+    final size = wide ? 66.0 : 46.0;
+    final numeral = Text(
+      r.n ?? '—',
+      textAlign: wide ? TextAlign.left : TextAlign.right,
+      maxLines: 1,
+      style: AppTheme.serif(
+        SerifRole.figure,
+        t,
+        fontSize: size,
+        height: wide ? 0.86 : 0.9,
+        letterSpacing: (wide ? -0.03 : -0.02) * size,
+        color: t.fg,
+      ).copyWith(fontFeatures: const [FontFeature.liningFigures()]),
+    );
     return KitRowHover(
       key: ValueKey('ledger-${r.id}'),
       onTap: r.onTap,
-      reach: 12,
+      reach: wide ? 0 : 12,
       label: [r.n ?? '—', r.line, ?r.sub].join(' '),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(0, 16, 6, 16),
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: t.rule)),
-        ),
+        padding: wide
+            ? const EdgeInsets.symmetric(horizontal: 14, vertical: 16)
+            : const EdgeInsets.fromLTRB(0, 16, 6, 16),
+        decoration: wide
+            ? null
+            : BoxDecoration(
+                border: Border(bottom: BorderSide(color: t.rule)),
+              ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
-              width: 58,
-              child: Text(
-                r.n ?? '—',
-                textAlign: TextAlign.right,
-                maxLines: 1,
-                style: AppTheme.serif(
-                  SerifRole.figure,
-                  t,
-                  fontSize: 46,
-                  height: 0.9,
-                  fontStyle: FontStyle.italic,
-                  letterSpacing: -0.02 * 46,
-                  color: t.accentText,
-                ).copyWith(fontFeatures: const [FontFeature.liningFigures()]),
-              ),
-            ),
-            const SizedBox(width: 16),
+            if (wide) numeral else SizedBox(width: 58, child: numeral),
+            SizedBox(width: wide ? 14 : 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    r.line,
-                    style: AppTheme.serif(
-                      SerifRole.name,
-                      t,
-                      fontSize: 18,
-                      height: 24 / 18,
-                      color: t.fg,
-                    ),
-                  ),
+                  _line(context, r.line),
                   if (r.sub != null && r.sub!.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 3),
-                      child: Text(
-                        r.sub!,
-                        style: TextStyle(
-                          fontFamily: AppTheme.fontSans,
-                          fontSize: 12.5,
-                          height: 18 / 12.5,
-                          color: t.fgMuted,
+                      child: KitPretty(
+                        child: Text(
+                          r.sub!,
+                          style: TextStyle(
+                            fontFamily: AppTheme.fontSans,
+                            fontSize: 12.5,
+                            height: 18 / 12.5,
+                            color: t.fgMuted,
+                          ),
                         ),
                       ),
                     ),
@@ -843,11 +900,14 @@ class _LedgerRowView extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 16),
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: KitIcon(Icons.chevron_right, size: 15, color: t.fgSubtle),
-            ),
+            if (!wide) ...[
+              const SizedBox(width: 16),
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child:
+                    KitIcon(Icons.chevron_right, size: 15, color: t.fgSubtle),
+              ),
+            ],
           ],
         ),
       ),
@@ -894,19 +954,13 @@ class _IncomingBars extends StatelessWidget {
                             style: TextStyle(
                               fontFamily: AppTheme.fontSans,
                               fontSize: 12.5,
+                              height: 24 / 12.5,
                               color: t.fgMuted,
                             ),
                           ),
                         ),
                         const SizedBox(width: 10),
-                        Text(
-                          st.label,
-                          style: AppTheme.mono(
-                            fontSize: 10.5,
-                            letterSpacing: 0.02 * 10.5,
-                            color: t.fgSubtle,
-                          ),
-                        ),
+                        Text(st.label, style: KitText.count(context, height: 2)),
                       ],
                     ),
                     const SizedBox(height: 5),
@@ -921,11 +975,10 @@ class _IncomingBars extends StatelessWidget {
               padding: const EdgeInsets.only(top: 9),
               child: Text(
                 'and ${kitSay(docs.length - _max)} more in the queue',
-                style: AppTheme.serif(
-                  SerifRole.aside,
-                  t,
+                style: KitText.said(
+                  context,
                   fontSize: 13,
-                  fontStyle: FontStyle.italic,
+                  height: 1.4,
                   color: t.fgSubtle,
                 ),
               ),
@@ -938,24 +991,28 @@ class _IncomingBars extends StatelessWidget {
 
 // ── Earlier letters ─────────────────────────────────────────────────────────
 
-/// One earlier letter: its No. (null draws the dash), its title, its date.
+/// One earlier letter: its No. (null draws the dash), its title, its date, and
+/// the ids of what it drew from ([kitLetterDocIds]).
 class KitEarlierLetter {
   final String id;
   final String? no;
   final String title;
   final String date;
+  final List<String> docIds;
   const KitEarlierLetter({
     required this.id,
     required this.no,
     required this.title,
     required this.date,
+    this.docIds = const [],
   });
 }
 
-/// *Earlier letters* (web `EarlierLetters`): a small SectionHead with *All
-/// letters →*, then one row per letter — its No. in italic serif
-/// `--accent-text`, its title, its date in mono — each opening Letters.
-/// Nothing at all with no rows: the section claims nothing.
+/// *Earlier letters* (web `EarlierLetters`): a SectionHead with *All letters →*,
+/// then one row per letter — its No., its title, the covers of what it drew
+/// from ([KitLetterCovers]) and its date — each opening Letters. In a column of
+/// 620 or less the date stands under the title. Nothing at all with no rows: the
+/// section claims nothing.
 class KitEarlierLetters extends StatelessWidget {
   final List<KitEarlierLetter> rows;
   final VoidCallback onOpen;
@@ -971,76 +1028,99 @@ class KitEarlierLetters extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (rows.isEmpty) return const SizedBox.shrink();
-    final t = Tokens.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        KitSectionHead(
-          'Earlier letters',
-          small: true,
-          actions: [KitHxLink('All letters →', onTap: onAll)],
-        ),
-        for (final l in rows)
-          KitRowHover(
-            key: ValueKey('ed-past-${l.id}'),
-            onTap: onOpen,
-            label: '${l.no == null ? '' : 'No. ${l.no} '}${l.title} ${l.date}',
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              decoration: BoxDecoration(
-                border: Border(bottom: BorderSide(color: t.rule)),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  SizedBox(
-                    width: 46,
-                    child: Text(
-                      l.no ?? '—',
-                      textAlign: TextAlign.right,
-                      maxLines: 1,
-                      style: AppTheme.serif(
-                        SerifRole.figure,
-                        t,
-                        fontSize: 24,
-                        height: 1,
-                        fontStyle: FontStyle.italic,
-                        color: t.accentText,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Text(
-                      l.title,
-                      maxLines: 1,
-                      softWrap: false,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTheme.serif(SerifRole.name, t, fontSize: 17, color: t.fg),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Text(
-                    l.date,
-                    style: AppTheme.mono(
-                      fontSize: 11,
-                      letterSpacing: 0.03 * 11,
-                      color: t.fgSubtle,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+    return PartScope(
+      part: AppPart.letters,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          KitSectionHead(
+            'Earlier letters',
+            flushTop: true,
+            gap: 10,
+            actions: [KitHxLink('All letters →', onTap: onAll)],
           ),
-      ],
+          for (final l in rows) _EarlierRow(l, onOpen: onOpen),
+        ],
+      ),
+    );
+  }
+}
+
+class _EarlierRow extends StatelessWidget {
+  final KitEarlierLetter letter;
+  final VoidCallback onOpen;
+  const _EarlierRow(this.letter, {required this.onOpen});
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) => _row(context, c.maxWidth <= 620),
+  );
+
+  Widget _row(BuildContext context, bool narrow) {
+    final t = Tokens.of(context);
+    final l = letter;
+    final no = Text(
+      l.no ?? '—',
+      maxLines: 1,
+      style: AppTheme.serif(
+        SerifRole.figure,
+        t,
+        fontSize: 24,
+        height: 1,
+        color: t.fgMuted,
+      ),
+    );
+    final title = Text(
+      l.title,
+      maxLines: narrow ? null : 1,
+      softWrap: narrow,
+      overflow: narrow ? null : TextOverflow.ellipsis,
+      style: AppTheme.serif(SerifRole.name, t, fontSize: 17, color: t.fg),
+    );
+    final date = Text(l.date, style: KitText.count(context, height: 2));
+    return KitRowHover(
+      key: ValueKey('ed-past-${l.id}'),
+      onTap: onOpen,
+      label: '${l.no == null ? '' : 'No. ${l.no} '}${l.title} ${l.date}',
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: t.rule)),
+        ),
+        child: Row(
+          children: [
+            SizedBox(width: 34, child: no),
+            SizedBox(width: narrow ? 12 : 14),
+            Expanded(
+              child: narrow
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [title, const SizedBox(height: 2), date],
+                    )
+                  : title,
+            ),
+            if (l.docIds.isNotEmpty) ...[
+              SizedBox(width: narrow ? 12 : 14),
+              KitLetterCovers(l.docIds),
+            ],
+            if (!narrow) ...[
+              const SizedBox(width: 14),
+              SizedBox(
+                width: 92,
+                child: Align(alignment: Alignment.centerRight, child: date),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
 
 // ── Recently added ──────────────────────────────────────────────────────────
 
-/// *Recently added* (web `Register`): a small SectionHead — meta `{N} volumes`,
+/// *Recently added* (web `Register`): a SectionHead — meta `{N} volumes`,
 /// or `{N in words} being read` while nothing has finished, none while the
 /// read is out or refused — with *The whole library →* and the List / Grid
 /// toggle; then the six newest complete volumes as register rows, or in
@@ -1075,7 +1155,6 @@ class KitRecentlyAdded extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Tokens.of(context);
     final items = model.complete.take(6).toList();
     final reading = items.isNotEmpty
         ? const <Document>[]
@@ -1087,13 +1166,9 @@ class KitRecentlyAdded extends StatelessWidget {
         : (items.isNotEmpty || reading.isEmpty)
         ? kitCounted(model.total, 'volume')
         : '${kitCap(kitSay(reading.length))} being read';
-    ({String title, Color? color})? homeOf(Document d) {
+    ({String title, String? color})? homeOf(Document d) {
       final n = model.homeOf[d.id];
-      if (n == null) return null;
-      return (
-        title: n.title,
-        color: AppColors.shelfColor(n.color, dark: t.isDark) ?? t.fgSubtle,
-      );
+      return n == null ? null : (title: n.title, color: n.color);
     }
 
     Widget body;
@@ -1131,20 +1206,24 @@ class KitRecentlyAdded extends StatelessWidget {
         ],
       );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        KitSectionHead(
-          'Recently added',
-          small: true,
-          meta: meta,
-          actions: [
-            KitHxLink('The whole library →', onTap: onWholeLibrary),
-            ?toggle,
-          ],
-        ),
-        body,
-      ],
+    return PartScope(
+      part: AppPart.library,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          KitSectionHead(
+            'Recently added',
+            flushTop: true,
+            gap: 10,
+            meta: meta,
+            actions: [
+              KitHxLink('The whole library →', onTap: onWholeLibrary),
+              ?toggle,
+            ],
+          ),
+          body,
+        ],
+      ),
     );
   }
 }
@@ -1152,7 +1231,7 @@ class KitRecentlyAdded extends StatelessWidget {
 // ── An empty library: the first sources ────────────────────────────────────
 
 /// *Your first sources* (web `FirstSources`), an empty library only, 64 above
-/// the letter: a small SectionHead (*Files, links, services*), the drop zone
+/// the letter: a SectionHead (*Files, links, services*), the drop zone
 /// card — a control named *Add files*, *Drop files to begin* / *or tap to
 /// browse — …* (this client's touch copy, CLAUDE.md) — and under it *Paste a
 /// link* and *Connect Google Drive, Dropbox or Notion*. The drop zone opens
@@ -1171,14 +1250,16 @@ class KitFirstSources extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    return PartScope(
+      part: AppPart.library,
+      child: Padding(
       padding: const EdgeInsets.only(bottom: 64),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const KitSectionHead(
             'Your first sources',
-            small: true,
+            flushTop: true,
             meta: 'Files, links, services',
           ),
           Padding(
@@ -1216,6 +1297,7 @@ class KitFirstSources extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }

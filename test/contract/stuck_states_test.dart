@@ -238,6 +238,9 @@ void main() {
     expect(listen.hasMatch(src), isTrue,
         reason: 'without onError the sheet sits on "executing" forever');
     // And once it has failed it stops claiming progress it can no longer see.
-    expect(src.contains('if (_error == null) ui.note(msg)'), isTrue);
+    expect(RegExp(r'if \(_error == null\)\s+KitProcNote\(msg,').hasMatch(src),
+        isTrue);
+    expect(src.split('KitProcNote(msg').length, 2,
+        reason: 'the progress sentence is drawn in the one place that asks');
   });
 }

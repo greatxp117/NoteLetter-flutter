@@ -24,6 +24,7 @@ import 'package:flutter_app/services/firestore_service.dart';
 import 'package:flutter_app/shared/cooldown.dart';
 import 'package:flutter_app/shared/local_flags.dart';
 import 'package:flutter_app/state/newsletter_notifier.dart';
+import 'package:flutter_app/state/schedule.dart';
 import 'package:flutter_app/state/scripture_letter_notifier.dart';
 import 'package:flutter_app/state/settings_notifier.dart';
 import 'package:flutter_app/state/support_notifier.dart';
@@ -296,10 +297,10 @@ List<String> _contents(WidgetTester tester) => [
     t.data ?? '',
 ].where((s) => !RegExp(r'^[IVX]+$').hasMatch(s)).toList();
 
-/// A figure's value: the drawn string right after its (caps) term.
+/// A figure's value: the drawn string right after its term.
 String _figure(WidgetTester tester, String term) {
   final all = _drawn(tester);
-  final i = all.indexOf(term.toUpperCase());
+  final i = all.indexOf(term);
   return i < 0 || i + 1 >= all.length ? '' : all[i + 1];
 }
 
@@ -435,7 +436,7 @@ void main() {
   group('Letter settings: the folio', () {
     testWidgets('before the read answers: no schedule part', (tester) async {
       await _letterSettings(tester, _Fs(holdSettings: true));
-      expect(_folio(tester, 'LETTERS · SETTINGS'), 'LETTERS · SETTINGS');
+      expect(_folio(tester, 'Letters · Settings'), 'Letters · Settings');
       expect(
         tester
             .widget<KitButton>(find.byKey(const ValueKey('lset-save')))
@@ -500,8 +501,8 @@ void main() {
         ),
       );
       expect(
-        _folio(tester, 'LETTERS · SETTINGS'),
-        'LETTERS · SETTINGS · WEEKDAYS AT 8:00 AM',
+        _folio(tester, 'Letters · Settings'),
+        'Letters · Settings · Weekdays at 8:00 AM',
       );
       expect(find.text('Letter Settings'), findsOneWidget);
       expect(
@@ -517,8 +518,8 @@ void main() {
     testWidgets('off: Delivery off', (tester) async {
       await _letterSettings(tester, _Fs(settings: const {'enabled': false}));
       expect(
-        _folio(tester, 'LETTERS · SETTINGS'),
-        'LETTERS · SETTINGS · DELIVERY OFF',
+        _folio(tester, 'Letters · Settings'),
+        'Letters · Settings · Delivery off',
       );
       await _unmount(tester);
     });
@@ -526,7 +527,7 @@ void main() {
     testWidgets('a refused read: no schedule part, §14.1 alone, no '
         'Composition', (tester) async {
       await _letterSettings(tester, _Fs(settingsError: Exception('offline')));
-      expect(_folio(tester, 'LETTERS · SETTINGS'), 'LETTERS · SETTINGS');
+      expect(_folio(tester, 'Letters · Settings'), 'Letters · Settings');
       expect(
         find.text(
           'Your letter settings could not be read, so there is '
@@ -817,7 +818,7 @@ void main() {
       await tester.ensureVisible(len);
       expect(tester.widget<KitLetterLength>(len).value, 6);
       expect(find.text('About 6 min'), findsOneWidget);
-      expect(find.text('Passages per letter'.toUpperCase()), findsNothing);
+      expect(find.text('Passages per letter'), findsNothing);
       await _unmount(tester);
     });
 
@@ -832,6 +833,25 @@ void main() {
       expect(find.text('About 12 min'), findsOneWidget);
       expect(find.text('12 min'), findsOneWidget);
       await _unmount(tester);
+    });
+
+    testWidgets('what the rest counts stands beside its buttons, on as many '
+        'lines as it takes', (tester) async {
+      for (final size in const [_phone, _wide]) {
+        await _letterSettings(
+          tester,
+          _Fs(settings: const {'excludeRecentDays': 7}),
+          size: size,
+        );
+        final step = find.byKey(const ValueKey('lset-rest'));
+        await tester.ensureVisible(step);
+        await tester.pump();
+        final buttons = tester.getRect(step);
+        final words = tester.getRect(find.text(restDaysLabel(7)));
+        expect(words.left, closeTo(buttons.right + 12, 0.5), reason: '$size');
+        expect(words.center.dy, closeTo(buttons.center.dy, 1), reason: '$size');
+        await _unmount(tester);
+      }
     });
 
     testWidgets('How often is a draft: it moves on the press, writes nothing, '
@@ -865,8 +885,8 @@ void main() {
       );
       expect(api.sent, isEmpty, reason: 'a draft has no write of its own');
       expect(
-        _folio(tester, 'LETTERS · SETTINGS'),
-        'LETTERS · SETTINGS · WEEKLY AT 7:00 AM',
+        _folio(tester, 'Letters · Settings'),
+        'Letters · Settings · Weekly at 7:00 AM',
       );
       await tester.ensureVisible(find.byKey(const ValueKey('lset-save')));
       await tester.tap(find.byKey(const ValueKey('lset-save')));
@@ -963,7 +983,7 @@ void main() {
         ],
       );
       // KitFieldGroup draws the label in caps, as web's `.cfg-label .l`.
-      expect(find.text('YOUR LIBRARIAN'), findsOneWidget);
+      expect(find.text('Your librarian'), findsOneWidget);
       expect(
         find.text('What you want to learn or achieve. Your letter weights '
             'passages by it.'),
@@ -1093,7 +1113,7 @@ void main() {
     testWidgets('before the thread is read: the dash everywhere, skeleton '
         'lines', (tester) async {
       await _support(tester, _Support(isLoading: true));
-      expect(_folio(tester, 'SUPPORT'), 'SUPPORT · — MESSAGES');
+      expect(_folio(tester, 'Support ·'), 'Support · — messages');
       expect(_figure(tester, 'Messages'), '—');
       expect(_figure(tester, 'Last'), '—');
       expect(_figure(tester, 'Status'), '—');
@@ -1109,7 +1129,7 @@ void main() {
         tester,
         _Support(sub: 'Missing or insufficient permissions.'),
       );
-      expect(_folio(tester, 'SUPPORT'), 'SUPPORT · — MESSAGES');
+      expect(_folio(tester, 'Support ·'), 'Support · — messages');
       expect(_figure(tester, 'Status'), '—');
       expect(
         find.text('Your support thread could not be read.'),
@@ -1123,7 +1143,7 @@ void main() {
       tester,
     ) async {
       await _support(tester, _Support());
-      expect(_folio(tester, 'SUPPORT'), 'SUPPORT · 0 MESSAGES');
+      expect(_folio(tester, 'Support ·'), 'Support · 0 messages');
       expect(_figure(tester, 'Messages'), '0');
       expect(_figure(tester, 'Last'), '—');
       expect(_figure(tester, 'Status'), 'Nothing sent yet');
@@ -1172,12 +1192,12 @@ void main() {
           ],
         ),
       );
-      expect(_folio(tester, 'SUPPORT'), 'SUPPORT · 2 MESSAGES');
+      expect(_folio(tester, 'Support ·'), 'Support · 2 messages');
       expect(_figure(tester, 'Last'), 'You · 9:41 AM');
       expect(_figure(tester, 'Status'), 'Awaiting a reply');
       expect(find.byType(KitDThread), findsOneWidget);
       expect(find.byType(KitMessageCard), findsNWidgets(2));
-      expect(find.text('YOU · 9:41 AM · /ACTIVITY'), findsOneWidget);
+      expect(find.text('You · 9:41 AM · /activity'), findsOneWidget);
       expect(find.byType(KitThreadNote), findsOneWidget);
       await _unmount(tester);
     });

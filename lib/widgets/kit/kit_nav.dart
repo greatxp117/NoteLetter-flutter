@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../theme/tokens.dart';
 import 'kit_back_swipe.dart';
-import 'kit_ground.dart';
 import 'kit_leave.dart';
 
 // ── §40 Phone: the app navigates as a native app (ADR-309) ─────────────────
@@ -77,7 +76,7 @@ class KitNav {
 }
 
 /// A page you drill into: the platform's slide and the swipe back, on its own
-/// paper (`--surface` under the ground's grain and lattice), so it covers the
+/// paper (`--bg`), so it covers the
 /// page it slides over. Used by the router for every drill-down route.
 class KitPushPage<T> extends Page<T> {
   final Widget child;
@@ -134,8 +133,8 @@ class _KitPushRoute<T> extends PageRoute<T>
 
   @override
   Widget buildContent(BuildContext context) => ColoredBox(
-        color: Tokens.of(context).surface,
-        child: KitBackSwipe.route(child: KitGround(child: _page.child)),
+        color: Tokens.of(context).bg,
+        child: KitBackSwipe.route(child: _page.child),
       );
 
   @override

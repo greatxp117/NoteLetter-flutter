@@ -1589,7 +1589,7 @@ class _CoverFace extends StatelessWidget {
         child: SizedBox(
           width: g.cw,
           height: g.chh,
-          child: KitCover(doc: _docOf(o, words: words), shelf: _shelf(t, o.s)),
+          child: KitCover(doc: _docOf(o, words: words), shelf: depthShelves[o.s]!.tone),
         ),
       );
 }

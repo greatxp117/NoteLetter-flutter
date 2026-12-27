@@ -5,7 +5,6 @@ import '../../services/firestore_service.dart';
 import '../../shared/cooldown.dart';
 import '../../state/cloud_notifier.dart';
 import '../../state/org_notifier.dart';
-import '../../theme/app_spacing.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/kit/kit.dart';
 import '../../services/error_text.dart';
@@ -86,52 +85,38 @@ class _OrganizedFoldersPanelState extends State<OrganizedFoldersPanel> {
                     padding: const EdgeInsets.symmetric(vertical: 12));
           },
         ),
-        // `.lib-section-h` at 18: the provider's glyph and "Organized folders
-        // · {provider}", then Choose folders · Rescan all (web
-        // OrganizationPanel). On a phone the links take the next line.
-        Padding(
-          padding: const EdgeInsets.only(top: 18, bottom: 6),
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 12,
-            runSpacing: 8,
+        // The provider's mark and *Organized folders · {provider}*, then
+        // *Choose folders · Rescan all* (web OrganizationPanel), 18 over it on
+        // either page.
+        KitCloudHead(
+          'Organized folders · $name',
+          lead: KitGlyph(
+              cloudProviders[provider]?.icon ?? Icons.folder_outlined,
+              size: 14,
+              color: t.fgMuted),
+          tools: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // The provider's own mark at 14 (`ProviderLogo`, F-101).
-                  KitGlyph(
-                      cloudProviders[provider]?.icon ?? Icons.folder_outlined,
-                      size: 14,
-                      color: t.fgMuted),
-                  const SizedBox(width: 7),
-                  Eyebrow('Organized folders · $name'),
-                ],
+              KitSettingLink(
+                _choosing ? 'Close' : 'Choose folders',
+                icon: null,
+                onTap: () => setState(() => _choosing = !_choosing),
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  KitSettingLink(
-                    _choosing ? 'Close' : 'Choose folders',
-                    icon: null,
-                    onTap: () => setState(() => _choosing = !_choosing),
-                  ),
-                  Text('  ·  ', style: KitText.meta(context)),
-                  // The reference's `.set-link`: ` · m:ss` while the
-                  // provider's cooldown runs, held while waiting or while any
-                  // scan of this provider is in flight.
-                  KitWait(
-                    waitKey: WaitKey.orgScan(provider),
-                    builder: (context, wait) => KitSettingLink(
-                      scanning && _scanningFolder == null ? 'Scanning' : 'Rescan all',
-                      icon: null,
-                      busy: scanning && _scanningFolder == null,
-                      wait: scanning ? 0 : wait.left,
-                      onTap: scanning ? null : () => _rescan(),
-                    ),
-                  ),
-                ],
+              Text(' · ', style: KitCloudNote.styleOf(context)),
+              // The reference's `.set-link`: ` · m:ss` while the provider's
+              // cooldown runs, held while waiting or while any scan of this
+              // provider is in flight.
+              KitWait(
+                waitKey: WaitKey.orgScan(provider),
+                builder: (context, wait) => KitSettingLink(
+                  scanning && _scanningFolder == null
+                      ? 'Scanning'
+                      : 'Rescan all',
+                  icon: null,
+                  busy: scanning && _scanningFolder == null,
+                  wait: scanning ? 0 : wait.left,
+                  onTap: scanning ? null : () => _rescan(),
+                ),
               ),
             ],
           ),
@@ -202,7 +187,7 @@ class _FolderList extends StatelessWidget {
         final folders = (snap.data ?? const []).where((f) => f.organized).toList()
           ..sort((a, b) => a.providerPath.compareTo(b.providerPath));
         if (folders.isEmpty) {
-          return const KitProcNote(
+          return const KitCloudNote(
               'No organized folders yet — choose folders to begin.');
         }
         return Column(
@@ -281,6 +266,12 @@ class _FolderRowState extends State<_FolderRow> {
     });
   }
 
+  static WidgetSpan _inline(Widget link) => WidgetSpan(
+        alignment: PlaceholderAlignment.baseline,
+        baseline: TextBaseline.alphabetic,
+        child: link,
+      );
+
   @override
   Widget build(BuildContext context) {
     final f = widget.folder;
@@ -288,7 +279,8 @@ class _FolderRowState extends State<_FolderRow> {
     // error, and dimming says so without a word.
     final inactive = f.status != 'active';
     final charter = f.charterText ?? '';
-    final quote = KitText.monoMeta(context).copyWith(fontStyle: FontStyle.italic);
+    final quote = KitText.count(context, height: 2)
+        .copyWith(fontStyle: FontStyle.italic);
 
     Widget? below;
     if (_editing) {
@@ -320,27 +312,31 @@ class _FolderRowState extends State<_FolderRow> {
         ),
       );
     } else if (charter.isNotEmpty) {
-      // The charter as the reference draws it: a mono italic quote, then Edit ·
-      // Regenerate inline (F-90 (6); it was serif italic over two buttons).
+      // The charter as the reference draws it: an italic quote in the row's own
+      // small sans, then Edit · Regenerate inline (F-90 (6)).
       below = Padding(
         padding: const EdgeInsets.only(top: 4),
-        child: Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 6,
-          runSpacing: 2,
-          children: [
-            Text('“$charter”', style: quote),
-            if (!inactive) ...[
-              KitSettingLink('Edit', icon: null, onTap: () {
-                _controller.text = charter;
-                setState(() => _editing = true);
-              }),
-              KitSettingLink('Regenerate',
-                      icon: null,
-                      busy: _busy,
-                  onTap: _busy ? null : () => _saveCharter(regenerate: true)),
+        // One paragraph, as web runs it: the two links follow its last word.
+        child: Text.rich(
+          TextSpan(
+            text: '“$charter”',
+            style: quote,
+            children: [
+              if (!inactive) ...[
+                const TextSpan(text: ' '),
+                _inline(KitSettingLink('Edit', icon: null, onTap: () {
+                  _controller.text = charter;
+                  setState(() => _editing = true);
+                })),
+                const TextSpan(text: ' '),
+                _inline(KitSettingLink('Regenerate',
+                    icon: null,
+                    busy: _busy,
+                    onTap:
+                        _busy ? null : () => _saveCharter(regenerate: true))),
+              ],
             ],
-          ],
+          ),
         ),
       );
     }
@@ -361,29 +357,23 @@ class _FolderRowState extends State<_FolderRow> {
         title: '${f.providerPath.isEmpty ? f.name : f.providerPath}'
             '${inactive ? ' · ${f.status}' : ''}',
         subtitle: '${f.docCount} ${f.docCount == 1 ? 'file' : 'files'}',
-        trailing: [
-          KitReadmeChip(f.readmeStatus),
-          if (!inactive)
-            KitWait(
+        trailing: [KitReadmeChip(f.readmeStatus)],
+        control: inactive
+            ? null
+            : KitWait(
               waitKey: WaitKey.orgScan(f.provider),
               // §6.1 State — Held: scanning or waiting, the control at
-              // `--held-opacity` (web's `.proc-cancel:disabled`, ruled again
-              // 2026-10-13, F-103). §6.5's icon button has no held look of
-              // its own, so the hold is drawn here, where the wait is.
+              // `--held-opacity` (web's `.proc-cancel:disabled`).
               builder: (context, wait) {
                 final held = widget.scanning || wait.left > 0;
-                return Opacity(
-                  opacity: held ? AppSpacing.heldOpacity : 1,
-                  child: KitIconButton(
-                    Icons.refresh,
-                    busy: widget.scanning && widget.scanningFolder == widget.folder.id,
-                    tooltip: 'Rescan this folder${waitSuffix(wait.left)}',
-                    onPressed: held ? null : widget.onRescan,
-                  ),
+                return KitFolderRescan(
+                  busy: widget.scanning &&
+                      widget.scanningFolder == widget.folder.id,
+                  tooltip: 'Rescan this folder${waitSuffix(wait.left)}',
+                  onPressed: held ? null : widget.onRescan,
                 );
               },
             ),
-        ],
         below: below,
       ),
     );

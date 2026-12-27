@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/widgets.dart';
 
 import '../../theme/app_radius.dart';
+import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import 'kit_d_parts.dart' show KitD;
 import 'kit_text.dart';
@@ -55,9 +56,9 @@ class KitCompareColumns extends StatelessWidget {
       );
 }
 
-/// `.cc-col` — one side: its [eyebrow] (mono 10 caps `.14em`, `--fg-muted`),
-/// its [stage], its [title] (sans 600 at `--fg`) and its [facts] (sans 13 at
-/// `--fg-muted`, 2 apart), 8 apart. No title while its record is unread.
+/// `.cc-col` — one side: its [eyebrow] (a label), its [stage], its [title]
+/// (sans 16/24 at 600 in `--fg`) and its [facts] (sans 13/24 in `--fg-muted`,
+/// 2 apart), 8 apart. No title while its record is unread.
 class KitCompareColumn extends StatelessWidget {
   final String eyebrow;
   final Widget stage;
@@ -79,20 +80,24 @@ class KitCompareColumn extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(eyebrow.toUpperCase(),
-            style: KitText.capsLabel(context,
-                fontSize: 10, letterSpacing: 0.14, color: t.fgMuted)),
+        Text(eyebrow, style: KitText.label(context)),
         const SizedBox(height: 8),
         stage,
         if (title != null) ...[
           const SizedBox(height: 8),
-          Text(title!, style: KitText.ui(context, weight: FontWeight.w600)),
+          Text(title!,
+              style: AppTheme.sans(
+                  fontSize: 16,
+                  height: 24 / 16,
+                  fontWeight: FontWeight.w600,
+                  color: t.fg)),
         ],
         if (facts.isNotEmpty) ...[
           const SizedBox(height: 8),
           for (var i = 0; i < facts.length; i++) ...[
             if (i > 0) const SizedBox(height: 2),
-            Text(facts[i], style: KitText.ui(context, color: t.fgMuted)),
+            Text(facts[i],
+                style: KitText.ui(context, height: 24, color: t.fgMuted)),
           ],
         ],
       ],
@@ -153,7 +158,7 @@ class KitCompareStage extends StatelessWidget {
           padding: const EdgeInsets.all(18),
           child: Text(s,
               textAlign: TextAlign.center,
-              style: KitText.ui(context, color: t.fgMuted)),
+              style: KitText.ui(context, height: 24, color: t.fgMuted)),
         );
     Widget? picture;
     if (url != null) {

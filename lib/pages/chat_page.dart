@@ -340,8 +340,10 @@ class _ChatPageState extends State<ChatPage> {
     for (final thread in ask.threads) {
       final label = _groupOf(thread.updatedAt);
       if (label != group) {
-        out.add(KitAskGroupLabel(label));
+        out.add(KitAskGroupLabel(label, first: group == null));
         group = label;
+      } else {
+        out.add(const SizedBox(height: 1));
       }
       out.add(_entry(context, ask, thread));
     }

@@ -50,7 +50,7 @@ void main() {
           ShelfFormFields(
               canBackfill: false, onCreated: (_) {}, create: _never));
       expect(find.text('Find sources that belong here'), findsNothing);
-      expect(find.text('WHAT BELONGS HERE?'), findsOneWidget);
+      expect(find.text('What belongs here?'), findsOneWidget);
     });
 
     testWidgets('write before move: nothing moves until create resolves',

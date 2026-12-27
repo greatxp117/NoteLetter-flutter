@@ -15,6 +15,7 @@ import 'package:flutter_app/models/newsletter.dart';
 import 'package:flutter_app/pages/letters/letter_reader.dart';
 import 'package:flutter_app/shared/dates.dart';
 import 'package:flutter_app/theme/app_theme.dart';
+import 'package:flutter_app/theme/tokens.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 import '../support/kit_bar.dart';
 
@@ -65,7 +66,7 @@ Widget _host(Newsletter n, Key Function(int) key) => SizedBox(
 /// font (Ahem) draws every glyph a full em wide.
 Future<void> _loadFonts() async {
   const faces = {
-    'Geist': ['Geist-Regular.ttf', 'Geist-Medium.ttf', 'Geist-SemiBold.ttf'],
+    'Geist': ['Geist-Variable.ttf'],
     'Geist Mono': ['GeistMono-Regular.ttf', 'GeistMono-Medium.ttf'],
     'Source Serif 4': [
       'SourceSerif4-Variable.ttf',
@@ -84,12 +85,10 @@ Future<void> _loadFonts() async {
   await icons.load();
 }
 
-/// A masthead line read back as words (the folio is set in caps, its ` · `
-/// on a no-break space).
-Finder _caps(String words) => find.byWidgetPredicate(
-  (w) =>
-      w is Text &&
-      (w.data ?? '').replaceAll('\u00a0', ' ') == words.toUpperCase(),
+/// A masthead line read back as words: the folio's ` · ` stands on a no-break
+/// space.
+Finder _line(String words) => find.byWidgetPredicate(
+  (w) => w is Text && (w.data ?? '').replaceAll('\u00a0', ' ') == words,
 );
 
 void main() {
@@ -139,7 +138,7 @@ void main() {
       ),
     );
     expect(find.byType(KitDBackControl), findsOneWidget);
-    expect(_caps('Letter · No. 3 · ${longDate(_at)}'), findsOneWidget);
+    expect(_line('Letter · No. 3 · ${longDate(_at)}'), findsOneWidget);
     expect(find.text('On Quiet Rooms'), findsOneWidget);
     expect(find.text('Three passages found each other today.'), findsOneWidget);
     final a = KitPageTools.instance.action!;
@@ -166,6 +165,61 @@ void main() {
     expect((sheet.decoration as BoxDecoration).border, isNotNull);
   });
 
+  testWidgets('Open in email stands with the others where a sheet covers the '
+      'tab bar that would hold it, and nowhere else', (tester) async {
+    final inAlso = find.descendant(
+      of: find.byType(KitSheetAlso),
+      matching: find.text('Open in email'),
+    );
+    for (final (width, sheet, stands) in [
+      (820.0, true, true),
+      (820.0, false, false),
+      (1280.0, true, false),
+    ]) {
+      await _pump(
+        tester,
+        LetterReaderView(
+          key: ValueKey('$width $sheet'),
+          letter: letter,
+          onBack: () {},
+          sheet: sheet,
+        ),
+        width: width,
+      );
+      if (width <= 1024) await dropSheet(tester);
+      expect(inAlso, stands ? findsOneWidget : findsNothing);
+      expect(find.text('Copy the letter'), findsOneWidget);
+    }
+  });
+
+  testWidgets('a letter from before the letterhead: its own sheet, with no '
+      'seal to say again what the page says', (tester) async {
+    await _pump(
+      tester,
+      LetterReaderView(letter: letter, onBack: () {}),
+      width: 390,
+    );
+    final paper = tester.widget<KitLetterSheet>(find.byType(KitLetterSheet));
+    expect(paper.sealText, isNull);
+    expect(
+      find.descendant(
+        of: find.byType(KitLetterSheet),
+        matching: find.byType(KitQuill),
+      ),
+      findsNothing,
+    );
+  });
+
+  test('a letter as it was emailed stands on the page’s day color, at any '
+      'hour', () {
+    // Its colors are inline and were written for a light page.
+    expect(
+      KitLetterPaper.documentFor(_lettered),
+      contains('background:#FCFBFA'),
+    );
+    expect(Tokens.light.bg.toARGB32(), 0xFFFCFBFA);
+  });
+
   testWidgets('a readings letter: its own folio and title, no lede', (
     tester,
   ) async {
@@ -185,7 +239,7 @@ void main() {
         onBack: () {},
       ),
     );
-    expect(_caps('The readings letter · ${longDate(_at)}'), findsOneWidget);
+    expect(_line('The readings letter · ${longDate(_at)}'), findsOneWidget);
     expect(find.text('Readings for ${longDate(_at)}'), findsOneWidget);
     final contents = find.byType(KitContents);
     expect(

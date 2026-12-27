@@ -3,8 +3,8 @@ import '../../models/document.dart';
 import '../../services/api.dart';
 import '../../services/api_service.dart';
 import '../../shared/cooldown.dart';
-import '../../theme/app_spacing.dart';
 import '../../widgets/kit/kit.dart';
+import 'reader_ui.dart';
 import 'supersession_confirm.dart';
 
 /// `screens/reader.md` §Source freshness — **Update from {Provider}, any time**
@@ -101,23 +101,19 @@ class _UpdateFromSourceBarState extends State<UpdateFromSourceBar> {
       builder: (context, wait) {
         final slot = kitRefusalSlot(wait, _error);
         return Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.s4),
+          padding: const EdgeInsets.only(bottom: 18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
               if (_queued)
-                Text(
+                ReaderNote(
                   'Update queued — this source is being re-imported from $name. Its content will refresh when processing finishes.',
-                  style: KitText.meta(context),
                 )
               else
-                Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 12,
-                  runSpacing: 8,
-                  children: [
-                    KitSyncSentence(doc: widget.doc, edited: widget.edited),
+                KitPanelBar(
+                  lead: KitSyncSentence(doc: widget.doc, edited: widget.edited),
+                  controls: [
                     KitButton.secondary(
                       _updating ? 'Queuing' : 'Update from $name',
                       wait: _updating ? 0 : wait.left,

@@ -1,7 +1,6 @@
 // KitTextField's value tracking (F-38, F-49). A TextField merges its style
-// over Material 3's `bodyLarge`, whose 0.5 letter-spacing leaks into any face
-// that does not pin its own — web's `.timefield input`, `.ss-input` and
-// `.sf-desc` all track at 0, so an unpinned face draws ~8% wider than web's.
+// over Material 3's `bodyLarge`, whose own 0.5 letter-spacing the app's theme
+// sets to 0: left in, a field's words draw ~8% wider than web's.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -22,13 +21,6 @@ void main() {
           ),
         ),
       ));
-      expect(Theme.of(tester.element(find.byType(KitTextField)))
-              .textTheme
-              .bodyLarge
-              ?.letterSpacing,
-          isNot(0),
-          reason: 'the leak this pins against must exist, or the test proves '
-              'nothing');
       final editable = tester.widget<EditableText>(find.byType(EditableText));
       expect(editable.style.letterSpacing, 0);
       final field = tester.widget<TextField>(find.byType(TextField));

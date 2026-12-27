@@ -33,7 +33,7 @@ void main() {
             title: 'Screenshot',
             sub: 'Taken 14 March',
             trail: 'For your review',
-            accent: true,
+            asks: true,
           ),
           const KitFlowSummary('Filed 46 · Waiting 9 · Passed over 1,229'),
           KitPhotoTile(photoId: 'q', load: () async => null, large: true, label: 'Taken on 14 March'),
@@ -69,9 +69,10 @@ void main() {
           await tester.pump(const Duration(milliseconds: 100));
         }
         expect(tester.takeException(), isNull);
-        expect(find.text('CAMERA ROLL · 2 OF 4'), findsOneWidget);
-        expect(find.text('CORRESPONDENCE · CAMERA ROLL'), findsOneWidget);
-        final frame = tester.getSize(find.byType(KitGround).first);
+        expect(find.text('Camera roll · 2 of 4'), findsOneWidget);
+        expect(find.text('Correspondence · Camera roll'), findsOneWidget);
+        final frame = tester.getSize(find.descendant(
+            of: find.byType(KitFlowFrame), matching: find.byType(ClipRRect)).first);
         if (size.width <= 680) {
           expect(frame.width, size.width, reason: 'the whole screen on a phone');
         } else {

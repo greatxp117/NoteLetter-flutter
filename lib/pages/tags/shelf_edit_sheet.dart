@@ -52,7 +52,7 @@ Future<void> showShelfEditSheet(
   final edit = ShelfEdit(shelf, context.read<TagsNotifier>(), create: create);
   return KitOverlaySheet.show(
     context,
-    icon: KitStackGlyph.icon,
+    icon: Icons.shelves,
     // The shelf's own mark, in the color being chosen: the one part of the
     // edit that is a look and not a sentence.
     lead: ListenableBuilder(
@@ -312,7 +312,7 @@ class _ShelfEditBodyState extends State<ShelfEditBody> {
           },
           child: KitSheetForm(
             children: [
-              KitDFieldRow(
+              KitDFieldRow.form(
                 label: 'Name',
                 top: 0,
                 child: KitTextField(
@@ -325,7 +325,7 @@ class _ShelfEditBodyState extends State<ShelfEditBody> {
                   enabled: !edit.busy,
                 ),
               ),
-              KitDFieldRow(
+              KitDFieldRow.form(
                 label: 'Description',
                 child: KitTextField(
                   key: const ValueKey('shelf-edit-description'),
@@ -340,7 +340,7 @@ class _ShelfEditBodyState extends State<ShelfEditBody> {
                   enabled: !edit.busy,
                 ),
               ),
-              KitDFieldRow(
+              KitDFieldRow.form(
                 label: 'Color',
                 child: ShelfSwatches(
                   selected: edit.color,
@@ -349,7 +349,7 @@ class _ShelfEditBodyState extends State<ShelfEditBody> {
                   onPick: (c) => edit.set(() => edit.color = c),
                 ),
               ),
-              KitDFieldRow(
+              KitDFieldRow.form(
                 label: 'Inside',
                 child: Align(
                   alignment: Alignment.centerLeft,
@@ -365,7 +365,7 @@ class _ShelfEditBodyState extends State<ShelfEditBody> {
                   ),
                 ),
               ),
-              KitDFieldRow(
+              KitDFieldRow.form(
                 label: 'Sub-shelves',
                 child: ShelfSubRows(
                   shelf: shelf,
@@ -374,8 +374,10 @@ class _ShelfEditBodyState extends State<ShelfEditBody> {
                   onNew: _newSubShelf,
                 ),
               ),
-              const KitDLabel('In your letter'),
+              const KitDLabel('In your letter', top: 24),
+              const SizedBox(height: 14),
               KitShelfLetter(
+                form: true,
                 mode: mode,
                 inheritedFrom:
                     edit.letterMode == null ? above?.from?.title : null,
@@ -384,6 +386,7 @@ class _ShelfEditBodyState extends State<ShelfEditBody> {
                 onMode: (m) => edit.set(() => edit.letterMode = m),
               ),
               ShelfAlso(
+                form: true,
                 shelf: shelf,
                 filedDirectly: widget.filedDirectly,
                 canBackfill: widget.canBackfill,

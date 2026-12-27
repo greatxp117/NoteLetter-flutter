@@ -13,8 +13,9 @@ import 'kit_wait.dart';
 
 /// `.heard` — the passage being heard, on a letter's player card between the
 /// transport and Speed (screens/letters.md §Listen, 5.123.0, ADR-315): a
-/// hairline, the passage's place in mono caps, its source, and the source's two
-/// buttons over one quiet line. With no [actions] it names the source alone.
+/// hairline, the passage's place as a label, its source in the serif's italic,
+/// and the source's two buttons over one quiet line. With no [actions] it names
+/// the source alone.
 class KitHeardPassage extends StatelessWidget {
   const KitHeardPassage({
     super.key,
@@ -44,18 +45,14 @@ class KitHeardPassage extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            place.toUpperCase(),
-            style: KitText.monoCaps(context, letterSpacing: 0.1),
+            place,
+            style: KitText.label(context, color: t.fgSubtle),
           ),
           const SizedBox(height: 5),
           Text(
             source,
-            style: KitText.lede(
-              context,
-              fontSize: 17,
-              height: 17 * 1.3,
-              color: t.fg,
-            ),
+            style:
+                KitText.aside(context, fontSize: 17, height: 1.3, color: t.fg),
           ),
           if (actions.isNotEmpty) ...[
             const SizedBox(height: 12),
@@ -114,7 +111,7 @@ class KitHeardAction extends StatelessWidget {
               height: 40,
               padding: const EdgeInsets.symmetric(horizontal: 14),
               decoration: BoxDecoration(
-                color: on ? t.accentSoft : t.surface,
+                color: on ? t.accentSoft : const Color(0x00000000),
                 borderRadius: BorderRadius.circular(999),
                 border: Border.all(
                   color: on ? t.accentChipBorder : t.borderStrong,
@@ -131,9 +128,8 @@ class KitHeardAction extends StatelessWidget {
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: KitText.ui(
-                        context,
-                      ).copyWith(fontSize: 14, height: 1, color: color),
+                      style: KitText.rowLabel(context,
+                          color: color, weight: FontWeight.w500, height: 1),
                     ),
                   ),
                   if (busy) KitBusyMark(size: 14, color: color),

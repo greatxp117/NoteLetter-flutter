@@ -14,6 +14,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:flutter_app/models/document.dart';
 import 'package:flutter_app/models/newsletter.dart';
 import 'package:flutter_app/models/newsletter_settings.dart';
 import 'package:flutter_app/models/scripture_newsletter_settings.dart';
@@ -25,6 +26,7 @@ import 'package:flutter_app/theme/tokens.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 
 import '../contract/letters_harness.dart';
+import '../support/kit_bar.dart';
 
 int _at(int y, int m, int d) => DateTime(y, m, d, 7).millisecondsSinceEpoch;
 
@@ -84,7 +86,7 @@ const _on = NewsletterSettings(
 /// The folio as the masthead draws it, read back as words.
 Finder _folio(String words) => find.byWidgetPredicate(
   (w) =>
-      w is Text && (w.data ?? '').replaceAll(' ', ' ') == words.toUpperCase(),
+      w is Text && (w.data ?? '').replaceAll(' ', ' ') == words,
 );
 
 Finder _inContents(String label) =>
@@ -243,7 +245,7 @@ void main() {
         settings: LettersSettings(_on),
       );
       expect(_folio('Letters · — letters · Daily at 8:00 AM'), findsOneWidget);
-      expect(find.text('THE LETTER'), findsOneWidget);
+      expect(find.text('The letter'), findsOneWidget);
       expect(find.byType(KitSkeletonLines), findsNWidgets(2));
       expect(find.text('No letters sent yet.'), findsNothing);
       expect(find.text('No letter yet'), findsNothing);
@@ -263,9 +265,8 @@ void main() {
       expect(find.text('No letters sent yet.'), findsNothing);
     });
 
-    testWidgets('a full window reads 30+ in the folio and the figures', (
-      tester,
-    ) async {
+    testWidgets('a full window reads 30+ in the folio, and in the figures a '
+        'phone\'s sheet carries', (tester) async {
       await pumpLetters(
         tester,
         LettersReads(
@@ -275,12 +276,71 @@ void main() {
           ],
         ),
         settings: LettersSettings(_on),
+        size: const Size(402, 874),
       );
       expect(
         _folio('Letters · 30+ letters · Daily at 8:00 AM'),
         findsOneWidget,
       );
+      await dropSheet(tester);
       expect(find.text('30+'), findsOneWidget);
+    });
+
+    testWidgets('delivery off: the folio says Paused, never a time', (
+      tester,
+    ) async {
+      await pumpLetters(
+        tester,
+        LettersReads(letters: [_no3()]),
+        settings: LettersSettings(
+          const NewsletterSettings(
+            enabled: false,
+            emailAddress: 'reader@example.com',
+          ),
+        ),
+      );
+      expect(_folio('Letters · 1 letter · Paused'), findsOneWidget);
+    });
+
+    // On a computer the page is one column: the folio says when the next letter
+    // comes and what is pinned for it follows the latest. A phone has both in
+    // the sheet its bar drops.
+    testWidgets('what is pinned follows the latest letter on a computer, and is '
+        'in a phone\'s sheet; Contents is the phone\'s', (tester) async {
+      final reads = LettersReads(
+        letters: [_no3()],
+        pinned: const [
+          Document(
+            id: 'p1',
+            userId: 'u1',
+            title: 'The Craft of Braising',
+            type: 'pdf',
+            status: DocumentStatus.complete,
+          ),
+        ],
+      );
+      final pin = find.byKey(const ValueKey('d-pin-p1'));
+      await pumpLetters(tester, reads, settings: LettersSettings(_on));
+      expect(find.byType(KitContents), findsNothing);
+      expect(pin, findsOneWidget);
+      final latest = tester
+          .getRect(find.byKey(const ValueKey('d-letters-latest')));
+      expect(tester.getTopLeft(pin).dy, greaterThan(latest.bottom));
+      expect(tester.getTopLeft(pin).dy,
+          lessThan(tester.getTopLeft(find.text('Sent')).dy));
+
+      await pumpLetters(
+        tester,
+        reads,
+        settings: LettersSettings(_on),
+        size: const Size(402, 874),
+      );
+      expect(pin.hitTestable(), findsNothing);
+      await dropSheet(tester);
+      expect(pin, findsOneWidget);
+      expect(tester.getTopLeft(pin).dy,
+          greaterThan(tester.getTopLeft(find.byType(KitContents)).dy));
+      expect(find.byType(KitContents), findsOneWidget);
     });
 
     // F-189 (1) · The readings letter's Off card in web's order
@@ -300,9 +360,9 @@ void main() {
         );
         final para = find.textContaining('Each morning the day’s Mass readings');
         final on = find.text('Turn on the readings letter');
-        final cap = find.text('WHAT IT CARRIES');
+        final cap = find.text('What it carries');
         final rows = [
-          for (final l in ['FIRST READING', 'RESPONSORIAL', 'GOSPEL']) find.text(l),
+          for (final l in ['First reading', 'Responsorial', 'Gospel']) find.text(l),
         ];
         expect(cap, findsOneWidget, reason: 'the caption web draws');
         for (final r in rows) {
@@ -335,7 +395,7 @@ void main() {
             reason: 'a sunken panel, not an ordinary card');
         expect(painted(rows[0], t.surface), isTrue,
             reason: 'the readings in their own bordered list on --surface');
-        expect(tester.widget<Text>(rows[2]).style?.color, t.accentText,
+        expect(tester.widget<Text>(rows[2]).style?.color, t.fg,
             reason: 'Gospel is the lead');
         expect(tester.widget<Text>(rows[0]).style?.color, t.fgSubtle);
       });
@@ -355,7 +415,9 @@ void main() {
           readings: const ScriptureNewsletterSettings(enabled: true),
         ),
         settings: LettersSettings(_on),
+        size: const Size(402, 874),
       );
+      await dropSheet(tester);
       final order = [
         'The latest letter',
         'The readings letter',
@@ -371,8 +433,8 @@ void main() {
       // The folio counts the DAILY records only.
       expect(_folio('Letters · 3 letters · Daily at 8:00 AM'), findsOneWidget);
       // The latest letter under its kicker, with ALL its passages.
-      expect(find.text('THE LETTER · NO. 3'), findsOneWidget);
-      expect(find.text('3 PASSAGES · ~3 MIN READ'), findsOneWidget);
+      expect(find.text('The letter · No. 3'), findsOneWidget);
+      expect(find.text('3 passages · ~3 min read'), findsOneWidget);
       expect(find.text('On Quiet Rooms'), findsWidgets);
       expect(find.text('The crowded pan'), findsOneWidget);
       expect(find.text('Love the questions'), findsOneWidget);
@@ -501,6 +563,10 @@ void main() {
           findsOneWidget,
           reason: 'the list stays under the sheet, not replaced by it');
       expect(KitPageTools.instance.action?.label, 'Open in email');
+      // It stands over the app and not inside the page, and is of the letters'
+      // color all the same.
+      expect(Tokens.of(tester.element(find.byType(LetterReaderView))).accent,
+          Tokens.forPart(AppPart.letters, dark: false).accent);
       await tester.tap(find.descendant(
           of: find.byType(LetterReaderView),
           matching: find.byType(KitDBackControl)));
@@ -522,7 +588,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('d-lrow-n1')));
       await lettersFrames(tester);
       expect(find.byType(LetterReaderView), findsNothing);
-      expect(find.text('NOTHING NEW'), findsOneWidget);
+      expect(find.text('Nothing new'), findsOneWidget);
     });
 
     for (final b in Brightness.values) {
@@ -553,17 +619,19 @@ void main() {
         // ≤700 the row keeps the number, the text, the date and the badge —
         // no figures.
         expect(find.text('3 passages · ~3 min'), findsNothing);
-        expect(find.text('DELIVERED'), findsOneWidget);
-        // The kicker's figures drop to their own line on a phone, trailing.
-        final kick = find.text('THE LETTER · NO. 3');
-        final figs = find.text('3 PASSAGES · ~3 MIN READ');
+        expect(find.text('Delivered'), findsOneWidget);
+        // The kicker's figures drop to their own line on a phone, under its
+        // first words.
+        final kick = find.text('The letter · No. 3');
+        final figs = find.text('3 passages · ~3 min read');
         expect(
           tester.getTopLeft(figs).dy,
           greaterThan(tester.getTopLeft(kick).dy),
         );
         // The latest letter is the compact card (§The compact letter): its
-        // figures end at the card's padding, inside the page's gutter.
-        expect(tester.getTopRight(figs).dx, closeTo(402 - 18 - 1 - 18, 1));
+        // words start at the card's padding, inside the page's gutter.
+        expect(tester.getTopLeft(figs).dx, tester.getTopLeft(kick).dx);
+        expect(tester.getTopLeft(kick).dx, closeTo(18 + 19, 1));
         // The send action is the tab bar's centre on a phone; the page
         // declares it.
         expect(KitPageTools.instance.action?.short, 'Send now');

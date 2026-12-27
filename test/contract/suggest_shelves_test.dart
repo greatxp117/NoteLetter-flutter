@@ -134,7 +134,7 @@ void main() {
               return _body('tags:approve');
             },
           ));
-      expect(find.text('WHAT DO YOU READ ABOUT?'), findsOneWidget);
+      expect(find.text('What do you read about?'), findsOneWidget);
       await tester.enterText(find.byKey(const ValueKey('suggest-purpose')),
           'cooking and nutrition');
       await tester.pump();
@@ -152,6 +152,43 @@ void main() {
       expect(sent!.length, 2);
       expect(closed, isTrue);
       expect(made!.length, 2);
+    });
+
+    testWidgets('its words and its buttons stand inside the sheet, clear of '
+        'its edges', (tester) async {
+      tester.view.physicalSize = const Size(402, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showSuggestShelvesSheet(context,
+                  canBackfill: true,
+                  suggest: (_) async => _body('tags:suggest-new-only')),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ));
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      void inside(Finder f) {
+        final r = tester.getRect(f);
+        expect(r.left, greaterThanOrEqualTo(16), reason: '$f');
+        expect(r.right, lessThanOrEqualTo(402 - 16), reason: '$f');
+      }
+
+      final field = find.byKey(const ValueKey('suggest-purpose'));
+      inside(find.text('What do you read about?'));
+      inside(field);
+      await tester.enterText(field, 'cooking and nutrition');
+      await tester.pump();
+      await tester.tap(find.widgetWithText(KitButton, 'Suggest shelves'));
+      await tester.pumpAndSettle();
+      inside(find.text('Find sources that belong on them'));
+      inside(find.widgetWithText(KitButton, 'Create 2 shelves'));
     });
 
     testWidgets('a refused create keeps the sheet open with its sentence',
@@ -212,7 +249,7 @@ void main() {
       final s = ShelfSuggestions(seed: 'food',
           suggest: (_) async => _body('tags:suggest-first-shelves'));
       await _pump(tester, ShelvesStep(s: s));
-      expect(find.textContaining('№ 03 · OF 04'), findsOneWidget);
+      expect(find.textContaining('№ 03 · of 04'), findsOneWidget);
       expect(find.textContaining('You can skip this'), findsOneWidget);
       await s.ask();
       await _pump(tester, ShelvesStep(s: s));

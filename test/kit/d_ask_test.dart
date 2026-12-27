@@ -240,7 +240,7 @@ void main() {
         testWidgets('a new conversation — ${size.width} $b', (tester) async {
           await _pump(tester,
               at: '/ask', service: _Ask(threads: _threads), size: size, b: b);
-          expect(_txt('ASK · GROUNDED IN YOUR LIBRARY'), findsOneWidget);
+          expect(_txt('Ask · Grounded in your library'), findsOneWidget);
           expect(find.text('Ask Your Library'), findsOneWidget);
           expect(
               find.text('Ask about what you’ve read — answers quote the '
@@ -278,7 +278,7 @@ void main() {
           shelves: const [
             Tag(id: 's1', userId: 'u1', title: 'Recipes', color: 'teal'),
           ]);
-      expect(_txt('ASK · GROUNDED IN ONE SHELF · RECIPES'),
+      expect(_txt('Ask · Grounded in one shelf · Recipes'),
           findsOneWidget);
       expect(find.text('Ask Recipes'), findsOneWidget);
       expect(
@@ -306,7 +306,7 @@ void main() {
         final folio = tester
             .widgetList<Text>(find.byType(Text))
             .map((t) => t.data ?? '')
-            .firstWhere((s) => s.startsWith('ASK · GROUNDED'));
+            .firstWhere((s) => s.startsWith('Ask · Grounded'));
         expect(folio, matches(RegExp(r'· \d{1,2}:\d\d [AP]M$')),
             reason: 'the clock today, after a no-break space');
         expect(find.descendant(of: find.byType(KitAskTitle), matching: find.text(_pasta)),
@@ -327,14 +327,14 @@ void main() {
             at: '/ask/thread/t1',
             service: _Ask(threads: _threads, messages: {'t1': _answered}),
             b: b);
-        expect(find.text('CONVERSATIONS'), findsOneWidget);
-        expect(find.text('TODAY'), findsOneWidget);
-        expect(find.text('EARLIER'), findsOneWidget);
+        expect(find.text('Conversations'), findsOneWidget);
+        expect(find.text('Today'), findsOneWidget);
+        expect(find.text('Earlier'), findsOneWidget);
         expect(
-            tester.getTopLeft(find.text('TODAY')).dy,
-            lessThan(tester.getTopLeft(find.text('EARLIER')).dy));
+            tester.getTopLeft(find.text('Today')).dy,
+            lessThan(tester.getTopLeft(find.text('Earlier')).dy));
         expect(find.byType(KitAskConvo), findsNWidgets(2));
-        expect(find.text('RECIPES'), findsOneWidget, reason: '§9.2 scope');
+        expect(find.text('Recipes'), findsOneWidget, reason: '§9.2 scope');
         // The open entry: the accent dot and the `title` weight.
         final dot = find.byKey(const ValueKey('ask-convo-dot'));
         expect(dot, findsOneWidget);
@@ -408,8 +408,8 @@ void main() {
               b: b);
           final t = _t(b);
           // The question: mono caps You over the serif `heading`.
-          expect(find.text('YOU'), findsOneWidget);
-          expect(find.text('YOUR LIBRARY'), findsOneWidget);
+          expect(find.text('You'), findsOneWidget);
+          expect(find.text('Your library'), findsOneWidget);
           final q = tester
               .widgetList<Text>(find.text(_pasta))
               .where((w) => w.style?.fontWeight == SerifRole.heading.weight(t))
@@ -453,7 +453,9 @@ void main() {
           final idx = tester.widget<Text>(find.descendant(
               of: find.byType(KitAskCitation).first,
               matching: find.text('1')));
-          expect(idx.style?.fontStyle, FontStyle.italic);
+          // `.cite .num`: the serif figure, upright.
+          expect(idx.style?.fontFamily, AppTheme.fontSerif);
+          expect(idx.style?.fontStyle, isNot(FontStyle.italic));
           expect(idx.style?.color, t.accentText);
           expect(idx.textAlign, TextAlign.right);
           expect(tester.takeException(), isNull);
@@ -500,7 +502,8 @@ void main() {
     });
 
     for (final b in Brightness.values) {
-      testWidgets('the note: one italic muted line, never §14 — $b',
+      testWidgets('the note: one muted line in the app\'s own voice, never '
+          '§14 — $b',
           (tester) async {
         await _pump(tester,
             at: '/ask/thread/t2',
@@ -508,7 +511,10 @@ void main() {
             size: _phone,
             b: b);
         final note = tester.widget<Text>(find.text(_note));
-        expect(note.style?.fontStyle, FontStyle.italic);
+        // `.ask-answer-note`: sans 13 on a 20 line, upright.
+        expect(note.style?.fontFamily, AppTheme.fontSans);
+        expect(note.style?.fontStyle, isNot(FontStyle.italic));
+        expect(note.style?.fontSize, 13);
         expect(note.style?.color, _t(b).fgMuted);
         expect(find.byType(KitFailureBlock), findsNothing);
         expect(find.byType(KitFailureInline), findsNothing);
@@ -807,8 +813,6 @@ void main() {
         size: _phone);
     final ground = find.byKey(const ValueKey('d-dock-ground'));
     expect(ground, findsOneWidget);
-    expect(find.descendant(of: ground, matching: find.byType(KitGround)),
-        findsOneWidget);
     expect(find.descendant(of: ground, matching: find.byType(BackdropFilter)),
         findsNothing);
     expect(
@@ -817,8 +821,8 @@ void main() {
                 .descendant(of: ground, matching: find.byType(ColoredBox))
                 .first)
             .color,
-        _t(Brightness.light).surface,
-        reason: 'the page is --surface; --bg drew a darker box');
+        _t(Brightness.light).bg,
+        reason: 'the page is --bg; any other ground draws a box');
     await _unmount(tester);
   });
 
@@ -840,13 +844,13 @@ void main() {
           findsOneWidget);
       expect(find.descendant(of: peek, matching: find.text('2')),
           findsOneWidget);
-      if (find.text('TODAY').hitTestable().evaluate().isEmpty) {
+      if (find.text('Today').hitTestable().evaluate().isEmpty) {
         await tester.tap(peek);
         await _settle(tester);
       }
       await tester.tap(find.text('Which recipes use steak?').hitTestable());
       await _settle(tester);
-      expect(find.text('TODAY').hitTestable(), findsNothing,
+      expect(find.text('Today').hitTestable(), findsNothing,
           reason: 'choosing an entry folds the sheet');
       await showBarLine(tester);
       expect(find.descendant(of: peek, matching: find.text('Which recipes use steak?')),
