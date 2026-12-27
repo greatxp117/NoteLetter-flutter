@@ -2,28 +2,28 @@
  * The app icon on iOS and Android, rendered from the drawings every client
  * renders (../NoteLetter-contracts/assets/app-icon/; the rule is
  * spec/features/app-icon.md). Nothing is drawn or coloured here:
- * test/contract/app_icon_test.dart holds the drawings to AppColors and to the
- * mark, and the committed files to the drawings.
+ * test/contract/app_icon_test.dart holds the drawings to the mark and the
+ * committed files to the drawings.
  *
  * Writes:
  *  - iOS: AppIcon.icon, the master as two layers with every system effect off,
  *    which Xcode must hold as a Runner resource. Given a bitmap, iOS 26 segments
- *    it and applies Liquid Glass: the weave and the pressed edge vanish and the
- *    quill turns a translucent pink. Seen on the 26.5 home screen; nothing else
- *    can show it. From this file Xcode also flattens the bitmaps every iOS below
+ *    it and applies Liquid Glass: the white quill turns a translucent pink. Seen
+ *    on the 26.5 home screen; nothing else can show it. From this file Xcode also flattens the bitmaps every iOS below
  *    26 reads (Any and Dark are the master, pixel for pixel). Tinted hides the
- *    cloth and swaps in the mono quill, as the handoff's tinted slot asks.
+ *    ground and swaps in the mono quill.
  *  - AppIcon.appiconset, the same art as one 1024 with no alpha channel (the App
  *    Store refuses alpha), the Dark slot on the same file and Tinted as gray +
  *    alpha. While AppIcon.icon exists Xcode 26+ compiles none of these. It is
  *    what a toolchain below Xcode 26 builds, and what `flutter build ipa` reads
  *    when it checks that the icon is not Flutter's placeholder.
- *  - Android legacy ic_launcher.png at mdpi–xxxhdpi, from the flat drawing
- *    (the weave cannot be seen below 512 px). A launcher below API 26 applies
- *    no mask, so these round their own corners, as the favicon does.
- *  - Android adaptive icon (API 26+): the cloth as a colour, the pressed quill
- *    as a vector in the safe zone, and the quill alone as the themed layer.
- *    Each layer's path, placement and fill are the drawing's, verbatim.
+ *  - Android legacy ic_launcher.png at mdpi–xxxhdpi. A launcher below API 26
+ *    applies no mask, so these round their own corners, as the favicon does.
+ *  - Android adaptive icon (API 26+): the ground as a colour, the quill and its
+ *    line as a vector with the quill in the safe zone, and the same in white as
+ *    the themed layer. Each shape's path, place and fill are the drawing's.
+ *  - assets/now-playing/app-icon.png, 512: the artwork the phone's player shows
+ *    for a source with no picture of its own.
  *
  * Rendered with headless Chromium, the same engine and the same Playwright
  * install the extension's icons come from:
@@ -45,11 +45,10 @@ const ART = resolve(ROOT, '../NoteLetter-contracts/assets/app-icon');
 const art = (name) => readFileSync(resolve(ART, name), 'utf8');
 
 const MASTER = art('noteletter-icon-1024.svg');
-const FLAT = art('noteletter-icon-flat.svg');
 const MONO = art('noteletter-icon-mono.svg');
 
-const CLOTH = /<rect[^>]* fill="(#[0-9A-Fa-f]{6})"/.exec(FLAT)?.[1];
-if (!CLOTH) throw new Error('noteletter-icon-flat.svg has no cloth; update this tool');
+const GROUND = /<rect[^>]* fill="(#[0-9A-Fa-f]{6})"/.exec(MASTER)?.[1];
+if (!GROUND) throw new Error('noteletter-icon-1024.svg has no ground; update this tool');
 
 const IOS = resolve(ROOT, 'ios/Runner/Assets.xcassets/AppIcon.appiconset');
 const RES = resolve(ROOT, 'android/app/src/main/res');
@@ -110,17 +109,17 @@ writeFileSync(resolve(IOS, 'Contents.json'), JSON.stringify({
 }, null, 2) + '\n');
 console.log('  ios AppIcon-1024.png (no alpha; any + dark), AppIcon-1024-tinted.png (gray + alpha)');
 
-// The layered icon: the same master, split where the handoff splits it. The first
+// The layered icon: the same master, the quill and its line over the ground. The first
 // group is the frontmost, and every effect is off so the system draws only the art.
 const ICON = resolve(ROOT, 'ios/Runner/AppIcon.icon');
 rmSync(ICON, { recursive: true, force: true });
 mkdirSync(resolve(ICON, 'Assets'), { recursive: true });
 const svgTag = MASTER.match(/<svg[^>]*>/)[0];
-const clothSvg = `${svgTag}${MASTER.match(/<rect[^>]*\/>/)[0]}${MASTER.match(/<path d="[^"]*"[^>]*\/>/)[0]}</svg>`;
-const quillSvg = `${svgTag}${[...MASTER.matchAll(/<path transform=[^>]*\/>/g)].map((m) => m[0]).join('')}</svg>`;
-const clothPng = resolve(ICON, 'Assets/cloth.png');
-writeFileSync(clothPng, await render(clothSvg, 1024));
-resave(clothPng, 'RGB');
+const [groundShape, ...quillShapes] = [...MASTER.matchAll(/<(?:rect|path) [^>]*\/>/g)].map((m) => m[0]);
+const groundPng = resolve(ICON, 'Assets/ground.png');
+writeFileSync(groundPng, await render(`${svgTag}${groundShape}</svg>`, 1024));
+resave(groundPng, 'RGB');
+const quillSvg = `${svgTag}${quillShapes.join('')}</svg>`;
 writeFileSync(resolve(ICON, 'Assets/quill.png'), await render(quillSvg, 1024));
 writeFileSync(resolve(ICON, 'Assets/quill-mono.png'), await render(MONO, 1024));
 const srgb = (hex) => `srgb:${[1, 3, 5]
@@ -133,7 +132,7 @@ const group = (layer) => ({
 });
 writeFileSync(resolve(ICON, 'icon.json'), JSON.stringify({
   'fill-specializations': [
-    { value: { solid: srgb(CLOTH) } },
+    { value: { solid: srgb(GROUND) } },
     { appearance: 'tinted', value: 'none' },
   ],
   groups: [
@@ -145,29 +144,36 @@ writeFileSync(resolve(ICON, 'icon.json'), JSON.stringify({
       ],
     }),
     group({
-      name: 'cloth',
-      'image-name': 'cloth.png',
+      name: 'ground',
+      'image-name': 'ground.png',
       'hidden-specializations': [{ appearance: 'tinted', value: true }],
     }),
   ],
   'supported-platforms': { squares: 'shared' },
 }, null, 2) + '\n');
-console.log('  ios AppIcon.icon (cloth + quill, no glass; tinted: the mono quill alone)');
+console.log('  ios AppIcon.icon (ground + quill, no glass; tinted: the mono quill alone)');
 
-// Android legacy: the flat drawing, rounded because no launcher will round it.
+// Android legacy: rounded, because no launcher will round it.
 for (const { dir, px } of ANDROID) {
   mkdirSync(resolve(RES, dir), { recursive: true });
-  writeFileSync(resolve(RES, dir, 'ic_launcher.png'), await render(FLAT, px, CORNER));
+  writeFileSync(resolve(RES, dir, 'ic_launcher.png'), await render(MASTER, px, CORNER));
   console.log(`  android ${dir}/ic_launcher.png ${px}px`);
 }
+// The player's artwork: the system rounds it, so it is full-bleed.
+const nowPlaying = resolve(ROOT, 'assets/now-playing/app-icon.png');
+writeFileSync(nowPlaying, await render(MASTER, 512));
+resave(nowPlaying, 'RGB');
+console.log('  assets/now-playing/app-icon.png 512px');
 await browser.close();
 
-/** A 108dp drawing's quill layers as VectorDrawable groups, in paint order. */
+/** A 108dp drawing as VectorDrawable shapes: the quill in its group, then its line as a path. */
 function vectorLayers(name) {
   const layers = [...art(name).matchAll(
     /<path transform="translate\(([-\d.]+) ([-\d.]+)\) scale\(([\d.]+)\)" fill="(#[0-9A-Fa-f]{6})" d="([^"]+)"\s*\/>/g)];
-  if (!layers.length) throw new Error(`${name} changed shape; update this tool`);
-  return layers.map(([, x, y, s, fill, d]) => `    <group
+  const rects = [...art(name).matchAll(
+    /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" fill="(#[0-9A-Fa-f]{6})"\/>/g)];
+  if (layers.length !== 1 || rects.length !== 1) throw new Error(`${name} changed shape; update this tool`);
+  return [...layers.map(([, x, y, s, fill, d]) => `    <group
         android:translateX="${x}"
         android:translateY="${y}"
         android:scaleX="${s}"
@@ -175,7 +181,9 @@ function vectorLayers(name) {
         <path
             android:fillColor="${fill}"
             android:pathData="${d}"/>
-    </group>`).join('\n');
+    </group>`), ...rects.map(([, x, y, w, h, fill]) => `    <path
+        android:fillColor="${fill}"
+        android:pathData="M${x} ${y}h${w}v${h}h-${w}z"/>`)].join('\n');
 }
 
 function vector(name) {
@@ -204,9 +212,9 @@ writeFileSync(resolve(RES, 'mipmap-anydpi-v26/ic_launcher.xml'),
 `);
 writeFileSync(resolve(RES, 'values/ic_launcher_background.xml'),
 `<?xml version="1.0" encoding="utf-8"?>
-<!-- Generated by tool/app_icons.mjs: the icon's cloth, brick-500. -->
+<!-- Generated by tool/app_icons.mjs: the icon's ground. -->
 <resources>
-    <color name="ic_launcher_background">${CLOTH}</color>
+    <color name="ic_launcher_background">${GROUND}</color>
 </resources>
 `);
 writeFileSync(resolve(RES, 'drawable/ic_launcher_foreground.xml'),

@@ -2,7 +2,7 @@
   "fill-specializations": [
     {
       "value": {
-        "solid": "srgb:0.61569,0.20784,0.17647,1.00000"
+        "solid": "srgb:0.63922,0.08627,0.12157,1.00000"
       }
     },
     {
@@ -41,8 +41,8 @@
       "layers": [
         {
           "glass": false,
-          "name": "cloth",
-          "image-name": "cloth.png",
+          "name": "ground",
+          "image-name": "ground.png",
           "hidden-specializations": [
             {
               "appearance": "tinted",

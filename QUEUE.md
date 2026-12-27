@@ -2726,7 +2726,7 @@ a new obligation on a finished screen is a new item.
 - device_test: none
 - shots: none
 - extra_gates: flutter test test/contract/app_icon_test.dart
-- notes: Taken out of order at Xavier's request: the icon is the handoff's first surface. No screen, so no pair; the proof is a home screen. A stub app holding the compiled catalog on the iOS 26.5 simulator showed a bitmap lose its weave and pressed edge to Liquid Glass and its quill turn pink, hence AppIcon.icon with every effect off. Every iOS below 26 reads bitmaps Xcode flattens from it: extracted from the .car, Any and Dark are the master pixel for pixel, Tinted a white quill on black. Not yet seen on Xavier's iPhone 12 (iOS 18.1.1) or on an Android launcher.
+- notes: Taken out of order at Xavier's request: the icon is the handoff's first surface. No screen, so no pair. Proven on the iOS 27.1 simulator's home screen with a stub app holding the compiled catalog: #A3161F and #FAFAF7 exact, no glass on the quill. A stub app holding the compiled catalog on the iOS 26.5 simulator showed a bitmap lose its weave and pressed edge to Liquid Glass and its quill turn pink, hence AppIcon.icon with every effect off. Every iOS below 26 reads bitmaps Xcode flattens from it: extracted from the .car, Any and Dark are the master pixel for pixel, Tinted a white quill on black. Not yet seen on Xavier's iPhone 12 (iOS 18.1.1) or on an Android launcher.
 
 ## F-177 · Echoes: a source's nearest passages in your other sources (5.83.0, ADR-255)
 - status: done 2026-11-09
@@ -3899,3 +3899,16 @@ a new obligation on a finished screen is a new item.
 - shots: none
 - extra_gates: the color table against web's theme.css (token_contrast_check --target flutter, its LOOK_OWED entry cleared); page line and menu quill against generated references from web's pageLine.js and navFlight.js, as ink_line.dart has the landing's; reduced motion
 - notes: Xavier 2026-12-26, of four rounds of looks: "I do like this, do one color ... just do a straight underline for the current tab on the tab bar, not the squiggle. Maybe you could even have a quill animate the underline and stay there. And I definitely like this version of Plum for dark mode much better, instead of trying to find a good gray or something." The phone's form may lead web where native wants it (ADR-309). A page's line must never widen the page: on web 11px of quill past the window's edge took the back swipe (kit §54). fn_scripture_lookup sends title null for every match, so the phone's verse search reads Untitled too (lib/pages/search/scripture_results.dart): name a match from the held library, as web does. A switch's knob is a pair with its track (kit §1.6): light on a track that is off, accentFg on one that is on; a white knob on a lit track was a blank pill on web for the first hour. A Roman numeral is the serif's at every size. The sign-in page's short rule and tick are gone. F-267's frames follow this.
+
+## F-270 · The app icon: a white quill on dark red, and the line it is writing (UI-only at 5.126.0)
+- status: done 2026-12-27
+- screen: none
+- route: none
+- spec: spec/features/app-icon.md
+- web: scripts/build-favicons.mjs; public/favicon.svg; tests/contract/brand-icons.test.js
+- flutter: tool/app_icons.mjs; test/contract/app_icon_test.dart; ios/Runner/AppIcon.icon/icon.json; assets/now-playing/app-icon.png; android/app/src/main/res/values/ic_launcher_background.xml
+- folds: none
+- device_test: none
+- shots: none
+- extra_gates: the compiled catalog on a simulator's home screen
+- notes: Xavier 2026-12-26: "I want it to be the dark red on white. The quill be white. And make the quill slightly smaller." Taken ahead of F-269 at his word. No screen, so no pair. Proven on the iOS 27.1 simulator's home screen with a stub app holding the compiled catalog: #A3161F and #FAFAF7 exact, no glass on the quill.
