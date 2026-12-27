@@ -3862,7 +3862,7 @@ a new obligation on a finished screen is a new item.
 - notes: Xavier 2026-12-25, on his iPhone: "This shelf view needs to be fixed to look a lot better ..." (the CHANGELOG has all of it). Flutter led (ADR-309); he approved the look the same day ("Yes, the cards are good now.") and web followed, `9e48f2f`, released 2026-12-25. The board under the covers and the ¶ passage tab over them came off the same day, on his look. device_run_test's *shelves List/Grid* case has its two RECENT assertions moved to the sheet's Order and has not been run on a simulator since.
 
 ## F-267 · Every committed frame again, both clients, in one batch: they predate the thicker type and the app's colors
-- status: blocked: the app's redesign in color, which changes every screen first (shown to Xavier 2026-12-25; his pick)
+- status: blocked: the app's redesign in color on the iPhone (F-269), which changes every screen first; web's half is live
 - screen: none
 - route: every screen
 - spec: spec/clients/flutter.md; spec/decisions/ADR-316-the-serif-is-thicker-in-seven-roles.md
@@ -3886,3 +3886,16 @@ a new obligation on a finished screen is a new item.
 - shots: none
 - extra_gates: none
 - notes: Xavier 2026-12-26: "the 'Your Librarian' section just opens to the 'Ask' page ... the actual chat bar should be a multiline text editor that expands as you type and seems to have a weird background currently". The bar did grow, under the keyboard: the dock cannot rise past its column's top, so its last lines and Send were covered on a phone. Proven in a widget test with a 336 keyboard; not yet seen on his iPhone.
+
+## F-269 · The app's colors: one plum ground, one bright color a page; the quill draws down the page and under the open tab; covers in their shelf's strong cloth (ADR-319, 5.126.0)
+- status: blocked: waits for Xavier's word on the look live on web (a visual change is ported once it is approved)
+- screen: none
+- route: every screen
+- spec: spec/decisions/ADR-319-one-color-and-one-line-of-ink.md; spec/design-tokens.md; spec/component-kit.md; spec/screens/library.md; spec/screens/sources.md; spec/screens/letters.md; spec/screens/study.md; spec/screens/search.md
+- web: src/styles/theme.css; src/shell/part.js; src/shell/NavPen.jsx; src/shell/navFlight.js; src/shared/pen.js; src/kit/d/pageLine.js; src/kit/d/PageLine.jsx; src/kit/d/PickRow.jsx; src/shared/shelfColor.js; src/shared/homeShelf.js; src/kit/d/Cover.jsx; src/kit/d/LetterCompact.jsx; src/kit/d/LetterFull.jsx; src/pages/LibraryHome.jsx; src/pages/SourcesBrowse.jsx; src/pages/ShelvesView.jsx; src/pages/LettersView.jsx; src/pages/letters/ReadingsLetter.jsx; src/pages/StudyView.jsx; src/pages/study/TodaySheet.jsx; src/pages/search/ScriptureResults.jsx
+- flutter: lib/theme/tokens.dart; lib/theme/app_colors.dart; lib/theme/app_theme.dart; lib/widgets/kit/kit_d_frame.dart; lib/widgets/kit/kit_nav.dart; lib/widgets/kit/kit_rail.dart; lib/widgets/kit/kit_d_covers.dart; lib/widgets/kit/kit_letter_compact.dart; lib/widgets/kit/kit_d_letters.dart; lib/widgets/kit/kit_d_home.dart; lib/widgets/kit/kit_d_library.dart; lib/widgets/kit/kit_d_shelves.dart; lib/widgets/kit/kit_d_study.dart; lib/pages/search/scripture_results.dart; lib/site/ink_line.dart
+- folds: 5.126.0
+- device_test: none
+- shots: none
+- extra_gates: the color table against web's theme.css (token_contrast_check --target flutter, its LOOK_OWED entry cleared); page line and menu quill against generated references from web's pageLine.js and navFlight.js, as ink_line.dart has the landing's; reduced motion
+- notes: Xavier 2026-12-26, of four rounds of looks: "I do like this, do one color ... just do a straight underline for the current tab on the tab bar, not the squiggle. Maybe you could even have a quill animate the underline and stay there. And I definitely like this version of Plum for dark mode much better, instead of trying to find a good gray or something." The phone's form may lead web where native wants it (ADR-309). A page's line must never widen the page: on web 11px of quill past the window's edge took the back swipe (kit §54). fn_scripture_lookup sends title null for every match, so the phone's verse search reads Untitled too (lib/pages/search/scripture_results.dart): name a match from the held library, as web does. A switch's knob is a pair with its track (kit §1.6): light on a track that is off, accentFg on one that is on; a white knob on a lit track was a blank pill on web for the first hour. A Roman numeral is the serif's at every size. The sign-in page's short rule and tick are gone. F-267's frames follow this.
