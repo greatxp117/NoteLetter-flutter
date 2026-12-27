@@ -484,6 +484,10 @@ void main() {
           findsOneWidget);
       expect(find.byType(KitStudyQuestions), findsNothing);
       expect(find.byType(KitStudyQuestionCard), findsNothing);
+      // Nor are they counted: not all of them are here.
+      expect(find.text('Answered', findRichText: true), findsOneWidget);
+      expect(find.textContaining(RegExp(r'\d+ of \d+'), findRichText: true),
+          findsNothing);
       await _unmount(tester);
     });
 

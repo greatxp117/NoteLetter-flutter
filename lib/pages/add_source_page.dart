@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../models/document.dart';
 import '../shared/chosen_shelves.dart';
 import '../shared/priority.dart';
+import '../shared/stalled.dart';
 import '../state/documents_notifier.dart';
 import '../state/tags_notifier.dart';
 import '../state/upload_notifier.dart';
@@ -90,6 +91,8 @@ class _AddSourcePageState extends State<AddSourcePage> {
         added.where((d) => d.status == DocumentStatus.complete).toList();
     final reading =
         added.where((d) => d.status != DocumentStatus.complete).toList();
+    // The rows on the way, or needing the reader.
+    final needs = reading.where(needsReader).length;
     final shelvesOf = kitShelfModel(tags.tags, docs.documents).shelvesOf;
 
     return KitDPage(
@@ -115,7 +118,8 @@ class _AddSourcePageState extends State<AddSourcePage> {
               const KitDLabel('Just added'),
               KitFigures(rows: [
                 ('Ready', kitThousands(ready.length)),
-                ('Being read', kitThousands(reading.length)),
+                ('Being read', kitThousands(reading.length - needs)),
+                if (needs > 0) ('Needs you', kitThousands(needs)),
               ]),
             ],
             KitSheetAlso(children: [

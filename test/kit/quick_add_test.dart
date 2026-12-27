@@ -526,6 +526,8 @@ void main() {
     expect(find.textContaining('That doesn’t look like a link NoteLetter can read'),
         findsOneWidget);
     expect(find.text('Error'), findsOneWidget);
+    // The words come back to be corrected, as a refused note's do.
+    expect(tester.widget<TextField>(_linkField).controller!.text, 'not a link');
   });
 
   group('Write a note (5.105.0, ADR-297, F-220; a capture since 5.114.0, F-239)', () {

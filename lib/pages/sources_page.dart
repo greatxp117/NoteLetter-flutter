@@ -10,6 +10,7 @@ import '../shared/chosen_shelves.dart';
 import '../shared/priority.dart';
 import '../shared/cloud_providers.dart';
 import '../shared/cloud_return.dart';
+import '../shared/stalled.dart';
 import '../shared/document_window.dart';
 import '../shared/local_flags.dart';
 import '../shared/shelf_tree.dart';
@@ -293,9 +294,7 @@ class _SourcesPageState extends State<SourcesPage> {
             d.status != DocumentStatus.complete || _justDone.containsKey(d.id))
         .toList();
     final incoming = docs.documents
-        .where((d) =>
-            d.status == DocumentStatus.processing ||
-            d.status == DocumentStatus.queued)
+        .where((d) => docPhase(d) == DocPhase.moving)
         .length;
 
     // INV-24 (ADR-071): a refused subscription hands this screen the same

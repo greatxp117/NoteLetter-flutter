@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/ask_thread.dart';
 import '../shared/trim_text.dart';
+import 'account_bound.dart';
 import 'sent_turn.dart';
 import '../shared/local_flags.dart';
 import '../services/api.dart';
@@ -26,7 +27,7 @@ import '../services/analytics.dart';
 /// A turn is ONE call — `fn_ask_turn`, not `fn_search_notes` — and it writes
 /// both messages server-side, so the transcript this screen shows is the one
 /// every other client will show.
-class ChatNotifier extends ChangeNotifier {
+class ChatNotifier extends ChangeNotifier with AccountBound {
   StreamSubscription<List<AskThread>>? _threadsSub;
   StreamSubscription<List<AskMessage>>? _messagesSub;
 
@@ -47,6 +48,13 @@ class ChatNotifier extends ChangeNotifier {
   /// record can arrive and the screen keeps the only record of what the reader
   /// did.
   _SentTurn? _sent;
+
+  /// The turn the screen is waiting on. It moves when a turn is sent and when
+  /// the reader leaves the conversation it was sent in, so an answer whose
+  /// number is an older one is nobody's here: it is in its own thread, and it
+  /// moves nobody.
+  int get turn => _turn;
+  int _turn = 0;
 
   /// A failure of the SUBSCRIPTIONS, which is a different sentence: the rail
   /// could not be read, as against a question that was refused (INV-24).
@@ -128,6 +136,38 @@ class ChatNotifier extends ChangeNotifier {
   String? entryError(String id) => _entryErrorId == id ? _entryError : null;
 
   ChatNotifier() {
+    start();
+  }
+
+  /// Idempotent, and called again each time the page opens: a refused list is
+  /// read again, and another reader starts with nothing of the last one's.
+  void start() {
+    if (anotherReader()) {
+      _threadsSub?.cancel();
+      _threadsSub = null;
+      _messagesSub?.cancel();
+      _messagesSub = null;
+      _threads = const [];
+      _loadingThreads = true;
+      _railError = null;
+      _activeId = null;
+      _messages = const [];
+      _messagesLoaded = false;
+      _threadError = null;
+      _sent = null;
+      _renamingId = null;
+      _entryErrorId = null;
+      _entryError = null;
+      notifyListeners();
+    }
+    if (_threadsSub == null) _listenThreads();
+  }
+
+  /// The §14.1 block's Try again, for the list.
+  void retryThreads() {
+    _loadingThreads = true;
+    _railError = null;
+    notifyListeners();
     _listenThreads();
   }
 
@@ -145,6 +185,9 @@ class ChatNotifier extends ChangeNotifier {
       // §14.3: a refused read carries no envelope of ours, so the sentence is
       // the one `describeSdkError` maps — never the plugin's bracketed code.
       onError: (Object e) {
+        // Dropped, so the next [start] reads again (as DocumentsNotifier's).
+        _threadsSub?.cancel();
+        _threadsSub = null;
         _loadingThreads = false;
         _railError = describeSdkError(e);
         notifyListeners();
@@ -165,10 +208,13 @@ class ChatNotifier extends ChangeNotifier {
   /// the searching state (`screens/ask.md` §States): a spinner over an answer
   /// the reader already has says the app is asking again, and it is not.
   void syncRoute({String? threadId, String? tagId}) {
-    if (_routeTagId != tagId) {
+    final rescoped = _routeTagId != tagId;
+    if (rescoped) {
       _routeTagId = tagId;
       scheduleMicrotask(notifyListeners);
     }
+    // A new conversation in another scope is another conversation.
+    if (threadId == null && rescoped) _dropTurn();
     if (_activeId == threadId) return;
     _activeId = threadId;
     // A turn belongs to the conversation it was asked in, so a navigation
@@ -178,9 +224,25 @@ class ChatNotifier extends ChangeNotifier {
     // screen for the moment between the navigation and the subscription's
     // first delivery: ADR-097's own gap, reopened by the fix for something
     // else. It is retired by its stored message, here as everywhere.
-    if (_sent?.threadId != threadId) _sent = null;
+    if (threadId == null || _sent?.threadId != threadId) _dropTurn();
     _subscribeMessages();
     scheduleMicrotask(notifyListeners);
+  }
+
+  void _dropTurn() {
+    _turn++;
+    _sent = null;
+  }
+
+  /// The reader left the page that sent [turn] before it was answered. A
+  /// refusal already on screen stays: it is the only record of the question.
+  void leaveTurn(int turn) {
+    if (turn != _turn || _sent?.error != null) return;
+    _dropTurn();
+    // Called as a page is taken down, which can be the app itself going.
+    scheduleMicrotask(() {
+      if (hasListeners) notifyListeners();
+    });
   }
 
   /// §14.1's retry for a transcript that could not be READ: the same
@@ -329,10 +391,10 @@ class ChatNotifier extends ChangeNotifier {
   /// Re-send the turn that is already on screen. It is not a draft, and
   /// putting it back in the composer would be the screen saying it was never
   /// asked (ADR-097).
-  Future<String?> retry() async {
+  Future<String?> retry({void Function(String message)? elsewhere}) async {
     final sent = _sent;
     if (sent == null || sent.error == null) return null;
-    return ask(sent.question);
+    return ask(sent.question, elsewhere: elsewhere);
   }
 
   /// One turn.
@@ -341,8 +403,10 @@ class ChatNotifier extends ChangeNotifier {
   /// screen is not already on — the screen navigates to it (ADR-101) — and
   /// null otherwise, including on a refusal. Write before you move (ADR-022):
   /// a URL naming a thread the server has not recorded is the rail pointing at
-  /// nothing.
-  Future<String?> ask(String text) async {
+  /// nothing. A turn the reader has left returns null, and its refusal goes to
+  /// [elsewhere]: it is said, and never drawn in another conversation.
+  Future<String?> ask(String text,
+      {void Function(String message)? elsewhere}) async {
     final question = trimText(text);
     if (question.isEmpty || searching) return null;
 
@@ -353,7 +417,16 @@ class ChatNotifier extends ChangeNotifier {
       if (m.role == AskRole.user && m.text == question) asked++;
     }
     _sent = _SentTurn(question: question, asked: asked);
+    final turn = ++_turn;
     notifyListeners();
+    void refuse(String message) {
+      if (turn != _turn) {
+        elsewhere?.call(message);
+        return;
+      }
+      _sent = _SentTurn(question: question, asked: asked, error: message);
+      notifyListeners();
+    }
 
     final Map<String, dynamic> data;
     try {
@@ -369,16 +442,15 @@ class ChatNotifier extends ChangeNotifier {
       );
     } on UnauthorizedException {
       await AuthService.instance.signOut();
-      _refuse(question, asked, 'Your session expired. Sign in again.');
+      refuse('Your session expired. Sign in again.');
       return null;
     } on ApiException catch (e) {
       // The server's sentence, verbatim (§14.2). Never pattern-matched into
       // copy of ours, and never dropped for a generic one.
-      _refuse(question, asked, e.message);
+      refuse(e.message);
       return null;
     } catch (_) {
-      _refuse(question, asked,
-          'Could not reach your library. Check your connection.');
+      refuse('Could not reach your library. Check your connection.');
       return null;
     }
 
@@ -398,11 +470,13 @@ class ChatNotifier extends ChangeNotifier {
     // turn that was RECORDED, never on a refusal (web AskView `nl-onboard-asked`).
     LocalFlags.markAsked();
 
+    if (turn != _turn) return null;
     final id = data['threadId'] as String?;
     // Remember which conversation this turn was recorded in, so the navigation
     // it is about to cause does not drop it (see [syncRoute]).
-    if (id != null && _sent?.question == question) {
-      _sent = _SentTurn(question: question, asked: _sent!.asked, threadId: id);
+    // Its stored message can arrive, and retire it, before the answer does.
+    if (id != null && _sent != null) {
+      _sent = _SentTurn(question: question, asked: asked, threadId: id);
     }
     // No clearing of the sent turn here. It is retired by its own stored
     // message arriving, not by the request settling — the two are different
@@ -411,11 +485,6 @@ class ChatNotifier extends ChangeNotifier {
     if (id != null && id != _activeId) return id;
     notifyListeners();
     return null;
-  }
-
-  void _refuse(String question, int asked, String message) {
-    _sent = _SentTurn(question: question, asked: asked, error: message);
-    notifyListeners();
   }
 
   @override

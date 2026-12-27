@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../models/document.dart';
 import '../services/firestore_service.dart';
 import '../services/error_text.dart';
+import 'account_bound.dart';
 
 /// The documents subscription itself (INV-02, `screens/library.md` §Data) —
 /// `List<Document>`, not the activity merge.
@@ -16,7 +17,7 @@ import '../services/error_text.dart';
 ///
 /// A screen that cannot supply a figure omits it rather than rendering a zero
 /// (`component-kit.md` §1.2). This exists so the figures stop being unsuppliable.
-class DocumentsNotifier extends ChangeNotifier {
+class DocumentsNotifier extends ChangeNotifier with AccountBound {
   List<Document> _documents = const [];
   bool _loading = true;
   StreamSubscription<List<Document>>? _sub;
@@ -45,6 +46,15 @@ class DocumentsNotifier extends ChangeNotifier {
 
   /// Idempotent — safe to call from every `initState` that needs the list.
   void start() {
+    if (anotherReader()) {
+      _sub?.cancel();
+      _sub = null;
+      _documents = const [];
+      _error = null;
+      _loading = true;
+      // After the build, which one caller's initState is part of.
+      scheduleMicrotask(notifyListeners);
+    }
     _sub ??= FirestoreService.instance.subscribeDocuments().listen((list) {
       _documents = list;
       _error = null;

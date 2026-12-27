@@ -8,6 +8,7 @@
 /// narration of its own transcript.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:audio_service/audio_service.dart';
@@ -49,6 +50,9 @@ class _Api implements HttpClientAdapter {
   @override
   void close({bool force = false}) {}
 }
+
+/// Lets what is already answered run.
+Future<void> _turn() => Future<void>.delayed(const Duration(milliseconds: 5));
 
 const _reelAudio = 'https://storage.test/audio/sources/reel1.mp3?sig';
 
@@ -505,6 +509,76 @@ void main() {
       expect(asked, 1);
       expect(np.error, listenLoadFailed);
       expect(np.playing, isFalse);
+    });
+
+    test('one failure reported twice is one failure: it plays on, and says '
+        'nothing', () async {
+      engine.length = const Duration(seconds: 120);
+      final fresh = Completer<String?>();
+      await np.start(NowPlayingItem(
+        kind: NowPlayingKind.source,
+        id: 'd1',
+        url: 'https://x.test/a.mp3',
+        title: 'A source',
+        refresh: () => fresh.future,
+      ));
+      engine.tick(const Duration(seconds: 40));
+      engine.fail();
+      engine.fail();
+      await _turn();
+      expect(np.error, isNull, reason: 'the fresh link is still on its way');
+      fresh.complete('https://x.test/b.mp3');
+      await _turn();
+      expect(engine.playing, isTrue);
+      expect(np.error, isNull);
+    });
+
+    test('a load that works takes the last failure\'s sentence with it',
+        () async {
+      engine.refuse.add('https://x.test/a.mp3');
+      final fresh = Completer<String?>();
+      final started = np.start(NowPlayingItem(
+        kind: NowPlayingKind.source,
+        id: 'd1',
+        url: 'https://x.test/a.mp3',
+        title: 'A source',
+        refresh: () => fresh.future,
+      ));
+      await _turn();
+      // Play pressed again while the fresh link is on its way: that load is
+      // refused as well, and then the link comes.
+      await np.resume();
+      expect(np.error, listenLoadFailed);
+      fresh.complete('https://x.test/b.mp3');
+      await started;
+      expect(engine.playing, isTrue);
+      expect(np.error, isNull);
+    });
+
+    test('moved while it loads: it starts where the reader moved it', () async {
+      engine.length = const Duration(seconds: 120);
+      final slow = engine.slow = Completer<void>();
+      final started = np.start(_letterItem(), at: 10);
+      await _turn();
+      await np.seek(60);
+      slow.complete();
+      await started;
+      expect(np.time, const Duration(seconds: 60));
+      expect(engine.position, const Duration(seconds: 60));
+      expect(engine.playing, isTrue);
+    });
+
+    test('paused while it loads: it does not start', () async {
+      final slow = engine.slow = Completer<void>();
+      final started = np.start(_letterItem());
+      await _turn();
+      await np.pause();
+      slow.complete();
+      await started;
+      expect(engine.playing, isFalse);
+      // Play still plays it.
+      await np.resume();
+      expect(engine.playing, isTrue);
     });
 
     test('a URL that lapses mid-play is asked for again at its position',

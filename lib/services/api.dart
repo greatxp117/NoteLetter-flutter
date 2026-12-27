@@ -274,6 +274,9 @@ class Api {
   /// server, `created_at` the request time. `fn_file_capture` files it as
   /// `documents/{id}` in the background, through `fn_ingest_url`'s own code.
   ///
+  /// [id] is the caller's, minted once for one shared link and sent again with
+  /// it, and [_writeCapture] reads what the answer means.
+  ///
   /// True when it landed. False when it must take [ingestUrl] instead: the
   /// rules refused it (a bare 403, which the endpoint turns into a sentence or
   /// files, 5.99.1), or no uid could be read from the token. Never for a
@@ -283,28 +286,43 @@ class Api {
   /// only when chosen ([AddWeight.captureFields]).
   Future<bool> captureLink(String id, String url, String type,
       {List<String>? tagIds, AddWeight weight = AddWeight.none}) async {
-    final token = await _http.tokenProvider();
+    final token = await _http.token();
     final uid = token == null ? null : tokenUid(token);
     if (uid == null) return false;
     Map<String, dynamic> str(String v) => {'stringValue': v};
-    return _http.commit({
+    return _writeCapture(id, uid, {
+      'user_id': str(uid),
+      'status': str('pending'),
+      'kind': str('link'),
+      'url': str(url),
+      'type': str(type),
+      if (tagIds != null && tagIds.isNotEmpty)
+        'tag_ids': {
+          'arrayValue': {'values': [for (final t in tagIds) str(t)]},
+        },
+      ...weight.captureFields,
+    });
+  }
+
+  /// The create on `captures/{id}`, for a link and for a note.
+  ///
+  /// A write can land and its answer be lost, so the same id is sent again and
+  /// "already exists" is landed (ADR-307 §8):
+  /// * true when it landed — "already exists" included, the earlier write;
+  /// * a 403 is read against `captures/{id}` first: the rules see a second
+  ///   create of a landed capture as an update. There and this reader's →
+  ///   true; not there → false;
+  /// * throws when it was not saved, or when that read failed — it says
+  ///   nothing either way, and guessing "not there" would file it twice.
+  Future<bool> _writeCapture(
+      String id, String uid, Map<String, dynamic> fields) async {
+    final landed = await _http.commit({
       'writes': [
         {
           'update': {
             'name': 'projects/noteletter-7a111/databases/(default)/documents/'
                 'captures/$id',
-            'fields': {
-              'user_id': str(uid),
-              'status': str('pending'),
-              'kind': str('link'),
-              'url': str(url),
-              'type': str(type),
-              if (tagIds != null && tagIds.isNotEmpty)
-                'tag_ids': {
-                  'arrayValue': {'values': [for (final t in tagIds) str(t)]},
-                },
-              ...weight.captureFields,
-            },
+            'fields': fields,
           },
           'currentDocument': {'exists': false},
           'updateTransforms': [
@@ -313,6 +331,10 @@ class Api {
         },
       ],
     });
+    if (landed) return true;
+    final there = await _http.readDocument('captures/$id');
+    final owner = there?['user_id'];
+    return owner is Map && owner['stringValue'] == uid;
   }
 
   /// A share sheet holding photos or a file wakes the endpoints its add may
@@ -593,43 +615,18 @@ class Api {
   /// `fn_add_note`'s own save, and answers on the capture.
   ///
   /// [id] is the caller's, minted once for these words and sent again with
-  /// them (ADR-307 §8): a write can land and its answer be lost, and a second
-  /// id would be a second note. So:
-  /// * true when it landed — "already exists" included, the earlier write;
-  /// * a 403 is read against `captures/{id}` first: the rules see a second
-  ///   create of a landed capture as an update. There and this reader's →
-  ///   true; not there → false;
-  /// * false with no uid to write under;
-  /// * throws when it was not saved, or when that read failed — it says
-  ///   nothing either way, and guessing "not there" would post the note twice.
+  /// them (ADR-307 §8), and what the answer means is [_writeCapture]'s. False
+  /// too with no uid to write under.
   ///
   /// False means [addNote] with the same words and shelves, which refuses in
   /// its own words or saves it (a note the rules hold too long — spaces
   /// around it, or emoji counted in UTF-16 units — can still be saved there).
   Future<bool> captureNote(String id, String text,
       {List<String>? tagIds}) async {
-    final token = await _http.tokenProvider();
+    final token = await _http.token();
     final uid = token == null ? null : tokenUid(token);
     if (uid == null) return false;
-    final landed = await _http.commit({
-      'writes': [
-        {
-          'update': {
-            'name': 'projects/noteletter-7a111/databases/(default)/documents/'
-                'captures/$id',
-            'fields': noteCaptureFields(uid, text, tagIds),
-          },
-          'currentDocument': {'exists': false},
-          'updateTransforms': [
-            {'fieldPath': 'created_at', 'setToServerValue': 'REQUEST_TIME'},
-          ],
-        },
-      ],
-    }, existsLanded: true);
-    if (landed) return true;
-    final there = await _http.readDocument('captures/$id');
-    final owner = there?['user_id'];
-    return owner is Map && owner['stringValue'] == uid;
+    return _writeCapture(id, uid, noteCaptureFields(uid, text, tagIds));
   }
 
   /// A note, filed on the shelves it is about. `tagIds` is sent only when

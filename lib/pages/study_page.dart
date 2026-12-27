@@ -196,7 +196,7 @@ class _StudyPageState extends State<StudyPage> {
     // until the sessions read answers; a refused read says nothing here (its
     // §14.1 block is in the column), neither that something waits nor that
     // nothing does (INV-24).
-    final newest = _sessions.isEmpty ? null : _sessions.first;
+    final newest = kitNewestMade(_sessions);
     final sessRead = _sessLoaded && _sessErr == null;
     final due = sessRead ? kitStudyDue(newest) : null;
     final quiet = sessRead && due == null && list.isNotEmpty;
@@ -411,7 +411,11 @@ class _StudyPageState extends State<StudyPage> {
       date: at == null ? '' : kitShortDay(at),
       time: at == null ? '' : kitClockTime(at),
       title: s.programTitle.isEmpty ? 'Study session' : s.programTitle,
-      parts: questions > 0
+      // Still being made: its questions are not all here to be counted, and
+      // its chip says so.
+      parts: s.status == 'generating'
+          ? const []
+          : questions > 0
           ? [
               '${s.newCount} new · ${s.reviewCount} '
                   '${s.reviewCount == 1 ? 'review' : 'reviews'}',

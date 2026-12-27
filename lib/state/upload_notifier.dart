@@ -244,7 +244,7 @@ class UploadNotifier extends ChangeNotifier {
           List<String>? tagIds,
           AddWeight weight = AddWeight.none}) async =>
       (await _link(rawUrl,
-              onRow: onRow, tagIds: tagIds, weight: weight, capture: false))
+              onRow: onRow, tagIds: tagIds, weight: weight))
           .rejection;
 
   /// [addUrl] for the share screen (F-123), which also says what was added:
@@ -254,19 +254,21 @@ class UploadNotifier extends ChangeNotifier {
   /// A shared link is a CAPTURE (5.99.0, ADR-292, F-212): written, so the
   /// sheet's *Added* waits on no function. The app's own Add link stays on
   /// the endpoint (`api/ingest.md` §What stays on the endpoints), as does a
-  /// playlist, whose count is the endpoint's answer.
+  /// playlist, whose count is the endpoint's answer. [captureId] is the share's
+  /// own ([mintCaptureId]), the same one each time it is pressed.
   Future<({String? rejection, String? note})> shareUrl(String rawUrl,
-          {void Function(String rowId)? onRow,
+          {required String captureId,
+          void Function(String rowId)? onRow,
           List<String>? tagIds,
           AddWeight weight = AddWeight.none}) =>
       _link(rawUrl,
-          onRow: onRow, tagIds: tagIds, weight: weight, capture: true);
+          onRow: onRow, tagIds: tagIds, weight: weight, captureId: captureId);
 
   Future<({String? rejection, String? note})> _link(String rawUrl,
       {void Function(String rowId)? onRow,
       List<String>? tagIds,
       AddWeight weight = AddWeight.none,
-      required bool capture}) async {
+      String? captureId}) async {
     if (rawUrl.trim().isEmpty) return (rejection: null, note: null);
     final shelves = List<String>.of(tagIds ?? const []);
 
@@ -295,8 +297,8 @@ class UploadNotifier extends ChangeNotifier {
     _files.add(file);
     onRow?.call(file.id);
     notifyListeners();
-    if (capture && type != 'youtube_playlist') {
-      await _captureUrl(file, url, type, shelves, weight);
+    if (captureId != null && type != 'youtube_playlist') {
+      await _captureUrl(captureId, file, url, type, shelves, weight);
     } else {
       await _ingestUrl(file, url, type, shelves, weight);
     }
@@ -383,10 +385,9 @@ class UploadNotifier extends ChangeNotifier {
   /// on-screen channel yet, F-213). A rules refusal (a bare 403) takes the
   /// endpoint instead (5.99.1, ADR-292 addendum 1); offline and a 5xx fail the
   /// row as the endpoint's would, so the sheet keeps its retry.
-  Future<void> _captureUrl(UploadFile file, String url, String type,
+  Future<void> _captureUrl(String id, UploadFile file, String url, String type,
       List<String> tagIds, AddWeight weight) async {
     Analytics.track('capture_started', {'surface': 'url'});
-    final id = mintCaptureId();
     try {
       _patch(file.id, status: UploadStatus.uploading, progress: 0.5);
       if (!await Api.instance

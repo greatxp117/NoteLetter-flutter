@@ -18,6 +18,7 @@ import '../state/upload_notifier.dart';
 import '../theme/app_spacing.dart';
 import '../theme/tokens.dart';
 import '../widgets/add_shelves.dart';
+import '../widgets/app_toast.dart';
 import '../widgets/kit/kit.dart';
 
 /// **Add to NoteLetter** (`/share`, F-123) — Android's share sheet: what
@@ -125,6 +126,14 @@ class _SharePageState extends State<SharePage> {
     super.dispose();
   }
 
+  /// Which share is on screen. An add answers for the one it was pressed on:
+  /// a second share can arrive while the first is still being added.
+  int _share = 0;
+
+  /// This share's capture, minted at its first press and kept for the next
+  /// ([Api.captureLink]).
+  String? _captureId;
+
   /// A new share replaces the one on screen: its outcome starts over.
   void _reset() {
     if (!mounted) return;
@@ -132,8 +141,10 @@ class _SharePageState extends State<SharePage> {
     // Whatever the last add is still doing: it holds its own copy of the row.
     _chosen.clear();
     _weighed.clear();
-    if (_busy) return;
+    _share++;
+    _captureId = null;
     setState(() {
+      _busy = false;
       _done = false;
       _error = null;
       _success = null;
@@ -141,7 +152,8 @@ class _SharePageState extends State<SharePage> {
     });
   }
 
-  Future<void> _run(Future<String?> Function() request) async {
+  Future<void> _run(Future<String?> Function(int share) request) async {
+    final share = _share;
     setState(() {
       _busy = true;
       _error = null;
@@ -149,13 +161,18 @@ class _SharePageState extends State<SharePage> {
     String? success;
     String? error;
     try {
-      success = await request();
+      success = await request(share);
     } on ShareReadException catch (e) {
       error = e.message;
     } on _Refused catch (e) {
       error = e.message;
     }
     if (!mounted) return;
+    if (share != _share) {
+      // Another share is on screen: this one's refusal is not its line.
+      if (error != null) AppToast.show(context, error, type: ToastType.error);
+      return;
+    }
     setState(() {
       _busy = false;
       _error = error;
@@ -165,28 +182,30 @@ class _SharePageState extends State<SharePage> {
   }
 
   /// iOS's `finish`: the success line, then the sheet closes 0.8 s later.
-  Future<void> _finish() async {
+  Future<void> _finish(int share) async {
     await Future<void>.delayed(const Duration(milliseconds: 800));
-    if (mounted) _intake.close();
+    if (mounted && share == _share) _intake.close();
   }
 
-  Future<void> _addLink(SharedLink link) => _run(() async {
-    final r = await context
-        .read<UploadNotifier>()
-        .shareUrl(link.url, tagIds: _chosen.ids, weight: _weighed.weight);
+  Future<void> _addLink(SharedLink link) => _run((share) async {
+    final r = await context.read<UploadNotifier>().shareUrl(link.url,
+        captureId: _captureId ??= mintCaptureId(),
+        tagIds: _chosen.ids,
+        weight: _weighed.weight);
     final rejection = r.rejection;
     if (rejection != null) throw _Refused(rejection);
     // A playlist is one success said with its measured count; its
     // sentences cannot be read in 0.8 s, so the sheet stays (4.114.0).
     if (r.note != null) return r.note;
-    _finish();
+    _finish(share);
     return SharePage.linkAdded;
   });
 
-  Future<void> _uploadPhotos(SharedImages set) => _run(() async {
+  Future<void> _uploadPhotos(SharedImages set) => _run((share) async {
     final uploads = context.read<UploadNotifier>();
     final tagIds = _chosen.ids;
     final weight = _weighed.weight;
+    final title = _setTitle.text.trim();
     final images =
         <({String name, int size, Uint8List bytes, String mimeType})>[];
     for (final im in set.items) {
@@ -204,7 +223,6 @@ class _SharePageState extends State<SharePage> {
         mimeType: im.mimeType.isEmpty ? 'image/jpeg' : im.mimeType,
       ));
     }
-    final title = _setTitle.text.trim();
     final rowId = await uploads.addImageSet(
       images,
       title: title.isEmpty ? null : title,
@@ -212,11 +230,11 @@ class _SharePageState extends State<SharePage> {
       weight: weight,
     );
     _rowOutcome(uploads, rowId);
-    _finish();
+    _finish(share);
     return SharePage.photosUploaded(images.length);
   });
 
-  Future<void> _uploadFile(SharedFile f) => _run(() async {
+  Future<void> _uploadFile(SharedFile f) => _run((share) async {
     final uploads = context.read<UploadNotifier>();
     final tagIds = _chosen.ids;
     final weight = _weighed.weight;
@@ -233,7 +251,7 @@ class _SharePageState extends State<SharePage> {
       weight: weight,
     );
     _rowOutcome(uploads, rowId);
-    _finish();
+    _finish(share);
     return SharePage.fileUploaded(f.item.name);
   });
 

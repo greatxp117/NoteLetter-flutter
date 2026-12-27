@@ -86,7 +86,8 @@ class _SupportPageState extends State<SupportPage> {
     // Held for a cooldown's wait (4.107.0, ADR-140); the text stays.
     if (Cooldowns.instance.waiting(WaitKey.supportSend())) return;
     final notifier = context.read<SupportNotifier>();
-    final ok = await notifier.send(_controller.text, route: widget.fromRoute);
+    final sent = _controller.text;
+    final ok = await notifier.send(sent, route: widget.fromRoute);
     // That a message was sent. NEVER the message — it is the reader writing to
     // a human about their own library (INV-22, INV-25b). On the accepted path
     // only: a refused send is a `request_failed`, and counting it here too would
@@ -95,8 +96,9 @@ class _SupportPageState extends State<SupportPage> {
     // Write BEFORE you move (ADR-022): the box clears only once the endpoint
     // has accepted the message. On a 400/429 the text stays, which is the whole
     // point — this is the one screen where losing what the user typed is
-    // unforgivable.
-    if (ok) _controller.clear();
+    // unforgivable. And only what was sent leaves it: the box stays open while
+    // the message goes.
+    if (ok && mounted && _controller.text == sent) _controller.clear();
   }
 
   /// A new message brings the page's own scroller to its end — the composer
@@ -219,6 +221,7 @@ class _SupportPageState extends State<SupportPage> {
       return KitFailureBlock(
         sentence: 'Your support thread could not be read.',
         detail: support.subError!,
+        onRetry: support.retry,
       );
     }
     if (messages.isEmpty) {

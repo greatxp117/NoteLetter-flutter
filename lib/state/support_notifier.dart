@@ -8,6 +8,7 @@ import '../services/api_service.dart';
 import '../services/firestore_service.dart';
 import '../shared/trim_text.dart';
 import '../services/error_text.dart';
+import 'account_bound.dart';
 
 /// The support conversation (4.18.0, ADR-054; `spec/screens/support.md`).
 ///
@@ -20,7 +21,7 @@ import '../services/error_text.dart';
 /// [start] is idempotent and lazy — nothing touches Firestore until something
 /// asks. That keeps the widget tree constructible in a plain widget test, where
 /// there is no Firebase app at all.
-class SupportNotifier extends ChangeNotifier {
+class SupportNotifier extends ChangeNotifier with AccountBound {
   SupportThread? _thread;
   List<SupportMessage> _messages = const [];
   bool _loading = true;
@@ -52,6 +53,15 @@ class SupportNotifier extends ChangeNotifier {
   bool get awaitingAnswer => _thread?.awaitingAnswer ?? false;
 
   void start() {
+    if (anotherReader()) {
+      _drop();
+      _thread = null;
+      _messages = const [];
+      _loading = true;
+      _error = null;
+      _subError = null;
+      notifyListeners();
+    }
     // INV-24 (ADR-071): "Nothing sent yet" is the empty state a failed thread
     // read used to produce — on the one screen whose whole purpose is that the
     // reader can reach a person.
@@ -63,6 +73,8 @@ class SupportNotifier extends ChangeNotifier {
         notifyListeners();
       },
       onError: (e) {
+        _threadSub?.cancel();
+        _threadSub = null;
         _subError = describeSdkError(e);
         _loading = false;
         notifyListeners();
@@ -75,10 +87,28 @@ class SupportNotifier extends ChangeNotifier {
         notifyListeners();
       },
       onError: (e) {
+        _messageSub?.cancel();
+        _messageSub = null;
         _subError = describeSdkError(e);
         notifyListeners();
       },
     );
+  }
+
+  void _drop() {
+    _threadSub?.cancel();
+    _threadSub = null;
+    _messageSub?.cancel();
+    _messageSub = null;
+  }
+
+  /// The §14.1 block's Try again: both read again from the top.
+  void retry() {
+    _drop();
+    _loading = true;
+    _subError = null;
+    notifyListeners();
+    start();
   }
 
   /// Opening the screen marks it read — once a VISIT (the page guards that,

@@ -8,6 +8,8 @@ import '../models/import_job.dart';
 import '../models/organization_suggestion.dart';
 import '../services/error_text.dart';
 import '../services/firestore_service.dart';
+import '../shared/stalled.dart';
+import 'account_bound.dart';
 
 /// The subscriptions' own limit. At it, a figure is `500+` — the query returned
 /// all it was allowed to, not all there is (`screens/review.md` §Data).
@@ -21,9 +23,7 @@ const reviewReadLimit = 500;
 /// would be inventing a failure.
 bool sourceNeedsReview(Document d, DateTime now) {
   if (d.reviewDismissedAt != null) return false;
-  return d.status == DocumentStatus.error ||
-      d.status == DocumentStatus.skipped ||
-      d.isStalled(now);
+  return needsReader(d, now);
 }
 
 /// One subscription's state: what it last delivered, whether it has answered
@@ -135,7 +135,7 @@ typedef InboxOpen<T> = Stream<List<T>> Function();
 /// rail's attention count and the page both read this notifier, held once
 /// above the app, so the number in the rail and the rows on the page cannot
 /// disagree. Mirrors the reference's `useReviewInbox`.
-class ReviewInbox extends ChangeNotifier {
+class ReviewInbox extends ChangeNotifier with AccountBound {
   final InboxOpen<Document> _openDocs;
   final InboxOpen<ImportJob> _openHolds;
   final InboxOpen<OrganizationSuggestion> _openSuggestions;
@@ -163,7 +163,9 @@ class ReviewInbox extends ChangeNotifier {
   InboxPart<ImportJob> _holds = const InboxPart();
   InboxPart<OrganizationSuggestion> _suggestions = const InboxPart();
   InboxPart<BackgroundTask> _tasks = const InboxPart();
-  final List<StreamSubscription> _subs = [];
+
+  /// The four, by part. A refused one is dropped, so [start] opens it again.
+  final Map<String, StreamSubscription> _subs = {};
   Timer? _tick;
   InboxView? _view;
 
@@ -180,41 +182,49 @@ class ReviewInbox extends ChangeNotifier {
     notifyListeners();
   }
 
-  StreamSubscription _listen<T>(
-          InboxOpen<T> open, void Function(InboxPart<T>) set) =>
-      open().listen(
-        (list) {
-          set(InboxPart(data: list, loaded: true));
-          _changed();
-        },
-        // A refused listener is not retried by Firestore: the part keeps no
-        // rows and says why, and [retry] opens all four again.
-        onError: (Object e) {
-          set(InboxPart(loaded: true, error: describeSdkError(e)));
-          _changed();
-        },
-      );
+  void _listen<T>(
+      String part, InboxOpen<T> open, void Function(InboxPart<T>) set) {
+    _subs[part] ??= open().listen(
+      (list) {
+        set(InboxPart(data: list, loaded: true));
+        _changed();
+      },
+      // A refused listener is not retried by Firestore: the part keeps no
+      // rows and says why, and [retry] opens all four again.
+      onError: (Object e) {
+        _subs.remove(part)?.cancel();
+        set(InboxPart(loaded: true, error: describeSdkError(e)));
+        _changed();
+      },
+    );
+  }
 
   /// Idempotent — the rail calls it on every screen.
   void start() {
-    if (_subs.isNotEmpty) return;
-    _subs
-      ..add(_listen<Document>(_openDocs, (p) => _docs = p))
-      ..add(_listen<ImportJob>(_openHolds, (p) => _holds = p))
-      ..add(_listen<OrganizationSuggestion>(
-          _openSuggestions, (p) => _suggestions = p))
-      ..add(_listen<BackgroundTask>(_openTasks, (p) => _tasks = p));
+    if (anotherReader()) {
+      _forget();
+      _changed();
+    }
+    _listen<Document>('docs', _openDocs, (p) => _docs = p);
+    _listen<ImportJob>('holds', _openHolds, (p) => _holds = p);
+    _listen<OrganizationSuggestion>(
+        'suggestions', _openSuggestions, (p) => _suggestions = p);
+    _listen<BackgroundTask>('tasks', _openTasks, (p) => _tasks = p);
   }
 
   /// The §14.1 block's Try again: tears the four down and opens them again.
   void retry() {
+    _forget();
+    _changed();
+    start();
+  }
+
+  void _forget() {
     _cancel();
     _docs = const InboxPart();
     _holds = const InboxPart();
     _suggestions = const InboxPart();
     _tasks = const InboxPart();
-    _changed();
-    start();
   }
 
   /// A stalled row crosses its threshold with NO Firestore write, so nothing
@@ -238,7 +248,7 @@ class ReviewInbox extends ChangeNotifier {
   }
 
   void _cancel() {
-    for (final s in _subs) {
+    for (final s in _subs.values) {
       s.cancel();
     }
     _subs.clear();

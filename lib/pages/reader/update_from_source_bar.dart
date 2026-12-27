@@ -46,6 +46,17 @@ class _UpdateFromSourceBarState extends State<UpdateFromSourceBar> {
 
   String? get _provider => widget.doc.sourceIntegration?['provider'] as String?;
 
+  /// The run this bar queued has moved the document: from here its status says
+  /// the rest, and a settled source is offered its update again.
+  @override
+  void didUpdateWidget(UpdateFromSourceBar old) {
+    super.didUpdateWidget(old);
+    if (old.doc.status != widget.doc.status ||
+        old.doc.processedAt != widget.doc.processedAt) {
+      _queued = false;
+    }
+  }
+
   Future<void> _update() async {
     setState(() {
       _updating = true;

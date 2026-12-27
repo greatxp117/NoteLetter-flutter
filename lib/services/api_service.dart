@@ -2,6 +2,7 @@ import 'dart:convert' show jsonDecode;
 import 'dart:io' show HttpClient, Platform;
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuthException;
 
 import 'resumable_upload.dart';
 import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
@@ -145,6 +146,16 @@ class ApiService {
   /// INV-01 token source. Overridden by the conformance harness.
   TokenProvider tokenProvider = () => AuthService.instance.getIdToken();
 
+  /// [tokenProvider], for a caller that reads the token itself: a failure is
+  /// the [ApiException] the request would have met.
+  Future<String?> token() async {
+    try {
+      return await tokenProvider();
+    } catch (e) {
+      throw _handle(_tokenRefused(RequestOptions(), e));
+    }
+  }
+
   /// Test seam: inject a Dio adapter that captures the outgoing request and
   /// returns a canned response, so a suite can assert request construction —
   /// or answer with a real status and body — without touching the network.
@@ -241,17 +252,16 @@ class ApiService {
   /// the same save to its endpoint, which says why or files it (5.99.1,
   /// ADR-292 addendum 1). Offline, a 401 and a 5xx throw as any request does.
   ///
-  /// [existsLanded] (a note, 5.114.0, ADR-307 §8): the id is reused while the
-  /// same words are sent again, so "already exists" — 409 `ALREADY_EXISTS`,
-  /// or a precondition failure — is the earlier write having landed.
-  Future<bool> commit(Map<String, dynamic> body,
-      {bool existsLanded = false}) async {
+  /// The id is reused while the same thing is sent again (ADR-307 §8), so
+  /// "already exists" — 409 `ALREADY_EXISTS`, or a precondition failure — is
+  /// the earlier write having landed.
+  Future<bool> commit(Map<String, dynamic> body) async {
     try {
       await _client.post('$firestoreDocuments:commit', data: body);
       return true;
     } on DioException catch (e) {
       if (e.response?.statusCode == 403) return false;
-      if (existsLanded && _alreadyThere(e)) return true;
+      if (_alreadyThere(e)) return true;
       throw _handle(e);
     }
   }
@@ -523,10 +533,42 @@ class _AuthInterceptor extends Interceptor {
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
-    final token = await ApiService.instance.tokenProvider();
+    final String? token;
+    try {
+      token = await ApiService.instance.tokenProvider();
+    } catch (e) {
+      // Answered, never thrown: a throw here leaves the handler open, so the
+      // request is not sent, no timeout applies, and the caller waits for good.
+      handler.reject(_tokenRefused(options, e), true);
+      return;
+    }
     if (token != null) {
       options.headers['Authorization'] = 'Bearer $token';
     }
     handler.next(options);
   }
 }
+
+/// Firebase's codes for a session that is over. Any other failure to fetch a
+/// token is the connection it is fetched over.
+const _sessionOver = {
+  'user-token-expired',
+  'user-token-revoked',
+  'user-disabled',
+  'user-not-found',
+  'invalid-user-token',
+};
+
+/// A sign-in token that could not be fetched, as the answer the request would
+/// have had: a 401 when the session is over, a failed connection otherwise.
+DioException _tokenRefused(RequestOptions options, Object e) =>
+    e is FirebaseAuthException && _sessionOver.contains(e.code)
+        ? DioException(
+            requestOptions: options,
+            type: DioExceptionType.badResponse,
+            response: Response<dynamic>(requestOptions: options, statusCode: 401),
+            error: e)
+        : DioException(
+            requestOptions: options,
+            type: DioExceptionType.connectionError,
+            error: e);

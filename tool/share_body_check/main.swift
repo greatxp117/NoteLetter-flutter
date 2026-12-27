@@ -66,6 +66,29 @@ func expect(_ ok: Bool, _ what: String) {
     expect(APIClient.sent.last?.body["url"] as? String == "example.com/b", "with the link as shared")
     APIClient.commitLands = true
 
+    // A link files once however often it is pressed (INV-45, F-271): the write
+    // landed, its answer was lost, and the reader pressed again.
+    func sentId() -> String {
+        let write = (APIClient.commits.last!["writes"] as? [[String: Any]])?.first
+        return String(((write?["update"] as? [String: Any])?["name"] as? String ?? "").split(separator: "/").last ?? "")
+    }
+    APIClient.answerLost = true
+    let lost = await vm.ingestUrl("example.com/once", type: "article", tagIds: [])
+    let first = sentId()
+    expect(lost == nil && vm.errorMessage != nil, "a lost answer is said, not taken for a save")
+    APIClient.answerLost = false
+    APIClient.commitLands = false
+    APIClient.landed = true
+    let calls = APIClient.sent.count
+    let again = await vm.ingestUrl("example.com/once", type: "article", tagIds: [])
+    expect(sentId() == first && !first.isEmpty, "pressed again, the same link sends the same id")
+    expect(APIClient.asked.last == first && again?["docId"] as? String == first && APIClient.sent.count == calls,
+           "refused because it is there: it landed, and fn_ingest_url is not called")
+    APIClient.landed = false
+    APIClient.commitLands = true
+    _ = await vm.ingestUrl("example.com/another", type: "article", tagIds: [])
+    expect(sentId() != first, "another link has an id of its own")
+
     // Kit §20.4 (5.101.0, ADR-294): the priority and the pin, each only when
     // chosen — on the endpoints as sourcePriority / includeInNextLetter, on
     // the capture as source_priority / include_in_next_letter.

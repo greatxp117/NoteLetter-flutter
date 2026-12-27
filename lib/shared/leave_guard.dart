@@ -21,10 +21,12 @@ import 'package:flutter/widgets.dart';
 /// writes code for, which is the guarded-twin shape this workspace keeps
 /// finding: the covered path looks like the whole answer.
 ///
-/// **ONE guard at a time, deliberately** — the same call the reference makes.
-/// Two screens holding unsaved work cannot both be on screen, and a registry
-/// would invite a stale entry to answer for a screen that has gone: a leave
-/// nobody can complete, which is worse than the defect this closes.
+/// **One guard per page, newest last.** Unlike the reference, this client can
+/// hold two screens at once: a source opened from a source is PUSHED over it,
+/// and the one below keeps its edits. A single slot was the second reader's
+/// from the moment it opened, and nobody's once it closed, so the first one's
+/// edits went without a word. Each entry leaves with its own screen (its
+/// disposer removes only itself), and a route asks only the page it is leaving.
 ///
 /// The guard is asked a QUESTION and answers it, rather than being handed the
 /// navigation to run itself. That is where this deliberately parts from the
@@ -36,33 +38,48 @@ import 'package:flutter/widgets.dart';
 class LeaveGuard {
   LeaveGuard._();
 
-  /// Asked whether the screen may be left NOW. `true` means go.
-  static Future<bool> Function(BuildContext context)? _guard;
+  static final List<_Guard> _guards = [];
 
-  /// Registers [ask] and returns the disposer. The disposer clears it only if
-  /// it is still the registered one — a screen tearing down after its
-  /// replacement has registered must not silently unguard the new screen.
-  static VoidCallback register(Future<bool> Function(BuildContext) ask) {
-    _guard = ask;
-    return () {
-      if (identical(_guard, ask)) _guard = null;
-    };
+  /// Registers [ask] — whether the screen may be left NOW, `true` meaning go —
+  /// and returns the disposer, which removes this one and no other. [page] is
+  /// the key of the page the screen stands on, read when the question comes
+  /// ([pageOf]); without it the guard answers for any page.
+  static VoidCallback register(Future<bool> Function(BuildContext) ask,
+      {LocalKey? Function()? page}) {
+    final guard = _Guard(ask, page);
+    _guards.add(guard);
+    return () => _guards.remove(guard);
+  }
+
+  /// The key of the page [context] stands on: go_router's `state.pageKey`.
+  static LocalKey? pageOf(BuildContext context) {
+    final settings = ModalRoute.settingsOf(context);
+    return settings is Page ? settings.key : null;
   }
 
   /// Whether anything is holding work right now. For the router's own
   /// reporting and for tests; never a substitute for [mayLeave], which is the
   /// only thing that asks the reader.
-  static bool get isGuarded => _guard != null;
+  static bool get isGuarded => _guards.isNotEmpty;
 
-  /// The router's question. With no guard registered the answer is always yes,
-  /// which is what makes this safe to hang off a route that is usually clean.
-  static Future<bool> mayLeave(BuildContext context) async {
-    final ask = _guard;
-    if (ask == null) return true;
-    return ask(context);
+  /// The router's question, for the page it is about to remove. With no guard
+  /// registered on it the answer is always yes, which is what makes this safe
+  /// to hang off a route that is usually clean.
+  static Future<bool> mayLeave(BuildContext context, {LocalKey? page}) async {
+    for (final g in _guards.reversed) {
+      final on = g.page;
+      if (page == null || on == null || on() == page) return g.ask(context);
+    }
+    return true;
   }
 
   /// For tests, and for a screen torn down outside the framework's own order.
   @visibleForTesting
-  static void clear() => _guard = null;
+  static void clear() => _guards.clear();
+}
+
+class _Guard {
+  _Guard(this.ask, this.page);
+  final Future<bool> Function(BuildContext context) ask;
+  final LocalKey? Function()? page;
 }

@@ -279,6 +279,46 @@ void main() {
     });
 
     testWidgets(
+        'another setting saved, then the field entered and left: the patterns '
+        'stay two', (tester) async {
+      final r = _Recorder((_) => (200, const {}));
+      ApiService.instance.httpClientAdapter = r;
+      const patterns = ['*.tmp', 'Drafts'];
+      CloudIntegration at(String frequency) => CloudIntegration(
+          provider: 'google_drive',
+          tokenValid: true,
+          includeTypes: const ['pdf'],
+          syncFrequency: frequency,
+          excludePatterns: patterns);
+      final c = await pumpPanel(tester, at('daily'));
+      // The answer to another control's save, which every save redraws from.
+      await tester.pumpWidget(ChangeNotifierProvider<CloudNotifier>.value(
+        value: c,
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: SyncSettingsPanel(
+                  key: const ValueKey('google_drive'),
+                  providerId: 'google_drive',
+                  integration: at('weekly')),
+            ),
+          ),
+        ),
+      ));
+      final field = find.byType(TextField);
+      expect(tester.widget<TextField>(field).controller!.text, '*.tmp, Drafts');
+      await tester.ensureVisible(field);
+      await tester.tap(field);
+      await tester.pump();
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(r.sent, isEmpty,
+          reason: 'two patterns were saved as one that matches nothing');
+    });
+
+    testWidgets(
         'patterns save on leaving the field, whole, and a 400 is inline and '
         'reverts', (tester) async {
       final r = _Recorder((_) => (400, {

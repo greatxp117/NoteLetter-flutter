@@ -42,6 +42,9 @@ final class UploadViewModel: ObservableObject {
     @Published var isUploading = false
     @Published var errorMessage: String?
 
+    /// The shared link's capture, held from its first press.
+    private var captureId: (url: String, id: String)?
+
     /// [tagIds] on all three adds (5.73.0, ADR-238): the shelves as the row stood
     /// when pressed, with no key at all when none is chosen. [weight] the same
     /// for kit §20.4's priority and pin (5.101.0, ADR-294).
@@ -143,6 +146,10 @@ final class UploadViewModel: ObservableObject {
     /// answer is then `["docId": id]`, the document it will be filed as. A
     /// playlist, a link with no readable uid, and a capture the rules refused
     /// (5.99.1) go to `fn_ingest_url`, which answers as before.
+    ///
+    /// The capture's id is minted at the link's first press and sent again at
+    /// the next: a write can land and its answer be lost, and a second id would
+    /// file the link twice (ADR-307 §8, as notes hold it).
     func ingestUrl(_ url: String, type: String, tagIds: [String],
                    weight: AddWeight = AddWeight()) async -> [String: Any]? {
         isUploading = true
@@ -154,11 +161,15 @@ final class UploadViewModel: ObservableObject {
                let normalized = URLContentType.normalize(url),
                let token = await APIClient.currentToken(),
                let uid = CaptureWrite.uid(fromToken: token) {
-                let id = CaptureWrite.mintId()
+                let id = captureId?.url == normalized ? captureId!.id : CaptureWrite.mintId()
+                captureId = (normalized, id)
                 let body = CaptureWrite.linkCommit(id: id, uid: uid, url: normalized,
                                                    type: type, tagIds: tagIds,
                                                    weight: weight)
                 if try await APIClient.commit(body, token: token) { return ["docId": id] }
+                // The rules see a second create of a landed capture as an
+                // update, and refuse it: a capture that is there has landed.
+                if try await APIClient.captureExists(id, token: token) { return ["docId": id] }
             }
             return try await APIClient.call("fn_ingest_url", method: .post, body: weight.adding(to: ShelfRead.adding(tagIds, to: ["url": url, "type": type])))
         } catch let error as ApiError {

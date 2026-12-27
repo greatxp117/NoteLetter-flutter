@@ -343,9 +343,11 @@ class _QuickAddState extends State<QuickAdd> {
         onRow: (id) => item.rowId = id,
         tagIds: _chosen.ids,
         weight: _weighed.weight);
-    // A link refused at the door makes no row: its reason is said here.
+    // A link refused at the door makes no row: its reason is said here, and
+    // the words come back to be corrected.
     if (mounted && rejection != null && item.rowId == null) {
       setState(() => item.refusal = rejection);
+      if (_link.text.trim().isEmpty) _link.text = v;
     }
   }
 

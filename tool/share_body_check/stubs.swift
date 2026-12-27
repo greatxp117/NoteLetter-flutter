@@ -34,6 +34,19 @@ enum APIClient {
     nonisolated(unsafe) static var commitLands = true
     static func commit(_ body: [String: Any], token: String) async throws -> Bool {
         commits.append(body)
+        if answerLost {
+            throw ApiError(message: "the answer was lost", status: nil, endpoint: "commit", responseBody: nil, errorCode: nil, requestId: nil)
+        }
         return commitLands
+    }
+
+    /// The write went and nothing came back; and whether the capture is there
+    /// to be read, which is asked only of one the rules refused (F-271).
+    nonisolated(unsafe) static var answerLost = false
+    nonisolated(unsafe) static var landed = false
+    nonisolated(unsafe) static var asked: [String] = []
+    static func captureExists(_ id: String, token: String) async throws -> Bool {
+        asked.append(id)
+        return landed
     }
 }

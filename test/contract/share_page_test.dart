@@ -751,6 +751,70 @@ void main() {
         await tester.pump(const Duration(seconds: 1));
       });
 
+      testWidgets('a share arriving while an add is in flight is its own: not '
+          'said to be added, and not closed', (tester) async {
+        wire.hold = Completer<void>();
+        await pump(tester, const SharedLink('https://example.com', 'article'));
+        await tester.tap(find.widgetWithText(KitButton, 'Add to NoteLetter'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 20));
+        const second = SharedLink('https://example.org/second', 'article');
+        ShareIntake.instance.show(second);
+        await tester.pump();
+        wire.hold!.complete();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.text('Added link for processing.'), findsNothing,
+            reason: 'the first link\'s answer, over the second link');
+        await tester.pump(const Duration(seconds: 1));
+        expect(ShareIntake.instance.content, second,
+            reason: 'the second share was closed before it was added');
+        // And it can be added.
+        expect(button(tester, 'Add to NoteLetter').onPressed, isNotNull);
+        await tester.tap(find.widgetWithText(KitButton, 'Add to NoteLetter'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect([for (final b in wire.bodies) b['url']],
+            ['https://example.com', 'https://example.org/second']);
+        expect(find.text('Added link for processing.'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 1));
+      });
+
+      testWidgets('the first share fails under the second: said, and not on '
+          'the second\'s card', (tester) async {
+        wire.hold = Completer<void>();
+        wire.status = 400;
+        wire.answer = const {'error': 'That page could not be added.'};
+        await pump(tester, const SharedLink('https://example.com', 'article'));
+        await tester.tap(find.widgetWithText(KitButton, 'Add to NoteLetter'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 20));
+        ShareIntake.instance.show(
+            const SharedLink('https://example.org/second', 'article'));
+        await tester.pump();
+        wire.hold!.complete();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.byType(KitFailureInline), findsNothing);
+        expect(find.text('That page could not be added.'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pump(const Duration(seconds: 1));
+      });
+
+      testWidgets('a share arriving just after an add is not closed with it', (
+        tester,
+      ) async {
+        await pump(tester, const SharedLink('https://example.com', 'article'));
+        await tester.tap(find.widgetWithText(KitButton, 'Add to NoteLetter'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.text('Added link for processing.'), findsOneWidget);
+        const second = SharedLink('https://example.org/second', 'article');
+        ShareIntake.instance.show(second);
+        await tester.pump(const Duration(seconds: 1));
+        expect(ShareIntake.instance.content, second);
+      });
+
       testWidgets('a new share starts over with none chosen', (tester) async {
         await pump(tester, const SharedLink('https://example.com', 'article'));
         await choose(tester, 'Attention');
@@ -898,12 +962,81 @@ void main() {
         wire.answers['/fn_ingest_url'] =
             (400, {'error': 'That page could not be added.'});
         await add(tester, const SharedLink('https://example.com/essay', 'article'));
-        expect(wire.requests.map((r) => r.url.split('/').last),
-            ['documents:commit', 'fn_ingest_url']);
+        // The read between them asks whether the capture had landed.
+        expect([
+          for (final r in wire.requests)
+            if (r.method == 'POST') r.url.split('/').last,
+        ], ['documents:commit', 'fn_ingest_url']);
         expect(wire.requests.last.body,
             {'url': 'https://example.com/essay', 'type': 'article'});
         expect(find.text('That page could not be added.'), findsOneWidget);
         expect(find.text('Added link for processing.'), findsNothing);
+      });
+
+      // A write can land and its answer be lost: the press after it must be
+      // the same capture, not a second one (ADR-307 §8, as notes hold it).
+      String idOf(int commit) => ((wire.requests
+              .where((r) => r.url.endsWith(_commit))
+              .elementAt(commit)
+              .body['writes'] as List)
+          .single['update']['name'] as String)
+          .split('/')
+          .last;
+
+      Future<void> again(WidgetTester tester) async {
+        await tester.tap(find.widgetWithText(KitButton, 'Add to NoteLetter'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      testWidgets('pressed again after a failure: the same capture, and one '
+          'that had landed is Added', (tester) async {
+        wire.answers[_commit] = (503, {
+          'error': {'code': 503, 'status': 'UNAVAILABLE'},
+        });
+        await add(tester, const SharedLink('https://example.com/essay', 'article'));
+        expect(find.text('Added link for processing.'), findsNothing);
+        wire.answers[_commit] = (409, {
+          'error': {'code': 409, 'status': 'ALREADY_EXISTS'},
+        });
+        await again(tester);
+        expect(idOf(1), idOf(0), reason: 'a second id files the link twice');
+        expect(find.text('Added link for processing.'), findsOneWidget);
+        expect(wire.requests, hasLength(2));
+        await tester.pump(const Duration(seconds: 1));
+      });
+
+      testWidgets('a 403 whose capture is there is Added: the rules see a '
+          'second create as an update', (tester) async {
+        wire.answers[_commit] = (503, {
+          'error': {'code': 503, 'status': 'UNAVAILABLE'},
+        });
+        await add(tester, const SharedLink('https://example.com/essay', 'article'));
+        wire.answers[_commit] = (403, {
+          'error': {'code': 403, 'status': 'PERMISSION_DENIED'},
+        });
+        wire.answers['captures/${idOf(0)}'] = (200, {
+          'fields': {
+            'user_id': {'stringValue': 'u-1'},
+            'status': {'stringValue': 'filed'},
+          },
+        });
+        await again(tester);
+        expect(find.text('Added link for processing.'), findsOneWidget);
+        expect(wire.requests.where((r) => r.url.contains('fn_ingest_url')),
+            isEmpty);
+        await tester.pump(const Duration(seconds: 1));
+      });
+
+      testWidgets('another share is another capture', (tester) async {
+        wire.answers[_commit] = (503, {
+          'error': {'code': 503, 'status': 'UNAVAILABLE'},
+        });
+        await add(tester, const SharedLink('https://example.com/a', 'article'));
+        ShareIntake.instance.show(const SharedLink('https://example.com/b', 'article'));
+        await tester.pump();
+        await again(tester);
+        expect(idOf(1), isNot(idOf(0)));
       });
 
       testWidgets('a 5xx is said, and the endpoint is not asked', (tester) async {

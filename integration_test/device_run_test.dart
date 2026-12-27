@@ -6911,7 +6911,8 @@ void main() {
           tester.element(find.byType(SharePage)),
           listen: false);
       final write = Stopwatch()..start();
-      final r = await uploads.shareUrl(url2, tagIds: [gone]);
+      final r = await uploads
+          .shareUrl(url2, captureId: mintCaptureId(), tagIds: [gone]);
       write.stop();
       expect(r.rejection, isNull, reason: 'the write landed; nothing refused it yet');
       final id2 = await captureFor(url2);

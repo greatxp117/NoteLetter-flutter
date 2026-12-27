@@ -175,6 +175,7 @@ void main() {
       session: session,
       reader: () => session.uid,
       player: np,
+      tryAgain: const Duration(milliseconds: 50),
     ).start();
     await settle();
   });
@@ -254,6 +255,27 @@ void main() {
     reads.letters.addError(StateError('unavailable'));
     await settle();
     expect(rows().length, 2);
+  });
+
+  test('a read that was refused is asked again while the car is there',
+      () async {
+    reads.settings = StateError('unavailable');
+    session.become('u4');
+    await settle();
+    await ready();
+    expect(message(), 'Your letters could not be read.');
+    reads.settings = NewsletterSettings.fromJson({'readAloud': true});
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    expect(told.last.containsKey('message'), isFalse);
+    expect(rows().length, 2);
+    // Out of the car nothing is asked.
+    reads.settings = StateError('unavailable');
+    session.become('u5');
+    await settle();
+    await press('disconnected');
+    final asked = reads.settingsReads;
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    expect(reads.settingsReads, asked);
   });
 
   test('no sentence asks for the phone', () {

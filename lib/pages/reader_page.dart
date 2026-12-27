@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:html/parser.dart' as html_parser;
@@ -8,6 +10,7 @@ import 'package:url_launcher/url_launcher_string.dart';
 import '../shared/reader_origin.dart';
 import '../shared/shelf_pick.dart' show ShelvesRead, shelvesReadLine;
 import '../shared/source_host.dart';
+import '../shared/stalled.dart' show stalledMessage;
 import '../models/chunk.dart';
 import '../models/document.dart';
 import '../models/tag.dart';
@@ -269,6 +272,79 @@ class _ReaderPageState extends State<ReaderPage> {
   Document? _document;
   List<Chunk> _chunks = const [];
 
+  /// This source's row in the documents subscription: the one live word on a
+  /// source that is being read AGAIN (web `ReaderView` `row`). Null when it is
+  /// older than that window, and then nothing here can tell when a run ends.
+  Document? _row;
+
+  static bool _isMoving(Document? d) =>
+      d?.status == DocumentStatus.queued ||
+      d?.status == DocumentStatus.processing;
+
+  /// The passages on this page are about to be replaced: nothing that needs a
+  /// settled source is offered, and the manuscript takes no edits.
+  bool get _held => _isMoving(_row ?? _document);
+
+  /// The document as the page draws it: what was read, under its row's status
+  /// while that moves.
+  Document? get _shown {
+    final doc = _document, row = _row;
+    return doc != null && row != null && _held
+        ? doc.withStatus(row.status)
+        : doc;
+  }
+
+  /// The run that was watched has settled, or one came and went between two
+  /// looks: the text on this page is the old one.
+  bool _newText = false;
+
+  /// Answers whether the manuscript holds words the reader has not saved.
+  final ManuscriptEdits _edits = ManuscriptEdits();
+
+  /// A stalled run crosses its moment with no write behind it, so the page
+  /// looks again then.
+  Timer? _stallsAt;
+
+  void _followRow(List<Document> documents) {
+    final row = documents.where((d) => d.id == widget.docId).firstOrNull;
+    if (identical(row, _row)) return;
+    // Opened by its address, the page can be read before the list answers: the
+    // first row is then measured against what the page read.
+    final was = _row ?? _document;
+    _row = row;
+    _watchStall();
+    if (row == null || was == null || _isMoving(row)) return;
+    if (_isMoving(was) ||
+        (row.status == DocumentStatus.complete &&
+            row.processedAt != was.processedAt)) {
+      _newText = true;
+      _takeNewText();
+    }
+  }
+
+  void _watchStall() {
+    _stallsAt?.cancel();
+    final at = _held ? (_row ?? _document)?.processingStallsAt : null;
+    if (at == null) return;
+    final left = at - DateTime.now().millisecondsSinceEpoch;
+    if (left < 0) return;
+    _stallsAt = Timer(Duration(milliseconds: left + 50), () {
+      if (mounted) setState(() {});
+    });
+  }
+
+  /// The new text is loaded once, and never over words the reader has not
+  /// saved: the save dock says so, and its Discard lets the new text in.
+  void _takeNewText() {
+    if (!_newText || _held || _loading || _edits.unsaved) return;
+    unawaited(_reloadOrSay());
+  }
+
+  /// After a 202 the row says the rest; without one, read what the server holds.
+  void _onQueued() {
+    if (_row == null) unawaited(_reloadOrSay());
+  }
+
   /// The page's primary scroller: the sections follow it, and the running
   /// head's reading-progress rule is its fraction.
   final KitPageScrollController _scroll = KitPageScrollController();
@@ -312,7 +388,14 @@ class _ReaderPageState extends State<ReaderPage> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _followRow(context.watch<DocumentsNotifier>().documents);
+  }
+
+  @override
   void dispose() {
+    _stallsAt?.cancel();
     NowPlaying.instance.openIntents.removeListener(_onOpenIntent);
     ReaderPrefs.current.removeListener(_onReaderPrefs);
     _sections?.dispose();
@@ -350,6 +433,10 @@ class _ReaderPageState extends State<ReaderPage> {
         _chunks = result.$2;
         _loading = false;
       });
+      _watchStall();
+      // A run that ended while this was being read: the answer may be the text
+      // before it.
+      _takeNewText();
       // WHAT was opened, in the §6.4.1 kind vocabulary — never which document.
       // Here rather than in `_reload`, for the same reason `_load` is the only
       // path that logs `doc_opened`: a content edit rewriting the chunks under
@@ -386,15 +473,63 @@ class _ReaderPageState extends State<ReaderPage> {
 
   // Reload without re-firing the doc_opened read event (used after content
   // edits / reorganization rewrites chunks under the reader).
-  Future<void> _reload() async {
-    final result = await FirestoreService.instance.getReaderDocumentQuietly(
-      widget.docId,
-    );
-    if (!mounted || result == null) return;
+  //
+  // Only the latest read may land: one asked for as a run settles can overlap
+  // the read before it, whose answer is the old text. The one before is done
+  // when the latest is.
+  Future<void> _reload() => _reading = _readAgain();
+  Future<void>? _reading;
+  int _readSeq = 0;
+
+  Future<void> _readAgain() async {
+    final seq = ++_readSeq;
+    // Still waiting, whatever this read brings, while unsaved words stand.
+    if (!_edits.unsaved) _newText = false;
+    final (Document, List<Chunk>)? result;
+    try {
+      result = await FirestoreService.instance.getReaderDocumentQuietly(
+        widget.docId,
+      );
+    } catch (_) {
+      if (seq != _readSeq) return _reading;
+      rethrow;
+    }
+    if (seq != _readSeq) return _reading;
+    if (!mounted) return;
+    if (result == null) {
+      // Gone since it was opened.
+      setState(() => _notFound = true);
+      return;
+    }
+    final (doc, chunks) = result;
     setState(() {
-      _document = result.$1;
-      _chunks = result.$2;
+      _document = doc;
+      _chunks = chunks;
+      _error = null;
+      _errorRequestId = null;
     });
+    _watchStall();
+  }
+
+  /// [_reload] where the page is the only one to say that it failed (§14.1):
+  /// what stands here is text that has been replaced. Over unsaved words it is
+  /// a toast, or the failure would take them with it.
+  Future<void> _reloadOrSay() async {
+    try {
+      await _reload();
+    } catch (e) {
+      if (!mounted) return;
+      final said = e is ApiException ? e.message : describeSdkError(e);
+      if (_edits.unsaved) {
+        AppToast.show(context, 'This source could not be loaded. $said',
+            type: ToastType.error);
+        return;
+      }
+      setState(() {
+        _error = said;
+        _errorRequestId = e is ApiException ? e.requestId : null;
+      });
+    }
   }
 
   /// Fold a CONFIRMED batch of `chunk_read` writes into the chunks already in
@@ -487,8 +622,8 @@ class _ReaderPageState extends State<ReaderPage> {
   Widget build(BuildContext context) => AppLayout(child: _page(context));
 
   Widget _page(BuildContext context) {
-    final doc = _document;
-    if (_notFound || (_error != null && doc == null)) return _notReadable();
+    final doc = _shown;
+    if (_notFound || _error != null) return _notReadable();
     // The switch is read before any section renders (INV-34): a Summary
     // inserted above a Manuscript the reader was already scrolled into (a
     // letter's passage link) would move the passage out from under the jump.
@@ -597,7 +732,8 @@ class _ReaderPageState extends State<ReaderPage> {
               sentence: 'This source could not be loaded.',
               detail: _error!,
               requestId: _errorRequestId,
-              onRetry: _load,
+              // Read once already: another open is not another reading.
+              onRetry: _document == null ? _load : _reloadOrSay,
             ),
     );
   }
@@ -716,7 +852,7 @@ class _ReaderPageState extends State<ReaderPage> {
           docId: widget.docId,
           doc: doc,
           chunks: _chunks,
-          onQueued: () => _reload(),
+          onQueued: _onQueued,
         ),
       // reader.md §Re-process (5.27.0, ADR-183): after the content-form
       // action, before Delete.
@@ -725,7 +861,7 @@ class _ReaderPageState extends State<ReaderPage> {
           docId: widget.docId,
           doc: doc,
           chunks: _chunks,
-          onQueued: () => _reload(),
+          onQueued: _onQueued,
         ),
       // reader.md §Deleting a source (4.105.0, ADR-138).
       if (!isNotes && DeleteSourceAction.offeredFor(doc))
@@ -851,11 +987,13 @@ class _ReaderPageState extends State<ReaderPage> {
           children: [
             byline,
             KitReaderMastNote(
-              child: SourceFreshness(
-                docId: widget.docId,
-                doc: doc,
-                top: KitReaderMastNote.gap(context),
-              ),
+              child: _rereadNote == null
+                  ? SourceFreshness(
+                      docId: widget.docId,
+                      doc: doc,
+                      top: KitReaderMastNote.gap(context),
+                    )
+                  : _rereadNotice(context, _rereadNote!),
             ),
           ],
         ),
@@ -1025,24 +1163,62 @@ class _ReaderPageState extends State<ReaderPage> {
     }
   }
 
+  /// What a source being read AGAIN says, at the head of the page and at the
+  /// manuscript whose editing it holds (web `rereadNote`). A first read has no
+  /// passages to replace, and a Notes volume no manuscript.
+  String? get _rereadNote {
+    final row = _row, doc = row ?? _document;
+    if (doc == null || !_held || _chunks.isEmpty) return null;
+    if (_document?.type == 'notes') return null;
+    if (doc.isStalled()) return stalledMessage(doc);
+    return row != null
+        ? 'This source is being read again. Its content will refresh when '
+            'processing finishes.'
+        : 'This source is being read again. Open it again later to see the '
+            'new text.';
+  }
+
+  Widget _rereadNotice(BuildContext context, String note) => Semantics(
+        liveRegion: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            KitProcNote(
+              note,
+              padding: EdgeInsets.only(top: KitReaderMastNote.gap(context)),
+            ),
+            if ((_row ?? _document)!.isStalled())
+              KitSettingLink(
+                'For your review',
+                onTap: () => context.go('/review'),
+              ),
+          ],
+        ),
+      );
+
   Widget _section(String id) {
     switch (id) {
       case 'notes':
         return NotesPanel(
           docId: widget.docId,
-          doc: _document!,
+          doc: _shown!,
           chunks: _chunks,
           shelves: context.read<TagsNotifier>().tags,
           anchorChunkId: widget.passageId,
-          onChanged: _reload,
+          onChanged: _reloadOrSay,
           onEmptied: _goBack,
         );
       case 'manuscript':
         return ManuscriptPanel(
           docId: widget.docId,
-          doc: _document!,
+          doc: _shown!,
           chunks: _chunks,
-          onSaved: _reload,
+          onSaved: _reloadOrSay,
+          edits: _edits,
+          held: _held,
+          heldNote: _rereadNote,
+          newText: _newText,
+          onDiscarded: _takeNewText,
           onChunksRead: _foldInChunksRead,
           anchorChunkId: widget.passageId,
           passageJumps: _passageJumps,
@@ -1097,20 +1273,20 @@ class _ReaderPageState extends State<ReaderPage> {
       case 'listen':
         return ListenPanel(
           docId: widget.docId,
-          doc: _document!,
+          doc: _shown!,
           paras: _listenParas,
           lineStarts: _lineStarts,
           seekTo: _listenSeek,
         );
       case 'original':
         return OriginalPanel(
-            docId: widget.docId, doc: _document!, chunks: _chunks);
+            docId: widget.docId, doc: _shown!, chunks: _chunks);
       case 'history':
         return HistoryPanel(docId: widget.docId, chunks: _chunks);
       case 'summary':
       default:
         return SummaryPanel(
-          doc: _document!,
+          doc: _shown!,
           // The response body is the update path — the document was loaded
           // with a one-shot get, so nothing else will deliver the new fields
           // and re-fetching would only ask for what we were just told.

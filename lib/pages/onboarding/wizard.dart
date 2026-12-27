@@ -44,6 +44,12 @@ class OnboardingGate extends StatefulWidget {
 }
 
 class _OnboardingGateState extends State<OnboardingGate> {
+  /// Setup the reader has BEGUN stays until they finish or skip it: its second
+  /// step adds a source, and a library with one source is no longer empty. Not
+  /// latched as it is drawn: a first answer can be empty before the connection
+  /// is up, and a reader with a library must fall straight through to it.
+  bool _begun = false;
+
   @override
   void initState() {
     super.initState();
@@ -77,14 +83,16 @@ class _OnboardingGateState extends State<OnboardingGate> {
           // themselves whatever the flag says.
           final firstRun =
               !onboarded &&
-              !docs.loading &&
-              docs.error == null &&
-              docs.documents.isEmpty;
+              (_begun ||
+                  !docs.loading &&
+                      docs.error == null &&
+                      docs.documents.isEmpty);
           if (!replay && !firstRun) return widget.child;
           return PartScope(
             part: AppPart.home,
             child: OnboardingWizard(
               documents: docs.documents,
+              onBegin: () => _begun = true,
               onDone: _leave,
               onSkip: _leave,
             ),
@@ -100,6 +108,7 @@ class _OnboardingGateState extends State<OnboardingGate> {
   Future<void> _leave() async {
     LocalFlags.onboardingReplay.value = false;
     await LocalFlags.setOnboarded(true);
+    _begun = false;
   }
 }
 
@@ -151,12 +160,16 @@ const List<(String, String)> _quotes = [
 
 class OnboardingWizard extends StatefulWidget {
   final List<Document> documents;
+
+  /// The reader left the welcome: the gate keeps the setup up from here.
+  final VoidCallback? onBegin;
   final Future<void> Function() onDone;
   final Future<void> Function() onSkip;
 
   const OnboardingWizard({
     super.key,
     required this.documents,
+    this.onBegin,
     required this.onDone,
     required this.onSkip,
   });
@@ -280,6 +293,7 @@ class _OnboardingWizardState extends State<OnboardingWizard> {
 
   void _goTo(int step) {
     setState(() => _step = step);
+    if (step > 0) widget.onBegin?.call();
     if (_scroll.hasClients) _scroll.jumpTo(0);
     _reportStep(step);
   }

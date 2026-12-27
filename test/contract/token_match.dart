@@ -82,7 +82,7 @@ String _tokenSource(String token) {
     return '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
   }
   if (token == '«sig»') return '.*';
-  if (token == '«letter_id»') return _letterIdSrc;
+  if (token == '«letter_id»' || token == '«session_id»') return _letterIdSrc;
   throw TestFailure('unknown token $token');
 }
 
@@ -153,7 +153,7 @@ void _matchToken(
             actual == actual.truncateToDouble() &&
             actual >= 1);
     if (!ok) _fail(path, token, actual);
-  } else if (token == '«letter_id»') {
+  } else if (token == '«letter_id»' || token == '«session_id»') {
     if (actual is! String || !_reLetterId.hasMatch(actual)) {
       _fail(path, token, actual);
     }

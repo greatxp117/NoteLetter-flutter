@@ -14,6 +14,7 @@ import '../services/firestore_service.dart';
 import '../shared/document_window.dart';
 import '../shared/local_flags.dart';
 import '../shared/reader_origin.dart';
+import '../shared/stalled.dart';
 import '../state/documents_notifier.dart';
 import '../state/newsletter_notifier.dart';
 import '../state/review_inbox.dart';
@@ -90,14 +91,17 @@ class _LibraryPageState extends State<LibraryPage> {
   void _openStudy() {
     try {
       _studySub = FirestoreService.instance
-          .subscribeStudySessions(limit: 1)
+          // A few, not one: a session is on record from the moment it is asked
+          // for, and one still being made must not hide the questions already
+          // waiting.
+          .subscribeStudySessions(limit: 5)
           .listen(
             (rows) {
               if (!mounted) return;
               setState(() {
                 _studyLoaded = true;
                 _studyError = null;
-                _studyNewest = rows.isEmpty ? null : rows.first;
+                _studyNewest = kitNewestMade(rows);
               });
             },
             onError: (Object e) {
@@ -163,13 +167,8 @@ class _LibraryPageState extends State<LibraryPage> {
     final libError = docs.error ?? tags.error;
     final measured = loaded && libError == null;
     final model = kitShelfModel(tags.tags, documents);
-    final incoming = documents
-        .where(
-          (d) =>
-              d.status == DocumentStatus.processing ||
-              d.status == DocumentStatus.queued,
-        )
-        .toList();
+    final incoming =
+        documents.where((d) => docPhase(d, now) == DocPhase.moving).toList();
     final empty = measured && documents.isEmpty;
     final libState = libError != null
         ? KitLibState.failed

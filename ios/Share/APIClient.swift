@@ -171,8 +171,9 @@ extension APIClient {
     /// One Firestore REST commit (5.99.0, ADR-292). True when it landed; false
     /// when the RULES refused it (403), which carries no sentence a reader can
     /// act on — the caller sends the same save to its endpoint, which says why
-    /// or files it (5.99.1, ADR-292 addendum 1). Offline, a 401 and a 5xx throw
-    /// as any request does, with the same words.
+    /// or files it (5.99.1, ADR-292 addendum 1). A 409 is the same id already
+    /// landed, whose answer was lost. Offline, a 401 and a 5xx throw as any
+    /// request does, with the same words.
     static func commit(_ body: [String: Any], token: String) async throws -> Bool {
         let endpoint = "\(EmulatorConfig.firestoreBase):commit"
         guard let url = URL(string: endpoint) else {
@@ -190,9 +191,32 @@ extension APIClient {
             throw ApiError(message: "Network error: \(error.localizedDescription)", status: nil, endpoint: endpoint, responseBody: nil, errorCode: nil, requestId: nil)
         }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        if (200..<300).contains(status) { return true }
+        if (200..<300).contains(status) || status == 409 { return true }
         if status == 403 { return false }
         // Firestore's error body is not our envelope: the contract's words.
+        throw ApiError(message: "The server did not answer as expected (HTTP \(status)).", status: status, endpoint: endpoint, responseBody: nil, errorCode: nil, requestId: nil)
+    }
+
+    /// Whether `captures/{id}` is there to be read by this reader. The rules
+    /// refuse the read of a capture that does not exist, so a 403 is "not
+    /// there", as a 404 is. Any other answer throws: it says nothing either
+    /// way, and guessing would file the link twice.
+    static func captureExists(_ id: String, token: String) async throws -> Bool {
+        let endpoint = "\(EmulatorConfig.firestoreBase)/captures/\(id)"
+        guard let url = URL(string: endpoint) else {
+            throw ApiError(message: "Invalid URL", status: nil, endpoint: endpoint, responseBody: nil, errorCode: nil, requestId: nil)
+        }
+        var request = URLRequest(url: url, timeoutInterval: 60)
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        let response: URLResponse
+        do {
+            (_, response) = try await URLSession.shared.data(for: request)
+        } catch {
+            throw ApiError(message: "Network error: \(error.localizedDescription)", status: nil, endpoint: endpoint, responseBody: nil, errorCode: nil, requestId: nil)
+        }
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if (200..<300).contains(status) { return true }
+        if status == 403 || status == 404 { return false }
         throw ApiError(message: "The server did not answer as expected (HTTP \(status)).", status: status, endpoint: endpoint, responseBody: nil, errorCode: nil, requestId: nil)
     }
 

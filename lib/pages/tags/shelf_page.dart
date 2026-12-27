@@ -159,7 +159,7 @@ class _ShelfPageState extends State<ShelfPage> {
       shelf.id,
       title: next,
     );
-    if (!mounted) return;
+    if (!mounted || widget.shelfId != shelf.id) return;
     setState(() {
       _nameError = err;
       if (err == null) {
@@ -253,7 +253,7 @@ class _ShelfPageState extends State<ShelfPage> {
       shelf.id,
       color: token,
     );
-    if (!mounted) return;
+    if (!mounted || widget.shelfId != shelf.id) return;
     setState(() {
       _savingColor = false;
       _colorError = err;
@@ -282,7 +282,7 @@ class _ShelfPageState extends State<ShelfPage> {
       letterMode: mode,
       clearLetterMode: mode == null,
     );
-    if (!mounted) return;
+    if (!mounted || widget.shelfId != shelf.id) return;
     setState(() {
       _savingLetter = false;
       _letterError = err;
@@ -304,7 +304,7 @@ class _ShelfPageState extends State<ShelfPage> {
       moveTo: target,
       toTopLevel: target == null,
     );
-    if (!mounted) return;
+    if (!mounted || widget.shelfId != shelf.id) return;
     setState(() {
       _moving = false;
       _moveError = err;

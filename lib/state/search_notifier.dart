@@ -24,6 +24,13 @@ class SearchNotifier extends ChangeNotifier {
   String get query => _query;
   bool get hasResults => _results.isNotEmpty;
 
+  /// Which request of each kind is the last one asked. Two are often out at
+  /// once (Search asks again after every pause in typing) and they answer in
+  /// any order: only the last one asked may answer.
+  int _searchSeq = 0;
+  int _cohesiveSeq = 0;
+  int _scriptureSeq = 0;
+
   Future<void> search(
     String query, {
     List<String>? sourceTypes,
@@ -35,6 +42,7 @@ class SearchNotifier extends ChangeNotifier {
       return;
     }
 
+    final seq = ++_searchSeq;
     _query = trimmed;
     _isLoading = true;
     _error = null;
@@ -44,6 +52,7 @@ class SearchNotifier extends ChangeNotifier {
     try {
       final data = await Api.instance
           .searchNotes(trimmed, sourceTypes: sourceTypes, limit: limit);
+      if (seq != _searchSeq) return;
 
       final rawList = data['results'] as List? ?? [];
       _results = rawList
@@ -60,13 +69,17 @@ class SearchNotifier extends ChangeNotifier {
     } on UnauthorizedException {
       await AuthService.instance.signOut();
     } on ApiException catch (e) {
+      if (seq != _searchSeq) return;
       _error = e.message;
       _requestId = e.requestId;
     } catch (_) {
+      if (seq != _searchSeq) return;
       _error = 'Search failed. Please try again.';
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (seq == _searchSeq) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -107,6 +120,7 @@ class SearchNotifier extends ChangeNotifier {
       return;
     }
 
+    final seq = ++_cohesiveSeq;
     _cohesiveLoading = true;
     _cohesiveError = null;
     _cohesiveRequestId = null;
@@ -115,6 +129,7 @@ class SearchNotifier extends ChangeNotifier {
     try {
       final data = await Api.instance.synthesizeSearch(trimmed,
           sourceTypes: sourceTypes, breadth: breadth);
+      if (seq != _cohesiveSeq) return;
       _reading = CohesiveReading.fromJson(data);
       Analytics.track('search_run', {
         'mode': 'cohesive',
@@ -125,6 +140,7 @@ class SearchNotifier extends ChangeNotifier {
     } on UnauthorizedException {
       await AuthService.instance.signOut();
     } on ApiException catch (e) {
+      if (seq != _cohesiveSeq) return;
       // The reading is dropped, not kept beside its own failure: a stale
       // arrangement under a failure block reads as the answer to the query the
       // reader just changed.
@@ -132,15 +148,19 @@ class SearchNotifier extends ChangeNotifier {
       _cohesiveError = e.message;
       _cohesiveRequestId = e.requestId;
     } catch (_) {
+      if (seq != _cohesiveSeq) return;
       _reading = null;
       _cohesiveError = 'The cohesive reading could not be built.';
     } finally {
-      _cohesiveLoading = false;
-      notifyListeners();
+      if (seq == _cohesiveSeq) {
+        _cohesiveLoading = false;
+        notifyListeners();
+      }
     }
   }
 
   void clearCohesive() {
+    _cohesiveSeq++;
     _reading = null;
     _cohesiveError = null;
     _cohesiveRequestId = null;
@@ -184,11 +204,13 @@ class SearchNotifier extends ChangeNotifier {
   ///
   /// `false` is `parsed: false`: it was an ordinary query after all, which is a
   /// **normal answer**, and the caller falls through to the vector search
-  /// rather than showing anything at all.
+  /// rather than showing anything at all. A lookup another one has replaced is
+  /// `true` as well: nobody is waiting for its answer.
   Future<bool> lookupScripture(String reference) async {
     final trimmed = reference.trim();
     if (trimmed.isEmpty) return false;
 
+    final seq = ++_scriptureSeq;
     _scriptureLoading = true;
     _scriptureError = null;
     _scriptureRequestId = null;
@@ -196,6 +218,7 @@ class SearchNotifier extends ChangeNotifier {
 
     try {
       final data = await Api.instance.scriptureLookup(trimmed);
+      if (seq != _scriptureSeq) return true;
       final parsed = ScriptureLookup.fromJson(data);
       if (parsed.parsed) {
         _scripture = parsed;
@@ -208,6 +231,7 @@ class SearchNotifier extends ChangeNotifier {
       await AuthService.instance.signOut();
       return false;
     } on ApiException catch (e) {
+      if (seq != _scriptureSeq) return true;
       // A FAILED lookup is not `parsed: false`. One is the server unable to
       // read the reference; the other is the server saying it was ordinary
       // text. Falling through on a failure would hide an outage behind a
@@ -217,16 +241,20 @@ class SearchNotifier extends ChangeNotifier {
       _scriptureRequestId = e.requestId;
       return true;
     } catch (_) {
+      if (seq != _scriptureSeq) return true;
       _scripture = null;
       _scriptureError = 'The citation could not be looked up.';
       return true;
     } finally {
-      _scriptureLoading = false;
-      notifyListeners();
+      if (seq == _scriptureSeq) {
+        _scriptureLoading = false;
+        notifyListeners();
+      }
     }
   }
 
   void clearScripture() {
+    _scriptureSeq++;
     _scripture = null;
     _scriptureError = null;
     _scriptureRequestId = null;
@@ -235,6 +263,9 @@ class SearchNotifier extends ChangeNotifier {
   }
 
   void clear() {
+    _searchSeq++;
+    _cohesiveSeq++;
+    _scriptureSeq++;
     _results = [];
     _query = '';
     _error = null;

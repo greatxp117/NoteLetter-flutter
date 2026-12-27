@@ -227,8 +227,16 @@ class ImportHistorySection extends StatelessWidget {
       for (final j in cloud.historyJobs)
         if (j.provider == provider) j,
     ];
+    // INV-24: before the read answers, and when it was refused (said above,
+    // with the jobs), nothing here knows whether anything came in. A full
+    // window is the newest jobs of every service, so it can hold none of this
+    // one's.
+    if (!cloud.jobsRead) return const SizedBox.shrink();
     if (jobs.isEmpty) {
-      return KitCloudNote('Nothing has come in from $name yet.');
+      return KitCloudNote(cloud.jobs.length >= cloud.jobsWindow
+          ? 'Nothing from $name in the most recent ${cloud.jobsWindow} import '
+              'jobs.'
+          : 'Nothing has come in from $name yet.');
     }
     final byDay = <DateTime, List<ImportJob>>{};
     for (final j in jobs) {

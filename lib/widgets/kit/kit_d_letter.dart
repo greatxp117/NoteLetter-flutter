@@ -385,6 +385,12 @@ class KitStudyDue {
   bool get started => answered > 0;
 }
 
+/// The session those surfaces read: the newest one that has been made (web
+/// `newestMade`). A row exists as `generating`, with no questions, from the
+/// moment it is requested.
+StudySession? kitNewestMade(List<StudySession> sessions) =>
+    sessions.where((s) => s.status != 'generating').firstOrNull;
+
 /// The newest session that was DELIVERED (`sent`, or `email_failed` — in-app
 /// delivery is real delivery, INV-17) and its questions not yet graded. Null
 /// when nothing waits.

@@ -4,6 +4,8 @@
 /// and the system records what it was told.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_app/services/now_playing.dart';
 
@@ -15,6 +17,9 @@ class FakeEngine implements NowPlayingEngine {
 
   /// URLs that will not load, as a lapsed signed URL will not.
   final Set<String> refuse = {};
+
+  /// While set, a load waits for it, as one over a slow connection does.
+  Completer<void>? slow;
 
   /// What a URL's metadata says, for a card before Play.
   final Map<String, Duration> probes = {};
@@ -57,6 +62,7 @@ class FakeEngine implements NowPlayingEngine {
     calls.add('load');
     loaded.add(url);
     position = Duration.zero;
+    await slow?.future;
     if (refuse.contains(url)) throw Exception('HTTP 403');
     _onDuration(length);
   }

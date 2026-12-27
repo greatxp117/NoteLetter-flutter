@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'reader_ui.dart';
@@ -43,8 +44,8 @@ class _SpeedReadPanelState extends State<SpeedReadPanel> {
 
   /// Every word in reading order, and each paragraph as the global indices of
   /// its words — the reference's `words` and `blocks`.
-  late final List<_Word> _words;
-  late final List<List<int>> _blocks;
+  late List<_Word> _words;
+  late List<List<int>> _blocks;
 
   int _idx = 0;
   int _wpm = 400;
@@ -54,11 +55,27 @@ class _SpeedReadPanelState extends State<SpeedReadPanel> {
 
   final ScrollController _textScroll = ScrollController();
   final GlobalKey _textBox = GlobalKey();
-  late final List<GlobalKey> _paraKeys;
+  late List<GlobalKey> _paraKeys;
 
   @override
   void initState() {
     super.initState();
+    _read();
+  }
+
+  /// A source saved or read again has other words; the place in them is kept,
+  /// as the reference keeps it.
+  @override
+  void didUpdateWidget(SpeedReadPanel old) {
+    super.didUpdateWidget(old);
+    if (listEquals(old.paras, widget.paras)) return;
+    _read();
+    if (_idx < _total) return;
+    _idx = _total;
+    _playing = false;
+  }
+
+  void _read() {
     final words = <_Word>[];
     final blocks = <List<int>>[];
     for (final p in widget.paras) {

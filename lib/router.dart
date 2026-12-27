@@ -255,14 +255,19 @@ List<RouteBase> appRoutes() {
           // the one exit this client draws and miss the ones nobody writes
           // code for. `LeaveGuard` answers yes when nothing is registered, so
           // a reader with no edits never sees a frame of this.
-          onExit: (context, state) => LeaveGuard.mayLeave(context),
+          onExit: (context, state) =>
+              LeaveGuard.mayLeave(context, page: state.pageKey),
           // `?p=` is the passage a link asked for (INV-21) — the id-built
           // target the daily letter, the cohesive reading and search all hand
           // out. It was parsed by nothing on this client until 4.40.0, so
           // every one of those links opened the document at its top.
           pageBuilder: (context, state) => _pushed(
             state,
+            // One page per id, here and on the three below: go_router keys a
+            // page by its pattern, so without a key of its own the next id
+            // draws over this one's text and edits.
             ReaderPage(
+              key: ValueKey(state.pathParameters['docId']),
               docId: state.pathParameters['docId']!,
               passageId: state.uri.queryParameters['p'],
               // `?from=` is the screen the Reader was opened from (4.65.0,
@@ -374,6 +379,7 @@ List<RouteBase> appRoutes() {
               pageBuilder: (context, state) => _pushed(
                 state,
                 SessionPlayerPage(
+                  key: ValueKey(state.pathParameters['sessionId']),
                   sessionId: state.pathParameters['sessionId']!,
                 ),
               ),
@@ -382,7 +388,10 @@ List<RouteBase> appRoutes() {
               path: '/study/:programId',
               pageBuilder: (context, state) => _pushed(
                 state,
-                ProgramEditorPage(programId: state.pathParameters['programId']),
+                ProgramEditorPage(
+                  key: ValueKey(state.pathParameters['programId']),
+                  programId: state.pathParameters['programId'],
+                ),
               ),
             ),
             GoRoute(
@@ -459,7 +468,10 @@ List<RouteBase> appRoutes() {
               path: '/sources/:provider',
               pageBuilder: (context, state) => _pushed(
                 state,
-                ServicePage(provider: state.pathParameters['provider']!),
+                ServicePage(
+                  key: ValueKey(state.pathParameters['provider']),
+                  provider: state.pathParameters['provider']!,
+                ),
               ),
             ),
             GoRoute(

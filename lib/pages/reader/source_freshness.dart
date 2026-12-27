@@ -108,6 +108,9 @@ class _SourceFreshnessState extends State<SourceFreshness> {
       action: () async {
         try {
           await Api.instance.updateFromSource(widget.docId);
+          // Here, not with the banner: the source's row can move first, and
+          // the banner goes with it.
+          SourceFreshness._cache.remove(widget.docId);
           return null;
         } on ApiException catch (e) {
           return e.message;
@@ -122,7 +125,6 @@ class _SourceFreshnessState extends State<SourceFreshness> {
       _updating = false;
       switch (res.outcome) {
         case SupersessionOutcome.done:
-          SourceFreshness._cache.remove(widget.docId);
           _queued = true;
         case SupersessionOutcome.refused:
           // A cooldown with its number is the control's wait and says itself

@@ -405,7 +405,7 @@ class _BringInState extends State<_BringIn> {
                         ? 'Browse pages…'
                         : 'Browse files…',
                 icon: null,
-                onTap: needsReconnect
+                onTap: needsReconnect || cloud.importing
                     ? null
                     : () => browsing
                         ? cloud.closePicker()

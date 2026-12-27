@@ -7,6 +7,7 @@
 /// with the kit's pieces, not Material's form controls.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -74,7 +75,8 @@ const _program = StudyProgram(
 );
 
 class _Stub extends FirestoreService {
-  _Stub() : super.stub();
+  _Stub([this.programs]) : super.stub();
+  final Stream<List<StudyProgram>>? programs;
 
   @override
   String? get currentUid => 'u1';
@@ -85,7 +87,7 @@ class _Stub extends FirestoreService {
 
   @override
   Stream<List<StudyProgram>> subscribeStudyPrograms() =>
-      Stream.value(const [_program]);
+      programs ?? Stream.value(const [_program]);
 }
 
 Future<GoRouter> _pump(WidgetTester tester, String at) async {
@@ -262,6 +264,24 @@ void main() {
     expect(find.text('Choose a document…'), findsOneWidget);
     expect(find.textContaining('its plan will wait for you in For your review'),
         findsOneWidget);
+  });
+
+  testWidgets('Save waits for the program: until it is read, the form holds '
+      'the defaults', (tester) async {
+    final read = StreamController<List<StudyProgram>>();
+    addTearDown(read.close);
+    FirestoreService.instance = _Stub(read.stream);
+    ApiService.instance.httpClientAdapter = _Router(() => (200, {'ok': true}));
+    await _pump(tester, '/study/p1');
+    await tester.enterText(find.byType(TextField).first, 'A name typed early');
+    await tester.pumpAndSettle();
+    KitButton save() => tester.widget<KitButton>(find.byWidgetPredicate(
+        (w) => w is KitButton && w.label.startsWith('Save')));
+    expect(save().onPressed, isNull,
+        reason: 'it would send 07:00, 5 and 10 over the program\'s own');
+    read.add(const [_program]);
+    await tester.pumpAndSettle();
+    expect(save().onPressed, isNotNull);
   });
 
   testWidgets('Delete program asks first (§18), and sends only on the confirm',

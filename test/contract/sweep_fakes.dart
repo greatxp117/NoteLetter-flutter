@@ -54,6 +54,9 @@ class FakeBridge implements CameraSweepBridge {
   int version;
   SweepAccess accessNow = SweepAccess.granted;
   final Set<String> notRenderable = {};
+
+  /// Deleted since the page that lists them was fetched.
+  final Set<String> gone = {};
   final List<String> examinedIds = [];
   final List<String> renderedPaths = [];
 
@@ -175,6 +178,10 @@ class FakeBridge implements CameraSweepBridge {
   Future<SweepExamination> examine(String localIdentifier) async {
     _guard();
     if (examineGate != null) await examineGate;
+    if (gone.contains(localIdentifier)) {
+      throw PlatformException(
+          code: 'notFound', message: 'no asset $localIdentifier');
+    }
     examinedIds.add(localIdentifier);
     final v = verdicts[localIdentifier] ?? SweepVerdict.candidate;
     return SweepExamination(

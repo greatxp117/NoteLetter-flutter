@@ -297,7 +297,10 @@ class _SessionPlayerPageState extends State<SessionPlayerPage> {
     final responses = s.responses;
     bool graded(_Entry e) => responses[e.qid] != null;
     final answered = flat.where(graded).length;
-    final ci = flat.indexWhere((e) => !graded(e));
+    // Until it is made not all of its questions are here, so nothing counts
+    // them.
+    final made = s.status != 'generating';
+    final ci = made ? flat.indexWhere((e) => !graded(e)) : -1;
     final current = ci >= 0 ? flat[ci] : null;
     // Gated on STATUS, never on item count: the build writes the full `items`
     // array under `generating` BEFORE the questions are drawn, so a reader
@@ -319,12 +322,12 @@ class _SessionPlayerPageState extends State<SessionPlayerPage> {
           ledger: [
             KitFigureRow(
               'Answered',
-              '$answered of ${flat.length}',
-              meter: flat.isEmpty ? null : fraction,
+              made ? '$answered of ${flat.length}' : '—',
+              meter: made && flat.isNotEmpty ? fraction : null,
             ),
-            KitFigureRow('New', '${s.newCount}'),
-            KitFigureRow('Reviews', '${s.reviewCount}'),
-            if (ramp > 0) KitFigureRow('Exam prep', '$ramp'),
+            KitFigureRow('New', made ? '${s.newCount}' : '—'),
+            KitFigureRow('Reviews', made ? '${s.reviewCount}' : '—'),
+            if (made && ramp > 0) KitFigureRow('Exam prep', '$ramp'),
           ],
         ),
         if (gradable) ...[
@@ -493,8 +496,8 @@ class _SessionPlayerPageState extends State<SessionPlayerPage> {
                 : gradable
                 ? 'That’s the session'
                 : 'This session',
-            count: '$answered',
-            tail: ' of ${flat.length}',
+            count: made ? '$answered' : null,
+            tail: made ? ' of ${flat.length}' : null,
           ),
           foot: KitPeekBar(fraction),
           body: sheet,

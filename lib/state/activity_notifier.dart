@@ -6,6 +6,7 @@ import '../services/api.dart';
 import '../services/api_service.dart';
 import '../services/firestore_service.dart';
 import '../services/error_text.dart';
+import 'account_bound.dart';
 
 /// The rail's unread count (`spec/screens/activity.md` §Toasts and unread,
 /// 2.5.0/ADR-014): **events** newer than the last time the feed was viewed.
@@ -92,7 +93,7 @@ class ToastFeed {
 /// Backs the Activity/Library screens with the canonical merge
 /// (activity_events + documents, see spec/screens/activity.md) — realtime
 /// Firestore subscriptions, never HTTP polling (INV-02).
-class ActivityNotifier extends ChangeNotifier {
+class ActivityNotifier extends ChangeNotifier with AccountBound {
   List<ActivityItem> _items = [];
   bool _isLoading = false;
   String? _error;
@@ -136,6 +137,13 @@ class ActivityNotifier extends ChangeNotifier {
 
   /// Idempotent — starts the subscription once; safe to call from initState.
   void start({int limit = 100}) {
+    if (anotherReader()) {
+      _sub?.cancel();
+      _sub = null;
+      _items = [];
+      _error = null;
+      _answered = false;
+    }
     if (_sub != null) return;
     _isLoading = true;
     notifyListeners();

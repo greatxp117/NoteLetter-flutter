@@ -11,6 +11,7 @@ import '../shared/source_host.dart';
 import '../state/tags_notifier.dart';
 import '../state/chat_notifier.dart';
 import '../theme/app_motion.dart';
+import '../widgets/app_toast.dart';
 import '../widgets/kit/kit.dart';
 
 /// Ask — conversational retrieval over the reader's own notes, answered in the
@@ -83,7 +84,10 @@ class _ChatPageState extends State<ChatPage> {
     // The screen follows the ROUTE, and does so before the first frame: a
     // cold open of `/ask/thread/{id}` must subscribe to that transcript, not
     // render the new-conversation state and then correct itself.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _syncRoute());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<ChatNotifier>().start();
+      _syncRoute();
+    });
   }
 
   @override
@@ -104,6 +108,7 @@ class _ChatPageState extends State<ChatPage> {
 
   @override
   void dispose() {
+    _leave?.call();
     _markTimer?.cancel();
     _controller.dispose();
     _composer.dispose();
@@ -122,22 +127,45 @@ class _ChatPageState extends State<ChatPage> {
     _controller.clear();
     // The turn is on screen from the moment it is sent; bring it into view
     // then, not when the answer lands.
-    final asked = notifier.ask(question);
+    final asked = _turn(notifier, (said) => notifier.ask(question, elsewhere: said));
     _revealEnd();
-    final threadId = await asked;
-    if (!mounted) return;
+    await asked;
+    if (mounted) _revealEnd();
+  }
+
+  /// Ends this page's part in the turn it is waiting on.
+  VoidCallback? _leave;
+
+  /// One turn, asked by this page. Its answer moves the reader only while they
+  /// are still where they asked it; its refusal, once they are not, is said
+  /// over whatever page they are on.
+  Future<void> _turn(
+    ChatNotifier ask,
+    Future<String?> Function(void Function(String message) elsewhere) send,
+  ) async {
+    final router = GoRouter.of(context);
+    final host = Navigator.of(context, rootNavigator: true).context;
+    final at = router.state.uri;
+    final answer = send((message) {
+      if (host.mounted) AppToast.show(host, message, type: ToastType.error);
+    });
+    final turn = ask.turn;
+    _leave = () => ask.leaveTurn(turn);
+    final threadId = await answer;
+    if (!mounted || turn != ask.turn) return;
+    _leave = null;
+    if (threadId == null) return;
+    if (router.state.uri != at) return ask.leaveTurn(turn);
     // The first turn MOVES to the thread the endpoint recorded — after it is
     // recorded, never before (ADR-022, ADR-101).
-    if (threadId != null) context.go('/ask/thread/$threadId');
-    _revealEnd();
+    context.go('/ask/thread/$threadId');
   }
 
   /// Re-send the turn that is on screen. It is not a draft — putting it back
   /// in the composer would be the screen saying it was never asked (ADR-097).
   Future<void> _retry() async {
-    final threadId = await context.read<ChatNotifier>().retry();
-    if (!mounted) return;
-    if (threadId != null) context.go('/ask/thread/$threadId');
+    final notifier = context.read<ChatNotifier>();
+    await _turn(notifier, (said) => notifier.retry(elsewhere: said));
   }
 
   /// "New conversation" LEAVES the scope and the open thread — one navigation
@@ -323,6 +351,7 @@ class _ChatPageState extends State<ChatPage> {
       out.add(KitFailureBlock(
         sentence: 'Your conversations could not be loaded.',
         detail: ask.railError!,
+        onRetry: ask.retryThreads,
       ));
       return out;
     }

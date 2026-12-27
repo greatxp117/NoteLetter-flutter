@@ -32,6 +32,7 @@ class CarPlay {
     required String? Function() reader,
     NowPlaying? player,
     SourceWeights? weights,
+    this.tryAgain = const Duration(seconds: 30),
   }) : _session = session,
        _reader = reader,
        _np = player ?? NowPlaying.instance,
@@ -60,6 +61,11 @@ class CarPlay {
   final String? Function() _reader;
   final NowPlaying _np;
   final SourceWeights _weights;
+
+  /// How long after a refused read it is asked again. The car has no control
+  /// for it, and the sentence stood for the whole drive.
+  final Duration tryAgain;
+  Timer? _again;
 
   bool _car = false;
   String? _uid;
@@ -167,6 +173,8 @@ class CarPlay {
   void _close() {
     _gen++;
     _press++;
+    _again?.cancel();
+    _again = null;
     _sub?.cancel();
     _sub = null;
     _letters = null;
@@ -179,33 +187,51 @@ class CarPlay {
   void _open() {
     _uid = _reader();
     if (_uid != null) {
-      final gen = _gen;
-      _sub = FirestoreService.instance.subscribeNewsletters().listen(
-        (rows) {
-          _letters = rows;
-          _lettersFailed = false;
-          _tell();
-        },
-        onError: (_) {
-          _lettersFailed = true;
-          _tell();
-        },
-      );
-      FirestoreService.instance.getNewsletterSettings().then(
-        (s) {
-          if (gen != _gen) return;
-          _settings = s;
-          _tell();
-        },
-        onError: (_) {
-          if (gen != _gen) return;
-          _settingsFailed = true;
-          _tell();
-        },
-      );
+      _readLetters();
+      _readSettings();
     }
     _tell();
   }
+
+  void _readLetters() {
+    _sub?.cancel();
+    _sub = FirestoreService.instance.subscribeNewsletters().listen(
+      (rows) {
+        _letters = rows;
+        _lettersFailed = false;
+        _tell();
+      },
+      onError: (_) {
+        _lettersFailed = true;
+        _askAgain();
+        _tell();
+      },
+    );
+  }
+
+  void _readSettings() {
+    final gen = _gen;
+    FirestoreService.instance.getNewsletterSettings().then(
+      (s) {
+        if (gen != _gen) return;
+        _settings = s;
+        _settingsFailed = false;
+        _tell();
+      },
+      onError: (_) {
+        if (gen != _gen) return;
+        _settingsFailed = true;
+        _askAgain();
+        _tell();
+      },
+    );
+  }
+
+  void _askAgain() => _again ??= Timer(tryAgain, () {
+    _again = null;
+    if (_lettersFailed) _readLetters();
+    if (_settingsFailed) _readSettings();
+  });
 
   // ── What it shows ────────────────────────────────────────────────────────
 

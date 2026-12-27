@@ -275,6 +275,18 @@ class CameraSweepService extends ChangeNotifier {
     if (stopped != null && !stopped.isCompleted) stopped.complete();
   }
 
+  /// [stop], answered once the pass has ended and will write nothing more.
+  Future<void> stopAndWait() async {
+    final running = _running;
+    if (running == null) return;
+    stop();
+    try {
+      await running;
+    } catch (_) {
+      // Its own caller says why ([CameraSweepHost]).
+    }
+  }
+
   /// Background time ran out (S4), or the app left the foreground with no
   /// background task: stop at the next safe point and start nothing until
   /// [resume]. Returns once any capture session in flight has handed its
@@ -471,7 +483,12 @@ class CameraSweepService extends ChangeNotifier {
           tally.settled++;
           continue;
         }
-        await onAsset(asset);
+        try {
+          await onAsset(asset);
+        } on PlatformException catch (e) {
+          // Deleted since this page was listed: one photo, not the pass.
+          if (e.code != 'notFound') rethrow;
+        }
         tally.handled++;
       }
       offset += page.assets.length;

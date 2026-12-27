@@ -72,16 +72,11 @@ enum _Act {
 bool _watching(Iterable<Document> items) => items.any((d) =>
     d.status == DocumentStatus.processing || d.status == DocumentStatus.queued);
 
-bool _needsYou(Document d, DateTime now) =>
-    d.status == DocumentStatus.error ||
-    d.status == DocumentStatus.skipped ||
-    d.isStalled(now);
-
 /// "4 indexing · 1 needs you" — *Being catalogued*'s meta (web `procSummary`).
 /// A stalled row needs a person as much as a failed one (ADR-108).
 String procSummary(List<Document> items, DateTime now) {
   if (items.isEmpty) return 'Nothing arriving';
-  final att = items.where((d) => _needsYou(d, now)).length;
+  final att = items.where((d) => needsReader(d, now)).length;
   return att > 0
       ? '${items.length - att} indexing · $att ${att == 1 ? 'needs' : 'need'} you'
       : '${items.length} indexing';
@@ -158,8 +153,8 @@ class _ProcessingListState extends State<ProcessingList> {
     final indexed = [
       for (var i = 0; i < widget.items.length; i++) (i, widget.items[i]),
     ]..sort((x, y) {
-        final a = _needsYou(x.$2, now) ? 0 : 1;
-        final b = _needsYou(y.$2, now) ? 0 : 1;
+        final a = needsReader(x.$2, now) ? 0 : 1;
+        final b = needsReader(y.$2, now) ? 0 : 1;
         return a != b ? a - b : x.$1 - y.$1;
       });
     final rows = [

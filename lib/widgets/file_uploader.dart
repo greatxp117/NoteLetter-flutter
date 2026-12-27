@@ -224,7 +224,8 @@ class FileUploaderState extends State<FileUploader> {
 
   Future<void> _submitUrl(UploadNotifier notifier) async {
     final url = _urlCtrl.text.trim();
-    if (url.isEmpty) return;
+    // Enter reaches here with the button held.
+    if (url.isEmpty || _urlSubmitting) return;
 
     setState(() {
       _urlSubmitting = true;
@@ -242,7 +243,8 @@ class FileUploaderState extends State<FileUploader> {
         _reject(refused);
         return;
       }
-      _urlCtrl.clear();
+      // Only the link that was added: the field stays open while it goes.
+      if (_urlCtrl.text.trim() == url) _urlCtrl.clear();
       widget.onUploadComplete?.call();
     } finally {
       if (mounted) setState(() => _urlSubmitting = false);

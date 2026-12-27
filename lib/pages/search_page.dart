@@ -268,7 +268,7 @@ class _SearchPageState extends State<SearchPage> {
       // failure. Recording which query was rejected is what actually releases
       // the fall-through.
       final stay = await search.lookupScripture(query);
-      if (!mounted) return;
+      if (!mounted || _submitted != query) return;
       if (stay) return;
       setState(() => _citation = null);
     }

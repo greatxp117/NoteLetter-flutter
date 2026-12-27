@@ -10,12 +10,13 @@ import '../services/auth_service.dart';
 import '../services/firestore_service.dart';
 import '../shared/cooldown.dart';
 import '../services/error_text.dart';
+import 'account_bound.dart';
 
 /// Drives the auto-organization surface (INV-13): the pending suggestion queue
 /// (live subscription), org settings, and the resolve/enable/scan actions.
 /// Clients never execute a reorg by approving a suggestion — the backend owns
 /// write-backs (ADR-005).
-class OrgNotifier extends ChangeNotifier {
+class OrgNotifier extends ChangeNotifier with AccountBound {
   /// The suggestions subscription's failure (INV-24).
   String? _suggestionsError;
   String? get suggestionsError => _suggestionsError;
@@ -31,6 +32,22 @@ class OrgNotifier extends ChangeNotifier {
   bool isResolving(String id) => _resolving.contains(id);
 
   void start() {
+    if (anotherReader()) {
+      _sub?.cancel();
+      _sub = null;
+      _suggestions = [];
+      _suggestionsError = null;
+      _settings = const OrganizationSettings();
+      _settingsLoaded = false;
+      _settingsError = null;
+      for (final sub in _outcomeSubs.values) {
+        sub.cancel();
+      }
+      _outcomeSubs.clear();
+      _outcomes.clear();
+      _scanWaitNote.clear();
+      notifyListeners();
+    }
     _sub ??= FirestoreService.instance
         .subscribeOrganizationSuggestions()
         .listen((list) {
@@ -40,6 +57,9 @@ class OrgNotifier extends ChangeNotifier {
     // INV-24 (ADR-071): no suggestions and unreadable suggestions are the same
     // empty list downstream.
     }, onError: (e) {
+      // Dropped, so the next `start` reads again (as DocumentsNotifier's).
+      _sub?.cancel();
+      _sub = null;
       _suggestionsError = describeSdkError(e);
       notifyListeners();
     });

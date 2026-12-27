@@ -12,6 +12,7 @@ import '../services/analytics.dart';
 import '../services/error_text.dart';
 import '../shared/cloud_providers.dart';
 import '../shared/cloud_return.dart';
+import 'account_bound.dart';
 import 'integrations_read.dart';
 
 /// The import's folder cap, enforced by the picker (`fn_import_from_cloud`'s
@@ -53,7 +54,7 @@ class CloudCrumb {
 
 /// Drives the Sources cloud section: integrations, the live import-jobs
 /// subscription (INV-02), the file picker, and the import/retry/sync actions.
-class CloudNotifier extends ChangeNotifier {
+class CloudNotifier extends ChangeNotifier with AccountBound {
   /// The import-jobs subscription's failure (INV-24).
   String? _jobsError;
   String? get jobsError => _jobsError;
@@ -82,6 +83,11 @@ class CloudNotifier extends ChangeNotifier {
   List<CloudIntegration> get integrations => List.unmodifiable(_integrations);
   bool get loadingIntegrations => _loadingIntegrations;
   List<ImportJob> get jobs => List.unmodifiable(_jobs);
+
+  /// Whether the jobs have been read at all: until then, and when the read is
+  /// refused, nobody knows whether anything came in (INV-24).
+  bool get jobsRead => _jobsRead;
+  bool _jobsRead = false;
 
   /// The held set (4.45.0, ADR-083) — jobs waiting on a judgement. Read off
   /// the one subscription the screen already holds; there is no second query
@@ -206,8 +212,38 @@ class CloudNotifier extends ChangeNotifier {
   int get jobsWindow => _jobsWindow;
 
   void start() {
+    if (anotherReader()) _forget();
     if (_jobsSub == null) _subscribeJobs();
     loadIntegrations();
+  }
+
+  /// Bumped when another reader signs in, so a read the last one asked for
+  /// cannot answer to this one.
+  int _reader = 0;
+
+  /// Everything the last reader's account put here.
+  void _forget() {
+    _reader++;
+    _jobsSub?.cancel();
+    _jobsSub = null;
+    _jobs = [];
+    _jobsRead = false;
+    _jobsError = null;
+    _jobsWindow = kImportJobsWindow;
+    _kickoff = null;
+    _kickoffSettled = false;
+    _settleTimer?.cancel();
+    _sessionIds.clear();
+    _prevStatus = {};
+    _sessionStartAt = null;
+    _sawWorking = false;
+    completionMessage.value = null;
+    _reviewOutcome = null;
+    _integrations = [];
+    _integrationsLoaded = false;
+    _integrationsError = null;
+    _driveAccess = null;
+    closePicker();
   }
 
   void _subscribeJobs() {
@@ -217,6 +253,7 @@ class CloudNotifier extends ChangeNotifier {
         .listen((list) {
       _trackTransitions(list);
       _jobs = list;
+      _jobsRead = true;
       _jobsError = null;
       _evaluateSession();
       _notify();
@@ -224,6 +261,9 @@ class CloudNotifier extends ChangeNotifier {
     // which is exactly what a reader watching an import wants to know is
     // false.
     }, onError: (e) {
+      // Dropped, so the next `start` reads again (as DocumentsNotifier's).
+      _jobsSub?.cancel();
+      _jobsSub = null;
       _jobsError = describeSdkError(e);
       _notify();
     });
@@ -236,7 +276,7 @@ class CloudNotifier extends ChangeNotifier {
     final w = importJobsWindow(_kickoff?.queuedFiles);
     if (w == _jobsWindow) return;
     _jobsWindow = w;
-    if (_jobsSub != null) _subscribeJobs();
+    if (_jobsSub != null || _jobsError != null) _subscribeJobs();
   }
 
   // ── Progress section (screens/sources.md §Cloud import) ───────────────────
@@ -418,10 +458,12 @@ class CloudNotifier extends ChangeNotifier {
   String? get driveAccess => _driveAccess;
 
   Future<void> loadIntegrations() async {
+    final reader = _reader;
     _loadingIntegrations = true;
     _notify();
     try {
       final data = await Api.instance.getCloudIntegrations();
+      if (reader != _reader) return;
       final raw = (data['integrations'] as List?) ?? const [];
       _integrations = raw
           .map((e) => CloudIntegration.fromJson(e as Map<String, dynamic>))
@@ -434,14 +476,18 @@ class CloudNotifier extends ChangeNotifier {
       // integrations through here hands its answer over.
       IntegrationsRead.instance.publish(_integrations);
     } on UnauthorizedException {
+      if (reader != _reader) return;
       await AuthService.instance.signOut();
     } on ApiException catch (e) {
+      if (reader != _reader) return;
       // The prior list is still shown — but the screen is told it is stale,
       // which is the half that was missing.
       _integrationsError = e.message;
     } finally {
-      _loadingIntegrations = false;
-      _notify();
+      if (reader == _reader) {
+        _loadingIntegrations = false;
+        _notify();
+      }
     }
   }
 
@@ -581,6 +627,9 @@ class CloudNotifier extends ChangeNotifier {
   }
 
   void closePicker() {
+    _listingSeq++;
+    _browsing = false;
+    _loadingMore = false;
     _importError = null;
     _browseProvider = null;
     _crumbs.clear();
@@ -604,24 +653,32 @@ class CloudNotifier extends ChangeNotifier {
     await _fetchListing(target.id);
   }
 
+  /// Which listing is the last one asked for. A folder opened before the last
+  /// one answered leaves two out at once, and only the last may land.
+  int _listingSeq = 0;
+
   Future<void> _fetchListing(String folderId) async {
     final provider = _browseProvider;
     if (provider == null) return;
+    final seq = ++_listingSeq;
     _browsing = true;
+    _loadingMore = false;
     _browseError = null;
     _listing = null;
     _notify();
     try {
       final data = await Api.instance.listCloudFiles(provider,
           folderId: folderId == 'root' ? null : folderId);
-      _listing = CloudFileListing.fromJson(data);
+      if (seq == _listingSeq) _listing = CloudFileListing.fromJson(data);
     } on ApiException catch (e) {
-      _browseError = e.message;
+      if (seq == _listingSeq) _browseError = e.message;
     } catch (_) {
-      _browseError = 'Could not list files.';
+      if (seq == _listingSeq) _browseError = 'Could not list files.';
     } finally {
-      _browsing = false;
-      _notify();
+      if (seq == _listingSeq) {
+        _browsing = false;
+        _notify();
+      }
     }
   }
 
@@ -629,12 +686,14 @@ class CloudNotifier extends ChangeNotifier {
     final provider = _browseProvider;
     final token = _listing?.nextPageToken;
     if (provider == null || token == null || _loadingMore) return;
+    final seq = _listingSeq;
     _loadingMore = true;
     _notify();
     try {
       final folderId = _crumbs.isNotEmpty ? _crumbs.last.id : 'root';
       final data = await Api.instance.listCloudFiles(provider,
           folderId: folderId == 'root' ? null : folderId, pageToken: token);
+      if (seq != _listingSeq) return;
       final next = CloudFileListing.fromJson(data);
       _listing = CloudFileListing(
         items: [...?_listing?.items, ...next.items],
@@ -643,12 +702,14 @@ class CloudNotifier extends ChangeNotifier {
         provider: next.provider,
       );
     } on ApiException catch (e) {
-      _browseError = e.message;
+      if (seq == _listingSeq) _browseError = e.message;
     } catch (_) {
-      _browseError = 'Could not load more files.';
+      if (seq == _listingSeq) _browseError = 'Could not load more files.';
     } finally {
-      _loadingMore = false;
-      _notify();
+      if (seq == _listingSeq) {
+        _loadingMore = false;
+        _notify();
+      }
     }
   }
 
@@ -694,6 +755,11 @@ class CloudNotifier extends ChangeNotifier {
   int? _importSent;
   int? get importSent => _importSent;
 
+  /// An import on its way answers in the picker it was sent from, so the
+  /// picker stays until it has.
+  bool _importing = false;
+  bool get importing => _importing;
+
   /// Kick off the import of the current selection. Returns (message, isError).
   /// No `tag_ids` (5.52.0, ADR-203): what an import creates is shelved by
   /// indexing, as every document is (INV-12).
@@ -710,6 +776,7 @@ class CloudNotifier extends ChangeNotifier {
     _importError = null;
     final fileIds = _selectedFiles.toList();
     _importSent = fileIds.length > kImportFileBatch ? 0 : null;
+    _importing = true;
     _notify();
     try {
       final data = await Api.instance.importFromCloud(
@@ -767,6 +834,9 @@ class CloudNotifier extends ChangeNotifier {
       _importError = 'Import failed. Please try again.';
       _notify();
       return (_importError!, true);
+    } finally {
+      _importing = false;
+      _notify();
     }
   }
 

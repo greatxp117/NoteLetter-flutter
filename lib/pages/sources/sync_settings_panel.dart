@@ -181,7 +181,7 @@ class _SyncSettingsPanelState extends State<SyncSettingsPanel> {
     // Resync the pattern editor to the authoritative integration unless the
     // user is mid-edit.
     if (!_patternsFocus.hasFocus) {
-      final joined = widget.integration.excludePatterns.join('\n');
+      final joined = widget.integration.excludePatterns.join(', ');
       if (joined != _patternsController.text) _patternsController.text = joined;
     }
   }

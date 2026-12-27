@@ -397,43 +397,51 @@ class NowPlaying extends ChangeNotifier {
     await _load(next.url, at: _time, play: play);
   }
 
+  /// Whether the source being loaded plays when it is in. Play and pause set
+  /// it, so what is pressed during a load is what happens after it.
+  bool _playWhenLoaded = false;
+
   Future<void> _load(String url,
       {required Duration at, required bool play}) async {
     final gen = ++_gen;
     _loaded = false;
     _loading = true;
     _seekTo = null;
+    _time = at;
+    _playWhenLoaded = play;
     try {
       await _engine.load(url);
     } catch (_) {
       if (gen != _gen) return;
       _loading = false;
-      await _failed(at: at, play: play);
+      await _failed(play: _playWhenLoaded);
       return;
     }
     if (gen != _gen) return;
     _loading = false;
     _loaded = true;
+    _error = null;
     // A new source may reset the rate: it is applied on every load.
     await _engine.setRate(rate);
-    if (at > Duration.zero) {
-      final to = _duration > Duration.zero && at > _duration ? _duration : at;
+    final from = _time;
+    if (from > Duration.zero) {
+      final to =
+          _duration > Duration.zero && from > _duration ? _duration : from;
       _time = to;
       await _engineSeek(to);
     }
     _reaskAt = _time;
     notifyListeners();
     _sync();
-    if (play && gen == _gen) await _engine.play();
+    if (_playWhenLoaded && gen == _gen) await _engine.play();
   }
 
   /// The URL in hand would not load. Ask the item's endpoint once (§45 rule
   /// 2) and go on where it was; a second failure is the sentence.
-  Future<void> _failed({Duration? at, bool? play}) async {
+  Future<void> _failed({bool? play}) async {
     final it = _item;
     if (it == null) return;
-    final pos = at ?? _time;
-    final was = play ?? _playing;
+    _playWhenLoaded = play ?? _playing;
     final refresh = it.refresh;
     if (refresh != null && !_reasked) {
       _reasked = true;
@@ -444,7 +452,7 @@ class NowPlaying extends ChangeNotifier {
       if (_item?.key != it.key) return;
       if (url != null && url.isNotEmpty) {
         _item = it.withUrl(url);
-        await _load(url, at: pos, play: was);
+        await _load(url, at: _time, play: _playWhenLoaded);
         return;
       }
     }
@@ -464,6 +472,7 @@ class NowPlaying extends ChangeNotifier {
   Future<void> resume() async {
     final it = _item;
     if (it == null || _playing) return;
+    _playWhenLoaded = true;
     _error = null;
     if (!_loaded) {
       notifyListeners();
@@ -482,6 +491,7 @@ class NowPlaying extends ChangeNotifier {
 
   Future<void> pause() async {
     if (_item == null) return;
+    _playWhenLoaded = false;
     await _engine.pause();
   }
 
@@ -622,8 +632,9 @@ class NowPlaying extends ChangeNotifier {
   }
 
   void _onEngineError() {
-    // A failing LOAD is reported by the load itself.
-    if (_item == null || _loading) return;
+    // A failing LOAD is reported by the load itself, and one failure can be
+    // reported on more than one of the platform's streams.
+    if (_item == null || !_loaded) return;
     _loaded = false;
     _failed();
   }

@@ -338,7 +338,7 @@ class CameraSweepHost extends ChangeNotifier with WidgetsBindingObserver {
     final service = _service;
     if (service == null || _disposed) return;
     if (!(_ledger?.enabled ?? false) || !_signedIn) return;
-    if (service.isSweeping) {
+    if (service.isSweeping || _betweenPasses) {
       _again = true;
       return;
     }
@@ -348,6 +348,30 @@ class CameraSweepHost extends ChangeNotifier with WidgetsBindingObserver {
         kick();
       }
     }));
+  }
+
+  /// A write that rewrites the walk itself is being made ([_writeBetweenPasses]).
+  bool _betweenPasses = false;
+
+  /// Makes [write] with no pass running: the one that is stops first, because
+  /// a pass ends by writing how far the walk got, and it would say that of the
+  /// start date and the verdicts [write] has just replaced. A pass stopped here
+  /// runs again afterwards, whether or not the store took the write.
+  Future<void> _writeBetweenPasses(Future<void> Function() write) async {
+    final service = _service;
+    if (service == null) return write();
+    if (service.isSweeping) _again = true;
+    _betweenPasses = true;
+    try {
+      await service.stopAndWait();
+      await write();
+    } finally {
+      _betweenPasses = false;
+      if (_again && !_disposed) {
+        _again = false;
+        kick();
+      }
+    }
   }
 
   /// One pass (or the one already running), its refusal read back.
@@ -548,8 +572,10 @@ class CameraSweepHost extends ChangeNotifier with WidgetsBindingObserver {
     if (ledger == null || next == null) return;
     final start = await startFor(next);
     if (start == null) return;
-    await ledger.setBackfillStart(start, reach: next);
-    kick();
+    await _writeBetweenPasses(() async {
+      await ledger.setBackfillStart(start, reach: next);
+      _again = true;
+    });
     unawaited(refreshInRange());
   }
 
@@ -599,7 +625,9 @@ class CameraSweepHost extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> setMode(SweepMode mode) async => _ledger?.setMode(mode);
 
   Future<void> setBackfillStart(DateTime start, {SweepReach? reach}) async {
-    await _ledger?.setBackfillStart(start, reach: reach);
+    final ledger = _ledger;
+    if (ledger == null) return;
+    await _writeBetweenPasses(() => ledger.setBackfillStart(start, reach: reach));
     await refreshInRange();
   }
 
@@ -623,7 +651,7 @@ class CameraSweepHost extends ChangeNotifier with WidgetsBindingObserver {
     final ledger = _ledger;
     if (ledger == null) return null;
     try {
-      await ledger.reset();
+      await _writeBetweenPasses(ledger.reset);
     } catch (e) {
       debugPrint('camera sweep: the ledger could not be reset ($e)');
       return CameraSweepHost.notSaved;

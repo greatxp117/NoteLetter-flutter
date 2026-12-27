@@ -280,7 +280,10 @@ class _ProgramEditorPageState extends State<ProgramEditorPage> {
     final existing = !_isNew;
     final p = _program;
     final canSave =
-        !_busy && trimText(_title.text).isNotEmpty && (existing || _ids.isNotEmpty);
+        !_busy &&
+        trimText(_title.text).isNotEmpty &&
+        // Until the program is read the form holds the defaults, not its own.
+        (existing ? _seeded : _ids.isNotEmpty);
     // Direction D (`screens/study.md` §Composition — the program editor; web
     // `ProgramEditor` in place): the form in the column; what the program
     // will be, in figures, on the sheet *This program*, with Delete program

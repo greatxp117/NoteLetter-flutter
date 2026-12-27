@@ -99,6 +99,14 @@ class PassageJumps extends ChangeNotifier {
   }
 }
 
+/// Asks the manuscript whether it holds words the reader has not saved. The
+/// panel answers from its own state when asked, as it does the leave guard; the
+/// page keeps no copy.
+class ManuscriptEdits {
+  bool Function()? _ask;
+  bool get unsaved => _ask?.call() ?? false;
+}
+
 class ManuscriptPanel extends StatefulWidget {
   final String docId;
 
@@ -108,6 +116,18 @@ class ManuscriptPanel extends StatefulWidget {
   final Document doc;
   final List<Chunk> chunks;
   final Future<void> Function() onSaved;
+
+  final ManuscriptEdits? edits;
+
+  /// This source is being read again (web `held`): these passages are about to
+  /// be replaced, so they take no edits, and [heldNote] says why.
+  final bool held;
+  final String? heldNote;
+
+  /// The new text is ready and waits for unsaved words; [onDiscarded] lets it
+  /// in.
+  final bool newText;
+  final VoidCallback? onDiscarded;
 
   /// The passage a link asked for — `/reader/{docId}?p={chunkId}` (INV-21).
   ///
@@ -162,6 +182,11 @@ class ManuscriptPanel extends StatefulWidget {
       required this.doc,
       required this.chunks,
       required this.onSaved,
+      this.edits,
+      this.held = false,
+      this.heldNote,
+      this.newText = false,
+      this.onDiscarded,
       this.anchorChunkId,
       this.passageJumps,
       this.onSeekAudio,
@@ -205,6 +230,10 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
   final Map<int, TextEditingController> _controllers = {};
   bool _editing = false;
   bool _saving = false;
+
+  /// The passages take words and cuts only while there is somewhere for them
+  /// to go: a save has already read the sheet, and its answer re-seeds it.
+  bool get _canEdit => _editing && !_saving && !widget.held;
 
   /// Which of the two Save controls [_saving] is (§6.1 Busy).
   String? _savePressed;
@@ -291,10 +320,16 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
     // state already holds, kept in step by a hand-written list of the places
     // that mutate it: there are seven, and the eighth is the one that gets
     // added later (C10).
-    _unguard = LeaveGuard.register(_askBeforeLeaving);
+    _unguard = LeaveGuard.register(_askBeforeLeaving,
+        page: () => LeaveGuard.pageOf(context));
+    widget.edits?._ask = () => _dirty;
   }
 
   VoidCallback? _unguard;
+
+  /// The save on its way, its reload with it.
+  Future<void>? _saveRun;
+  bool _leaveWaits = false;
 
   /// §18 for leaving with unsaved edits — the same words the reference uses.
   ///
@@ -307,7 +342,18 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
   /// §18's `error` slot to carry. That slot is required because four confirms
   /// that DID call something could not report a refusal; an empty one here
   /// would be a part of the pattern that can never fill.
+  ///
+  /// A leave asked for while a save is on its way waits for the answer: saved,
+  /// it goes; refused, it asks. One leave waits, so one leaves.
   Future<bool> _askBeforeLeaving(BuildContext context) async {
+    final save = _saveRun;
+    if (save != null) {
+      if (_leaveWaits) return false;
+      _leaveWaits = true;
+      await save;
+      _leaveWaits = false;
+      if (!mounted || !context.mounted) return true;
+    }
     if (!_dirty) return true;
     final ok = await KitConfirm.show(
       context,
@@ -570,14 +616,33 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
       _faving.clear();
       _favFailed.clear();
     }
+    if (_drag != null && !_canEdit) _stopDrag();
+    // The reload's passages, not whatever rebuild came first: the source's row
+    // moves as the save lands, and the old list would be seeded over the edit.
+    final fresh = !identical(old.chunks, widget.chunks);
     if (_pendingResync) {
+      if (!fresh) return;
       _pendingResync = false;
       _rebuildControllers();
       _chunks = _initFrom(widget.chunks);
       return;
     }
-    if (!_editing && !_dirty) _chunks = _initFrom(widget.chunks);
+    if (_dirty) return;
+    // Open for editing with nothing typed, only new TEXT is let in: a passage
+    // turning read is a new list too, and it would take the caret away.
+    if (!_editing || (fresh && !_sameText(old.chunks, widget.chunks))) {
+      _chunks = _initFrom(widget.chunks);
+    }
   }
+
+  static bool _sameText(List<Chunk> a, List<Chunk> b) =>
+      a.length == b.length &&
+      [
+        for (var i = 0; i < a.length; i++)
+          a[i].chunkId == b[i].chunkId &&
+              a[i].html == b[i].html &&
+              a[i].text == b[i].text,
+      ].every((same) => same);
 
   @override
   void dispose() {
@@ -588,6 +653,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
     _progress.dispose();
     ReaderPrefs.flushPositions();
     _unguard?.call();
+    widget.edits?._ask = null;
     for (final t in _dwellTimers.values) {
       t.cancel();
     }
@@ -637,7 +703,10 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
     }).toList();
   }
 
-  bool get _dirty => _chunks.any((c) => c.dirty || c.deleted);
+  /// Accepted by the server is saved: from then until the reload seeds the
+  /// sheet again, what it holds is spent, not unsaved.
+  bool get _dirty =>
+      !_pendingResync && _chunks.any((c) => c.dirty || c.deleted);
   List<_EditChunk> get _visible => _chunks.where((c) => !c.deleted).toList();
 
   TextEditingController _controllerFor(int i, _EditChunk c) {
@@ -720,6 +789,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
   }
 
   void _splitAt(int visibleIdx) {
+    if (!_canEdit) return;
     _commit();
     final c = _visible[visibleIdx];
     final realIdx = _chunks.indexOf(c);
@@ -754,7 +824,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
   }
 
   void _mergeUp(int visibleIdx) {
-    if (visibleIdx <= 0) return;
+    if (visibleIdx <= 0 || !_canEdit) return;
     _commit();
     final b = _visible[visibleIdx];
     final a = _visible[visibleIdx - 1];
@@ -816,6 +886,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
   /// merge changes the local list: both keep their ids, both are edited, and
   /// nothing is written until Save. A cut the rules refuse changes nothing.
   void _moveBoundary(_EditChunk b, int k) {
+    if (!_canEdit) return;
     _commit();
     final a = _before(b);
     if (a == null) return;
@@ -835,6 +906,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
   /// Up and Down on a focused grip: one offered cut at once. The grip keeps
   /// its place in the tree, so focus stays on it.
   void _stepBoundary(_EditChunk b, int dir) {
+    if (!_canEdit) return;
     _commit();
     final a = _before(b);
     if (a == null) return;
@@ -844,7 +916,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
   }
 
   void _startDrag(_EditChunk b) {
-    if (_drag != null) return;
+    if (_drag != null || !_canEdit) return;
     // What the save would write now, so the drag cuts what is on screen.
     _commit();
     final a = _before(b);
@@ -1151,7 +1223,10 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
     );
   }
 
-  Future<void> _save() async {
+  Future<void> _save() =>
+      _saveRun = _sendSave().whenComplete(() => _saveRun = null);
+
+  Future<void> _sendSave() async {
     _commit();
     final visibleNow = _chunks.where((c) => !c.deleted).toList();
 
@@ -1209,6 +1284,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
       _editing = false;
       _error = null;
     });
+    widget.onDiscarded?.call();
   }
 
   // ── Read tracking (3.1.0, ADR-039; halved 5.27.0, ADR-184) ─────────────
@@ -1437,9 +1513,10 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       ui.intro(
         'Manuscript · the extracted text',
-        _editing
+        widget.heldNote ??
+        (_editing
             ? 'Edit a passage, split one in two, or merge it with the one above — saving re-embeds the changed passages. Images and tables can be removed but not edited.'
-            : "This is the content NoteLetter read out of your source. Switch on editing to correct the text or adjust how it’s split into passages.",
+            : "This is the content NoteLetter read out of your source. Switch on editing to correct the text or adjust how it’s split into passages."),
       ),
       // `.panel-bar` — the count as a label, and the edit control: a ghost
       // button at rest, the secondary while editing, so it is never louder
@@ -1455,7 +1532,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
               ? KitButton.secondary('Done & save',
                   icon: Icons.check,
                   busy: _saving && _savePressed == 'done',
-                  onPressed: _saving
+                  onPressed: _saving || widget.held
                       ? null
                       : () {
                           _savePressed = 'done';
@@ -1463,7 +1540,9 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
                         })
               : KitButton.ghost('Edit text',
                   icon: Icons.edit_outlined,
-                  onPressed: () => setState(() => _editing = true)),
+                  onPressed: widget.held
+                      ? null
+                      : () => setState(() => _editing = true)),
         ],
       ),
       // ADR-056 obligation 3 — the rejection renders AT THE CONTROL THAT
@@ -1542,6 +1621,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
                 // of the passage's blocks starts inside it.
                 key: _fieldKeys.putIfAbsent(c, GlobalKey.new),
                 controller: _controllerFor(realIdx, c),
+                readOnly: !_canEdit,
                 maxLines: null,
                 onChanged: (_) {
                   if (!c.dirty) setState(() => c.dirty = true);
@@ -1728,7 +1808,12 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
                 children: [
               Text('Text edited',
                   style: KitText.ui(context, height: 19.5, color: ui.fg)),
-              Text('saving re-embeds changed passages',
+              Text(
+                  widget.heldNote ??
+                      (widget.newText
+                          ? 'This source was read again. Discard your edits '
+                              'to load the new text.'
+                          : 'saving re-embeds changed passages'),
                   style: KitText.fine(context, color: ui.subtle)),
             ]),
             Row(mainAxisSize: MainAxisSize.min, children: [
@@ -1740,7 +1825,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
             KitButton.primary('Save & re-index',
               icon: Icons.check,
               busy: _saving && _savePressed == 'dock',
-              onPressed: _saving
+              onPressed: _saving || widget.held
                   ? null
                   : () {
                       _savePressed = 'dock';
@@ -2027,7 +2112,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
     final remove = IconButton(
       tooltip: 'Remove passage',
       visualDensity: VisualDensity.compact,
-      onPressed: visible.length <= 1 ? null : () => _remove(i),
+      onPressed: visible.length <= 1 || !_canEdit ? null : () => _remove(i),
       icon: KitIcon(Icons.delete_outline, size: 14, color: ui.criticalText),
     );
 
@@ -2093,7 +2178,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
             borderRadius: AppRadius.xsR, side: BorderSide(color: t.border)),
         child: InkWell(
           borderRadius: AppRadius.xsR,
-          onTap: () => _mergeUp(i),
+          onTap: _canEdit ? () => _mergeUp(i) : null,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             child: Row(mainAxisSize: MainAxisSize.min, children: [

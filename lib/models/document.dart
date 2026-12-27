@@ -13,9 +13,9 @@ enum DocumentStatus {
   /// client has never seen; web fails a source only on a literal `error` or
   /// `skipped` and draws anything else as in progress (`procPill`'s
   /// *Processing*). So does this client: never Failed, never in For your
-  /// review, never offered Retry — `fn_retry_document` would 409 it. It is
-  /// not `queued`/`processing` either: no stall clock judges it and it is not
-  /// counted as incoming, exactly as on web.
+  /// review, never offered Retry — `fn_retry_document` would 409 it. No stall
+  /// clock judges it. Every screen counts it as work in progress
+  /// (`shared/stalled.dart` `docPhase`), exactly as on web.
   unknown;
 
   static DocumentStatus fromString(String? s) {
@@ -524,6 +524,65 @@ class Document {
       keyPoints: keyPoints,
       themes: themes,
       tagIds: List.unmodifiable(next),
+      thumbnailUrl: thumbnailUrl,
+      sourceAudioUrl: sourceAudioUrl,
+      sourceAudioPath: sourceAudioPath,
+      durationSeconds: durationSeconds,
+      audioUrl: audioUrl,
+      sourceImageUrl: sourceImageUrl,
+      author: author,
+      publishDate: publishDate,
+      processingStage: processingStage,
+      processingStallsAt: processingStallsAt,
+      reviewDismissedAt: reviewDismissedAt,
+      finishedAt: finishedAt,
+      nextLetterRequestedAt: nextLetterRequestedAt,
+      errorMessage: errorMessage,
+      forceProcess: forceProcess,
+      skipReason: skipReason,
+      duplicateOf: duplicateOf,
+      captureAssetKey: captureAssetKey,
+      notesVolumeTagId: notesVolumeTagId,
+      isNotesVolume: isNotesVolume,
+      fromCameraRoll: fromCameraRoll,
+      cloudProvider: cloudProvider,
+      uploadOrigin: uploadOrigin,
+      pictureWidth: pictureWidth,
+      pictureHeight: pictureHeight,
+      sourcePriority: sourcePriority,
+      sourcePrioritySetAt: sourcePrioritySetAt,
+      viewCount: viewCount,
+      lastViewedAt: lastViewedAt,
+      contentForm: contentForm,
+      originalContentUrl: originalContentUrl,
+      recipe: recipe,
+      sourceIntegration: sourceIntegration,
+      stitch: stitch,
+    );
+  }
+
+  /// This source as a page draws it while it is read again: everything it
+  /// loaded, under the status its row says now.
+  Document withStatus(DocumentStatus next) {
+    return Document(
+      id: id,
+      userId: userId,
+      title: title,
+      type: type,
+      status: next,
+      mimeType: mimeType,
+      sourceUrl: sourceUrl,
+      gcsPath: gcsPath,
+      gcsPaths: gcsPaths,
+      sourcePassage: sourcePassage,
+      createdAt: createdAt,
+      processedAt: processedAt,
+      chunkCount: chunkCount,
+      wordCount: wordCount,
+      summary: summary,
+      keyPoints: keyPoints,
+      themes: themes,
+      tagIds: tagIds,
       thumbnailUrl: thumbnailUrl,
       sourceAudioUrl: sourceAudioUrl,
       sourceAudioPath: sourceAudioPath,

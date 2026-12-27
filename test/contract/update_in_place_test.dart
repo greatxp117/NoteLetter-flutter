@@ -308,6 +308,24 @@ void main() {
           findsOneWidget);
     });
 
+    // The reader now follows the run (reader_reread_test), so this bar
+    // outlives it: "Update queued" stood over a source already updated.
+    testWidgets('offers the update again once the run it queued has settled',
+        (tester) async {
+      FirestoreService.instance = _Reads();
+      ApiService.instance.httpClientAdapter =
+          _Recorder((_) => (202, {'docId': 'doc-1', 'job_id': 'j1'}));
+      await _pumpBar(tester, _doc());
+      await tester.tap(find.widgetWithText(KitButton, 'Update from Google Drive'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Update queued'), findsOneWidget);
+      await _pumpBar(tester, _doc(status: 'processing'));
+      await _pumpBar(tester, _doc());
+      expect(find.textContaining('Update queued'), findsNothing);
+      expect(find.widgetWithText(KitButton, 'Update from Google Drive'),
+          findsOneWidget);
+    });
+
     testWidgets('an edited passage → the danger confirm first, naming what '
         'replaces the edits', (tester) async {
       FirestoreService.instance = _Reads(edited: true);
