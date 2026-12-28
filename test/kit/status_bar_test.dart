@@ -15,7 +15,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_app/app.dart';
 import 'package:flutter_app/state/review_inbox.dart';
 import 'package:flutter_app/state/theme_notifier.dart';
+import 'package:flutter_app/theme/app_spacing.dart';
+import 'package:flutter_app/theme/app_theme.dart';
+import 'package:flutter_app/theme/tokens.dart';
 import 'package:flutter_app/widgets/app_layout.dart';
+import 'package:flutter_app/widgets/kit/kit.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -81,6 +85,85 @@ void main() {
       router.go('/');
       await tester.pumpAndSettle();
       expectDarkGlyphs('signed out again: the glyphs went back to the page\'s');
+    });
+  }
+
+  // The wide shell stood 8 from the top of the screen whatever was there: on an
+  // iPad the clock and the battery were white on the pane's white paper.
+  testWidgets('wider than 1024 the frame starts under the status bar, on plum, '
+      'and nothing inside clears it again', (tester) async {
+    tester.view
+      ..physicalSize = const Size(1032, 1376)
+      ..devicePixelRatio = 1.0
+      ..padding = const FakeViewPadding(top: 24, bottom: 20)
+      ..viewPadding = const FakeViewPadding(top: 24, bottom: 20);
+    addTearDown(tester.view.reset);
+    late EdgeInsets inPane, inRail;
+    const rail = ValueKey('rail'), pane = ValueKey('pane');
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light,
+      home: Scaffold(
+        body: KitShell(
+          rail: Builder(key: rail, builder: (context) {
+            inRail = MediaQuery.paddingOf(context);
+            return const SizedBox.expand();
+          }),
+          child: Builder(key: pane, builder: (context) {
+            inPane = MediaQuery.paddingOf(context);
+            return const SizedBox.expand();
+          }),
+        ),
+      ),
+    ));
+    expect(tester.getTopLeft(find.byKey(rail)), const Offset(0, 24));
+    expect(tester.getTopLeft(find.byKey(pane)),
+        const Offset(AppSpacing.railWidth, 24 + AppSpacing.shellInset));
+    expect(inRail.top, 0);
+    expect(inPane, const EdgeInsets.only(bottom: 20));
+    final ground = tester.widget<ColoredBox>(find
+        .descendant(of: find.byType(KitShell), matching: find.byType(ColoredBox))
+        .first);
+    expect(ground.color, Tokens.light.chrome);
+    expect(tester.getRect(find.byWidget(ground)),
+        const Rect.fromLTWH(0, 0, 1032, 1376));
+  });
+
+  // An Android tablet's taskbar covered the reader's card's Activity row.
+  for (final (name, inset, foot, handed) in [
+    ('a taskbar of buttons', 56.0, 56.0, 0.0),
+    ('three buttons', 48.0, 48.0, 0.0),
+    ('a swipe handle', 24.0, 0.0, 24.0),
+  ]) {
+    testWidgets('wider than 1024 the frame, over $name, ends '
+        '${foot == 0 ? 'at the foot of the screen' : 'above it'}', (tester) async {
+      tester.view
+        ..physicalSize = const Size(1280, 800)
+        ..devicePixelRatio = 1.0
+        ..padding = FakeViewPadding(top: 40, bottom: inset)
+        ..viewPadding = FakeViewPadding(top: 40, bottom: inset);
+      addTearDown(tester.view.reset);
+      late EdgeInsets inPane, inRail;
+      const rail = ValueKey('rail'), pane = ValueKey('pane');
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: KitShell(
+            rail: Builder(key: rail, builder: (context) {
+              inRail = MediaQuery.paddingOf(context);
+              return const SizedBox.expand();
+            }),
+            child: Builder(key: pane, builder: (context) {
+              inPane = MediaQuery.paddingOf(context);
+              return const SizedBox.expand();
+            }),
+          ),
+        ),
+      ));
+      expect(tester.getRect(find.byKey(rail)).bottom, 800 - foot);
+      expect(tester.getRect(find.byKey(pane)).bottom,
+          800 - foot - AppSpacing.shellInset);
+      expect(inRail.bottom, handed);
+      expect(inPane.bottom, handed);
     });
   }
 

@@ -491,6 +491,46 @@ void main() {
       await _unmount(tester);
     });
 
+    // An upright iPad Pro is 1032 wide: past the window's 900, but the rail and
+    // the sheet left the question 96 beside its excerpt, and Show answer ran
+    // out of the card.
+    for (final (size, stacked) in const [
+      (Size(1032, 1376), true), // an iPad Pro 13" upright
+      (Size(1180, 820), true), // an iPad on its side
+      (Size(1280, 800), false), // a laptop, an Android tablet
+      (Size(1366, 1024), false), // an iPad Pro on its side
+    ]) {
+      testWidgets('a new question at ${size.width.toInt()}: its excerpt '
+          '${stacked ? 'under' : 'beside'} it, and never wider than it',
+          (tester) async {
+        FirestoreService.instance = _Study(session: _Read.answers(_session()));
+        await _pumpPage(
+          tester,
+          const KitShell(
+            rail: SizedBox.expand(),
+            child: SessionPlayerPage(sessionId: 's1'),
+          ),
+          size: size,
+        );
+        expect(tester.takeException(), isNull, reason: 'nothing runs over');
+        final card = tester.getRect(find.byType(KitStudyQuestionCard).first);
+        final question = tester.getRect(find.text('When is the water salted?'));
+        final excerpt = tester.getRect(find.byType(KitStudyExcerpt).first);
+        final show = tester.getRect(find.text('Show answer').first);
+        expect(show.right, lessThan(card.right - 24));
+        if (stacked) {
+          expect(excerpt.top, greaterThan(show.bottom));
+          expect(excerpt.left, card.left + 25, reason: 'the card\'s padding');
+        } else {
+          expect(excerpt.top, closeTo(question.top, 1));
+          expect(excerpt.left - 48 - (card.left + 25),
+              greaterThanOrEqualTo(264), reason: 'the question\'s column');
+          expect(show.right, lessThan(excerpt.left));
+        }
+        await _unmount(tester);
+      });
+    }
+
     testWidgets('an excerpt shown is a read, batched per document; a review '
         'keeps its excerpt behind a disclosure', (tester) async {
       final svc = _Study(session: _Read.answers(_session()));

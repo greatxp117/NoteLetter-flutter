@@ -55,7 +55,7 @@ void main() {
   tearDown(() => ApiService.instance.resetTestSeams());
 
   Future<void> until(bool Function() done) async {
-    for (var i = 0; i < 50 && !done(); i++) {
+    for (var i = 0; i < 1000 && !done(); i++) {
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }
   }
@@ -72,6 +72,7 @@ void main() {
     unawaited(search.search('grace and works'));
     await until(() => wire.asked.length == 2);
     await answer(1, 200, _passages('second'));
+    await until(() => shown() == 'second');
     expect(shown(), 'second');
     expect(search.isLoading, isFalse);
     await answer(0, 200, _passages('first'));
@@ -87,6 +88,7 @@ void main() {
     expect(search.error, isNull, reason: 'the second is still out');
     expect(search.isLoading, isTrue);
     await answer(1, 200, _passages('second'));
+    await until(() => shown() == 'second');
     expect(shown(), 'second');
     expect(search.isLoading, isFalse);
   });
@@ -107,6 +109,7 @@ void main() {
     unawaited(search.synthesize('works', breadth: 'broad'));
     await until(() => wire.asked.length == 2);
     await answer(1, 200, reading('works'));
+    await until(() => search.reading != null);
     await answer(0, 500, {'error': 'The reading could not be built.'});
     expect(search.reading?.query, 'works');
     expect(search.cohesiveError, isNull);

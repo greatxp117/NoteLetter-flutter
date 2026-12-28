@@ -3933,3 +3933,16 @@ a new obligation on a finished screen is a new item.
 - shots: none
 - extra_gates: the share extension compiled in Xcode; each fault has a test that failed on the code before it
 - notes: Found by reading every screen for the states it moves through, then fixed test first. A source read again takes no edits and says so, and its new text loads itself, never over unsaved words; a stalled source is no longer counted as being read; a session still being made prints no figures and hides none that are ready; an answer moves only the reader who is still where they asked; of two searches or two folders the last one asked wins; one reader's lists never answer to the next; a refused list is read again when its page opens; a link shared twice files once, in the app and in the iPhone's share sheet. Not run: `device_run_test` on a phone, and the share sheet itself, which is compiled and has never shared.
+
+## F-272 · A tablet's page starts under its status bar, and an upright iPad's question has room (UI-only at 5.127.0)
+- status: done 2026-12-27
+- screen: none
+- route: every page past 1024 wide; /study/session/:id
+- spec: spec/component-kit.md §1.1; spec/screens/study.md §Session player
+- web: src/styles/app-study.css
+- flutter: lib/widgets/kit/kit_shell.dart; lib/widgets/kit/kit_d_study.dart; test/kit/status_bar_test.dart; test/kit/d_study_review_activity_test.dart
+- folds: none
+- device_test: none
+- shots: none
+- extra_gates: the real app held on an upright iPad simulator and an Android tablet, both themes
+- notes: Xavier 2026-12-27, of two faults found while the store pictures were drawn: "Do this." KitShell drew the page 8 from the top of the screen, so by day the clock and battery were white on white. A New question stood in 96 beside its excerpt on a 1032-wide iPad, and Show answer ran 68 past the card. The real tablet showed a third, older one in the same place: the taskbar covered the reader's card's Activity row and half of Ask's box, so the frame ends above a bar of buttons too.

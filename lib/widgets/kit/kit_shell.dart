@@ -17,32 +17,57 @@ import 'kit_icon.dart';
 /// desk. A main pane flush to the edges is a different app — which is what this
 /// client shipped, because `AppLayout` was a bare `Row(Sidebar, Expanded)` with
 /// no chrome behind it, no inset, no corner and no ground.
+///
+/// **The frame starts under the status bar** (§30). The plum runs up behind it,
+/// under the light glyphs `AppLayout` asks for; the rail and the pane both begin
+/// at its foot. It stood 8 from the top of the screen whatever was there, so on
+/// an iPad the clock was white on the pane's white paper. The shell takes the
+/// inset out of what it hands down, so nothing inside clears it twice.
+///
+/// **And it ends above a bar of buttons.** An Android tablet's taskbar is opaque
+/// and 56 tall, and it hid the reader's card's *Activity* row. A swipe handle (an
+/// iPad's 20, Android's 24) is drawn over the page, so the frame runs under one.
 class KitShell extends StatelessWidget {
   final Widget rail;
   final Widget child;
+
+  /// The least bottom inset that is a bar of buttons, not a swipe handle: the
+  /// tallest handle is an iPhone's 34, the shortest bar Android's 48.
+  static const double barMin = 40;
 
   const KitShell({super.key, required this.rail, required this.child});
 
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
+    final system = MediaQuery.paddingOf(context);
+    final bar = system.bottom >= barMin;
     return ColoredBox(
       color: t.chrome,
-      child: Row(
-        children: [
-          SizedBox(width: AppSpacing.railWidth, child: rail),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(0, AppSpacing.shellInset,
-                  AppSpacing.shellInset, AppSpacing.shellInset),
-              child: ClipRRect(
-                borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(AppRadius.lg)),
-                child: ColoredBox(color: t.bg, child: child),
+      child: Padding(
+        padding: EdgeInsets.only(
+            top: system.top, bottom: bar ? system.bottom : 0),
+        child: MediaQuery.removePadding(
+          context: context,
+          removeTop: true,
+          removeBottom: bar,
+          child: Row(
+            children: [
+              SizedBox(width: AppSpacing.railWidth, child: rail),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(0, AppSpacing.shellInset,
+                      AppSpacing.shellInset, AppSpacing.shellInset),
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.only(
+                        topLeft: Radius.circular(AppRadius.lg)),
+                    child: ColoredBox(color: t.bg, child: child),
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

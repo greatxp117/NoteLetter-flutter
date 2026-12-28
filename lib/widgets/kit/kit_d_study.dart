@@ -707,9 +707,20 @@ class KitStudyExcerpt extends StatelessWidget {
 /// four grades — never optimistic, every one held while a grade is being
 /// written; once graded, the grade's chip and the schedule's own answer
 /// ([notes]: *back in 6 days*). A new question offers its [aside] excerpt
-/// beside it (under it at 900 and under); a review keeps its excerpt behind
-/// [onDisclose] until asked. [current] is the question to answer next.
+/// beside it, or under it where the window is 900 or less or the card would
+/// leave the question less room than the excerpt ([besideMin]); a review keeps
+/// its excerpt behind [onDisclose] until asked. [current] is the question to
+/// answer next.
 class KitStudyQuestionCard extends StatelessWidget {
+  static const double _asideWidth = 264;
+  static const double _asideGap = 24;
+
+  /// The narrowest card (inside its padding) that holds the excerpt beside the
+  /// question: there the two are the same width. An upright iPad is 1032 wide,
+  /// past the window's 900, but its rail and the session's sheet leave the
+  /// question 96, and *Show answer* ran 68 past it.
+  static const double besideMin = 2 * _asideWidth + _asideGap;
+
   /// `new`, `review` or `ramp`.
   final String kind;
   final String source;
@@ -942,8 +953,8 @@ class KitStudyQuestionCard extends StatelessWidget {
             child: LayoutBuilder(
               builder: (context, c) {
                 // Two up where the window is narrow (web's 900) OR the column
-                // is: beside the sheet at a ~1024 window the column is ~350
-                // wide, and four up overflowed each pill by 18–51px (F-148).
+                // is: beside the sheet at a ~1024 window the column is under
+                // 400, and four up overflowed each pill by 18–51px (F-148).
                 final cols = narrow || c.maxWidth < 480 ? 2 : 4;
                 final w = (c.maxWidth - 8 * (cols - 1)) / cols;
                 return Wrap(
@@ -1101,35 +1112,37 @@ class KitStudyQuestionCard extends StatelessWidget {
     final side = aside;
     final body = side == null
         ? main
-        : narrow
-        ? Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              main,
-              Container(
-                margin: const EdgeInsets.only(top: 24),
-                padding: const EdgeInsets.only(top: 16),
-                decoration: BoxDecoration(
-                  border: Border(top: BorderSide(color: t.rule)),
-                ),
-                child: side,
-              ),
-            ],
-          )
-        : Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: main),
-              const SizedBox(width: 24),
-              Container(
-                width: 264,
-                padding: const EdgeInsets.only(left: 24),
-                decoration: BoxDecoration(
-                  border: Border(left: BorderSide(color: t.rule)),
-                ),
-                child: side,
-              ),
-            ],
+        : LayoutBuilder(
+            builder: (context, c) => narrow || c.maxWidth < besideMin
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      main,
+                      Container(
+                        margin: const EdgeInsets.only(top: 24),
+                        padding: const EdgeInsets.only(top: 16),
+                        decoration: BoxDecoration(
+                          border: Border(top: BorderSide(color: t.rule)),
+                        ),
+                        child: side,
+                      ),
+                    ],
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: main),
+                      const SizedBox(width: _asideGap),
+                      Container(
+                        width: _asideWidth,
+                        padding: const EdgeInsets.only(left: 24),
+                        decoration: BoxDecoration(
+                          border: Border(left: BorderSide(color: t.rule)),
+                        ),
+                        child: side,
+                      ),
+                    ],
+                  ),
           );
 
     return AnimatedContainer(

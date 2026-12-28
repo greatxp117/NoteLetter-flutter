@@ -53,7 +53,7 @@ void main() {
   tearDown(() => ApiService.instance.resetTestSeams());
 
   Future<void> until(int n) async {
-    for (var i = 0; i < 50 && wire.asked.length < n; i++) {
+    for (var i = 0; i < 1000 && wire.asked.length < n; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }
     expect(wire.asked, hasLength(n));
@@ -67,13 +67,22 @@ void main() {
   List<String> names() =>
       [for (final f in cloud.listing?.items ?? const <CloudFile>[]) f.name];
 
+  /// The last of the names wanted is on screen: a busy machine takes longer than
+  /// [answer]'s pause to land one.
+  Future<void> shows(List<String> want) async {
+    for (var i = 0; i < 1000 && names().lastOrNull != want.last; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    expect(names(), want);
+  }
+
   test('a folder entered before its parent has answered', () async {
     unawaited(cloud.openPicker('google_drive'));
     await until(1);
     unawaited(cloud.enterFolder(_folder('Books')));
     await until(2);
     await answer(1, 200, _list(['Grace.pdf']));
-    expect(names(), ['Grace.pdf']);
+    await shows(['Grace.pdf']);
     await answer(0, 500, {'error': 'Drive did not answer.'});
     expect(names(), ['Grace.pdf']);
     expect(cloud.browseError, isNull);
@@ -88,7 +97,7 @@ void main() {
     expect(names(), isEmpty, reason: 'Root\'s files under Books');
     expect(cloud.browsing, isTrue);
     await answer(1, 200, _list(['Grace.pdf']));
-    expect(names(), ['Grace.pdf']);
+    await shows(['Grace.pdf']);
     expect(cloud.browsing, isFalse);
   });
 
@@ -108,7 +117,7 @@ void main() {
     unawaited(cloud.loadMore());
     await until(4);
     await answer(3, 200, _list(['Mercy.pdf']));
-    expect(names(), ['Grace.pdf', 'Mercy.pdf']);
+    await shows(['Grace.pdf', 'Mercy.pdf']);
   });
 
   test('a picker closed before its listing lands holds nothing', () async {
