@@ -149,7 +149,11 @@ void main() {
       );
     });
 
-    test('the tracks are app-opening.css\'s keyframes', () {
+    // Web's opening was redrawn on 2026-12-29 (Xavier's third of six), and this one waits until they have seen it
+    // there: QUEUE F-274. Until then the two below hold only to the drawing this client still plays.
+    const held = 'F-274: web plays the new opening; held for Xavier';
+
+    test('the tracks are app-opening.css\'s keyframes', skip: held, () {
       final css = File(_web).readAsStringSync();
       _same(css, 'op-x', 'translateX', KitOpeningTracks.x);
       _same(css, 'op-cover', 'translateX', KitOpeningTracks.cover);
@@ -168,10 +172,16 @@ void main() {
       final js = File(
         '../NoteLetter-web/src/shell/opening.js',
       ).readAsStringSync();
-      expect(js, contains('SIGN_MS = ${KitOpening.signMs};'));
       expect(js, contains('CAP_MS = ${KitOpening.capMs};'));
       expect(js, contains('QUIET_MS = ${KitOpening.quietMs};'));
       expect(js, contains('OUT_MS = ${KitOpening.out.inMilliseconds};'));
+    });
+
+    test('the signature is opening.js\'s', skip: held, () {
+      final js = File(
+        '../NoteLetter-web/src/shell/opening.js',
+      ).readAsStringSync();
+      expect(js, contains('SIGN_MS = ${KitOpening.signMs};'));
     });
 
     test('it moves at a calm moment, and never waits past 1600', () {

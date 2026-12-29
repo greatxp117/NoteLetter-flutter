@@ -3959,3 +3959,16 @@ a new obligation on a finished screen is a new item.
 - shots: none
 - extra_gates: the compiled catalog on a simulator's home screen; NoteLetter-contracts/assets/logo/build.py --check
 - notes: Xavier 2026-12-29: the stem goes to the top of the line and not to its bottom, "to add a touch more vertical space". The app's icons, launch screens and KitQuill are now written by the logo's one build (contracts assets/logo/), from two files. No screen moved, so no pair. Seen on the iOS 27.1 simulator's home screen, the ground #A3161F exact. assets/favicon.png, a template's orange mark that nothing drew, is no longer bundled.
+
+## F-274 · The logo is one object, and it is how the app opens (UI-only at 5.127.0)
+- status: blocked: held for Xavier's look (memory port-after-approval): web has it since 2026-12-29; port when they say so
+- screen: none
+- route: the opening; the rail; setup; the landing, its menu and film; sign in and sign up
+- spec: spec/component-kit.md §52 and §56; spec/features/opening.md
+- web: src/shared/Wordmark.jsx (Logo); src/shared/logo.g.js; src/styles/app-opening.css; src/shell/opening.js; index.html
+- flutter: lib/widgets/kit/kit_opening.dart; lib/widgets/kit/kit_shell.dart (KitWordmark, KitQuill, KitBrand); lib/site/site_sheet.dart; lib/site/landing_parts.dart; lib/site/landing_menu.dart; lib/site/landing_depth.dart; lib/site/auth_modal.dart; test/kit/opening_test.dart
+- folds: none
+- device_test: none
+- shots: none
+- extra_gates: the opening on a simulator from a cold launch, both themes
+- notes: Xavier 2026-12-29: the quill as tall as the letters, its stem "just ... extended down, not curved in" into the line, and "option 3" of six for the move. Have contracts assets/logo/build.py write the numbers for Dart as it writes shared/logo.g.js for web (LOCKUP_JS), and one KitLogo take the place of every KitQuill beside a KitWordmark. Two tests in opening_test.dart are skipped by this item's name; take the skips off.
