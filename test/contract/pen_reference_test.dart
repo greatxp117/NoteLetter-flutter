@@ -1,18 +1,18 @@
-// The app's own line of ink (ADR-319, F-269): lib/widgets/kit/kit_page_line.dart
-// against web's kit/d/pageLine.js, and kit_nav_pen.dart against its
-// shell/navFlight.js, number for number, on the pages and the moves web's own
-// tests use (tool/pen_reference.mjs → pen_reference.json). What the line has to
+// The app's own line of ink (ADR-319, F-269, F-276): lib/widgets/kit/kit_page_line.dart
+// against web's kit/d/pageLine.js, and menu_line.dart against its
+// shell/menuLine.js, number for number, on the pages web's own tests use
+// (tool/pen_reference.mjs → pen_reference.json). What the line has to
 // be (one stroke, down the margins, across the top of each section and nowhere
 // else, in each section's color, drawn where the reader is looking) is web's
 // tests/contract/page-line.test.js to hold, on the same pages; what it does on
 // a drawn page is test/kit/page_line_test.dart's.
 import 'dart:convert';
 import 'dart:io';
-import 'dart:ui' show Offset, Path;
+import 'dart:ui' show Path;
 
 import 'package:flutter_app/theme/app_part.dart';
-import 'package:flutter_app/widgets/kit/kit_nav_pen.dart';
 import 'package:flutter_app/widgets/kit/kit_page_line.dart';
+import 'package:flutter_app/widgets/kit/menu_line.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 double _d(Object? v) => (v! as num).toDouble();
@@ -122,29 +122,97 @@ void main() {
     });
   }
 
-  test('the menu\'s quill crosses for as long', () {
-    for (final c in (ref['crossings'] as List).cast<List>()) {
-      expect(NavFlight.crossing(_d(c[0]), _d(c[1])), c[2]);
-    }
-  });
+  // Web writes a path to a tenth of a pixel.
+  void drawn(InkTrack? mine, Object? web, String why) {
+    expect(mine == null, web == null, reason: why);
+    if (mine != null) near(mine.words, web, why, 0.07);
+  }
 
-  for (final r in (ref['moves'] as List).cast<Map<String, dynamic>>()) {
-    Offset? spot(Object? v) => v == null ? null : Offset(_ds(v)[0], _ds(v)[1]);
-    test('and moves as web\'s does, from ${r['from'] ?? 'nowhere'} to ${r['to']}', () {
-      final f = NavFlight(from: spot(r['from']), to: spot(r['to'])!, width: _d(r['width']));
-      expect(f.ms, r['ms']);
-      expect(f.draws, closeTo(_d(r['draws']), 0.001));
-      final pen = (r['pen'] as List).cast<List>();
-      expect(f.pen.length, pen.length);
-      for (var i = 0; i < pen.length; i++) {
-        final s = f.pen[i];
-        near([s.at, s.x, s.y, s.turn, s.opacity], pen[i], 'stop $i');
+  const edge = 260.0, top = 8.0;
+  for (final r in (ref['rests'] as List).cast<Map<String, dynamic>>()) {
+    final page = lines[r['line'] as int]['page'] as Map<String, dynamic>;
+    final name = _d(r['name']);
+    test('the line from a name at $name into ${page['name']}, down the page and '
+        'back up', () {
+      final l = PageLine.lay(_page(page));
+      final cross = (r['crossings'] as List).cast<List>();
+      expect(l.crossings.length, cross.length);
+      for (var i = 0; i < cross.length; i++) {
+        final c = l.crossings[i];
+        near([c.y, c.from, c.to, c.begun, c.done, c.gap], cross[i], 'crossing $i');
       }
-      // The nib is on the end of the line the whole way it draws.
-      final far = _d(r['width']) + 3;
-      for (var u = f.draws; u <= 1; u += 0.05) {
-        expect(f.penAt(u).x, closeTo(-far * (1 - f.lineAt(u)), 0.01));
+      var fold = MenuFold.fresh;
+      for (final s in (r['steps'] as List).cast<List>()) {
+        final scroll = _d(s[0]);
+        final m = MenuRest(
+          name, 140,
+          MenuSide(line: l, at: _d(s[1]), left: edge, page: top - scroll, edge: edge, top: top),
+          fold, _d(s[2]),
+        );
+        fold = m.fold;
+        final why = 'scrolled $scroll';
+        drawn(m.menu, s[3], '$why: menu');
+        drawn(m.pane, s[4], '$why: pane');
+        drawn(m.join, s[5], '$why: join');
+        expect(m.cut == null, s[6] == null, reason: '$why: cut');
+        if (m.cut != null) {
+          near([for (final (x, y) in m.cut!) ...[x, y]], s[6], '$why: cut', 0.07);
+        }
+        expect([m.front, m.settled], [s[7] == 1, s[8] == 1], reason: why);
+        expect(fold.over == null, s[9] == null, reason: why);
+        near([fold.over ?? 0, fold.lift], [s[9] ?? 0, s[10]], '$why: fold');
       }
     });
   }
+
+  test('stopping at a name where there is no page to go on to', () {
+    final m = MenuRest(422, 131, null);
+    drawn(m.menu, ref['name'], 'menu');
+    expect(m.pane, isNull);
+    expect(m.quill, (131.0, 422.0));
+  });
+
+  for (final r in (ref['journeys'] as List).cast<Map<String, dynamic>>()) {
+    final line = r['line'] as int?;
+    test('drawn by the quill as web draws it, from ${r['from'] ?? 'nowhere'} to '
+        '${r['y']}${line == null ? ', in the drawer' : ''}', () {
+      final l = line == null
+          ? null
+          : PageLine.lay(_page(lines[line]['page'] as Map<String, dynamic>));
+      final j = MenuJourney(
+        from: r['from'] == null ? null : _d(r['from']),
+        y: _d(r['y']),
+        r: 131,
+        same: r['same'] == true,
+        side: () => l == null
+            ? null
+            : MenuSide(line: l, at: l.start, left: edge, page: top, edge: edge, top: top),
+      );
+      expect(j.ms, closeTo(_d(r['ms']), 0.001));
+      for (final s in (r['steps'] as List).cast<List>()) {
+        final a = j.at(_d(s[0])), why = 'at ${s[0]}';
+        drawn(a.track, s[1], why);
+        near([a.a, a.b, a.x, a.y, a.q, a.up, a.put], s.sublist(2, 9), why);
+        expect(a.down == null, s[9] == null, reason: why);
+        near([a.down ?? 0, a.lit], [s[9] ?? 0, s[10]], why);
+        expect(a.done, s[11] == 1, reason: why);
+        // What is drawn ends at the nib, all the way.
+        final ink = a.track.between(a.a, a.b).computeMetrics().toList();
+        if (ink.isNotEmpty) {
+          final tip = ink.last.getTangentForOffset(ink.last.length)!.position;
+          expect((tip.dx - a.x).abs() + (tip.dy - a.y).abs(), lessThan(1.5), reason: why);
+        }
+      }
+    });
+  }
+
+  test('a name lights as the quill goes by, and the tab bar\'s line slides for '
+      'as long', () {
+    for (final v in (ref['lights'] as List).cast<List>()) {
+      expect(menuLights(v[0] == null ? null : _d(v[0]), _d(v[1])), closeTo(_d(v[2]), 0.001));
+    }
+    for (final v in (ref['slides'] as List).cast<List>()) {
+      expect(tabSlideMs(_d(v[0])), v[1]);
+    }
+  });
 }

@@ -1,14 +1,16 @@
 import 'dart:math' as math;
 
-import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:flutter/scheduler.dart' show SchedulerBinding, Ticker;
 import 'package:flutter/widgets.dart';
 
 import '../../theme/app_motion.dart';
 import '../../theme/app_part.dart';
+import '../../theme/app_spacing.dart';
 import '../../theme/tokens.dart';
 import 'kit_d_parts.dart' show KitD;
-import 'kit_shell.dart' show KitQuill;
+import 'kit_laid.dart';
+import 'kit_menu_line.dart';
+import 'menu_line.dart' show MenuSide;
 import 'pen.dart';
 
 // A page's line (component-kit §54, ADR-319): the rule under its title, and the
@@ -75,6 +77,14 @@ class PagePlaces {
 /// a stroke has one thickness.
 typedef PagePiece = ({int a, int b, AppPart? part, bool grows});
 
+/// Where the line goes from one margin to the other: how high, from and to which,
+/// how far along it has begun and is over, and how far under the last one it is.
+class PageCrossing {
+  final double y, from, to, begun, done, gap;
+  const PageCrossing(
+      this.y, this.from, this.to, this.begun, this.done, this.gap);
+}
+
 class PageLine {
   /// The samples, and how far along each is.
   final List<double> x, y, w, q, at;
@@ -89,11 +99,11 @@ class PageLine {
   /// line's length.
   final double bend, start, total;
 
-  /// The two margins it goes down.
-  final double lane, gutter;
+  /// The two margins it goes down, and how round its corners are.
+  final double lane, gutter, round;
   final bool small, open;
 
-  const PageLine._({
+  PageLine._({
     required this.x,
     required this.y,
     required this.w,
@@ -106,6 +116,7 @@ class PageLine {
     required this.total,
     required this.lane,
     required this.gutter,
+    required this.round,
     required this.small,
     required this.open,
   });
@@ -113,11 +124,10 @@ class PageLine {
   factory PageLine.lay(PagePlaces m) {
     final h = m.h, rule = m.rule, beside = m.beside;
     final small = m.w <= 620, two = beside != null && beside < m.main - 8;
-    // The quill is as big as the margin it stands in, and the line as thick as
-    // its shaft.
-    final room = math.min(m.w - rule.r, 64.0);
-    final q = small ? 28.0 : math.min(6 / inkStem, room * 1.24);
-    final w = small ? 4.0 : inkClamp(q * inkStem, 4, 6);
+    // One thickness, here and in the menu (§55), and the quill it is the shaft of;
+    // a phone's margin has room for a smaller one.
+    const w = 4.0;
+    final room = math.min(m.w - rule.r, 64.0), q = small ? 28.0 : w / inkStem;
     final lane = inkRound(rule.r + room * 0.5);
     final gutter = two
         ? inkRound((beside + m.main) / 2)
@@ -225,11 +235,33 @@ class PageLine {
     return PageLine._(
       x: p.xs, y: p.ys, w: p.ws, q: p.qs, at: p.at, //
       knots: knots, marks: marks, bend: bend, start: start, total: p.len,
-      lane: lane, gutter: gutter, small: small, open: m.open,
+      lane: lane, gutter: gutter, round: r, small: small, open: m.open,
     );
   }
 
   int get length => x.length;
+
+  /// Where it crosses over, in order down the page.
+  late final List<PageCrossing> crossings = () {
+    final mid = (lane + gutter) / 2, out = <PageCrossing>[], n = x.length;
+    var last = y.first;
+    for (var i = find(bend) + 1; i < n; i++) {
+      final a = x[i - 1] > mid, b = x[i] > mid;
+      if (a == b) continue;
+      final from = a ? lane : gutter, to = b ? lane : gutter;
+      var e = i, f = i;
+      while (f > 0 && (x[f] - from).abs() > 40) {
+        f--;
+      }
+      while (e < n && (x[e] - to).abs() > 1) {
+        e++;
+      }
+      if (e == n) break;
+      out.add(PageCrossing(y[i], from, to, at[f + 1], at[e], y[i] - last));
+      last = y[i];
+    }
+    return out;
+  }();
   double reach(double scroll) => inkReach(knots, scroll);
   int find(double s) => inkFind(at, s);
   ({double x, double y, double q}) pose(double s) => inkPose(x, y, q, at, s);
@@ -325,9 +357,6 @@ class PageLine {
 
 // ── Drawn on a page ─────────────────────────────────────────────────────────
 
-/// The paper kept clear round a quill going down a margin.
-const double _halo = 7;
-
 /// The rule under the title is drawn at its own pace, this long at most.
 const double _firstMs = 1400;
 
@@ -359,6 +388,9 @@ class KitPageLine extends StatefulWidget {
 
   /// [PagePlaces.open].
   final bool open;
+
+  /// Where the menu's line is drawn on this page ([KitPaneLine], §55).
+  final LineInk? ink;
   final Widget child;
 
   const KitPageLine({
@@ -374,6 +406,7 @@ class KitPageLine extends StatefulWidget {
     this.right = 0,
     this.beside,
     this.open = false,
+    this.ink,
   });
 
   @override
@@ -387,9 +420,9 @@ class _Drawn {
   _Drawn(this.piece, this.top, this.bottom);
 }
 
-@visibleForTesting
 class KitPageLineState extends State<KitPageLine>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin
+    implements MenuLinePage {
   final _box = GlobalKey(debugLabel: 'page-line');
   final _frame = _Redraw();
   late final Ticker _ticker = createTicker(_tick);
@@ -408,6 +441,55 @@ class KitPageLineState extends State<KitPageLine>
   Color? _from;
   double _turned = 1;
 
+  /// Where a menu stands beside the page the line comes in from it (§55): the
+  /// menu's own line draws the beginning of this one, holds the top edge once the
+  /// title has gone past it, and cuts this one there. [_met]: the menu knows of
+  /// this page; [_whole]: it draws the beginning.
+  KitLineLink? _link;
+  ModalRoute<Object?>? _route;
+  bool _met = false, _whole = false;
+
+  @override
+  MenuSide? get menuSide {
+    final l = _line, sc = widget.controller;
+    if (l == null || _s.isNaN || !sc.hasClients || sc.positions.length != 1) {
+      return null;
+    }
+    return MenuSide(
+      line: l, at: _s, edge: AppSpacing.railWidth, top: AppSpacing.shellInset, //
+      left: AppSpacing.railWidth + widget.left,
+      page: AppSpacing.shellInset - sc.position.pixels,
+    );
+  }
+
+  @override
+  bool get settledIn =>
+      (_route?.animation?.isCompleted ?? true) &&
+      (_route?.secondaryAnimation?.isDismissed ?? true);
+
+  @override
+  void redrawInk() {
+    widget.ink?.redraw();
+    _frame.redraw();
+  }
+
+  void _watchRoute(ModalRoute<Object?>? route) {
+    if (identical(route, _route)) return;
+    _route?.animation?.removeStatusListener(_routeMoved);
+    _route?.secondaryAnimation?.removeStatusListener(_routeMoved);
+    _route = route;
+    route?.animation?.addStatusListener(_routeMoved);
+    route?.secondaryAnimation?.addStatusListener(_routeMoved);
+  }
+
+  void _routeMoved(AnimationStatus _) => _relay();
+
+  void _leaveMenu() {
+    if (!_met) return;
+    _met = false;
+    _link?.detach(this);
+  }
+
   /// What the line is, for the tests that ask.
   PageLine? get line => _line;
   double get along => _s;
@@ -422,6 +504,11 @@ class KitPageLineState extends State<KitPageLine>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _still = KitD.still(context);
+    final link = KitLineScope.maybeOf(context), route = ModalRoute.of(context);
+    if (!identical(link, _link)) _leaveMenu();
+    _link = link;
+    if (link != null) _watchRoute(route);
+    if (link != null && !(route?.isCurrent ?? true)) _leaveMenu();
     _relay();
   }
 
@@ -439,6 +526,8 @@ class KitPageLineState extends State<KitPageLine>
   void dispose() {
     widget.controller.removeListener(_wake);
     KitD.covered.removeListener(_lifted);
+    _watchRoute(null);
+    _leaveMenu();
     _ticker.dispose();
     _frame.dispose();
     super.dispose();
@@ -518,10 +607,16 @@ class KitPageLineState extends State<KitPageLine>
       for (final p in l.pieces())
         if (l.tall(p) case (final a, final b)) _Drawn(p, a, b),
     ];
-    if (_s.isNaN) {
+    final link = _link, opens = _s.isNaN;
+    if (link != null && !_met && (_route?.isCurrent ?? true)) {
+      _met = true;
+      _whole = link.attach(this);
+    }
+    if (opens) {
       // A page opened at its top draws the rule under its title, from the first
-      // mark. One come back to is as it was left.
-      final fresh = !_still && _scroll <= 4;
+      // mark. One come back to is as it was left, and where the line comes in
+      // from the menu that draws it.
+      final fresh = !_still && !_whole && _scroll <= 4;
       _s = fresh ? 0 : _wanted;
       _up = !fresh && l.upright(_s) ? 1 : 0;
       if (fresh) _open = 0;
@@ -536,6 +631,7 @@ class KitPageLineState extends State<KitPageLine>
     }
     _frame.redraw();
     _wake();
+    link?.laid(this);
   }
 
   int _pieceAt(double s) {
@@ -552,6 +648,7 @@ class KitPageLineState extends State<KitPageLine>
 
   void _wake() {
     if (_line == null || !mounted) return;
+    _link?.drew(this);
     if (_still) {
       _s = _wanted;
       _up = _line!.upright(_s) ? 1 : 0;
@@ -598,6 +695,7 @@ class KitPageLineState extends State<KitPageLine>
       );
     }
     _frame.redraw();
+    _link?.drew(this);
     if (_s == to && _up == want && _turned == 1) _ticker.stop();
   }
 
@@ -629,7 +727,7 @@ class KitPageLineState extends State<KitPageLine>
           ),
         ),
       ),
-      _Laid(key: _box, onLayout: _relay, child: widget.child),
+      KitLaid(key: _box, onLayout: _relay, child: widget.child),
     ],
   );
 }
@@ -651,30 +749,6 @@ class _Sides extends CustomClipper<Rect> {
   bool shouldReclip(_Sides old) => old.left != left || old.right != right;
 }
 
-/// Says when the page is laid out again.
-class _Laid extends SingleChildRenderObjectWidget {
-  final VoidCallback onLayout;
-  const _Laid({super.key, required this.onLayout, required super.child});
-
-  @override
-  RenderObject createRenderObject(BuildContext context) => _RenderLaid(onLayout);
-
-  @override
-  void updateRenderObject(BuildContext context, _RenderLaid box) =>
-      box.onLayout = onLayout;
-}
-
-class _RenderLaid extends RenderProxyBox {
-  VoidCallback onLayout;
-  _RenderLaid(this.onLayout);
-
-  @override
-  void performLayout() {
-    super.performLayout();
-    onLayout();
-  }
-}
-
 class _PageLinePainter extends CustomPainter {
   final KitPageLineState page;
   final Tokens t;
@@ -684,11 +758,20 @@ class _PageLinePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final l = page._line, s = page._s;
     if (l == null || s.isNaN || s <= 0) return;
+    final link = page._met ? page._link : null;
+    // The quill is on its way from the menu, and draws this line's beginning.
+    if (link != null && page._whole && link.out) return;
+    final cut = link?.cutOf(page);
     final over = page.widget.over, h = page.widget.window;
     final from = page._scroll - h, to = page._scroll + 2 * h;
     canvas
       ..save()
       ..translate(0, -over);
+    if (cut != null) {
+      canvas.clipPath(
+        Path()..addPolygon([for (final (x, y) in cut) Offset(x, y)], true),
+      );
+    }
     final k = page._pieceAt(s);
     for (var i = 0; i <= k; i++) {
       final d = page._drawn[i], p = d.piece;
@@ -705,29 +788,13 @@ class _PageLinePainter extends CustomPainter {
       }
       canvas.drawPath(path, paint);
     }
-    final pose = l.pose(s), scale = pose.q / 512, up = page._up;
-    // From the lean it was drawn at to standing.
-    canvas
-      ..translate(pose.x, pose.y)
-      ..rotate(-0.79 * up)
-      ..scale(scale)
-      ..translate(-inkCap.dx, -inkCap.dy);
-    if (up > 0) {
-      final paper = t.bg.withValues(alpha: t.bg.a * up);
-      canvas
-        ..drawPath(
-          KitQuill.path,
-          Paint()
-            ..color = paper
-            ..style = PaintingStyle.stroke
-            ..strokeJoin = StrokeJoin.round
-            ..strokeWidth = _halo * 2 / scale,
-        )
-        ..drawPath(KitQuill.path, Paint()..color = paper);
-    }
-    canvas
-      ..drawPath(KitQuill.path, Paint()..color = page._quillInk(page.context))
-      ..restore();
+    final pose = l.pose(s);
+    paintLineQuill(
+      canvas,
+      x: pose.x, y: pose.y, q: pose.q, up: page._up, //
+      ink: page._quillInk(page.context), ground: t.bg,
+    );
+    canvas.restore();
   }
 
   @override

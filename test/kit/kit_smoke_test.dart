@@ -972,7 +972,6 @@ void main() {
             rail: KitChromeRail(
               brand: const KitBrand(),
               items: [
-                const KitRailGroupLabel('Library'),
                 KitNavItem(
                   icon: Icons.menu_book_outlined,
                   label: 'Library',

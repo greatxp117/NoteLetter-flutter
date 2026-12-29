@@ -11,7 +11,7 @@ import 'kit_dash.dart';
 import 'kit_lift.dart';
 import 'kit_d_frame.dart';
 import 'kit_d_parts.dart';
-import 'kit_nav_pen.dart';
+import 'kit_tab_line.dart';
 import 'kit_shell.dart';
 import 'kit_busy_mark.dart';
 import 'kit_icon.dart';
@@ -172,9 +172,9 @@ class KitTab {
 /// named *Add a source* — which opens quick add (F-152); held while the action is
 /// disabled. **While generative AI is off, or not yet read, Ask is absent and
 /// Shelves takes its slot** (5.29.0, ADR-186, INV-34). The active tab is in
-/// `--fg`, a line under its name in that part's color and the quill at the
-/// line's end (§55); Letters is active on Letter settings, Shelves on the map
-/// and on every shelf, the Library on the connect page (5.52.0). While a D
+/// `--fg` with a plain line under its name in that part's color, which slides to
+/// the next one opened (§55); Letters is active on Letter settings, Shelves on the
+/// map and on every shelf, the Library on the connect page (5.52.0). While a D
 /// overlay is open its scrim covers the bar.
 ///
 /// On a **short screen** ([KitD.short], a phone on its side, ADR-308) the bar
@@ -235,7 +235,7 @@ class KitTabBar extends StatelessWidget {
         color: t.bg,
         border: Border(top: BorderSide(color: t.border)),
       ),
-      child: KitNavPen(
+      child: KitTabLine(
         // Every item is as tall as the Add pill's, its own words at the top.
         child: IntrinsicHeight(
          child: Row(
@@ -344,9 +344,8 @@ class _TabItem extends StatelessWidget {
         final glyph = KitGlyph(tab.icon, size: 21, color: fg);
         final label = PartScope(
           part: partOfPath(tab.path),
-          child: KitNavLabel(
+          child: KitTabName(
             on: active,
-            quill: 14,
             child: Text(
               tab.label,
               maxLines: 1,
@@ -511,46 +510,6 @@ class _CentreAction extends StatelessWidget {
   }
 }
 
-/// §1.2's compact rail Shelves row: the row (the shelf glyph, *Shelves*, the
-/// shelf count while there are any) and, beside it, the `+` — *New shelf*,
-/// drawn whatever the library holds, because it is how a first shelf gets
-/// made (ADR-117).
-class KitRailShelvesRow extends StatelessWidget {
-  final bool active;
-  final String? count;
-  final VoidCallback onTap;
-  final VoidCallback onAdd;
-
-  const KitRailShelvesRow({
-    super.key,
-    required this.active,
-    required this.onTap,
-    required this.onAdd,
-    this.count,
-  });
-
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(
-        child: KitNavItem(
-          icon: Icons.shelves,
-          label: 'Shelves',
-          part: AppPart.shelves,
-          active: active,
-          count: count,
-          onTap: onTap,
-        ),
-      ),
-      const SizedBox(width: 2),
-      Padding(
-        padding: const EdgeInsets.only(right: 4),
-        child: KitRailAddButton(onTap: onAdd, label: 'New shelf'),
-      ),
-    ],
-  );
-}
-
 /// What the Reader's card's Activity stub says, from ONE activity
 /// subscription: [unread] (null while the feed has not answered and when it
 /// was refused — drawn as the dash, never 0), whether the feed [answered]
@@ -657,7 +616,7 @@ class _CardMain extends StatelessWidget {
       label: 'Settings',
       selected: card.settingsLit,
       builder: (context, hover, focus) => Container(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+        padding: const EdgeInsets.fromLTRB(12, 10, 8, 12),
         decoration: BoxDecoration(
           color: hover || card.settingsLit ? t.chromeHover : null,
           borderRadius: const BorderRadius.vertical(
@@ -734,7 +693,7 @@ class _CardMain extends StatelessWidget {
             ),
             Positioned(
               top: -2,
-              right: -4,
+              right: 0,
               child: AnimatedContainer(
                 duration: KitD.dur(context, AppMotion.durFast),
                 width: 30,

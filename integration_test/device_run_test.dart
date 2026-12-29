@@ -3782,24 +3782,26 @@ void main() {
     for (final l in [
       'Home',
       'For your review',
-      'KNOWLEDGE',
       'Library',
       'Ask',
       'Shelves',
-      'PRACTICE',
       'Letters',
       'Study',
     ]) {
       expect(inRail(l), findsWidgets, reason: 'the compact rail has no "$l"');
     }
-    for (final gone in ['Search', 'All shelves', 'Settings', 'Letter settings']) {
+    for (final gone in [
+      'Search', 'All shelves', 'Settings', 'Letter settings', //
+      'KNOWLEDGE', 'PRACTICE',
+    ]) {
       expect(inRail(gone), findsNothing,
           reason: 'the compact rail draws no "$gone" row');
     }
     // The compact rail draws no shelf tree: its row (`KitRailShelfRow`) was
     // deleted with its last caller (F-183), so nothing can draw one.
-    expect(find.bySemanticsLabel('New shelf'), findsOneWidget,
-        reason: "the Shelves row's + is drawn whatever the library holds");
+    // Nor a `+` (2026-12-29): a shelf is made on the Shelves page.
+    expect(find.descendant(of: rail, matching: find.bySemanticsLabel('New shelf')),
+        findsNothing);
     final card = find.byType(KitReaderCard);
     expect(card, findsOneWidget);
     expect(find.descendant(of: card, matching: find.text('Reader’s card')),

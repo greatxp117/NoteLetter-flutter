@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
@@ -11,7 +13,7 @@ import 'sidebar.dart';
 /// does. What was here was a second navigation: *Daily Digest*, *Knowledge
 /// Base*, a `/library` route this app does not serve, Welcome and Branding as
 /// primary destinations, plain `ListTile` rows with their own type, no library
-/// card, no group labels, no identity footer — and, once the unread badge
+/// card, no identity footer — and, once the unread badge
 /// existed, no badge, on the viewport where the drawer IS the nav.
 ///
 /// Nothing could have gone red for that. A second nav is not a wrong nav to
@@ -23,6 +25,7 @@ class NavDrawer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Drawer(
+      width: math.min(280, MediaQuery.sizeOf(context).width * 0.84),
       backgroundColor: AppColors.chrome,
       // The rail's own padding is §1.2's; the drawer adds only the device's
       // safe area, so the brand lockup clears the notch.

@@ -29,7 +29,7 @@ import 'kit_icon.dart';
 /// This pattern had **no live consumer on any client** until 4.53.0 (ADR-090):
 /// it was transcribed at 4.5.0 from `.ask-rail*`/`.convo*`, seventeen classes
 /// in the web stylesheet that nothing mounted. Ask is its first, on web and
-/// here. Do not confuse it with `KitRailGroupLabel`/`KitRailCard` in
+/// here. Do not confuse it with `KitNavItem`/`KitRailCard` in
 /// `kit_shell.dart` — those are the **chrome rail** (§1.2), a different pattern
 /// that happens to share a word.
 class KitInspectorRail extends StatelessWidget {

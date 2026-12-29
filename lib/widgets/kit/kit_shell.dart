@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/widgets.dart';
 import '../../theme/app_radius.dart';
 import '../../theme/app_spacing.dart';
@@ -8,7 +7,7 @@ import 'kit_lift.dart';
 import 'kit_cards.dart' show kitFigure;
 import 'kit_text.dart';
 import 'kit_provider_logo.dart';
-import 'kit_nav_pen.dart';
+import 'kit_menu_line.dart';
 import 'kit_icon.dart';
 import 'kit_logo.g.dart';
 import 'kit_quill_path.g.dart';
@@ -30,7 +29,10 @@ import 'kit_wordmark_path.g.dart';
 /// **And it ends above a bar of buttons.** An Android tablet's taskbar is opaque
 /// and 56 tall, and it hid the reader's card's *Activity* row. A swipe handle (an
 /// iPad's 20, Android's 24) is drawn over the page, so the frame runs under one.
-class KitShell extends StatelessWidget {
+///
+/// **The menu's line goes on into the page** (§55): the two find each other through
+/// the [KitLineLink] made here.
+class KitShell extends StatefulWidget {
   final Widget rail;
   final Widget child;
 
@@ -41,10 +43,20 @@ class KitShell extends StatelessWidget {
   const KitShell({super.key, required this.rail, required this.child});
 
   @override
-  Widget build(BuildContext context) {
+  State<KitShell> createState() => _KitShellState();
+}
+
+class _KitShellState extends State<KitShell> {
+  final KitLineLink _link = KitLineLink();
+
+  @override
+  Widget build(BuildContext context) =>
+      KitLineScope(link: _link, child: _frame(context));
+
+  Widget _frame(BuildContext context) {
     final t = Tokens.of(context);
     final system = MediaQuery.paddingOf(context);
-    final bar = system.bottom >= barMin;
+    final bar = system.bottom >= KitShell.barMin;
     return ColoredBox(
       color: t.chrome,
       child: Padding(
@@ -56,7 +68,7 @@ class KitShell extends StatelessWidget {
           removeBottom: bar,
           child: Row(
             children: [
-              SizedBox(width: AppSpacing.railWidth, child: rail),
+              SizedBox(width: AppSpacing.railWidth, child: widget.rail),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(0, AppSpacing.shellInset,
@@ -64,7 +76,7 @@ class KitShell extends StatelessWidget {
                   child: ClipRRect(
                     borderRadius: const BorderRadius.only(
                         topLeft: Radius.circular(AppRadius.lg)),
-                    child: ColoredBox(color: t.bg, child: child),
+                    child: ColoredBox(color: t.bg, child: widget.child),
                   ),
                 ),
               ),
@@ -143,45 +155,64 @@ class KitChromeRail extends StatelessWidget {
   final List<Widget> items;
   final Widget? footer;
 
+  /// Which page is open: a change of it is another page, and the line in the menu
+  /// goes to its name (§55).
+  final Object? open;
+
   const KitChromeRail(
-      {super.key, required this.brand, required this.items, this.footer});
+      {super.key,
+      required this.brand,
+      required this.items,
+      this.footer,
+      this.open});
+
+  /// The side of every row and card: the line comes down this margin, so nothing
+  /// else stands in it.
+  static const double side = 24;
+
+  /// A short window: every row a little closer, so the whole menu is in sight.
+  static bool tight(BuildContext context) =>
+      MediaQuery.sizeOf(context).height <= 780;
 
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    // §49: on the plum chrome a lift casts the chrome pair. §55: one quill goes
-    // between everything in it, the foot's rows included.
-    return KitLiftChrome(child: KitNavPen(child: _rail(t)));
-  }
-
-  Widget _rail(Tokens t) {
-    return ColoredBox(
-      color: t.chrome,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(6, 4, 6, 14),
-              child: brand,
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.only(top: 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (var i = 0; i < items.length; i++) ...[
-                      if (i > 0) const SizedBox(height: AppSpacing.s1),
-                      items[i],
-                    ],
-                  ],
+    const sides = EdgeInsets.symmetric(horizontal: side);
+    // §49: on the plum chrome a lift casts the chrome pair.
+    return KitLiftChrome(
+      child: ColoredBox(
+        color: t.chrome,
+        child: KitMenuLine(
+          open: open,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 16, bottom: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(36, 4, 24, tight(context) ? 10 : 18),
+                  child: Align(
+                      alignment: AlignmentDirectional.centerStart, child: brand),
                 ),
-              ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: sides,
+                    child: KitMenuRows(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: AppSpacing.s1,
+                        children: items,
+                      ),
+                    ),
+                  ),
+                ),
+                // The reader's card grows when the activity answers, and lifts
+                // the Guide.
+                if (footer != null)
+                  KitMenuRows(child: Padding(padding: sides, child: footer!)),
+              ],
             ),
-            if (footer != null) ...[const SizedBox(height: 12), footer!],
-          ],
+          ),
         ),
       ),
     );
@@ -696,100 +727,6 @@ class _KitAppBarButtonState extends State<KitAppBarButton> {
   }
 }
 
-/// A group label in the rail: the label role at 12.5.
-///
-/// [onAdd] puts the reference's `.sb-group-add` beside it — a 22px `+` in the
-/// chrome's subtle foreground, announced by [addLabel]. The Shelves group's
-/// "New shelf" (4.83.0, ADR-117) is the first: it is how a first shelf gets
-/// made, so it is drawn whatever the library holds.
-class KitRailGroupLabel extends StatelessWidget {
-  final String label;
-  final VoidCallback? onAdd;
-  final String? addLabel;
-
-  const KitRailGroupLabel(this.label, {super.key, this.onAdd, this.addLabel});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Tokens.of(context);
-    final text = Padding(
-      padding: const EdgeInsets.fromLTRB(10, 12, 10, AppSpacing.s1),
-      child: Text(
-        label,
-        style: KitText.label(context, color: t.chromeSubtle)
-            .copyWith(fontSize: 12.5),
-      ),
-    );
-    final add = onAdd;
-    if (add == null) return text;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Expanded(child: text),
-        Padding(
-          padding: const EdgeInsets.only(right: 6, bottom: 2),
-          child: KitRailAddButton(onTap: add, label: addLabel ?? 'Add'),
-        ),
-      ],
-    );
-  }
-}
-
-/// The rail's `+` (`.sb-group-add`): 22 square, `--r-sm`, the glyph at the
-/// rail label's .54; hover fills white .08 and lifts it to `--paper-50`. It
-/// names what it makes ([label]) — the glyph alone names nothing. Direction D
-/// draws it beside the Shelves row (kit §1.2's compact rail).
-class KitRailAddButton extends StatefulWidget {
-  final VoidCallback onTap;
-  final String label;
-  const KitRailAddButton({super.key, required this.onTap, required this.label});
-
-  @override
-  State<KitRailAddButton> createState() => _KitRailAddButtonState();
-}
-
-class _KitRailAddButtonState extends State<KitRailAddButton> {
-  bool _hover = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Tokens.of(context);
-    return Semantics(
-      button: true,
-      label: widget.label,
-      excludeSemantics: true,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hover = true),
-        onExit: (_) => setState(() => _hover = false),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.onTap,
-          child: KitLift(
-            radius: AppRadius.smR,
-            child: Container(
-              key: ValueKey('rail-add-${widget.label}'),
-              width: 22,
-              height: 22,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: _hover ? t.chromeHoverStrong : const Color(0x00000000),
-                borderRadius: AppRadius.smR,
-              ),
-              // Web's 14 in a 22 button that keeps 6 at its sides: drawn at 10.
-              child: KitIcon(
-                Icons.add,
-                size: 10,
-                color: _hover ? t.chromeFg : t.chromeSubtle,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// How many unread a badge says (`shell/notify.jsx`): the count, capped at
 /// `999+` (direction D, kit §1.2 — it was `9+` before; the screen's own folio
 /// carries the exact figure). Thousands are grouped as web's `toLocaleString`
@@ -807,15 +744,18 @@ String? kitAttentionLabel(int? count) => count == null
 
 /// A rail nav item.
 ///
-/// The **page you are on has a line under its name, and the quill that drew it**
-/// at the line's end (§55, [KitNavLabel]) with the name in 600: no fill, no bar.
-/// The line is in [part]'s color, or the chrome's ink for a page with no part.
+/// The **page you are on has the line under its name** (§55, [KitMenuLine]), and
+/// the name and its icon are in [part]'s color, or in the chrome's ink for a page
+/// with no part: no fill, no bar.
 class KitNavItem extends StatefulWidget {
   final IconData icon;
   final String label;
   final AppPart? part;
   final bool active;
   final VoidCallback? onTap;
+
+  /// Room over it: it begins another run of rows.
+  final bool gap;
 
   /// §1.2's optional trailing count, in the chrome's own foregrounds.
   final String? count;
@@ -839,6 +779,7 @@ class KitNavItem extends StatefulWidget {
     this.part,
     this.active = false,
     this.onTap,
+    this.gap = false,
     this.count,
     this.badge,
     this.badgeUnmeasured = false,
@@ -853,76 +794,91 @@ class _KitNavItemState extends State<KitNavItem> {
 
   @override
   Widget build(BuildContext context) {
-    final t = Tokens.of(context);
-    final fg = widget.active || _hover ? t.chromeFg : t.chromeMuted;
-
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: GestureDetector(
-        onTap: widget.onTap,
-        // §49: a rail item lifts whole, casting the chrome pair.
-        child: KitLift(
-          radius: AppRadius.smR,
-          enabled: widget.onTap != null,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 32),
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(
-              color: _hover ? t.chromeHover : const Color(0x00000000),
-              borderRadius: AppRadius.smR,
-            ),
-            child: Row(
-              children: [
-                KitGlyph(widget.icon, size: 17, color: fg),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 7),
-                    child: Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      heightFactor: 1,
-                      child: PartScope(
-                        part: widget.part,
-                        child: KitNavLabel(
-                          on: widget.active,
-                          chrome: true,
-                          child: Text(
-                            widget.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTheme.sans(
-                              fontSize: 14,
-                              height: 18 / 14,
-                              fontWeight: widget.active
-                                  ? FontWeight.w600
-                                  : FontWeight.w500,
-                              color: fg,
-                            ),
-                          ),
+    final t = Tokens.of(context), tight = KitChromeRail.tight(context);
+    final row = KitMenuEntry(
+      on: widget.active,
+      part: widget.part,
+      idle: _hover ? t.chromeFg : t.chromeMuted,
+      builder: (context, ink) => Semantics(
+        container: true,
+        button: true,
+        selected: widget.active,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          onEnter: (_) => setState(() => _hover = true),
+          onExit: (_) => setState(() => _hover = false),
+          child: GestureDetector(
+            onTap: widget.onTap,
+            // §49: a rail item lifts whole, casting the chrome pair.
+            child: KitLift(
+              radius: AppRadius.smR,
+              enabled: widget.onTap != null,
+              child: KitMenuFace(
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                      horizontal: 12, vertical: tight ? 6 : 9),
+                  decoration: BoxDecoration(
+                    color: _hover ? t.chromeHover : const Color(0x00000000),
+                    borderRadius: AppRadius.smR,
+                  ),
+                  child: Row(
+                    children: [
+                      KitGlyph(widget.icon, size: 20, color: ink),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          heightFactor: 1,
+                          child: _MenuName(widget.label, ink),
                         ),
                       ),
-                    ),
+                      if (widget.badge != null)
+                        _KitNavBadge(widget.badge!,
+                            unmeasured: widget.badgeUnmeasured)
+                      else if (widget.count != null)
+                        Text(
+                          widget.count!,
+                          style: KitText.count(context,
+                              color:
+                                  widget.active ? t.chromeFg : t.chromeSubtle,
+                              weight: FontWeight.w500),
+                        ),
+                    ],
                   ),
                 ),
-                if (widget.badge != null)
-                  _KitNavBadge(widget.badge!,
-                      unmeasured: widget.badgeUnmeasured)
-                else if (widget.count != null)
-                  Text(
-                    widget.count!,
-                    style: KitText.count(context,
-                        color: widget.active ? t.chromeFg : t.chromeSubtle,
-                        weight: FontWeight.w500),
-                  ),
-              ],
+              ),
             ),
           ),
         ),
       ),
     );
+    return widget.gap
+        ? Padding(padding: EdgeInsets.only(top: tight ? 4 : 10), child: row)
+        : row;
   }
+}
+
+/// A name in the menu, a row's and the library card's: 16 on 24, 500 whether its
+/// page is open or not, so opening one moves nothing.
+class _MenuName extends StatelessWidget {
+  final String label;
+  final Color ink;
+  const _MenuName(this.label, this.ink);
+
+  @override
+  Widget build(BuildContext context) => KitMenuName(
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppTheme.sans(
+            fontSize: 16,
+            height: 24 / 16,
+            fontWeight: FontWeight.w500,
+            color: ink,
+          ),
+        ),
+      );
 }
 
 /// The filled pill a [KitNavItem] wears when something is unread.
@@ -962,14 +918,9 @@ class _KitNavBadge extends StatelessWidget {
 /// The rail's **library card** (web `.sb-libcard`): the corpus at a glance, and
 /// the place a newly added source visibly lands.
 ///
-/// A card, not a row, because it carries figures. The line and the quill are
-/// under its name, as a [KitNavItem]'s are; the card is raised a step while it
+/// A card, not a row, because it carries figures. The line passes between its name
+/// and those, as it does under a [KitNavItem]'s; the card is raised a step while it
 /// is the page.
-///
-/// NOTE: this pattern is in the web reference but was **missing from
-/// `component-kit.md` §1.2** when the kit was transcribed. Recorded as owed
-/// spec text (a `/contract-change` PATCH), not invented here — the figures,
-/// alphas and metrics below are read off `app-kit.css`.
 class KitRailCard extends StatefulWidget {
   final IconData icon;
   final String label;
@@ -997,95 +948,92 @@ class _KitRailCardState extends State<KitRailCard> {
 
   @override
   Widget build(BuildContext context) {
-    final t = Tokens.of(context);
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: GestureDetector(
-        onTap: widget.onTap,
-        // §49: the library card lifts like a cover, casting the chrome pair
-        // (black, and deeper — at the paper's weight it read as a twitch).
-        child: Padding(
-          padding: const EdgeInsets.only(top: 2, bottom: 6),
-          child: KitLift(
-          radius: AppRadius.mdR,
-          enabled: widget.onTap != null,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
-            decoration: BoxDecoration(
-              color: widget.active || _hover
-                  ? t.chromeHoverStrong
-                  : t.chromeHover,
-              borderRadius: AppRadius.mdR,
-              border: Border.all(color: t.chromeLine),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    KitIcon(widget.icon, size: 16, color: t.chromeFg),
-                    const SizedBox(width: 10),
-                    PartScope(
-                      part: widget.part,
-                      child: KitNavLabel(
-                        on: widget.active,
-                        chrome: true,
-                        child: Text(
-                          widget.label,
-                          style: AppTheme.sans(
-                            fontSize: 14,
-                            height: 20 / 14,
-                            fontWeight: widget.active
-                                ? FontWeight.w600
-                                : FontWeight.w500,
-                            color: t.chromeFg,
-                          ),
-                        ),
-                      ),
+    final t = Tokens.of(context), tight = KitChromeRail.tight(context);
+    return Padding(
+      padding: EdgeInsets.only(top: tight ? 4 : 6, bottom: 4),
+      child: KitMenuEntry(
+        on: widget.active,
+        part: widget.part,
+        idle: _hover ? t.chromeFg : t.chromeMuted,
+        builder: (context, ink) => Semantics(
+          container: true,
+          button: true,
+          selected: widget.active,
+          child: MouseRegion(
+            cursor: SystemMouseCursors.click,
+            onEnter: (_) => setState(() => _hover = true),
+            onExit: (_) => setState(() => _hover = false),
+            child: GestureDetector(
+              onTap: widget.onTap,
+              // §49: the library card lifts like a cover, casting the chrome pair
+              // (black, and deeper — at the paper's weight it read as a twitch).
+              child: KitLift(
+                radius: AppRadius.mdR,
+                enabled: widget.onTap != null,
+                child: KitMenuFace(
+                  child: Container(
+                    padding: EdgeInsets.fromLTRB(
+                        11, tight ? 7 : 10, 11, tight ? 9 : 12),
+                    decoration: BoxDecoration(
+                      color: widget.active || _hover
+                          ? t.chromeHoverStrong
+                          : t.chromeHover,
+                      borderRadius: AppRadius.mdR,
+                      border: Border.all(color: t.chromeLine),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    for (final f in widget.figures)
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 24,
+                      children: [
+                        Row(
                           children: [
-                            Text(
-                              kitFigure(f.value).text,
-                              style: KitText.figure(context).copyWith(
-                                fontSize: 17,
-                                height: 1,
-                                color: kitFigure(f.value).measured
-                                    ? t.chromeFg
-                                    : t.chromeSubtle,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              f.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: KitText.labelSmall(context,
-                                  color: t.chromeSubtle),
-                            ),
+                            KitIcon(widget.icon, size: 20, color: ink),
+                            const SizedBox(width: 12),
+                            Flexible(child: _MenuName(widget.label, ink)),
                           ],
                         ),
-                      ),
-                  ],
+                        // From the card's one side to its other.
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          spacing: 4,
+                          children: [
+                            for (final f in widget.figures)
+                              Flexible(child: _figure(context, t, f)),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ],
+              ),
             ),
-          ),
           ),
         ),
       ),
     );
   }
+
+  Widget _figure(BuildContext context, Tokens t, KitRailFigure f) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 4,
+        children: [
+          Text(
+            kitFigure(f.value).text,
+            style: KitText.figure(context).copyWith(
+              fontSize: 17,
+              height: 1,
+              color:
+                  kitFigure(f.value).measured ? t.chromeFg : t.chromeSubtle,
+            ),
+          ),
+          Text(
+            f.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: KitText.labelSmall(context, color: t.chromeSubtle),
+          ),
+        ],
+      );
 }
 
 /// One figure in a [KitRailCard].

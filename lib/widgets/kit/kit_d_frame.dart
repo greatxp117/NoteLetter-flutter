@@ -25,6 +25,7 @@ import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/app_part.dart' show PageMarkList, PageMarks;
 import '../../theme/tokens.dart';
+import 'kit_menu_line.dart';
 import 'kit_page_line.dart';
 import 'kit_bleed.dart';
 import 'kit_lift.dart';
@@ -3300,6 +3301,10 @@ class _KitDPageState extends State<KitDPage> {
 
   /// What stands in the main column that the page's line goes by (§54).
   final PageMarkList _marks = PageMarkList();
+
+  /// Where the menu's line is drawn on this page, where one stands beside it (§55).
+  final GlobalKey<KitPageLineState> _line = GlobalKey(debugLabel: 'd-line');
+  final LineInk _ink = LineInk();
   bool _open = false;
 
   /// §30.1 (ADR-309): how far the page has run under the phone's bar (0 → 1
@@ -3472,6 +3477,7 @@ class _KitDPageState extends State<KitDPage> {
       });
     }
     _own?.dispose();
+    _ink.dispose();
     super.dispose();
   }
 
@@ -3727,6 +3733,8 @@ class _KitDPageState extends State<KitDPage> {
               // drawn in it (§1.4).
               child: KitBleedHost(
                 child: KitPageLine(
+                  key: _line,
+                  ink: _ink,
                   controller: _sc,
                   window: c.maxHeight,
                   over: over,
@@ -3766,8 +3774,13 @@ class _KitDPageState extends State<KitDPage> {
           );
           final panelOpen =
               widget.panel != null || (_open && widget.settings?.body != null);
+          Widget menuLine({bool front = false}) => Positioned.fill(
+                child: KitPaneLine(
+                    ink: _ink, page: () => _line.currentState, front: front),
+              );
           return Stack(
             children: [
+              menuLine(),
               // At 1024 and under the viewport starts at the bar's foot, so a
               // scroll-to, a reveal or a section jump lands below it; the
               // content paints past that edge and runs under the bar (§30.1).
@@ -3788,6 +3801,7 @@ class _KitDPageState extends State<KitDPage> {
                   ),
                 ),
               ),
+              menuLine(front: true),
               // §38: the composer floats at the foot of the window, over the
               // column and not in it, so no scroll moves it, the end included.
               // The on-screen keyboard shortens the window, and it stands on

@@ -1,12 +1,12 @@
-// A page's line (component-kit §54) and the menu's quill (§55) as web's own modules lay them, on the pages web's own
-// tests lay them on: the numbers test/contract/pen_reference_test.dart holds lib/widgets/kit/{kit_page_line,kit_nav_pen}.dart
-// to. Regenerate when web's kit/d/pageLine.js, shared/pen.js or shell/navFlight.js changes:
+// A page's line (component-kit §54) and the menu's (§55) as web's own modules lay them, on the pages web's own tests lay
+// them on: the numbers test/contract/pen_reference_test.dart holds lib/widgets/kit/{kit_page_line,menu_line}.dart to.
+// Regenerate when web's kit/d/pageLine.js, shared/pen.js or shell/menuLine.js changes:
 //   node tool/pen_reference.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 const at = (f) => new URL(`../../NoteLetter-web/${f}`, import.meta.url), web = (f) => import(at(f).href);
 const { inkPath, layPageLine, pieces, upright } = await web('src/kit/d/pageLine.js');
 const { pose, reach } = await web('src/shared/pen.js');
-const { crossing, flight } = await web('src/shell/navFlight.js');
+const { FRESH, crossings, journey, lights, rest, slideMs } = await web('src/shell/menuLine.js');
 
 // The pages are web's test's own table, read out of it: there is no second list to fall behind.
 const test = readFileSync(at('tests/contract/page-line.test.js'), 'utf8');
@@ -46,17 +46,44 @@ const lines = CASES.flatMap(([name, W, H0, height, [x, y, R], mx, beside, foot, 
   };
 }));
 
-const spot = (left, top) => ({ left, top }), num = (re, k, d) => { const m = re.exec(k.transform); return m ? +m[1] : d; };
-const moves = [
-  { from: spot(90, 100), to: spot(110, 210), width: 48 }, { from: spot(110, 210), to: spot(90, 100), width: 40 }, { from: spot(40, 800), to: spot(300, 800), width: 30 },
-  { from: spot(20, 40), to: spot(1900, 900), width: 60 }, { from: null, to: spot(110, 210), width: 48 },
-].map((m) => {
-  const { ms, pen, line } = flight(m), last = pen.length - 1;
+// The menu's line, from a name to each of web's pages at its own window height: scrolled down the page and back up as a hand
+// would, with what is folded handed on from step to step, and drawn there by the quill.
+const EDGE = 260, TOP = 8, nums = (d) => (d ? (d.match(/-?[\d.]+/g) || []).map(Number) : null);
+/* What is left of the page's own line, as a shape: web cuts with an inset where a rectangle does. */
+const shape = (cut) => {
+  if (!cut) return null;
+  const n = nums(cut);
+  return cut.startsWith('inset') ? [-99, n[0], 9999, n[0], 9999, 99999, -99, 99999] : n;
+};
+const laid = CASES.map(([name, W, H, height, [x, y, R], mx, beside, foot, part, sections, open]) => layPageLine({
+  W, H, height, end: Math.max(0, height - H), rule: { x, y, r: R, h: 12 }, main: { x: mx }, beside: beside && { r: beside }, foot, part,
+  sections: sections.map(([sy, sp, head]) => ({ y: sy, part: sp, head: !!head })), open,
+}));
+const wide = CASES.map((c, i) => [c, laid[i], i * 3]).filter(([, L]) => !L.small);
+const rests = wide.flatMap(([c, L, line], k) => [[103, 204, 366, 422, 744][k % 5], [744, 422, 103, 204, 366][k % 5]].map((name) => {
+  const end = Math.max(0, c[3] - c[2]), down = Array.from({ length: 36 }, (_, i) => end * i / 35), walk = [...down, ...[...down].reverse()];
+  let mem = FRESH;
   return {
-    from: m.from && [m.from.left, m.from.top], to: [m.to.left, m.to.top], width: m.width, ms, draws: r(line[1].offset),
-    pen: pen.map((k, i) => [r(k.offset ?? (i === last ? 1 : 0)), num(/translate\((-?[\d.]+)px/, k), num(/, (-?[\d.]+)px\)/, k), num(/rotate\((-?[\d.]+)deg/, k, 0), k.opacity ?? 1]),
+    line, name, crossings: crossings(L).map((q) => all([q.y, q.from, q.to, q.begun, q.done, q.gap])),
+    steps: walk.map((scroll, i) => {
+      const at = reach(L, scroll), ease = i % 3 ? 0.25 : 1, a = rest(name, 140, { L, at, left: EDGE, page: TOP - scroll, edge: EDGE, top: TOP }, mem, ease);
+      mem = a.mem;
+      return [r(scroll), r(at), ease, nums(a.menu), nums(a.pane), nums(a.join), shape(a.cut), a.front ? 1 : 0, a.settled ? 1 : 0, r(a.mem.over), r(a.mem.lift)];
+    }),
   };
+}));
+const name = nums(rest(422, 131, null).menu);
+const journeys = [
+  { from: 103, y: 422, line: wide[0][2] }, { from: 744, y: 204, line: wide[1][2] }, { from: 422, y: 422, same: true, line: wide[2][2] }, { from: null, y: 366, line: wide[3][2] },
+  { from: 103, y: 422, line: null }, { from: null, y: 744, line: null },
+].map(({ from, y, same = false, line }) => {
+  const L = line === null ? null : laid[line / 3], p = () => L && { L, at: L.start, left: EDGE, page: TOP, edge: EDGE, top: TOP }, j = journey({ from, y, r: 131, p, same });
+  return { from, y, same, line, ms: r(j.ms), steps: Array.from({ length: 41 }, (_, i) => j.ms * i / 40).map((t) => {
+    const a = j.at(t); return [r(t), nums(a.d), ...all([a.a, a.b, a.pen.x, a.pen.y, a.pen.q, a.pen.up, a.put, a.y, a.lit]), a.done ? 1 : 0];
+  }) };
 });
 const out = new URL('../test/contract/pen_reference.json', import.meta.url);
-writeFileSync(out, JSON.stringify({ lines, moves, crossings: [[0, 30], [0, 200], [260, 0], [2000, 900]].map(([x, y]) => [x, y, crossing(x, y)]) }));
-console.log(`${lines.length} lines (${PAGES.length} pages), ${moves.length} moves`);
+writeFileSync(out, JSON.stringify({
+  lines, rests, name, journeys, lights: [[200, 200], [200, 217], [200, 260], [null, 200]].map(([h, y]) => [h, y, r(lights(h, y))]), slides: [0, 40, 96.4, 200, 900].map((d) => [d, slideMs(d)]),
+}));
+console.log(`${lines.length} lines (${PAGES.length} pages), ${rests.length} walks, ${journeys.length} journeys`);

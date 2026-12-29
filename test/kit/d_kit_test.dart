@@ -1089,29 +1089,6 @@ void main() {
       expect(kitAgoShort(ago(const Duration(hours: 3)), now), '3h');
       expect(kitAgoShort(ago(const Duration(days: 2)), now), '2d');
     });
-
-    testWidgets('the Shelves row and its + in both themes', (tester) async {
-      var added = 0;
-      await pumpBoth(
-        tester,
-        ColoredBox(
-          color: Colors.black,
-          child: SizedBox(
-            width: 232,
-            child: KitRailShelvesRow(
-              active: true,
-              count: '6',
-              onTap: () {},
-              onAdd: () => added++,
-            ),
-          ),
-        ),
-      );
-      expect(find.text('Shelves'), findsOneWidget);
-      expect(find.text('6'), findsOneWidget);
-      await tester.tap(find.bySemanticsLabel('New shelf'));
-      expect(added, 1);
-    });
   });
 
   // ── §36–§39, §13 in D ─────────────────────────────────────────────────────

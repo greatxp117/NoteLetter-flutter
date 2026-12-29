@@ -3,7 +3,6 @@ import 'package:flutter/scheduler.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../pages/tags/shelf_sheet.dart';
 import '../shared/local_flags.dart';
 import '../state/ai_settings_notifier.dart';
 import '../state/tags_notifier.dart';
@@ -17,12 +16,10 @@ import 'kit/kit.dart';
 
 /// The chrome rail (`component-kit.md` §1.2), composed from the kit.
 ///
-/// Structure mirrors the web reference (`shell/AppShell.jsx`): **Home leads the
-/// rail unlabelled** — a group label above a single destination names a
-/// category the user is not choosing between — and since direction D it is the
-/// COMPACT rail (Xavier, 2026-10-30): Knowledge and Practice as labelled groups,
-/// and the Guide row and the Reader's card (Settings and Activity) pinned to
-/// the bottom.
+/// Structure mirrors the web reference (`shell/AppShell.jsx`): the COMPACT rail
+/// (Xavier, 2026-10-30), one list of icons and names with no labels over it
+/// (2026-12-29), and the Guide row and the Reader's card (Settings and Activity)
+/// pinned to the bottom.
 ///
 /// Two things that were here and are deliberately gone:
 ///
@@ -86,20 +83,6 @@ class _RailContentState extends State<RailContent> {
     LocalFlags.ensureLoaded();
   }
 
-  /// Opens §Creating a shelf in a §15 sheet over whatever the reader is on.
-  /// The navigator and router are taken BEFORE the drawer closes itself: on a
-  /// phone the rail is the drawer, and closing it unmounts this context.
-  void _newShelf(BuildContext context, bool canBackfill) {
-    final nav = Navigator.of(context, rootNavigator: true);
-    final router = GoRouter.of(context);
-    widget.onNavigate?.call();
-    showShelfSheet(
-      nav.context,
-      canBackfill: canBackfill,
-      land: (id) => router.go('/shelves/$id'),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final route = GoRouterState.of(context).uri.path;
@@ -124,12 +107,13 @@ class _RailContentState extends State<RailContent> {
         final shelfRoute = route == '/shelves' || route.startsWith('/shelves/');
 
         // THE COMPACT RAIL (direction D, Xavier 2026-10-30; kit §1.2): Home
-        // and For your review; Knowledge — the library card, Ask, Shelves with
-        // its `+`; Practice — Letters, Study. No Search row (the header's pill
-        // and every masthead's Search), no shelf tree (the Shelves page), no
-        // Letter settings row, no Activity or Settings rows (the Reader's
-        // card), no theme row (Settings), no build line.
+        // and For your review; the library card, Ask, Shelves; Letters, Study.
+        // No Search row (the header's pill and every masthead's Search), no
+        // shelf tree and no `+` (the Shelves page), no Letter settings row, no
+        // Activity or Settings rows (the Reader's card), no theme row
+        // (Settings), no build line.
         return KitChromeRail(
+          open: route,
           brand: const KitBrand(),
           items: [
             KitNavItem(
@@ -155,7 +139,6 @@ class _RailContentState extends State<RailContent> {
                 );
               },
             ),
-            const KitRailGroupLabel('Knowledge'),
             KitRailCard(
               icon: Icons.menu_book_outlined,
               label: 'Library',
@@ -182,22 +165,25 @@ class _RailContentState extends State<RailContent> {
             // never disabled (5.29.0, ADR-186, INV-34).
             if (aiOn)
               KitNavItem(
+                key: const ValueKey('nav-ask'),
                 icon: Icons.chat_bubble_outline,
                 label: 'Ask',
                 part: AppPart.ask,
                 active: route.startsWith('/ask'),
                 onTap: () => go('/ask'),
               ),
-            // Always drawn with its `+` (4.83.0, ADR-117): the `+` is how a
-            // first shelf gets made, so it cannot wait for a source to exist.
-            KitRailShelvesRow(
+            KitNavItem(
+              key: const ValueKey('nav-shelves'),
+              icon: Icons.shelves,
+              label: 'Shelves',
+              part: AppPart.shelves,
               active: shelfRoute,
               count: shelfCount > 0 ? '$shelfCount' : null,
               onTap: () => go('/shelves'),
-              onAdd: () => _newShelf(context, docs.complete.isNotEmpty),
             ),
-            const KitRailGroupLabel('Practice'),
             KitNavItem(
+              key: const ValueKey('nav-letters'),
+              gap: true,
               icon: Icons.mail_outlined,
               label: 'Letters',
               part: AppPart.letters,
@@ -206,6 +192,7 @@ class _RailContentState extends State<RailContent> {
               onTap: () => go('/letters'),
             ),
             KitNavItem(
+              key: const ValueKey('nav-study'),
               icon: KitCardsGlyph.icon,
               label: 'Study',
               part: AppPart.study,
@@ -226,7 +213,7 @@ class _RailContentState extends State<RailContent> {
                 active: route == '/guide',
                 onTap: () => go('/guide'),
               ),
-              const SizedBox(height: AppSpacing.s1),
+              const SizedBox(height: AppSpacing.s1 + 6),
               _ReaderCard(route: route, activity: activity, go: go),
             ],
           ),
