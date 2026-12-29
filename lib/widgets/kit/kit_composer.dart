@@ -3,9 +3,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../theme/app_radius.dart';
+import '../../theme/app_motion.dart';
 import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/tokens.dart';
+import 'kit_d_parts.dart' show KitD;
 import '../../shared/cooldown.dart' show waitSuffix;
 import 'kit_failure.dart';
 import 'kit_keyboard.dart' show KitKeyboard;
@@ -13,6 +15,40 @@ import 'kit_wait.dart' show KitWaitNote;
 import 'kit_busy_mark.dart';
 import 'kit_icon.dart';
 import 'kit_text.dart';
+
+/// §38: a docked composer is one card over the page, on the ground and edge of
+/// what stands over it (§1.7), with no border; while its field has focus, a 1px
+/// accent line stands round it.
+class KitDockCard extends StatelessWidget {
+  final FocusNode focus;
+  final Widget child;
+
+  const KitDockCard({super.key, required this.focus, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    return ListenableBuilder(
+      listenable: focus,
+      child: child,
+      builder: (context, child) => AnimatedContainer(
+        duration: KitD.dur(context, AppMotion.durFast),
+        curve: AppMotion.easeOut,
+        decoration: BoxDecoration(
+          color: t.surfaceOver,
+          borderRadius: AppRadius.xlR,
+          // Last is on top: the focus line lies over the card's hairline.
+          boxShadow: [
+            ...t.shadowOver,
+            if (focus.hasFocus)
+              BoxShadow(color: t.accent, spreadRadius: 1),
+          ],
+        ),
+        child: child,
+      ),
+    );
+  }
+}
 
 /// §10 — the composer dock: a persistent input anchored to the bottom of a
 /// scrolling pane.

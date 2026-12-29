@@ -727,29 +727,30 @@ void main() {
 
   group('the dock rests at the column\'s foot', () {
     for (final size in [_phone, _wide]) {
-      testWidgets('pinned to the viewport\'s foot, then above the footer — '
+      testWidgets('at the viewport\'s foot at every scroll position, the end too — '
           '${size.width}', (tester) async {
         await _pump(tester,
             at: '/ask/thread/t1',
             service: _Ask(threads: _threads, messages: {'t1': _answered}),
             size: size);
         final composer = find.byType(KitAskComposer);
+        // The composer stands over the scroller, not in it.
         final scroll = find
-            .ancestor(of: composer, matching: find.byType(Scrollable))
+            .ancestor(of: find.byKey(_footer), matching: find.byType(Scrollable))
             .first;
         final view = tester.getRect(scroll);
-        final pad = size == _phone ? 12.0 : 24.0;
+        final pad = size == _phone ? 12.0 : 28.0;
         expect(tester.getRect(composer).bottom, closeTo(view.bottom - pad, 1),
             reason: 'while the column runs past the viewport');
-        // To the end: the dock rests at the column's end, above the footer.
+        // To the end: it has not moved, and the footer stands clear above it.
         final pos = tester.state<ScrollableState>(scroll).position;
         pos.jumpTo(pos.maxScrollExtent);
         await _settle(tester);
         final footer = tester.getRect(find.byKey(_footer));
-        expect(tester.getRect(composer).bottom + pad,
-            lessThanOrEqualTo(footer.top),
-            reason: 'never over the support footer');
-        expect(footer.bottom, closeTo(view.bottom, 1));
+        expect(tester.getRect(composer).bottom, closeTo(view.bottom - pad, 1),
+            reason: 'it rode up here, with the column');
+        expect(footer.bottom, lessThanOrEqualTo(tester.getRect(composer).top),
+            reason: 'the support line stands clear above the card');
         // The dock answers where it is drawn: its send takes the tap.
         pos.jumpTo(0);
         await _settle(tester);
@@ -805,24 +806,31 @@ void main() {
     await _unmount(tester);
   });
 
-  testWidgets('the dock draws the page\'s own paper, faded in, and no blur',
-      (tester) async {
+  testWidgets('under the card\'s foot alone the page fades into --bg, 64 tall, '
+      'and no blur', (tester) async {
     await _pump(tester,
         at: '/ask/thread/t1',
         service: _Ask(threads: _threads, messages: {'t1': _answered}),
         size: _phone);
     final ground = find.byKey(const ValueKey('d-dock-ground'));
     expect(ground, findsOneWidget);
-    expect(find.descendant(of: ground, matching: find.byType(BackdropFilter)),
-        findsNothing);
-    expect(
-        tester
-            .widget<ColoredBox>(find
-                .descendant(of: ground, matching: find.byType(ColoredBox))
-                .first)
-            .color,
-        _t(Brightness.light).bg,
+    expect(find.byType(BackdropFilter).evaluate().where((e) {
+      var inside = false;
+      e.visitAncestorElements((a) {
+        inside = a.widget.key == const ValueKey('d-dock-ground');
+        return !inside;
+      });
+      return inside;
+    }), isEmpty);
+    expect(tester.getSize(ground).height, 64);
+    final gradient = (tester.widget<DecoratedBox>(ground).decoration
+            as BoxDecoration)
+        .gradient! as LinearGradient;
+    expect(gradient.colors.last, _t(Brightness.light).bg,
         reason: 'the page is --bg; any other ground draws a box');
+    expect(gradient.colors.first.a, 0);
+    expect(tester.getRect(ground).bottom,
+        closeTo(tester.getRect(find.byType(KitAskComposer)).bottom + 12, 1));
     await _unmount(tester);
   });
 

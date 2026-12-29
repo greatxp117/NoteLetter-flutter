@@ -26,6 +26,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/oklab.dart';
 import '../../theme/tokens.dart';
 import 'kit_lift.dart';
+import 'kit_more_text.dart';
 import 'kit_controls.dart' show KitCloudNote, KitCloudScope, KitProcTone;
 import 'kit_d_frame.dart' show KitSheetScope;
 import 'kit_d_home.dart' show KitHxLink;
@@ -180,6 +181,9 @@ class KitLibAct extends StatelessWidget {
   /// §6.1 Busy (ADR-237): this control's own request is in flight.
   final bool busy;
 
+  /// Whether what it folds is open, for one that opens in place (§57).
+  final bool? expanded;
+
   /// Words in a control's place ([KitLibAct.said]).
   final bool _said;
 
@@ -192,6 +196,7 @@ class KitLibAct extends StatelessWidget {
     this.medium = false,
     this.wait = 0,
     this.busy = false,
+    this.expanded,
   }) : _said = false;
 
   /// `.proc-view-none` — a source with nothing to open says so in the place of
@@ -204,6 +209,7 @@ class KitLibAct extends StatelessWidget {
       medium = true,
       wait = 0,
       busy = false,
+      expanded = null,
       _said = true;
 
   @override
@@ -234,6 +240,7 @@ class KitLibAct extends StatelessWidget {
         child: KitDTap(
           lift: KitLiftFace.type,
           label: label,
+          expanded: expanded,
           enabled: !held,
           onTap: held ? null : onTap,
           builder: (context, hover, focus) {
@@ -958,15 +965,17 @@ class KitLibBar extends StatelessWidget {
 }
 
 /// `.lx-proc-msg` — the detail sentence of a row that needs the reader, in the
-/// app's own voice: 14/1.45 `--fg-lede` (an arrival's 13/18).
+/// app's own voice: 14/1.45 `--fg-lede` (an arrival's 13/18). It is somebody
+/// else's sentence, any length: cut after two lines, four under a cover (§57).
 class KitLibProcMessage extends StatelessWidget {
   final String text;
   final bool small;
   const KitLibProcMessage(this.text, {super.key, this.small = false});
 
   @override
-  Widget build(BuildContext context) => Text(
+  Widget build(BuildContext context) => KitMoreText(
     text,
+    lines: small ? 4 : 2,
     style: KitText.said(
       context,
       fontSize: small ? 13 : 14,

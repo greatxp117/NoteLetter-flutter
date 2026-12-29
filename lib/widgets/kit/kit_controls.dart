@@ -2220,9 +2220,9 @@ class KitTextField extends StatefulWidget {
 }
 
 class _KitTextFieldState extends State<KitTextField> {
-  // `.ss-input:focus` draws the accent border and a 4px `--accent-soft` ring;
-  // `.timefield` (the data field) draws no focus state at all, so the ring
-  // belongs to the serif and sans faces only.
+  // `.ss-input:focus` draws the accent border and nothing round it (§6.9);
+  // `.timefield` (the data field) draws no focus state at all, so the border
+  // turns on the serif and sans faces only.
   FocusNode? _own;
   late final FocusNode _focus = widget.focusNode ?? (_own = FocusNode());
 
@@ -2302,9 +2302,6 @@ class _KitTextFieldState extends State<KitTextField> {
         border: Border.all(
           color: ring ? t.accent : (passage ? t.borderStrong : t.border),
         ),
-        boxShadow: ring
-            ? [BoxShadow(color: t.accentSoft, spreadRadius: 4)]
-            : null,
       ),
       child: Row(
         children: [

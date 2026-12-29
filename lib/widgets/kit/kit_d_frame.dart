@@ -2399,7 +2399,7 @@ class KitSheetCard extends StatelessWidget {
       child: Container(
         constraints: BoxConstraints(maxHeight: maxHeight ?? double.infinity),
         decoration: BoxDecoration(
-          color: t.surface,
+          color: t.surfaceOver,
           borderRadius: AppRadius.xlR,
           boxShadow: AppShadows.s2,
         ),
@@ -2499,7 +2499,7 @@ class _KitSheetBackState extends State<KitSheetBack> {
                 // line of 16: the control's own 44, under that 12.
                 padding: EdgeInsets.fromLTRB(side - 8, 12, side, 0),
                 decoration: BoxDecoration(
-                  color: t.surface,
+                  color: t.surfaceOver,
                   border: Border(bottom: BorderSide(color: t.rule)),
                 ),
                 child: Align(
@@ -3076,11 +3076,14 @@ class _KitPhoneBarState extends State<KitPhoneBar> {
       duration: slow,
       curve: _open ? AppMotion.easeQuill : kitLeaveCurve,
       decoration: BoxDecoration(
+        // The ground of what stands over the page while the sheet or the
+        // settings panel hangs from it (§1.7): on the page's own --bg the
+        // dropped list had no edge at night.
         color: _open || widget.solid
-            ? t.bg
+            ? t.surfaceOver
             : t.bg.withValues(alpha: 0.86 * under),
         borderRadius: radius,
-        boxShadow: _open ? AppShadows.s3 : null,
+        boxShadow: _open ? t.shadowOver : null,
       ),
       // The hairline's own point. A border that comes and goes takes its
       // padding with it, and the container then mounts all it holds anew: the
@@ -3290,6 +3293,10 @@ class _KitDPageState extends State<KitDPage> {
   final GlobalKey _title = GlobalKey(debugLabel: 'd-title');
   final GlobalKey _rule = GlobalKey(debugLabel: 'd-rule');
   final GlobalKey _main = GlobalKey(debugLabel: 'd-main');
+
+  /// The docked composer's height, with what it says over itself: what the
+  /// end of the page keeps clear for it. One line's until it is measured.
+  double _dockHeight = 66;
 
   /// What stands in the main column that the page's line goes by (§54).
   final PageMarkList _marks = PageMarkList();
@@ -3507,13 +3514,13 @@ class _KitDPageState extends State<KitDPage> {
         width: width,
         constraints: BoxConstraints(maxHeight: maxH),
         decoration: BoxDecoration(
-          color: t.surface,
+          color: t.surfaceOver,
           borderRadius: chrome
               ? const BorderRadius.vertical(
                   bottom: Radius.circular(AppRadius.xl),
                 )
               : AppRadius.xlR,
-          boxShadow: AppShadows.s3,
+          boxShadow: t.shadowOver,
         ),
         // Dropped from the bar it spans the screen, as the bar does; its
         // words stand inside the safe area.
@@ -3637,15 +3644,12 @@ class _KitDPageState extends State<KitDPage> {
           // screen (§29 + §39). A stacked sheet scrolls away with the crumb,
           // so it carries none.
           final way = widget.back;
-          final Widget main = widget.dock == null
-              ? widget.child
-              : _DockColumn(
-                  controller: _sc,
-                  minHeight: phone ? 0 : math.max(0, size.height - 120),
-                  phone: phone,
-                  dock: widget.dock!,
-                  child: widget.child,
-                );
+          final dock = widget.dock;
+          // What the composer stands over the foot of the window (§38), and
+          // how far the column starts in from the page's edge.
+          final dockFoot = phone ? 12.0 : 28.0;
+          final reserve = dock == null ? 0.0 : _dockHeight + dockFoot;
+          var lead = 0.0;
           // Wherever the phone's bar is drawn — a window of 1024 or less
           // (ADR-308; 680 until then) — the sheet is not in the page and the
           // main column takes the grid's whole width. Wider, the sheet stays
@@ -3657,7 +3661,7 @@ class _KitDPageState extends State<KitDPage> {
                 key: _main,
                 child: PageMarks(
                   list: _marks,
-                  child: KitBleedScope(left: left, right: padH, child: main),
+                  child: KitBleedScope(left: left, right: padH, child: widget.child),
                 ),
               );
           double? beside;
@@ -3685,6 +3689,7 @@ class _KitDPageState extends State<KitDPage> {
             final sheetW = tight ? 240.0 : (0.24 * cw).clamp(272.0, 340.0);
             final gap = (0.034 * cw).clamp(tight ? 24.0 : 32.0, 56.0);
             beside = padH + sheetW;
+            lead = sheetW + gap;
             grid = Row(
               key: _grid,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -3731,6 +3736,7 @@ class _KitDPageState extends State<KitDPage> {
                   column: _main,
                   beside: beside,
                   marks: _marks,
+                  open: dock != null,
                   child: Padding(
                   padding: EdgeInsets.fromLTRB(
                     padH,
@@ -3740,8 +3746,9 @@ class _KitDPageState extends State<KitDPage> {
                         ? (chrome ? 4 : 16)
                         : (chrome ? (mast ? 10 : 24) : 40),
                     padH,
-                    // room for the page line's quill to come to rest in (§54)
-                    chrome ? 150 : 190,
+                    // room for the page line's quill to come to rest in (§54);
+                    // beside a composer there is no quill to rest
+                    dock != null ? 28 : (chrome ? 150 : 190),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3774,11 +3781,30 @@ class _KitDPageState extends State<KitDPage> {
                   top: _barInset,
                   child: KitScrollView(
                     controller: _sc,
+                    // The support line ends the page above the card.
+                    dockReserve: reserve,
                     clip: chrome ? Clip.none : Clip.hardEdge,
                     child: _KitInsetReveal(inset: _barInset, child: content),
                   ),
                 ),
               ),
+              // §38: the composer floats at the foot of the window, over the
+              // column and not in it, so no scroll moves it, the end included.
+              // The on-screen keyboard shortens the window, and it stands on
+              // that.
+              if (dock != null)
+                Positioned(
+                  left: margin + sides.left + padH + lead,
+                  right: margin + sides.right + padH,
+                  bottom: 0,
+                  child: _Dock(
+                    foot: dockFoot,
+                    onHeight: (h) {
+                      if (h != _dockHeight) setState(() => _dockHeight = h);
+                    },
+                    child: dock,
+                  ),
+                ),
               Positioned.fill(
                 child: KitStay(
                   duration: AppMotion.durBase,
@@ -3825,246 +3851,77 @@ class _KitDPageState extends State<KitDPage> {
   }
 }
 
-/// [KitDPage.dock]'s column: the page's content, then — 32 under it, at the
-/// column's foot — the dock on its ground, which rests as `position: sticky;
-/// bottom: 0`. The dock's natural place is measured after layout (in the
-/// scroller's own coordinates, so a scroll needs no re-measure) and it is
-/// translated up to the viewport's foot while that place is below it, never
-/// above the column's top. The translation is a [Transform], whose hit test
-/// follows the paint, and the dock is the column's last child, so it paints
-/// and answers over the content it covers.
-class _DockColumn extends StatefulWidget {
-  final ScrollController controller;
-  final double minHeight;
-  final bool phone;
-  final Widget dock;
+/// [KitDPage.dock]: the composer at the foot of the window (§38). The words of
+/// the page go by behind it and are seen beside it; only under its foot do they
+/// go out into the page's ground, so none is read in the gap below the card.
+class _Dock extends StatefulWidget {
+  /// The gap under the card.
+  final double foot;
+  final ValueChanged<double> onHeight;
   final Widget child;
 
-  const _DockColumn({
-    required this.controller,
-    required this.minHeight,
-    required this.phone,
-    required this.dock,
+  const _Dock({
+    required this.foot,
+    required this.onHeight,
     required this.child,
   });
 
+  /// The fade's height, and where in it the ground is whole.
+  static const double fade = 64, whole = 36;
+
   @override
-  State<_DockColumn> createState() => _DockColumnState();
+  State<_Dock> createState() => _DockState();
 }
 
-class _DockColumnState extends State<_DockColumn> {
-  final GlobalKey _column = GlobalKey(debugLabel: 'd-dock-column');
-  final GlobalKey _foot = GlobalKey(debugLabel: 'd-dock');
-  bool _queued = false;
+class _DockState extends State<_Dock> {
+  final GlobalKey _card = GlobalKey(debugLabel: 'd-dock');
 
-  // The dock's natural top and the column's top, in the scroller's content
-  // coordinates, and the ground's height.
-  double? _top;
-  double _columnTop = 0;
-  double _height = 0;
-
-  // The viewport height the shift was last built for. The shift is computed
-  // at BUILD from the last frame's layout, so when the viewport alone changes
-  // (the on-screen keyboard settling, kit §44) nothing else rebuilds it and
-  // the dock stayed placed for a taller viewport, under the keyboard (F-210).
-  double _viewport = 0;
-
-  void _onScroll() {
-    if (_queued) return;
-    _queued = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _queued = false;
-      _measure();
-    });
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    widget.controller.addListener(_onScroll);
-  }
-
-  @override
-  void didUpdateWidget(_DockColumn old) {
-    super.didUpdateWidget(old);
-    if (!identical(old.controller, widget.controller)) {
-      old.controller.removeListener(_onScroll);
-      widget.controller.addListener(_onScroll);
-    }
-  }
-
-  @override
-  void dispose() {
-    widget.controller.removeListener(_onScroll);
-    super.dispose();
-  }
-
-  void _measure() {
-    if (!mounted || !widget.controller.hasClients) return;
-    final column = _column.currentContext?.findRenderObject();
-    // The foot's render object is the Transform itself, whose translation
-    // applies to its CHILD — so its own origin is the natural place,
-    // whatever the shift is now. The ground stands 32 under it.
-    final foot = _foot.currentContext?.findRenderObject();
-    final vp = widget.controller.position.context.storageContext
-        .findRenderObject();
-    if (column is! RenderBox || foot is! RenderBox || vp is! RenderBox) {
-      return;
-    }
-    if (!column.attached || !foot.attached || !vp.attached) return;
-    final o = widget.controller.offset;
-    final top = foot.localToGlobal(Offset.zero, ancestor: vp).dy + o + 32;
-    final columnTop = column.localToGlobal(Offset.zero, ancestor: vp).dy + o;
-    final h = math.max(0.0, foot.size.height - 32);
-    final viewport = widget.controller.position.viewportDimension;
-    if (_top == null ||
-        (top - _top!).abs() > .5 ||
-        (columnTop - _columnTop).abs() > .5 ||
-        h != _height ||
-        (viewport - _viewport).abs() > .5) {
-      setState(() {
-        _top = top;
-        _columnTop = columnTop;
-        _height = h;
-        _viewport = viewport;
+  void _measure() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        final box = _card.currentContext?.findRenderObject();
+        if (!mounted || box is! RenderBox || !box.hasSize) return;
+        widget.onHeight(box.size.height);
       });
-    }
-    // The dock never rises past the column's top, so a field written in with
-    // the keyboard up could grow down under it: its last lines and its Send
-    // were covered from the fourth line on. The page moves up instead, by what
-    // is covered, and only while something in the dock is being edited.
-    if (_editing) {
-      final p = widget.controller.position;
-      final under = columnTop + h - (o + viewport);
-      if (under > .5 && o < p.maxScrollExtent) {
-        widget.controller.jumpTo(math.min(o + under, p.maxScrollExtent));
-      }
-    }
-  }
-
-  /// The focus is inside the dock.
-  bool get _editing {
-    final foot = _foot.currentContext;
-    final at = FocusManager.instance.primaryFocus?.context;
-    if (foot == null || at == null || !at.mounted) return false;
-    var inside = false;
-    at.visitAncestorElements((e) {
-      inside = identical(e, foot);
-      return !inside;
-    });
-    return inside;
-  }
 
   @override
   Widget build(BuildContext context) {
-    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+    _measure();
     final t = Tokens.of(context);
-    // The page's own paper, faded in over the 32 above the dock and its 14 of
-    // head: what scrolls under the composer dissolves, and nothing is drawn
-    // where there is nothing to cover.
-    final ground = Stack(
-      clipBehavior: Clip.none,
+    return Stack(
       children: [
-        Positioned.fill(
-          top: -32,
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: _Dock.fade,
           child: IgnorePointer(
-            child: ShaderMask(
+            child: DecoratedBox(
               key: const ValueKey('d-dock-ground'),
-              blendMode: BlendMode.dstIn,
-              shaderCallback: (r) => LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                // A mask, never a color: only its alpha is read.
-                colors: [t.fg.withValues(alpha: 0), t.fg.withValues(alpha: 1)],
-                stops: [0, math.min(1, 46 / math.max(46, r.height))],
-              ).createShader(r),
-              child: ColoredBox(
-                color: t.bg,
-                child: const SizedBox.expand(),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [t.bg.withValues(alpha: 0), t.bg],
+                  stops: const [0, _Dock.whole / _Dock.fade],
+                ),
               ),
             ),
           ),
         ),
         Padding(
-          padding: EdgeInsets.only(top: 14, bottom: widget.phone ? 12 : 24),
-          child: widget.dock,
+          padding: EdgeInsets.only(bottom: widget.foot),
+          // The composer grows a line without this widget rebuilding.
+          child: NotificationListener<SizeChangedLayoutNotification>(
+            onNotification: (_) {
+              _measure();
+              return true;
+            },
+            child: SizeChangedLayoutNotifier(
+              child: KeyedSubtree(key: _card, child: widget.child),
+            ),
+          ),
         ),
       ],
     );
-    final column = ConstrainedBox(
-      key: _column,
-      constraints: BoxConstraints(minHeight: widget.minHeight),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizeChangedLayoutNotifier(child: widget.child),
-          // The Transform is the column's own child: a translated box answers
-          // a tap where it is drawn only if nothing between it and the column
-          // checks the tap against the box's natural place.
-          KeyedSubtree(
-            key: _foot,
-            child: AnimatedBuilder(
-              animation: widget.controller,
-              builder: (context, child) {
-                final top = _top;
-                var shift = 0.0;
-                if (top != null && widget.controller.hasClients) {
-                  final p = widget.controller.position;
-                  final below =
-                      top + _height - (p.pixels + p.viewportDimension);
-                  shift = below.clamp(0.0, math.max(0.0, top - _columnTop));
-                }
-                return Transform.translate(
-                  offset: Offset(0, -shift),
-                  child: child,
-                );
-              },
-              child: Padding(
-                padding: const EdgeInsets.only(top: 32),
-                child: SizeChangedLayoutNotifier(
-                  child: _HoldReveal(child: ground),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-    // A size that changes without this widget rebuilding — the composer
-    // growing a line as the reader types, a turn's answer landing — moves the
-    // dock's natural place; it is measured again after that frame.
-    return NotificationListener<SizeChangedLayoutNotification>(
-      onNotification: (_) {
-        _onScroll();
-        return true;
-      },
-      child: column,
-    );
-  }
-}
-
-/// The dock is always on screen, so a descendant asking to be revealed — a
-/// focused field's caret, on every keystroke, padded by a touch platform's
-/// handle — must not scroll the column under it: while the dock is pinned the
-/// reveal can never be satisfied, and it nudged the transcript on each key.
-class _HoldReveal extends SingleChildRenderObjectWidget {
-  const _HoldReveal({super.child});
-
-  @override
-  RenderObject createRenderObject(BuildContext context) => _RenderHoldReveal();
-}
-
-class _RenderHoldReveal extends RenderProxyBox {
-  @override
-  void showOnScreen({
-    RenderObject? descendant,
-    Rect? rect,
-    Duration duration = Duration.zero,
-    Curve curve = AppMotion.easeOut,
-  }) {
-    if (descendant != null) return;
-    super.showOnScreen(rect: rect, duration: duration, curve: curve);
   }
 }
 

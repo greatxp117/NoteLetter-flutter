@@ -120,9 +120,6 @@ class _SearchQueryFieldState extends State<SearchQueryField> {
                   ? t.accent
                   : (_hover ? t.borderStrong : t.border),
             ),
-            boxShadow: focused
-                ? [BoxShadow(color: t.accentSoft, spreadRadius: 4)]
-                : null,
           ),
           child: Row(
             children: [

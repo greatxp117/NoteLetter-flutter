@@ -8,11 +8,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../shared/cooldown.dart' show waitSuffix;
-import '../../theme/app_radius.dart';
-import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_composer.dart' show KitDockCard;
 import 'kit_lift.dart';
 import 'kit_d_parts.dart';
 import 'kit_failure.dart' show KitFailureInline;
@@ -413,22 +412,21 @@ class _KitDComposerState extends State<KitDComposer> {
         ),
       ),
     );
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (slot != null)
-          Padding(padding: const EdgeInsets.only(bottom: 10), child: slot),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: t.surface,
-            borderRadius: AppRadius.xlR,
-            border: Border.all(color: t.border),
-            boxShadow: AppShadows.s3,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(21, 13, 15, 13),
-            child: Row(
+    return KitDockCard(
+      focus: _focus,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(21, 13, 15, 13),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // On the card: the page's words go by behind it (§38), and a
+            // sentence above it would be read through them.
+            if (slot != null)
+              Padding(
+                  padding: const EdgeInsets.only(right: 6, bottom: 10),
+                  child: slot),
+            Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Expanded(
@@ -448,9 +446,9 @@ class _KitDComposerState extends State<KitDComposer> {
                 _waiting ? Tooltip(message: title, child: send) : send,
               ],
             ),
-          ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

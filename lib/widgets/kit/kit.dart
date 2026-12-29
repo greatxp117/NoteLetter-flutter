@@ -61,6 +61,7 @@ export 'kit_letter.dart';
 export 'kit_leave.dart';
 export 'kit_lift.dart';
 export 'kit_markers.dart';
+export 'kit_more_text.dart';
 export 'kit_nav.dart';
 export 'kit_note_composer.dart';
 export 'kit_onboarding.dart';

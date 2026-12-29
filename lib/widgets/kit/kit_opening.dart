@@ -65,13 +65,13 @@ double kitTrack(List<KitKey> keys, double ms) {
 /// logo's; cover: how much of its own width the sheet of ground has slid off the
 /// line and the name; r: the feather's turn in degrees about the shaft's end.
 abstract final class KitOpeningTracks {
-  static const move = [KitKey(100, 1, AppMotion.easeInOut), KitKey(960, 0)];
-  static const cover = [KitKey(100, 0, AppMotion.easeInOut), KitKey(960, 1)];
+  static const move = [KitKey(60, 1, AppMotion.easeInOut), KitKey(620, 0)];
+  static const cover = [KitKey(60, 0, AppMotion.easeInOut), KitKey(620, 1)];
   static const r = [
-    KitKey(100, 0, AppMotion.easeGlide),
-    KitKey(553.6, 9, AppMotion.easeGlide),
-    KitKey(942.4, -2, AppMotion.easeGlide),
-    KitKey(1180, 0),
+    KitKey(60, 0, AppMotion.easeGlide),
+    KitKey(354, 9, AppMotion.easeGlide),
+    KitKey(606, -2, AppMotion.easeGlide),
+    KitKey(760, 0),
   ];
 }
 
@@ -80,13 +80,13 @@ class KitOpening extends StatefulWidget {
   final Widget child;
   const KitOpening({super.key, required this.child});
 
-  /// The signature: the line and the name out (at 960), the feather still (at
-  /// 1180).
-  static const int signMs = 1200;
+  /// The signature: the line and the name out (at 620), the feather still (at
+  /// 760).
+  static const int signMs = 780;
 
   /// Where the tracks leave the launch screen's picture. The quill has stood
   /// there since the launch, so the clock starts here when the move does.
-  static const int moveMs = 100;
+  static const int moveMs = 60;
 
   /// The longest the move waits for the reads: they may land, and the page is
   /// then ready when the move is over.
@@ -105,8 +105,8 @@ class KitOpening extends StatefulWidget {
   /// §40's quiet: the first screen's reads in, and one more beat.
   static const int quietMs = 64;
 
-  /// The fade (`--dur-slow`).
-  static const Duration out = AppMotion.durSlow;
+  /// The fade (`--dur-base`).
+  static const Duration out = AppMotion.durBase;
 
   /// Whether this launch draws it: `main()` arms it. A widget test that pumps
   /// the app's tree never runs main, so it never waits on a launch layer.
@@ -259,7 +259,7 @@ class _KitOpeningState extends State<KitOpening>
                   valueListenable: _gone01,
                   builder: (context, g, mark) {
                     // The logo goes first (--dur-fast), so it is never read
-                    // through the page; the ground after it (--dur-slow).
+                    // through the page; the ground after it (--dur-base).
                     final slow = KitOpening.out.inMilliseconds;
                     final m = math.min(
                       1.0,

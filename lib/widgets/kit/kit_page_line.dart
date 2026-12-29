@@ -50,6 +50,10 @@ class PagePlaces {
 
   /// Where the last thing on the page ends.
   final double foot;
+
+  /// A composer is docked at the page's foot (§38): the line stops beside the
+  /// last thing, the pen still upright, and draws no foot of its own.
+  final bool open;
   final AppPart? part;
   final List<PageSection> sections;
 
@@ -63,6 +67,7 @@ class PagePlaces {
     required this.foot,
     required this.part,
     required this.sections,
+    this.open = false,
   });
 }
 
@@ -86,7 +91,7 @@ class PageLine {
 
   /// The two margins it goes down.
   final double lane, gutter;
-  final bool small;
+  final bool small, open;
 
   const PageLine._({
     required this.x,
@@ -102,6 +107,7 @@ class PageLine {
     required this.lane,
     required this.gutter,
     required this.small,
+    required this.open,
   });
 
   factory PageLine.lay(PagePlaces m) {
@@ -179,7 +185,9 @@ class PageLine {
     // thing and becomes the quill. Coming down on the right it draws one last
     // rule instead, and the pen is left standing at the end of it.
     final last = math.max(m.foot, p.y);
-    if (side < 0) {
+    if (m.open) {
+      down(last);
+    } else if (side < 0) {
       final big = small ? 9.0 : 12.0, qb = big / inkStem;
       final foot = inkRound(last + qb * 0.94 + (small ? 14 : 24));
       final nx = lane - (small ? 4 : 6) - 0.9 * qb, turn = qb * 0.34;
@@ -217,7 +225,7 @@ class PageLine {
     return PageLine._(
       x: p.xs, y: p.ys, w: p.ws, q: p.qs, at: p.at, //
       knots: knots, marks: marks, bend: bend, start: start, total: p.len,
-      lane: lane, gutter: gutter, small: small,
+      lane: lane, gutter: gutter, small: small, open: m.open,
     );
   }
 
@@ -230,7 +238,7 @@ class PageLine {
   /// foot, where it leans as it was drawn.
   bool upright(double s) {
     final px = pose(s).x;
-    return s <= total - 60 &&
+    return (open || s <= total - 60) &&
         math.min((px - lane).abs(), (px - gutter).abs()) < 1.5;
   }
 
@@ -348,6 +356,9 @@ class KitPageLine extends StatefulWidget {
 
   /// The marks of the main column ([PageMarks]).
   final PageMarkList marks;
+
+  /// [PagePlaces.open].
+  final bool open;
   final Widget child;
 
   const KitPageLine({
@@ -362,6 +373,7 @@ class KitPageLine extends StatefulWidget {
     this.left = 0,
     this.right = 0,
     this.beside,
+    this.open = false,
   });
 
   @override
@@ -484,6 +496,7 @@ class KitPageLineState extends State<KitPageLine>
       main: main.left,
       beside: widget.beside,
       foot: main.bottom,
+      open: widget.open,
       part: part,
       sections: [
         for (final s in widget.marks.read(page))

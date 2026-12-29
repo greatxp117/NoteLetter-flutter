@@ -1975,7 +1975,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
       RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]},');
 
   /// `.ms-sheet` — the manuscript is one card, `--shadow-1` at rest; editing
-  /// rings it in the accent (`--shadow-2` plus a 4px `--accent-soft` halo)
+  /// borders it in the accent (`--shadow-2`, no halo, kit §6.9)
   /// and pins the `.ms-editbadge` to its top-right corner. 52/60 padding,
   /// 30/24 on a phone, whose top opens to 62 under the badge.
   Widget _sheet(ReaderUi ui, List<Widget> chunks) {
@@ -1993,12 +1993,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
           color: t.surface,
           borderRadius: AppRadius.mdR,
           border: Border.all(color: _editing ? t.accent : t.border),
-          boxShadow: _editing
-              ? [
-                  ...AppShadows.s2,
-                  BoxShadow(color: t.accentSoft, spreadRadius: 4),
-                ]
-              : AppShadows.s1,
+          boxShadow: _editing ? AppShadows.s2 : AppShadows.s1,
         ),
         // `.ms-body { max-width: var(--ms-measure) }` — the reader's line
         // width, which a phone's sheet never reaches.

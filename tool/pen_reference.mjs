@@ -27,15 +27,17 @@ const long = (d) => {
   return r(len);
 };
 
-const lines = PAGES.flatMap(([name, W, H0, height, [x, y, R], mx, beside, foot, part, sections]) => [H0, Math.round(H0 * 0.72), Math.round(H0 * 1.35)].map((H) => {
+// The pages with a composer docked at their foot (kit §38), as web's test picks them.
+const CASES = [...PAGES.map((p) => [...p, false]), ...PAGES.filter((p) => /open letter|shelf/.test(p[0])).map((p) => [...p, true])];
+const lines = CASES.flatMap(([name, W, H0, height, [x, y, R], mx, beside, foot, part, sections, open]) => [H0, Math.round(H0 * 0.72), Math.round(H0 * 1.35)].map((H) => {
   const m = {
     W, H, height, end: Math.max(0, height - H), rule: { x, y, r: R, h: 12 }, main: { x: mx }, beside: beside && { r: beside }, foot, part,
-    sections: sections.map(([sy, sp, head]) => ({ y: sy, part: sp, head: !!head })),
+    sections: sections.map(([sy, sp, head]) => ({ y: sy, part: sp, head: !!head })), open,
   };
   const L = layPageLine(m), n = L.x.length, every = Array.from({ length: 80 }, (_, i) => Math.round(i * (n - 1) / 79));
   const along = Array.from({ length: 40 }, (_, i) => L.total * i / 39), scrolls = Array.from({ length: 40 }, (_, i) => m.end * i / 39);
   return {
-    page: { name, W, H, end: r(m.end), rule: [x, y, R, 12], main: mx, beside, foot, part, sections: m.sections.map((s) => [s.y, s.part, s.head ? 1 : 0]) },
+    page: { name, W, H, open, end: r(m.end), rule: [x, y, R, 12], main: mx, beside, foot, part, sections: m.sections.map((s) => [s.y, s.part, s.head ? 1 : 0]) },
     n, every, x: all(every.map((i) => L.x[i])), y: all(every.map((i) => L.y[i])), w: all(every.map((i) => L.w[i])), q: all(every.map((i) => L.q[i])), at: all(every.map((i) => L.at[i])),
     turns: all([L.bend, L.start, L.total, L.lane, L.gutter]), knots: L.knots.map(all), marks: L.marks.map(([s, p]) => [r(s), p]),
     along: all(along), pose: along.map((s) => { const p = pose(L, s); return [...all([p.x, p.y, p.q]), upright(L, s) ? 1 : 0]; }),

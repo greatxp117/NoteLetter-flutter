@@ -1309,8 +1309,21 @@ void main() {
     ) async {
       await _support(tester, _Support());
       final composer = find.byType(KitDComposer);
-      final footer = tester.getRect(find.byKey(_footer));
-      expect(tester.getRect(composer).bottom, lessThanOrEqualTo(footer.top));
+      final at = tester.getRect(composer);
+      final scroll = find
+          .ancestor(of: find.byKey(_footer), matching: find.byType(Scrollable))
+          .first;
+      final pos = tester.state<ScrollableState>(scroll).position;
+      // Twice: the sheet grows its way back once the masthead has gone.
+      for (var i = 0; i < 2; i++) {
+        pos.jumpTo(pos.maxScrollExtent);
+        await _settle(tester);
+      }
+      expect(tester.getRect(composer), at,
+          reason: 'the end of the scroll moves it nowhere');
+      expect(tester.getRect(find.byKey(_footer)).bottom,
+          lessThanOrEqualTo(at.top),
+          reason: 'the support line stands clear above the card');
       await _unmount(tester);
     });
   });

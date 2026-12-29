@@ -29,6 +29,7 @@ PagePlaces _page(Map<String, dynamic> p) {
     main: _d(p['main']),
     beside: p['beside'] == null ? null : _d(p['beside']),
     foot: _d(p['foot']),
+    open: p['open'] == true,
     part: _part(p['part']),
     sections: [
       for (final s in (p['sections'] as List).cast<List>())

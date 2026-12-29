@@ -3972,3 +3972,16 @@ a new obligation on a finished screen is a new item.
 - shots: none
 - extra_gates: the opening on a simulator from a cold launch, both themes
 - notes: Xavier 2026-12-29: the quill as tall as the letters, its stem "just ... extended down, not curved in" into the line, "option 3" of six for the move, and, having seen it on web: "this should be what is used everywhere". KitLogo is all outlines, from the numbers assets/logo/build.py writes (kit_logo.g.dart), so a larger text setting leaves it alone. The narrow landing menu shows it as two halves (KitLogoPart), each button drawing its own; the quill's half runs a hair over the cut, or the line shows a notch there. The opening's wait for quiet frames is 1300 at the most, so that the longer move is over by 2400. The icon took the same join in every size.
+
+## F-275 · What stands over a page looks it, and the app is quicker (UI-only at 5.127.0)
+- status: done 2026-12-29
+- screen: none
+- route: /ask; /support; the phone bar's sheet; the settings panel; the Library, Add a source, For your review; the opening
+- spec: spec/component-kit.md §1.7, §6.9, §38, §52, §54, §57; spec/features/opening.md
+- web: src/kit/d/MoreText.jsx; src/kit/d/pageLine.js; src/shell/opening.js; src/styles/theme.css; src/styles/app-d-pages.css; src/styles/app-redesign-d.css
+- flutter: lib/theme/tokens.dart; lib/widgets/kit/kit_d_frame.dart; lib/widgets/kit/kit_composer.dart; lib/widgets/kit/kit_more_text.dart; lib/widgets/kit/kit_page_line.dart; lib/widgets/kit/kit_opening.dart; test/kit/over_test.dart
+- folds: none
+- device_test: none
+- shots: none
+- extra_gates: none
+- notes: Xavier 2026-12-29: at night the dropped list was the page's own color, the app felt slower, some reasons were far too long, the glow round a field, and Ask's box should truly float. The composer now stands over the scroller, not in it, so no scroll moves it (it rode up at the end, as web's did); the page keeps its height clear under the support line. A drag that starts on the card no longer scrolls the page. §40's quicker page change and 360ms settle cap have no counterpart here (a page change is plain, and a phone's push and pop stay durSlow), so nothing moved. Checked by widget tests and drawings from one; not held on a simulator or a device, and the opening's new pace is not timed on one.

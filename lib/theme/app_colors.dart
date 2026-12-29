@@ -49,6 +49,8 @@ class AppColors {
   static const cardDark = _ink600;
   static const surfaceRaisedLight = _paper100; // --surface-raised
   static const surfaceRaisedDark = _ink500;
+  static const surfaceOverLight = cardLight; // --surface-over (kit §1.7)
+  static const surfaceOverDark = _ink500; // two steps up from the night page
   static const surfaceSunkenLight = _paper200; // --surface-sunken
   static const surfaceSunkenDark = _ink800;
 

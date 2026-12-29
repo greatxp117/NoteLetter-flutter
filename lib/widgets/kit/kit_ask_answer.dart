@@ -4,10 +4,10 @@ import 'package:flutter/services.dart';
 import '../../models/ask_thread.dart';
 import '../../theme/app_motion.dart';
 import '../../theme/app_radius.dart';
-import '../../theme/app_shadows.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import 'kit_composer.dart' show KitDockCard;
 import 'kit_busy_mark.dart';
 import 'kit_lift.dart';
 import 'kit_d_covers.dart' show KitCoverLead;
@@ -1141,13 +1141,8 @@ class _KitAskComposerState extends State<KitAskComposer> {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: t.surface,
-        borderRadius: AppRadius.xlR,
-        border: Border.all(color: t.border),
-        boxShadow: AppShadows.s3,
-      ),
+    return KitDockCard(
+      focus: _focus,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 12, 14, 12),
         child: Row(

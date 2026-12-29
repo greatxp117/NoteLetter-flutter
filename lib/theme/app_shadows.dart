@@ -36,6 +36,35 @@ class AppShadows {
         spreadRadius: -8),
   ];
 
+  // ── §1.7 Over the page (UI-only at 5.127.0) ───────────────────────────────
+  // `--shadow-over`. Read through the theme's pair (`Tokens.shadowOver`). CSS
+  // paints a list's first shadow on top and Flutter its last, so these are
+  // web's in reverse: the hairline last.
+
+  /// `0 0 0 1px rgba(31,21,30,.08), 0 2px 5px rgba(31,21,30,.07), 0 18px 40px
+  /// -12px rgba(31,21,30,.3)`.
+  static const List<BoxShadow> overLight = [
+    BoxShadow(
+        color: Color(0x4D1F151E),
+        offset: Offset(0, 18),
+        blurRadius: 40,
+        spreadRadius: -12),
+    BoxShadow(color: Color(0x121F151E), offset: Offset(0, 2), blurRadius: 5),
+    BoxShadow(color: Color(0x141F151E), spreadRadius: 1),
+  ];
+
+  /// `0 0 0 1px rgba(255,249,244,.1), 0 3px 8px rgba(0,0,0,.4), 0 22px 48px
+  /// -10px rgba(0,0,0,.8)`.
+  static const List<BoxShadow> overDark = [
+    BoxShadow(
+        color: Color(0xCC000000),
+        offset: Offset(0, 22),
+        blurRadius: 48,
+        spreadRadius: -10),
+    BoxShadow(color: Color(0x66000000), offset: Offset(0, 3), blurRadius: 8),
+    BoxShadow(color: Color(0x1AFFF9F4), spreadRadius: 1),
+  ];
+
   // ── §49 Lift (UI-only at 5.110.0) ─────────────────────────────────────────
   // What a press target casts while it is up — hovered, focused, or held under
   // a finger. Read through the theme's pair (`Tokens.shadowLift`, `liftType`)

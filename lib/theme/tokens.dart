@@ -86,6 +86,12 @@ class Tokens {
   Color get surfaceSunken =>
       _p(AppColors.surfaceSunkenLight, AppColors.surfaceSunkenDark);
 
+  /// What stands over the page and is not part of it: the sheet dropped from
+  /// the bar, the settings panel, a docked composer, the list beside a column
+  /// (kit §1.7). A ground of its own, so it is told from the page at night.
+  Color get surfaceOver =>
+      _p(AppColors.surfaceOverLight, AppColors.surfaceOverDark);
+
   /// What is under the ink here: the page, or the sheet of color it stands on.
   Color get ground => bg;
 
@@ -115,6 +121,10 @@ class Tokens {
   List<BoxShadow> get shadowLift =>
       _p(AppShadows.liftLight, AppShadows.liftDark);
   Shadow get liftType => _p(AppShadows.liftTypeLight, AppShadows.liftTypeDark);
+
+  /// `--shadow-over` (kit §1.7): a hairline round it and a shadow below.
+  List<BoxShadow> get shadowOver =>
+      _p(AppShadows.overLight, AppShadows.overDark);
 
   /// `--lift-edge` — the 1px hairline in this theme's [border] that a ghost,
   /// a row and a plate show while they are up (component-kit §49).

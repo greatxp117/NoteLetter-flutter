@@ -808,9 +808,6 @@ class _KitShelfSelectState extends State<KitShelfSelect>
                         color: focused
                             ? t.accent
                             : (_hover && enabled ? t.borderStrong : t.border)),
-                    boxShadow: focused
-                        ? [BoxShadow(color: t.accentSoft, spreadRadius: 4)]
-                        : null,
                   ),
                   // The chosen shelf's §35 label, or the label's unshelved
                   // state under the host's none word (2026-12-13).

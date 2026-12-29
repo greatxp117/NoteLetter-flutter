@@ -19,6 +19,7 @@ import 'package:provider/provider.dart';
 import 'package:flutter_app/state/auth_notifier.dart';
 import 'package:flutter_app/state/documents_notifier.dart';
 import 'package:flutter_app/theme/app_colors.dart';
+import 'package:flutter_app/theme/app_motion.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 import 'package:flutter_app/widgets/kit/kit_logo.g.dart';
@@ -191,10 +192,10 @@ void main() {
     test('it lifts on opening.js\'s rule', () {
       bool due(int e, double p, int? r, [bool s = false]) =>
           KitOpening.due(elapsed: e, played: p, readyFor: r, still: s);
-      expect(due(1500, 1199, 200), isFalse, reason: 'the signature first');
-      expect(due(1500, 1200, 64), isTrue);
-      expect(due(1500, 1200, 20), isFalse, reason: "§40's quiet");
-      expect(due(2000, 1200, null), isFalse, reason: 'the reads are out');
+      expect(due(1500, 779, 200), isFalse, reason: 'the signature first');
+      expect(due(1500, 780, 64), isTrue);
+      expect(due(1500, 780, 20), isFalse, reason: "§40's quiet");
+      expect(due(2000, 780, null), isFalse, reason: 'the reads are out');
       expect(due(2400, 300, null), isTrue, reason: 'never later than the cap');
       expect(due(80, 0, 64, true), isTrue, reason: 'still: only the page');
       final js = File(
@@ -210,6 +211,16 @@ void main() {
         '../NoteLetter-web/src/shell/opening.js',
       ).readAsStringSync();
       expect(js, contains('SIGN_MS = ${KitOpening.signMs};'));
+    });
+
+    test('the same move, quicker (UI-only at 5.127.0)', () {
+      expect([for (final k in KitOpeningTracks.move) k.ms], [60, 620]);
+      expect([for (final k in KitOpeningTracks.cover) k.ms], [60, 620]);
+      expect([for (final k in KitOpeningTracks.r) (k.ms, k.v)],
+          [(60, 0), (354, 9), (606, -2), (760, 0)]);
+      expect((KitOpening.signMs, KitOpening.moveMs, KitOpening.capMs),
+          (780, 60, 2400));
+      expect(KitOpening.out, AppMotion.durBase);
     });
 
     test('it moves at a calm moment, and never so late that the cap cuts it', () {
@@ -364,7 +375,7 @@ void main() {
       KitOpening.armed = true;
       await t.pumpWidget(_app());
       var last = t.getRect(_quill).left, most = 0.0;
-      for (var i = 0; i < 71; i++) {
+      for (var i = 0; i < 50; i++) {
         await t.pump(const Duration(milliseconds: 16));
         final x = t.getRect(_quill).left;
         most = math.max(most, (x - last).abs());

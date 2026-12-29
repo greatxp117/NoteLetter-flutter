@@ -367,10 +367,9 @@ void main() {
 
     testWidgets('Ask, the real screen: the composer docks at the column\'s '
         'foot and the footer ends the scroll below it', (tester) async {
-      // Direction D (F-143): the composer is [KitDPage.dock] — sticky at the
-      // foot of the main column, not a dock floating over the pane. With
-      // nothing asked yet the column (at least the window less 120 wide; its
-      // content's own height on a phone) ends with it, and the footer follows.
+      // §38: the composer is [KitDPage.dock], over the foot of the window at
+      // every scroll position. The page keeps its height clear under the
+      // footer, which stands above the card.
       for (final size in [pane, const Size(402, 874)]) {
         FirestoreService.instance = _NoThreads();
         addTearDown(FirestoreService.resetInstance);
@@ -402,22 +401,24 @@ void main() {
             .first;
         final view = tester.getRect(scroller);
         final dock = find.byType(KitAskComposer);
-        expect(tester.getRect(dock).bottom, lessThanOrEqualTo(view.bottom),
+        final at = tester.getRect(dock);
+        expect(at.bottom, lessThan(view.bottom),
             reason: 'the composer is on screen before any scroll ($size)');
         await dragToEnd(tester, scroller);
         for (var i = 0; i < 4; i++) {
           await tester.pump(const Duration(milliseconds: 50));
         }
-        expect(footer(tester).bottom, closeTo(view.bottom, 0.5),
-            reason: 'the footer ends the scroll ($size)');
-        expect(tester.getRect(dock).bottom, lessThan(footer(tester).top),
-            reason: 'the composer rests above the footer, never over it '
-                '($size)');
+        expect(tester.getRect(dock), at,
+            reason: 'the end of the scroll moves it nowhere ($size)');
+        expect(footer(tester).bottom, closeTo(at.top, 0.5),
+            reason: 'the footer ends the scroll, a card and its gap up ($size)');
+        expect(footer(tester).bottom, lessThanOrEqualTo(at.top),
+            reason: 'never under the card ($size)');
         expect(
-            tester.getRect(dock).top,
+            at.top,
             greaterThanOrEqualTo(
                 tester.getRect(find.byType(KitEmptyState)).bottom),
-            reason: 'at the foot of the column, after its content ($size)');
+            reason: 'after the content ($size)');
       }
     });
 
