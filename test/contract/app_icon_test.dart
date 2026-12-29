@@ -32,11 +32,9 @@ List<RegExpMatch> _quills(String name) => RegExp(
     .allMatches(_art(name))
     .toList();
 
-/// A drawing's line, `x y width height fill`; none in the favicon's.
-List<String?>? _line(String name) => RegExp(
-        r'<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="[\d.]+" fill="(#[0-9A-F]{6})"/>')
-    .firstMatch(_art(name))
-    ?.groups([1, 2, 3, 4, 5]);
+/// A drawing's line, `fill path`: the stem carried on into it, one stroke; none in the favicon's.
+List<String?>? _line(String name) =>
+    RegExp(r'<path fill="(#[0-9A-F]{6})" d="([^"]+)"/>').firstMatch(_art(name))?.groups([1, 2]);
 
 /// The icon's two colors, read off the master.
 final _ground = RegExp(r'<rect width="1024" height="1024" fill="(#[0-9A-F]{6})"/>')
@@ -79,7 +77,7 @@ void main() {
       if (name == 'favicon.svg') {
         expect(line, isNull, reason: 'at 16 px it would blur into the feather');
       } else {
-        expect(line![4], quill[4], reason: '$name: the line is the quill\'s ink');
+        expect(line![0], quill[4], reason: '$name: the line is the quill\'s ink');
       }
     }
   });
@@ -95,16 +93,9 @@ void main() {
       final q = _quills(drawing).single;
       expect(_vectorLayers(xml), [[q[1], q[2], q[3], q[4], q[5]]],
           reason: '$file: re-run tool/app_icons.mjs');
-      // The line is a rect with round ends; a vector drawable spells it as a path.
-      final [x, y, w, h, fill] = _line(drawing)!;
-      final path = RegExp('    <path\n        android:fillColor="$fill"\n        android:pathData="([^"]+)"/>')
-          .firstMatch(xml)?[1];
-      expect(path, isNotNull, reason: '$file: the line; re-run tool/app_icons.mjs');
-      final [px, py, run, ...] = RegExp(r'-?[\d.]+').allMatches(path!).map((m) => double.parse(m[0]!)).toList();
-      final half = double.parse(h!) / 2;
-      expect(px, closeTo(double.parse(x!) + half, 0.002), reason: '$file: where the line starts');
-      expect(py, closeTo(double.parse(y!), 0.002), reason: '$file: under the quill');
-      expect(run, closeTo(double.parse(w!) - 2 * half, 0.002), reason: '$file: and runs off the right');
+      final [fill, path] = _line(drawing)!;
+      expect(xml, contains('    <path\n        android:fillColor="$fill"\n        android:pathData="$path"/>'),
+          reason: '$file: the line; re-run tool/app_icons.mjs');
     }
 
     holds('ic_launcher_foreground.xml', 'android/ic_launcher_foreground.svg');
@@ -173,9 +164,13 @@ void main() {
       (tester) async {
     await tester.runAsync(() async {
       // A point in the vane, and one on the line where it meets the right edge.
-      final [_, top, _, thick, _] = _line('noteletter-icon-1024.svg')!;
+      final [foot, top] = RegExp(r' 0 0 0 [\d.]+ ([\d.]+)H[\d.]+V([\d.]+)H')
+          .firstMatch(_line('noteletter-icon-1024.svg')![1]!)!
+          .groups([1, 2])
+          .map((v) => double.parse(v!))
+          .toList();
       const vane = (590, 410);
-      final line = (1020, (double.parse(top!) + double.parse(thick!) / 2).floor());
+      final line = (1020, ((top + foot) / 2).floor());
 
       // The catalog a toolchain below Xcode 26 builds: one 1024 in the Any and
       // Dark slots, full-bleed with NO alpha channel (iOS masks it, and the App

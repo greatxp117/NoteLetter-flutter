@@ -15,6 +15,7 @@ import '../theme/app_radius.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import '../widgets/kit/kit_lift.dart';
+import '../widgets/kit/kit_shell.dart' show KitLogo;
 import 'ink_line.dart';
 import 'ink_page.dart';
 import 'landing_copy.dart';
@@ -409,7 +410,7 @@ class LandingLetter extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 16),
             decoration: BoxDecoration(border: Border(bottom: BorderSide(color: ink_, width: 2))),
             child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 14, runSpacing: 2, children: [
-              LandingMark(color: ink_, quill: small ? 20 : 23, name: small ? 14.5 : 17, gap: small ? 7 : 10),
+              KitLogo(size: small ? 15.5 : 19, color: ink_),
               Text(today(DateTime.now()), softWrap: false, style: hd),
             ]),
           ),
@@ -613,7 +614,7 @@ class LandingFooter extends StatelessWidget {
     final mark = LandingTap(
       label: LandingCopy.backToTop,
       onTap: onTop,
-      child: SizedBox(height: 44, child: LandingMark(color: t.fg, quill: small ? 20 : 23, name: small ? 14.5 : 17, gap: small ? 7 : 10)),
+      child: SizedBox(height: 44, child: Center(widthFactor: 1, child: KitLogo(size: small ? 15.5 : 19, color: t.fg))),
     );
     final links = Wrap(spacing: gap, children: [
       // The one link to /signin: the addressable page, and a page nothing links

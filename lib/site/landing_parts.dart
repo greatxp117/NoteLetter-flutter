@@ -11,7 +11,6 @@ import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import '../widgets/kit/kit_d_covers.dart' show KitCover;
 import '../widgets/kit/kit_lift.dart';
-import '../widgets/kit/kit_shell.dart' show KitQuill, KitWordmark;
 import 'bands.dart';
 import 'ink_page.dart';
 import 'landing_library.dart';
@@ -467,20 +466,6 @@ class LandingButton extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The mark: the quill and the name.
-class LandingMark extends StatelessWidget {
-  final double quill, name, gap;
-  final Color color;
-  const LandingMark({super.key, required this.color, this.quill = 23, this.name = 17, this.gap = 10});
-
-  @override
-  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
-        KitQuill(size: quill, color: color),
-        SizedBox(width: gap),
-        KitWordmark(fontSize: name, color: color),
-      ]);
 }
 
 /// A band of the page: its ground, the part of the line that crosses it, its

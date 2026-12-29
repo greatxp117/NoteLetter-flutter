@@ -169,19 +169,12 @@ resave(nowPlaying, 'RGB');
 console.log('  assets/now-playing/app-icon.png 512px');
 await browser.close();
 
-/** A rect with round ends, as a path: a vector drawable has no rect. */
-const capsule = (x, y, w, h, r) => {
-  const n = (v) => String(+v.toFixed(3));
-  return `M${n(x + r)} ${n(y)}h${n(w - 2 * r)}a${n(r)} ${n(r)} 0 0 1 0 ${n(h)}h${n(2 * r - w)}a${n(r)} ${n(r)} 0 0 1 0 ${n(-h)}z`;
-};
-
-/** A 108dp drawing as VectorDrawable shapes: the quill in its group, then its line as a path. */
+/** A 108dp drawing as VectorDrawable shapes: the quill in its group, then its stem carried on into the line. */
 function vectorLayers(name) {
   const layers = [...art(name).matchAll(
     /<path transform="translate\(([-\d.]+) ([-\d.]+)\) scale\(([\d.]+)\)" fill="(#[0-9A-Fa-f]{6})" d="([^"]+)"\s*\/>/g)];
-  const rects = [...art(name).matchAll(
-    /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="([\d.]+)" fill="(#[0-9A-Fa-f]{6})"\/>/g)];
-  if (layers.length !== 1 || rects.length !== 1) throw new Error(`${name} changed shape; update this tool`);
+  const lines = [...art(name).matchAll(/<path fill="(#[0-9A-Fa-f]{6})" d="([^"]+)"\/>/g)];
+  if (layers.length !== 1 || lines.length !== 1) throw new Error(`${name} changed shape; update this tool`);
   return [...layers.map(([, x, y, s, fill, d]) => `    <group
         android:translateX="${x}"
         android:translateY="${y}"
@@ -190,9 +183,9 @@ function vectorLayers(name) {
         <path
             android:fillColor="${fill}"
             android:pathData="${d}"/>
-    </group>`), ...rects.map(([, x, y, w, h, r, fill]) => `    <path
+    </group>`), ...lines.map(([, fill, d]) => `    <path
         android:fillColor="${fill}"
-        android:pathData="${capsule(...[x, y, w, h, r].map(Number))}"/>`)].join('\n');
+        android:pathData="${d}"/>`)].join('\n');
 }
 
 function vector(name) {

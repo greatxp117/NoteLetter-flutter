@@ -122,9 +122,8 @@ class SitePage extends StatelessWidget {
   }
 }
 
-/// `.si-top .brand` — the harmonised signed-out lockup: the quill at 26 and
-/// the wordmark at 17, in `--fg` (the app's rail draws it in the chrome
-/// foreground instead).
+/// `.si-top .brand` — the signed-out logo, in `--fg` (the app's rail draws it in
+/// the chrome foreground instead).
 class SiteBrand extends StatelessWidget {
   final VoidCallback onTap;
   const SiteBrand({super.key, required this.onTap});
@@ -138,14 +137,7 @@ class SiteBrand extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            KitQuill(size: 26, color: t.fg),
-            const SizedBox(width: 9),
-            KitWordmark(fontSize: 17, color: t.fg),
-          ],
-        ),
+        child: KitLogo(size: 19, color: t.fg),
       ),
     );
   }

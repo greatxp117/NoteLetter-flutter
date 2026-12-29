@@ -10,7 +10,9 @@ import 'kit_text.dart';
 import 'kit_provider_logo.dart';
 import 'kit_nav_pen.dart';
 import 'kit_icon.dart';
+import 'kit_logo.g.dart';
 import 'kit_quill_path.g.dart';
+import 'kit_wordmark_path.g.dart';
 
 /// §1.1 — the app shell: a **chrome rail** and an inset **main pane**.
 ///
@@ -186,108 +188,84 @@ class KitChromeRail extends StatelessWidget {
   }
 }
 
-/// The brand lockup (§1.2): the **quill** mark + the small-caps serif
-/// **wordmark**, in chrome foreground.
-///
-/// The pattern owns both parts. It used to take its mark from the caller, and
-/// every caller passed Material's `edit_note` beside a plain serif
-/// `NoteLetter` — a lockup the reference never draws (F-57). Web: `.sb-brand`
-/// (mark 22, gap 10), `.mh-brand` (mark 20, gap 8), `.ob-brand` (mark 24,
-/// gap 11, wordmark 19); `.wordmark` is 15px everywhere else.
-class KitBrand extends StatelessWidget {
-  final double markSize;
-  final double gap;
-  final double wordmarkSize;
+/// The logo (§56): the quill as tall as the capitals, its stem going straight on
+/// into the line it is writing, and the name standing on that line. One drawing
+/// in one cut, only ever resized: [size] is the name's, as web's `.nl-logo` has
+/// its font size. Every number is the logo's build's (contracts `assets/logo/`),
+/// in [KitLogoCut], and the name is the outlines the opening draws
+/// (`kit_wordmark_path.g.dart`: one cut, weight 700 at optical size 28, by day
+/// and by night). A drawing and not type, so a reader's larger text leaves it.
+class KitLogo extends StatelessWidget {
+  final double size;
+  final Color color;
+  final KitLogoPart part;
 
-  /// The rail's lockup (`.sb-brand`).
-  const KitBrand({super.key})
-      : markSize = 22,
-        gap = 10,
-        wordmarkSize = 15;
-
-  /// The phone app bar's lockup (`.mh-brand`).
-  const KitBrand.appBar({super.key})
-      : markSize = 20,
-        gap = 8,
-        wordmarkSize = 15;
-
-  /// The onboarding rail's lockup (`.ob-brand`).
-  const KitBrand.onboarding({super.key})
-      : markSize = 24,
-        gap = 11,
-        wordmarkSize = 19;
+  const KitLogo({super.key, required this.size, required this.color, this.part = KitLogoPart.whole});
 
   @override
-  Widget build(BuildContext context) {
-    final t = Tokens.of(context);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        KitQuill(size: markSize, color: t.chromeFg),
-        SizedBox(width: gap),
-        KitWordmark(fontSize: wordmarkSize, color: t.chromeFg),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Semantics(
+        label: part == KitLogoPart.quill ? null : 'NoteLetter',
+        child: CustomPaint(
+          size: Size(part.width, KitLogoCut.height) * (size / 100),
+          painter: _LogoPainter(color, part),
+        ),
+      );
 }
 
-/// `.wordmark` — NOTELETTER in the serif's capitals, its N and L raised.
-///
-/// **A drawing, not a role** (`spec/design-tokens.md` §Type), and it has one
-/// cut: weight 700 at optical size 28, tracked 0.12em, the initials at 1.24em,
-/// the same in both themes and at every size (Xavier, 2026-12-24: "make sure
-/// the word mark is updated with the new thick font"). Draw it from here and
-/// only resize it. The opening draws the same cut as outlines
-/// (`kit_wordmark_path.g.dart`), and `type_roles_test` holds this one to the
-/// numbers that file was cut from (contracts `assets/opening/wordmark.json`).
-class KitWordmark extends StatelessWidget {
-  final double fontSize;
+/// What of the logo a place draws. A menu whose mark and name are two buttons
+/// draws it in its two halves, which meet where the name begins.
+enum KitLogoPart {
+  whole(0, KitLogoCut.width),
+
+  /// The quill, over a line as long as it is wide.
+  quill(0, KitLogoCut.lead),
+  name(KitLogoCut.lead, KitLogoCut.width);
+
+  final double from, to;
+  const KitLogoPart(this.from, this.to);
+  double get width => to - from;
+}
+
+class _LogoPainter extends CustomPainter {
   final Color color;
+  final KitLogoPart part;
+  const _LogoPainter(this.color, this.part);
 
-  const KitWordmark({super.key, this.fontSize = 15, required this.color});
+  static final Path _name = kWordmarkPath();
 
-  static const int weight = 700;
-  static const double opsz = 28;
-
-  /// In ems of the base size: CSS computes `0.12em` on the wordmark, and the
-  /// initials inherit the pixels.
-  static const double tracking = 0.12;
-
-  /// The raised N and L, in ems (`.wm-init`).
-  static const double initial = 1.24;
-
-  /// The name's spans at [size], for a drawing that measures its own text.
-  static TextSpan span(double size, Color color) {
-    return TextSpan(
-      style: TextStyle(
-        fontFamily: AppTheme.fontSerif,
-        fontSize: size,
-        fontWeight: const FontWeight(weight),
-        fontVariations: const [FontVariation('opsz', opsz)],
-        letterSpacing: tracking * size,
-        height: 1,
-        color: color,
-      ),
-      children: [
-        for (final part in const ['N', 'OTE', 'L', 'ETTER'])
-          TextSpan(
-            text: part,
-            style:
-                part.length == 1 ? TextStyle(fontSize: size * initial) : null,
-          ),
-      ],
-    );
+  @override
+  void paint(Canvas canvas, Size size) {
+    final ink = Paint()..color = color;
+    canvas.save();
+    canvas.scale(size.height / KitLogoCut.height);
+    canvas.translate(-part.from, -KitLogoCut.top);
+    // Cut only where the other half goes on. The quill's line runs a hair over
+    // that, or two soft edges would leave a notch in it where the halves meet.
+    if (part == KitLogoPart.quill) canvas.clipRect(const Rect.fromLTRB(-9, -200, KitLogoCut.lead + 5, 99));
+    if (part == KitLogoPart.name) canvas.clipRect(const Rect.fromLTRB(KitLogoCut.lead, -200, 999, 99));
+    canvas.drawPath(KitLogoCut.ink, ink);
+    if (part != KitLogoPart.quill) canvas.drawPath(_name.shift(KitLogoCut.name), ink);
+    if (part != KitLogoPart.name) {
+      canvas.translate(KitLogoCut.quill.dx, KitLogoCut.quill.dy);
+      canvas.scale(KitLogoCut.quillScale);
+      canvas.drawPath(KitQuill.path, ink);
+    }
+    canvas.restore();
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Text.rich(
-      span(fontSize, color),
-      semanticsLabel: 'NoteLetter',
-      maxLines: 1,
-      softWrap: false,
-    );
-  }
+  bool shouldRepaint(_LogoPainter old) => old.color != color || old.part != part;
+}
+
+/// The logo in the app's own chrome (§1.2), in its foreground: web's `.sb-brand`
+/// and, a little larger, setup's `.ob-brand`.
+class KitBrand extends StatelessWidget {
+  final double size;
+  const KitBrand({super.key}) : size = 17;
+  const KitBrand.onboarding({super.key}) : size = 20;
+
+  @override
+  Widget build(BuildContext context) => KitLogo(size: size, color: Tokens.of(context).chromeFg);
 }
 
 /// The quill — the reference's `IcoFeather` (a 512-unit filled path), the

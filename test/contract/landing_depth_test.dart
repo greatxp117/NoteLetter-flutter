@@ -26,7 +26,7 @@ import 'package:flutter_app/site/landing_depth.dart';
 import 'package:flutter_app/site/landing_film.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/theme/tokens.dart';
-import 'package:flutter_app/widgets/kit/kit_shell.dart' show KitWordmark;
+import 'package:flutter_app/widgets/kit/kit_shell.dart' show KitLogo;
 import 'package:flutter_test/flutter_test.dart';
 
 Future<void> _loadFonts() async {
@@ -108,10 +108,12 @@ void main() {
 
   testWidgets('the mark comes down out of the menu, and is in nobody\'s way before it does', (tester) async {
     final clock = await pump(tester);
-    final top = tester.getRect(find.byType(LandingDepth)).top, name = KitWordmark.span(10, Colors.black).toPlainText();
+    final top = tester.getRect(find.byType(LandingDepth)).top;
+    // the film's letter has the mark at its head, and is another thing
+    final inLetter = find.descendant(of: find.byKey(const ValueKey('depth-letter')), matching: find.byType(KitLogo));
     // the feet of the marks that can be seen, from the top of the film
     List<double> feet() => [
-          for (final e in find.byWidgetPredicate((w) => w is Text && w.textSpan?.toPlainText() == name).evaluate())
+          for (final e in find.byType(KitLogo).evaluate().toSet().difference(inLetter.evaluate().toSet()))
             if (() {
               var seen = 1.0;
               e.visitAncestorElements((a) {

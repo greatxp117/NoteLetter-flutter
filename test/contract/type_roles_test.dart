@@ -241,23 +241,20 @@ void main() {
     });
   });
 
-  test('the wordmark is the cut the opening\'s outlines were drawn from', () {
+  test('the name is one drawing, cut from the serif at 700', () {
     final cut = jsonDecode(
         File('${contractsRoot()}/assets/opening/wordmark.json').readAsStringSync());
-    expect(KitWordmark.weight, cut['weight']);
-    expect(KitWordmark.opsz, cut['opsz']);
-    expect(KitWordmark.initial, cut['initial']);
-    expect(KitWordmark.tracking, closeTo(cut['track'] / cut['size'], 1e-9));
+    expect(cut['weight'], 700);
     final generated = File('lib/widgets/kit/kit_wordmark_path.g.dart')
         .readAsStringSync();
     expect(generated, contains('weight ${cut['weight']},'));
-    // One component draws it: nothing else sets the name in capitals.
+    // KitLogo and the opening draw it: nothing sets the name in capitals as type.
     expect([
       for (final f in Directory('lib')
           .listSync(recursive: true)
           .whereType<File>()
           .where((f) => f.path.endsWith('.dart')))
-        if (f.readAsStringSync().contains("'ETTER'")) f.path
-    ], ['lib/widgets/kit/kit_shell.dart']);
+        if (f.readAsStringSync().contains(RegExp("'(ETTER|NOTELETTER)'"))) f.path
+    ], isEmpty);
   });
 }

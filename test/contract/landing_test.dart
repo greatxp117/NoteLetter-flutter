@@ -25,7 +25,7 @@ import 'package:flutter_app/site/landing_page.dart';
 import 'package:flutter_app/site/landing_parts.dart';
 import 'package:flutter_app/state/theme_notifier.dart';
 import 'package:flutter_app/theme/app_theme.dart';
-import 'package:flutter_app/widgets/kit/kit_shell.dart' show KitQuill;
+import 'package:flutter_app/widgets/kit/kit_shell.dart' show KitLogo, KitLogoPart, KitQuill;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -223,7 +223,7 @@ void main() {
         // and it has the band's name
         final name = i > 0 && i <= 5 ? LandingCopy.parts[i - 1].name : null;
         if (name == null) {
-          expect(find.descendant(of: menu, matching: find.textContaining(RegExp('NoteLetter|NOTELETTER'), findRichText: true)), findsOneWidget, reason: why);
+          expect(find.descendant(of: menu, matching: find.byWidgetPredicate((w) => w is KitLogo && w.part == KitLogoPart.name)), findsOneWidget, reason: why);
         } else {
           expect(inMenu(name), findsOneWidget, reason: why);
         }

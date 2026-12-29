@@ -18,7 +18,7 @@ import '../theme/app_motion.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_shadows.dart';
 import '../theme/tokens.dart';
-import '../widgets/kit/kit_shell.dart' show KitQuill, KitWordmark;
+import '../widgets/kit/kit_shell.dart' show KitLogo, KitLogoPart;
 import 'bands.dart';
 import 'ink_page.dart' show InkBand;
 import 'landing_bits.dart' show svgPath;
@@ -285,7 +285,9 @@ class _Head extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Tokens.of(context), lp = menu.lp, gap = lp.named ? 26.0 : (lp.small ? 9.0 : 11.0);
+    final t = Tokens.of(context), lp = menu.lp, gap = lp.named ? 26.0 : 8.0;
+    // At the top of the page the button beside the mark is the name: the logo in its two halves, which meet.
+    final whole = !lp.named && _nameOf(band) == null;
     return Stack(children: [
       Positioned(
         left: 0,
@@ -324,10 +326,10 @@ class _Head extends StatelessWidget {
                   height: 44,
                   padding: EdgeInsets.only(left: lp.gut),
                   alignment: Alignment.centerLeft,
-                  child: lp.named ? LandingMark(color: t.fg) : KitQuill(size: lp.small ? 21 : 23, color: t.fg),
+                  child: KitLogo(size: _logo, color: t.fg, part: lp.named ? KitLogoPart.whole : KitLogoPart.quill),
                 ),
               ),
-              SizedBox(width: gap),
+              SizedBox(width: whole ? 0 : gap),
               Expanded(
                 child: Align(
                   alignment: Alignment.centerLeft,
@@ -343,6 +345,9 @@ class _Head extends StatelessWidget {
       ),
     ]);
   }
+
+  /// The logo's size, as the name's: web's `--lp-logo`.
+  double get _logo => menu.lp.small ? (menu.lp.w <= 380 ? 14.5 : 16.5) : 19;
 
   Widget _names(Tokens t) => Padding(
         padding: EdgeInsets.only(left: menu.lp.vw(4, 1.2, 22)),
@@ -375,7 +380,7 @@ class _Head extends StatelessWidget {
             height: 44,
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               name == null
-                  ? KitWordmark(fontSize: lp.small ? (lp.w <= 380 ? 14 : 15.5) : 17, color: t.fg)
+                  ? KitLogo(size: _logo, color: t.fg, part: KitLogoPart.name)
                   : Text(name, softWrap: false, style: lp.heading(t, 18, height: 1.2)),
               const SizedBox(width: 5),
               AnimatedRotation(

@@ -14,7 +14,7 @@ import '../theme/tokens.dart';
 import '../widgets/kit/kit_failure.dart';
 import '../widgets/kit/kit_d_parts.dart' show KitD;
 import '../widgets/kit/kit_leave.dart';
-import '../widgets/kit/kit_shell.dart' show KitQuill, KitWordmark;
+import '../widgets/kit/kit_shell.dart' show KitLogo;
 import 'site_sheet.dart';
 import '../widgets/kit/kit_busy_mark.dart';
 
@@ -411,13 +411,7 @@ class _Editorial extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              KitQuill(size: 23, color: t.fg),
-              const SizedBox(width: 10),
-              KitWordmark(fontSize: 17, color: t.fg),
-            ],
-          ),
+          KitLogo(size: 18, color: t.fg),
           const SizedBox(height: 28),
           Text('On reading', style: AppTheme.label(t.fgMuted)),
           const SizedBox(height: 14),

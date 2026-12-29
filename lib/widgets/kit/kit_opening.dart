@@ -1,12 +1,13 @@
-// Component kit §52 — the opening (features/opening.md; redrawn 2026-12-22,
-// UI-only at 5.121.0). Web: index.html's #opening, styles/app-opening.css,
-// shell/opening.js — the tracks below are that file's, in its milliseconds.
+// Component kit §52 — the opening (features/opening.md; redrawn 2026-12-29,
+// UI-only at 5.127.0). Web: index.html's #opening, styles/app-opening.css,
+// shell/opening.js — the tracks below are that file's, in its milliseconds, and
+// the logo's own numbers are KitLogoCut's, from the logo's build.
 //
 // The launch screen draws the quill at 44 in the screen's centre on --bg
 // (ios/Runner/Base.lproj/LaunchScreen.storyboard, Android's launch_background),
-// so the first frame continues it. Then one move: the quill draws aside, the
-// name comes out from behind it — the logo — and the layer fades once the
-// first screen's reads are in. Never later than [KitOpening.capMs]; under
+// so the first frame continues it. Then one move: the quill draws aside to its
+// place in the logo, its line runs out from under it and uncovers the name, and
+// the layer fades once the first screen's reads are in. Never later than [KitOpening.capMs]; under
 // reduced motion the quill stands still, no name is drawn, and it goes as soon
 // as the page is ready.
 //
@@ -29,6 +30,7 @@ import '../../state/settings_notifier.dart';
 import '../../theme/app_motion.dart';
 import '../../theme/tokens.dart';
 import 'kit_d_parts.dart' show KitD;
+import 'kit_logo.g.dart';
 import 'kit_shell.dart' show KitQuill;
 import 'kit_wordmark_path.g.dart';
 
@@ -59,20 +61,17 @@ double kitTrack(List<KitKey> keys, double ms) {
 }
 
 /// The signature's tracks (app-opening.css `op-x`, `op-cover`, `op-r`).
-/// x: the quill's and the name's place in the mark (256 × 44), 0 at rest;
-/// cover: the left edge of the sheet of ground that slides off the name;
-/// r: the feather's turn in degrees about the nib.
+/// move: how much is left of the way from the launch screen's quill to the
+/// logo's; cover: how much of its own width the sheet of ground has slid off the
+/// line and the name; r: the feather's turn in degrees about the shaft's end.
 abstract final class KitOpeningTracks {
-  static const x = [KitKey(100, 106, AppMotion.easeInOut), KitKey(640, 0)];
-  static const cover = [
-    KitKey(100, 138, AppMotion.easeInOut),
-    KitKey(640, 260),
-  ];
+  static const move = [KitKey(100, 1, AppMotion.easeInOut), KitKey(960, 0)];
+  static const cover = [KitKey(100, 0, AppMotion.easeInOut), KitKey(960, 1)];
   static const r = [
     KitKey(100, 0, AppMotion.easeGlide),
-    KitKey(404, 11, AppMotion.easeGlide),
-    KitKey(662.4, -3, AppMotion.easeGlide),
-    KitKey(860, 0),
+    KitKey(553.6, 9, AppMotion.easeGlide),
+    KitKey(942.4, -2, AppMotion.easeGlide),
+    KitKey(1180, 0),
   ];
 }
 
@@ -81,19 +80,21 @@ class KitOpening extends StatefulWidget {
   final Widget child;
   const KitOpening({super.key, required this.child});
 
-  /// The signature: the name out, the feather still (at 860).
-  static const int signMs = 900;
+  /// The signature: the line and the name out (at 960), the feather still (at
+  /// 1180).
+  static const int signMs = 1200;
 
   /// Where the tracks leave the launch screen's picture. The quill has stood
   /// there since the launch, so the clock starts here when the move does.
   static const int moveMs = 100;
 
-  /// The longest the move waits for the reads: with it, a slow start still
-  /// lifts by 1300, as the first version always did.
+  /// The longest the move waits for the reads: they may land, and the page is
+  /// then ready when the move is over.
   static const int waitMs = 500;
 
-  /// The longest it waits for three frames on time, whatever the app is doing.
-  static const int calmMs = 1600;
+  /// The longest it waits for three frames on time, whatever the app is doing:
+  /// from here the move is over when [capMs] is.
+  static const int calmMs = 1300;
 
   /// The most one frame moves the clock.
   static const double stepMs = 25;
@@ -110,14 +111,6 @@ class KitOpening extends StatefulWidget {
   /// Whether this launch draws it: `main()` arms it. A widget test that pumps
   /// the app's tree never runs main, so it never waits on a launch layer.
   static bool armed = false;
-
-  /// The mark's box: the quill at x 0 is the logo's place, at x 106 the
-  /// screen's centre. The name is the wordmark at 0.26, from x 57.9, on a
-  /// baseline 32.7 down; the quill's nib is 0.6 in and 43.2 down its box.
-  static const Size mark = Size(256, 44);
-  static const double inkScale = 0.26;
-  static const Offset inkOrigin = Offset(57.9, 32.7);
-  static const Offset nib = Offset(0.6, 43.2);
 
   /// Whether the move starts now. Pure. [calm]: frames running on time.
   static bool starts({
@@ -293,7 +286,7 @@ class _KitOpeningState extends State<KitOpening>
   }
 }
 
-/// The mark, played by [ms]. Each part is painted once and only moved.
+/// The logo, played by [ms]. Each part is painted once and only moved.
 class _Mark extends StatelessWidget {
   final ValueNotifier<double> ms;
   final bool named;
@@ -307,92 +300,107 @@ class _Mark extends StatelessWidget {
     required this.bg,
   });
 
-  /// Moved across by one of the tracks.
-  Widget _slide(List<KitKey> track, Widget child) => ValueListenableBuilder(
-    valueListenable: ms,
-    builder: (context, v, c) =>
-        Transform.translate(offset: Offset(kitTrack(track, v), 0), child: c),
-    child: child,
-  );
+  static const Size size = KitLogoCut.openingSize;
+
+  /// How far past the logo the sheet of ground reaches, for its soft edges.
+  static const double _over = 2;
 
   @override
   Widget build(BuildContext context) {
+    // A window narrower than the logo comes to a smaller one; the quill still
+    // starts at the launch screen's size.
+    final room = MediaQuery.sizeOf(context).width < 340 ? .84 : 1.0;
     return SizedBox.fromSize(
-      size: KitOpening.mark,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          if (named) ...[
-            Positioned.fill(
-              child: _slide(
-                KitOpeningTracks.x,
-                RepaintBoundary(child: CustomPaint(painter: _NamePainter(fg))),
+      size: size,
+      child: ValueListenableBuilder(
+        valueListenable: ms,
+        builder: (context, v, logo) {
+          final far = kitTrack(KitOpeningTracks.move, v);
+          return Transform.scale(
+            scale: 1 - (1 - room) * (1 - far),
+            child: Transform.translate(
+              offset: KitLogoCut.from * far,
+              child: Transform.scale(
+                scale: 1 + (KitLogoCut.alone - 1) * far,
+                alignment: Alignment.topLeft,
+                origin: KitLogoCut.nib,
+                child: logo,
               ),
             ),
-            // Web's .op-cover: the ground itself, its edge soft over 24. Gone
-            // once the name is out: the ground under it fades alone.
-            Positioned(
-              left: 0,
-              top: -8,
-              width: 240,
-              height: 60,
-              child: ValueListenableBuilder(
-                valueListenable: ms,
-                builder: (context, v, sheet) =>
-                    v >= KitOpeningTracks.cover.last.ms
-                    ? const SizedBox.shrink()
-                    : Transform.translate(
-                        offset: Offset(kitTrack(KitOpeningTracks.cover, v), 0),
-                        child: sheet,
-                      ),
+          );
+        },
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            if (named) ...[
+              Positioned.fill(
                 child: RepaintBoundary(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [bg.withValues(alpha: 0), bg],
-                        stops: const [0, 24 / 240],
-                      ),
-                    ),
-                  ),
+                  child: CustomPaint(painter: _NamePainter(fg)),
                 ),
               ),
-            ),
-          ],
-          Positioned(
-            left: 0,
-            top: 0,
-            child: _slide(
-              KitOpeningTracks.x,
-              ValueListenableBuilder(
+              // Web's .op-cover: the ground itself, over the line and the name.
+              // Its edge is the end of the line. Gone once they are out: the
+              // ground under it fades alone.
+              Positioned.fill(
+                left: -_over,
+                top: -_over,
+                right: -_over,
+                bottom: -_over,
+                child: ValueListenableBuilder(
+                  valueListenable: ms,
+                  builder: (context, v, sheet) =>
+                      v >= KitOpeningTracks.cover.last.ms
+                      ? const SizedBox.shrink()
+                      : Transform.translate(
+                          offset: Offset(
+                            kitTrack(KitOpeningTracks.cover, v) *
+                                (size.width + 2 * _over),
+                            0,
+                          ),
+                          child: sheet,
+                        ),
+                  child: RepaintBoundary(child: ColoredBox(color: bg)),
+                ),
+              ),
+            ],
+            Positioned(
+              left: KitLogoCut.openingQuill.dx,
+              top: KitLogoCut.openingQuill.dy,
+              child: ValueListenableBuilder(
                 valueListenable: ms,
                 builder: (context, v, quill) => Transform.rotate(
                   angle: kitTrack(KitOpeningTracks.r, v) * math.pi / 180,
                   alignment: Alignment.topLeft,
-                  origin: KitOpening.nib,
+                  origin: KitLogoCut.nib - KitLogoCut.openingQuill,
                   child: quill,
                 ),
-                child: RepaintBoundary(child: KitQuill(size: 44, color: fg)),
+                child: RepaintBoundary(
+                  child: KitQuill(size: KitLogoCut.openingSide, color: fg),
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
-/// The name: the wordmark's outlines at 0.26, in its place in the mark.
+/// The line, from the stem's own foot, and the name on it, in their place in
+/// the logo.
 class _NamePainter extends CustomPainter {
   final Color color;
   const _NamePainter(this.color);
 
-  static final Path _name = kWordmarkPath();
+  static final Path _name = kWordmarkPath().shift(KitLogoCut.name);
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.translate(KitOpening.inkOrigin.dx, KitOpening.inkOrigin.dy);
-    canvas.scale(KitOpening.inkScale);
-    canvas.drawPath(_name, Paint()..color = color);
+    final ink = Paint()..color = color;
+    canvas.scale(KitLogoCut.opening / 100);
+    canvas.translate(0, -KitLogoCut.top);
+    canvas.drawPath(KitLogoCut.ink, ink);
+    canvas.drawPath(_name, ink);
   }
 
   @override

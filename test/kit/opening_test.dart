@@ -3,7 +3,7 @@
 //
 // Two clients play one signature, so this holds Flutter's to web's: the name's
 // outlines to the contracts' wordmark.json (one source, build_wordmark.py), the
-// three tracks to app-opening.css's, the lift rule to opening.js's.
+// three tracks to app-opening.css's and the logo's numbers to index.html's, the lift rule to opening.js's.
 // Then what only this client can get wrong: a test tree draws nothing unless
 // armed, the first frame is the launch screen's (the quill, 44, centred), the
 // layer lifts on the reads and never later than the cap, a late frame holds the
@@ -21,6 +21,7 @@ import 'package:flutter_app/state/documents_notifier.dart';
 import 'package:flutter_app/theme/app_colors.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+import 'package:flutter_app/widgets/kit/kit_logo.g.dart';
 import 'package:flutter_app/widgets/kit/kit_wordmark_path.g.dart';
 
 const _web = '../NoteLetter-web/src/styles/app-opening.css';
@@ -33,7 +34,7 @@ List<(double, double)> _stops(String css, String name, String fn) {
   ).firstMatch(css);
   expect(body, isNotNull, reason: '$name is in app-opening.css');
   final stop = RegExp(
-    r'(from|to|[\d.]+%)\s*\{[^}]*?' + fn + r'\((-?[\d.]+)(?:px|deg)?\)',
+    r'(from|to|[\d.]+%)\s*\{[^}]*?' + fn + r'\((-?[\d.]+)(px|deg|%)?\)',
   );
   return [
     for (final m in stop.allMatches(body!.group(1)!))
@@ -43,9 +44,19 @@ List<(double, double)> _stops(String css, String name, String fn) {
           'to' => 1,
           final p => double.parse(p.replaceAll('%', '')) / 100,
         },
-        double.parse(m.group(2)!),
+        double.parse(m.group(2)!) / (m.group(3) == '%' ? 100 : 1),
       ),
   ];
+}
+
+/// A track of two keys starts and ends when web's animation does.
+void _timed(String css, String name, List<KitKey> dart) {
+  final run = RegExp(
+    'animation: $name (\\d+)ms var\\(--ease-in-out\\) (\\d+)ms both',
+  ).firstMatch(css);
+  expect(run, isNotNull, reason: '$name runs once, after a delay');
+  final dur = int.parse(run!.group(1)!), wait = int.parse(run.group(2)!);
+  expect([for (final k in dart) k.ms], [wait, wait + dur]);
 }
 
 /// A track is web's keyframes over web's own duration and delay.
@@ -149,24 +160,41 @@ void main() {
       );
     });
 
-    // Web's opening was redrawn on 2026-12-29 (Xavier's third of six), and this one waits until they have seen it
-    // there: QUEUE F-274. Until then the two below hold only to the drawing this client still plays.
-    const held = 'F-274: web plays the new opening; held for Xavier';
-
-    test('the tracks are app-opening.css\'s keyframes', skip: held, () {
+    test('the tracks are app-opening.css\'s keyframes', () {
       final css = File(_web).readAsStringSync();
-      _same(css, 'op-x', 'translateX', KitOpeningTracks.x);
+      // The move is the way from the launch screen's quill to the logo's, whole and then none of it.
+      expect(
+        css,
+        contains(
+          '@keyframes op-x { from { transform: translate(var(--op-x), var(--op-y)) scale(var(--op-s)); } '
+          'to { transform: translate(0, 0) scale(1); } }',
+        ),
+      );
+      _timed(css, 'op-x', KitOpeningTracks.move);
+      expect([for (final k in KitOpeningTracks.move) k.v], [1, 0]);
       _same(css, 'op-cover', 'translateX', KitOpeningTracks.cover);
       _same(css, 'op-r', 'rotate', KitOpeningTracks.r);
+    });
+
+    test('the logo\'s numbers are index.html\'s', () {
+      final html = File('../NoteLetter-web/index.html').readAsStringSync();
+      const c = KitLogoCut.from, n = KitLogoCut.nib, s = KitLogoCut.openingSize;
+      expect(
+        html,
+        contains(
+          'width:${s.width}px;height:${s.height}px;--op-x:${c.dx}px;--op-y:${c.dy}px;'
+          '--op-s:${KitLogoCut.alone};--op-o:${n.dx}px ${n.dy}px',
+        ),
+      );
     });
 
     test('it lifts on opening.js\'s rule', () {
       bool due(int e, double p, int? r, [bool s = false]) =>
           KitOpening.due(elapsed: e, played: p, readyFor: r, still: s);
-      expect(due(1200, 899, 200), isFalse, reason: 'the signature first');
-      expect(due(1200, 900, 64), isTrue);
-      expect(due(1200, 900, 20), isFalse, reason: "§40's quiet");
-      expect(due(2000, 900, null), isFalse, reason: 'the reads are out');
+      expect(due(1500, 1199, 200), isFalse, reason: 'the signature first');
+      expect(due(1500, 1200, 64), isTrue);
+      expect(due(1500, 1200, 20), isFalse, reason: "§40's quiet");
+      expect(due(2000, 1200, null), isFalse, reason: 'the reads are out');
       expect(due(2400, 300, null), isTrue, reason: 'never later than the cap');
       expect(due(80, 0, 64, true), isTrue, reason: 'still: only the page');
       final js = File(
@@ -177,22 +205,26 @@ void main() {
       expect(js, contains('OUT_MS = ${KitOpening.out.inMilliseconds};'));
     });
 
-    test('the signature is opening.js\'s', skip: held, () {
+    test('the signature is opening.js\'s', () {
       final js = File(
         '../NoteLetter-web/src/shell/opening.js',
       ).readAsStringSync();
       expect(js, contains('SIGN_MS = ${KitOpening.signMs};'));
     });
 
-    test('it moves at a calm moment, and never waits past 1600', () {
+    test('it moves at a calm moment, and never so late that the cap cuts it', () {
       bool starts(int e, bool r, int c) =>
           KitOpening.starts(elapsed: e, ready: r, calm: c);
       expect(starts(60, true, 3), isTrue, reason: 'the reads are in');
       expect(starts(60, true, 2), isFalse, reason: 'the app is still building');
       expect(starts(499, false, 9), isFalse, reason: 'the reads may land');
       expect(starts(500, false, 3), isTrue);
-      expect(starts(1599, true, 0), isFalse);
-      expect(starts(1600, false, 0), isTrue);
+      expect(starts(1299, true, 0), isFalse);
+      expect(starts(1300, false, 0), isTrue);
+      expect(
+        KitOpening.calmMs + KitOpening.signMs - KitOpening.moveMs,
+        lessThanOrEqualTo(KitOpening.capMs),
+      );
     });
   });
 
@@ -320,7 +352,8 @@ void main() {
       KitOpening.armed = true;
       await t.pumpWidget(_app());
       final r = t.getRect(_quill);
-      expect(r.size, const Size(44, 44));
+      expect(r.width, closeTo(44, .01));
+      expect(r.height, closeTo(44, .01));
       expect(r.center.dx, closeTo(195, .5));
       expect(r.center.dy, closeTo(422, .5));
       await t.pump(const Duration(seconds: 3));
@@ -331,7 +364,7 @@ void main() {
       KitOpening.armed = true;
       await t.pumpWidget(_app());
       var last = t.getRect(_quill).left, most = 0.0;
-      for (var i = 0; i < 52; i++) {
+      for (var i = 0; i < 71; i++) {
         await t.pump(const Duration(milliseconds: 16));
         final x = t.getRect(_quill).left;
         most = math.max(most, (x - last).abs());
@@ -341,18 +374,19 @@ void main() {
         find.descendant(
           of: find.byType(KitOpening),
           matching: find.byWidgetPredicate(
-            (w) =>
-                w is DecoratedBox &&
-                w.decoration is BoxDecoration &&
-                (w.decoration as BoxDecoration).gradient != null,
+            (w) => w is ColoredBox && w.color.a == 1 && w.child == null,
           ),
         ),
         findsNothing,
         reason: 'the sheet is off the name, so it cannot blot the page',
       );
       // At rest: the logo's place, before the name.
-      expect(t.getTopLeft(_quill).dx, closeTo(195 - 128, .5));
-      expect(most, lessThan(28), reason: 'a frame can show every step');
+      expect(
+        t.getTopLeft(_quill).dx,
+        closeTo(195 - KitLogoCut.openingSize.width / 2 + KitLogoCut.openingQuill.dx, .5),
+      );
+      expect(t.getSize(_quill).width, KitLogoCut.openingSide);
+      expect(most, lessThan(12), reason: 'a frame can show every step');
       for (var i = 0; i < 40; i++) {
         await t.pump(const Duration(milliseconds: 16));
       }
@@ -387,7 +421,7 @@ void main() {
           home: const SizedBox.shrink(),
         ),
       );
-      for (var i = 0; i < 90; i++) {
+      for (var i = 0; i < 120; i++) {
         await t.pump(const Duration(milliseconds: 16));
       }
       expect(_quill, findsNothing);

@@ -1,8 +1,8 @@
-// F-57 — §1.2's brand lockup is the reference's: the quill mark and the
-// small-caps wordmark, owned by the pattern; and the phone app bar carries the
+// §56 — the logo is one drawing: the quill, its stem gone straight on into the
+// line it is writing, and the name on that line; and the phone app bar carries the
 // trailing search control `.app-mobile-header` draws.
 //
-// Every caller used to pass Material's `edit_note` beside a plain serif
+// F-57: every caller used to pass Material's `edit_note` beside a plain serif
 // `NoteLetter`, so the lockup was a caller's choice three times over — and all
 // three chose the same wrong glyph, which is why no frame looked "off" alone.
 import 'package:flutter/material.dart';
@@ -16,14 +16,10 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/app_layout.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
+import 'package:flutter_app/widgets/kit/kit_logo.g.dart';
+import 'package:flutter_app/widgets/kit/kit_quill_path.g.dart';
+import 'package:flutter_app/widgets/kit/kit_wordmark_path.g.dart';
 import '../support/kit_icon_finder.dart';
-
-/// The wordmark's own span — `Text.rich` wraps it in the ambient style's root.
-TextSpan wordmarkSpan(WidgetTester tester) {
-  final rich = tester.widget<RichText>(find.descendant(
-      of: find.byType(KitWordmark), matching: find.byType(RichText)));
-  return (rich.text as TextSpan).children!.single as TextSpan;
-}
 
 void main() {
   Future<void> pump(WidgetTester tester, Widget child) => tester.pumpWidget(
@@ -33,37 +29,53 @@ void main() {
         ),
       );
 
-  testWidgets('the lockup is the quill + NOTELETTER with raised initials',
-      (tester) async {
+  testWidgets('the brand is the logo: one drawing, in the chrome\'s ink', (tester) async {
     await pump(tester, const KitBrand());
-
-    expect(find.byType(KitQuill), findsOneWidget);
+    final logo = tester.widget<KitLogo>(find.byType(KitLogo));
+    expect(logo.part, KitLogoPart.whole);
+    expect(logo.size, 17);
     expect(findKitIcon(Icons.edit_note), findsNothing,
         reason: 'the notepad glyph is not the mark');
-
-    final root = wordmarkSpan(tester);
-    expect(root.toPlainText(), 'NOTELETTER');
-    final spans = root.children!.cast<TextSpan>();
-    final base = root.style!.fontSize!;
-    expect(base, 15);
-    expect(spans[0].text, 'N');
-    expect(spans[0].style!.fontSize, closeTo(base * 1.24, 0.001));
-    expect(spans[2].text, 'L');
-    expect(spans[2].style!.fontSize, closeTo(base * 1.24, 0.001));
-    // Tracked by the BASE size's em: the raised initials name only their size,
-    // so they inherit the pixels, as CSS does.
-    expect(root.style!.letterSpacing, closeTo(0.12 * base, 0.001));
-    expect(spans[0].style!.letterSpacing, isNull);
-    expect(root.style!.fontWeight, FontWeight.w700);
-  });
-
-  testWidgets('each surface keeps its reference metrics', (tester) async {
-    await pump(tester, const KitBrand.appBar());
-    expect(tester.getSize(find.byType(KitQuill)), const Size(20, 20));
+    expect(find.bySemanticsLabel('NoteLetter'), findsOneWidget);
+    final box = tester.getSize(find.byType(KitLogo));
+    expect(box.width, closeTo(17 * KitLogoCut.width / 100, .01));
+    expect(box.height, closeTo(17 * KitLogoCut.height / 100, .01));
 
     await pump(tester, const KitBrand.onboarding());
-    expect(tester.getSize(find.byType(KitQuill)), const Size(24, 24));
-    expect(wordmarkSpan(tester).style!.fontSize, 19);
+    expect(tester.widget<KitLogo>(find.byType(KitLogo)).size, 20);
+  });
+
+  // §56: "I just want them to be one object"; "just be extended down, not
+  // curved in"; the quill "the same height as the letters, maybe slightly taller".
+  test('the quill, the line and the name are one drawing', () {
+    const ink = KitLogoCut.width, line = KitLogoCut.height + KitLogoCut.top;
+    final quill = kQuillPath().transform((Matrix4.identity()
+          ..translateByDouble(KitLogoCut.quill.dx, KitLogoCut.quill.dy, 0, 1)
+          ..scaleByDouble(KitLogoCut.quillScale, KitLogoCut.quillScale, 1, 1))
+        .storage);
+    final whole = Path.combine(PathOperation.union, quill, KitLogoCut.ink);
+    // from inside the feather's shaft to the far end of the line, never off the ink
+    final outline = whole.computeMetrics().toList();
+    expect(outline.where((m) => m.length > 400), hasLength(1),
+        reason: 'one outline goes round both');
+    expect(whole.contains(const Offset(ink - 3, line / 2)), isTrue);
+    expect(quill.getBounds().bottom, closeTo(0, .5), reason: 'the quill ends where the line begins');
+    final name = kWordmarkPath().shift(KitLogoCut.name).getBounds();
+    expect(name.right, closeTo(ink, .5), reason: 'the line ends under the last letter');
+    expect(name.left, greaterThan(quill.getBounds().right));
+    final caps = KitLogoCut.name.dy - name.top;
+    expect(-quill.getBounds().top, inInclusiveRange(caps * .98, caps * 1.35));
+  });
+
+  testWidgets('its two halves make it, and nothing between them is missing', (tester) async {
+    await pump(tester, const Row(mainAxisSize: MainAxisSize.min, children: [
+      KitLogo(size: 40, color: Color(0xFF000000), part: KitLogoPart.quill),
+      KitLogo(size: 40, color: Color(0xFF000000), part: KitLogoPart.name),
+    ]));
+    final parts = find.byType(KitLogo);
+    expect(tester.getSize(parts.at(0)).width + tester.getSize(parts.at(1)).width, closeTo(40 * KitLogoCut.width / 100, .01));
+    expect(tester.getTopRight(parts.at(0)), tester.getTopLeft(parts.at(1)));
+    expect(find.bySemanticsLabel('NoteLetter'), findsOneWidget, reason: 'said once');
   });
 
   testWidgets('KitGlyph draws the quill for its sentinel, Material otherwise',

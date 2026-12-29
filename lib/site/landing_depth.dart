@@ -28,7 +28,8 @@ import '../theme/app_shadows.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import '../widgets/kit/kit_d_covers.dart' show KitCover;
-import '../widgets/kit/kit_shell.dart' show KitQuill, KitWordmark;
+import '../widgets/kit/kit_logo.g.dart';
+import '../widgets/kit/kit_shell.dart' show KitLogo, KitQuill;
 import 'depth_score.dart';
 import 'landing_film.dart';
 import 'reel_motion.dart' show clamp01, lerp, seg;
@@ -168,14 +169,13 @@ class _Type {
 
 _Measure _measure(DepthScore score, _Type ty) {
   final g = score.g, fs = g.fs, lh = g.lh;
-  final room = 1.07 * fs;
+  final logo = fs * 0.8 / 100, room = logo * KitLogoCut.lead;   // the board sets the logo at .8
   final row = _tp(TextSpan(text: 'brings them back', style: ty.boardAcc));
   final rowBase = _base(row);
-  final wm = _tp(KitWordmark.span(fs * 0.8, ty.t.fg));
   final by = _tp(TextSpan(text: 'by ', style: ty.board)).width;
   final them = _tp(TextSpan(text: ' them.', style: ty.board)).width;
   final verbW = [for (final v in depthVerbs) _tp(TextSpan(text: v, style: ty.verb)).width + fs * 0.06];
-  final rowW = [room + wm.width, row.width, by + verbW[0] + them];
+  final rowW = [logo * KitLogoCut.width, row.width, by + verbW[0] + them];
   // each row as the quill writes it: from its start to its end, a hair above its baseline
   final nib = rowBase - fs * .08;
   final rr = [
@@ -322,7 +322,7 @@ _Measure _measure(DepthScore score, _Type ty) {
     cyW: cyW,
     hlLead: hlLead,
     hlTail: hlTail,
-    lockW: room + wm.width,
+    lockW: logo * KitLogoCut.width,
     letH: letH,
     letTop: letTop,
     secY0: secY0,
@@ -625,28 +625,14 @@ class _Cast extends StatelessWidget {
 
   // ── the board ──
 
-  /// The logo: its quill in the room before the wordmark, on the board's
-  /// baseline ([size] the board's type, [room] the room's width).
-  Widget _lockup(double size, double room, {double? mark}) {
-    final s = (mark ?? size) / 47;
-    final wm = _tp(KitWordmark.span(size * 0.8, t.fg));
-    final row = _tp(TextSpan(text: 'x', style: ty.board.copyWith(fontSize: size)));
-    final base = size == g.fs ? m.rowBase : _base(row);
-    final h = mark == null ? m.lineH : base + 8;
+  /// The logo at the board's size, its name on the board's baseline.
+  Widget _logo() {
+    final size = g.fs * 0.8;
     return SizedBox(
-      width: room + wm.width,
-      height: h,
+      width: m.lockW,
+      height: m.lineH,
       child: Stack(clipBehavior: Clip.none, children: [
-        Positioned(
-          left: 2.6 * s,
-          top: base + 3.6 * s - 40.4 * s,
-          child: KitQuill(size: 40.4 * s, color: t.fg),
-        ),
-        Positioned(
-          left: room,
-          top: base - _base(wm),
-          child: Text.rich(KitWordmark.span(size * 0.8, t.fg), softWrap: false),
-        ),
+        Positioned(left: 0, top: m.rowBase - (KitLogoCut.height - KitLogoCut.foot) * size / 100, child: KitLogo(size: size, color: t.fg)),
       ]),
     );
   }
@@ -690,7 +676,7 @@ class _Cast extends StatelessWidget {
                   ),
                 );
               },
-              child: r == 0 ? _line(_lockup(g.fs, m.room), m.lockW) : null,
+              child: r == 0 ? _line(_logo(), m.lockW) : null,
             ),
           ),
       ]),
@@ -773,7 +759,7 @@ class _Cast extends StatelessWidget {
             final x = lerp(lg.$1, 0, fe), y = lerp(y0, 0, fe) + math.sin(math.pi * fe) * 46 * u;
             return (_tr(x, y, lerp(lgS, 1, fe)), e.out(inn));
           },
-          child: _lockup(g.fs, m.room),
+          child: _logo(),
         ),
       );
 
@@ -836,7 +822,6 @@ class _Cast extends StatelessWidget {
   }
 
   Widget _footLock() {
-    final room = 2 * _L.lockFs;
     return Positioned(
       left: g.lkl,
       top: g.lkt,
@@ -846,7 +831,7 @@ class _Cast extends StatelessWidget {
           final p = seg(f.t, dB6 + 0.75, dB6 + 1.55);
           return (_tr(0, (1 - e.quill(p)) * _L.lockFs * 0.82), e.out(seg(f.t, dB6 + 0.75, dB6 + 1.25)));
         },
-        child: _lockup(_L.lockFs / 0.8, room, mark: g.fs),
+        child: KitLogo(size: _L.lockFs, color: t.fg),
       ),
     );
   }
@@ -1087,15 +1072,7 @@ class _Cast extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 8),
                     decoration: BoxDecoration(border: Border(bottom: BorderSide(color: t.fg, width: 1.5))),
                     child: Row(children: [
-                      Container(
-                        width: 26,
-                        height: 26,
-                        decoration: BoxDecoration(color: t.accentSoft, shape: BoxShape.circle),
-                        alignment: Alignment.center,
-                        child: KitQuill(size: 13, color: t.seal),
-                      ),
-                      const SizedBox(width: 8),
-                      Text.rich(KitWordmark.span(11, t.fg)),
+                      KitLogo(size: 13, color: t.fg),
                       const Spacer(),
                       Text('Vol. I · No. 31 · Monday', style: ty.lf),
                     ]),
