@@ -3946,3 +3946,16 @@ a new obligation on a finished screen is a new item.
 - shots: none
 - extra_gates: the real app held on an upright iPad simulator and an Android tablet, both themes
 - notes: Xavier 2026-12-27, of two faults found while the store pictures were drawn: "Do this." KitShell drew the page 8 from the top of the screen, so by day the clock and battery were white on white. A New question stood in 96 beside its excerpt on a 1032-wide iPad, and Show answer ran 68 past the card. The real tablet showed a third, older one in the same place: the taskbar covered the reader's card's Activity row and half of Ask's box, so the frame ends above a bar of buttons too.
+
+## F-273 · The quill stands on its line, and the icon is built with every other client's (UI-only at 5.127.0)
+- status: done 2026-12-29
+- screen: none
+- route: none
+- spec: spec/features/app-icon.md
+- web: scripts/build-favicons.mjs; public/favicon.svg; tests/contract/brand-icons.test.js
+- flutter: tool/app_icons.mjs; lib/widgets/kit/kit_quill_path.g.dart; lib/widgets/kit/kit_shell.dart; test/contract/app_icon_test.dart; ios/Runner/AppIcon.icon/icon.json; android/app/src/main/res/drawable/ic_launcher_foreground.xml
+- folds: none
+- device_test: none
+- shots: none
+- extra_gates: the compiled catalog on a simulator's home screen; NoteLetter-contracts/assets/logo/build.py --check
+- notes: Xavier 2026-12-29: the stem goes to the top of the line and not to its bottom, "to add a touch more vertical space". The app's icons, launch screens and KitQuill are now written by the logo's one build (contracts assets/logo/), from two files. No screen moved, so no pair. Seen on the iOS 27.1 simulator's home screen, the ground #A3161F exact. assets/favicon.png, a template's orange mark that nothing drew, is no longer bundled.

@@ -10,6 +10,7 @@ import 'kit_text.dart';
 import 'kit_provider_logo.dart';
 import 'kit_nav_pen.dart';
 import 'kit_icon.dart';
+import 'kit_quill_path.g.dart';
 
 /// §1.1 — the app shell: a **chrome rail** and an inset **main pane**.
 ///
@@ -321,26 +322,7 @@ class _QuillPainter extends CustomPainter {
 
   const _QuillPainter(this.color);
 
-  static final Path _path = Path()
-    ..moveTo(483.4, 244.2)
-    ..lineTo(351.9, 287.1)
-    ..lineTo(449.64, 287.1)
-    ..cubicTo(439.766, 297.72, 453.39, 283.975, 403.4, 333.97)
-    ..lineTo(255.8, 383.09)
-    ..lineTo(354.04, 383.09)
-    ..cubicTo(279.05, 456.21, 159.44, 453.71, 107.24, 437.19)
-    ..lineTo(41.1, 503.18)
-    ..cubicTo(31.726, 512.554, 16.5, 512.554, 7.12, 503.18)
-    ..cubicTo(-2.26, 493.806, -2.254, 478.58, 7.12, 469.2)
-    ..lineTo(266.62, 210)
-    ..cubicTo(272.869, 203.75, 272.869, 193.63, 266.62, 187.38)
-    ..cubicTo(260.371, 181.131, 250.25, 181.131, 244, 187.38)
-    ..lineTo(65.6, 365.58)
-    ..cubicTo(58.78, 306.1, 68.61, 216.7, 129.1, 156.3)
-    ..lineTo(214.84, 70.62)
-    ..cubicTo(305.46, -20, 404.64, -17.65, 467.14, 44.84)
-    ..cubicTo(517.8, 95.34, 528.9, 169.7, 483.4, 244.2)
-    ..close();
+  static final Path _path = kQuillPath();
 
   @override
   void paint(Canvas canvas, Size size) {

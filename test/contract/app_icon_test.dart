@@ -34,7 +34,7 @@ List<RegExpMatch> _quills(String name) => RegExp(
 
 /// A drawing's line, `x y width height fill`; none in the favicon's.
 List<String?>? _line(String name) => RegExp(
-        r'<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" fill="(#[0-9A-F]{6})"/>')
+        r'<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="[\d.]+" fill="(#[0-9A-F]{6})"/>')
     .firstMatch(_art(name))
     ?.groups([1, 2, 3, 4, 5]);
 
@@ -95,10 +95,16 @@ void main() {
       final q = _quills(drawing).single;
       expect(_vectorLayers(xml), [[q[1], q[2], q[3], q[4], q[5]]],
           reason: '$file: re-run tool/app_icons.mjs');
+      // The line is a rect with round ends; a vector drawable spells it as a path.
       final [x, y, w, h, fill] = _line(drawing)!;
-      expect(xml, contains('    <path\n        android:fillColor="$fill"\n'
-          '        android:pathData="M$x ${y}h${w}v${h}h-${w}z"/>'),
-          reason: '$file: the line; re-run tool/app_icons.mjs');
+      final path = RegExp('    <path\n        android:fillColor="$fill"\n        android:pathData="([^"]+)"/>')
+          .firstMatch(xml)?[1];
+      expect(path, isNotNull, reason: '$file: the line; re-run tool/app_icons.mjs');
+      final [px, py, run, ...] = RegExp(r'-?[\d.]+').allMatches(path!).map((m) => double.parse(m[0]!)).toList();
+      final half = double.parse(h!) / 2;
+      expect(px, closeTo(double.parse(x!) + half, 0.002), reason: '$file: where the line starts');
+      expect(py, closeTo(double.parse(y!), 0.002), reason: '$file: under the quill');
+      expect(run, closeTo(double.parse(w!) - 2 * half, 0.002), reason: '$file: and runs off the right');
     }
 
     holds('ic_launcher_foreground.xml', 'android/ic_launcher_foreground.svg');
@@ -167,7 +173,9 @@ void main() {
       (tester) async {
     await tester.runAsync(() async {
       // A point in the vane, and one on the line where it meets the right edge.
-      const vane = (590, 410), line = (1020, 786);
+      final [_, top, _, thick, _] = _line('noteletter-icon-1024.svg')!;
+      const vane = (590, 410);
+      final line = (1020, (double.parse(top!) + double.parse(thick!) / 2).floor());
 
       // The catalog a toolchain below Xcode 26 builds: one 1024 in the Any and
       // Dark slots, full-bleed with NO alpha channel (iOS masks it, and the App
