@@ -288,7 +288,7 @@ class _LetterReaderViewState extends State<LetterReaderView> {
         if (date.isNotEmpty) date,
       ].join(' · '),
       title: title,
-      // Drawn natively, the librarian's note carries the lede under its own
+      // Drawn natively, the letter's note carries the lede under its own
       // label and sign, so the masthead does not say it a second time.
       stand: lede.isEmpty || (native && _doc!.note.isNotEmpty) ? null : lede,
       action: KitPageAction(

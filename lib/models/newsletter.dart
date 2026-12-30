@@ -173,7 +173,7 @@ class Newsletter {
 
   /// The one line a row quotes when it shows a letter **without opening it**.
   ///
-  /// A letter with a letterhead names its own: the librarian's note carries
+  /// A letter with a letterhead names its own: its note carries
   /// `data-nl-lede="1"`. Without the marker the lede is the head of
   /// `text_body`, as it always was — the head of a letterheaded body is the
   /// masthead and the folio, which reads the same in every letter, so a list
@@ -406,7 +406,7 @@ class LiturgicalDay {
   ].join(' · ');
 }
 
-/// The librarian's note, by its marker. Read the MARKER, never a position or an
+/// The letter's note, by its marker. Read the MARKER, never a position or an
 /// English phrase.
 final _ledeRe = RegExp(
   r'<([a-z][a-z0-9]*)\b[^>]*\bdata-nl-lede\b[^>]*>([\s\S]*?)</\1>',

@@ -20,10 +20,10 @@ const _body = '''
 <div><div><span>N</span>OTE<span>L</span>ETTER</div>
 <div>Vol. I &middot; No. 7 &middot; Monday, 21 Dec. &middot; 2 passages</div></div>
 <div><h1>On Starting Slowly</h1></div>
-<div><div>A note from your librarian</div>
+<div><div>A note from NoteLetter</div>
 <p data-nl-lede="1">Two passages about beginnings.</p>
 <p>Both ask for patience.</p>
-<div>&mdash; Your librarian</div></div>
+<div>&mdash; NoteLetter</div></div>
 <div><div>In this letter</div><table><tr><td>&sect;01</td><td>The First Mile</td></tr></table></div>
 <div><div><span>&sect; 01 &middot; Lead</span> <span>A Runner's Notes</span></div>
 <h2>The First Mile</h2>
@@ -53,12 +53,21 @@ void main() {
   group('the letter read into its parts', () {
     final doc = kitLetterDocOf(_body)!;
 
-    test('masthead and the librarian\'s note', () {
+    test('masthead and the letter\'s note', () {
       expect(doc.title, 'On Starting Slowly');
       expect(doc.folio, startsWith('Vol. I · No. 7'));
-      expect(doc.noteLabel, 'A note from your librarian');
+      expect(doc.noteLabel, 'A note from NoteLetter');
       expect(doc.note, ['Two passages about beginnings.', 'Both ask for patience.']);
-      expect(doc.noteSign, '— Your librarian');
+      expect(doc.noteSign, '— NoteLetter');
+    });
+
+    test('an older letter\'s note keeps the words it was sent with', () {
+      final old = kitLetterDocOf(_body
+          .replaceFirst('A note from NoteLetter', 'A note from your librarian')
+          .replaceFirst('&mdash; NoteLetter', '&mdash; Your librarian'))!;
+      expect(old.noteLabel, 'A note from your librarian');
+      expect(old.note, doc.note);
+      expect(old.noteSign, '— Your librarian');
     });
 
     test('each card: its source, lead, why, link and echo', () {

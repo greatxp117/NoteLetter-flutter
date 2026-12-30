@@ -159,7 +159,7 @@ struct LetterWidgetView: View {
     static let sample = WidgetLetter(
         id: "sample", subject: "Your NoteLetter — Three things worth keeping",
         generatedAt: nil, letterNo: nil,
-        lede: "A note from your librarian about what came together today.",
+        lede: "A note about what came together today.",
         contents: [
             WidgetPassage(title: "A passage", source: "A source", documentId: "d", chunkId: "c"),
             WidgetPassage(title: "Another passage", source: "Another source", documentId: "d", chunkId: "c"),

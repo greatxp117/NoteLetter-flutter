@@ -6,7 +6,7 @@
 // an email inside an app: small type on a phone, the letter's own masthead
 // under the app's. The full letter reads the SAME stored body, parsed inert by
 // `package:html` (nothing runs, nothing loads), into the parts the backend
-// wrote: the librarian's note, each passage card (its source, title, passage,
+// wrote: the letter's note, each passage card (its source, title, passage,
 // *Why this, today*, its link back, its echo), *Added since your last letter*,
 // the closing. It draws them as the source page draws a source: §31 numbered
 // heads, the reader's serif, the running line following them. Nothing is
@@ -117,7 +117,7 @@ class KitLetterCardDoc {
   final bool lead;
   final List<KitLetterBlock> blocks;
 
-  /// *Why this, today:* — the librarian's line, without its label.
+  /// *Why this, today:* — its line, without its label.
   final String? why;
   final String? docId;
   final String? chunkId;
@@ -430,7 +430,6 @@ List<KitLetterBlock> kitLetterBlocks(dom.Element? body) {
 const String _whyLabel = 'Why this, today:';
 const String _echoHead = 'Elsewhere in your library';
 const String _addedHead = 'Added since your last letter';
-const String _noteHead = 'A note from your librarian';
 
 /// The div among [e]'s descendants (or [e]) that holds exactly [text] and no
 /// element: the letter's small labels.
@@ -527,7 +526,8 @@ KitLetterDoc? kitLetterDocOf(String html) {
   }
   final title = _clean(root.querySelector('h1')?.text ?? '');
 
-  // The librarian's note: the lede and the paragraphs beside it.
+  // The letter's note: the lede and the paragraphs beside it. Its label is read
+  // by its place: older letters say other words.
   String? noteLabel;
   final note = <String>[];
   String? noteSign;
@@ -539,7 +539,7 @@ KitLetterDoc? kitLetterDocOf(String html) {
       if (t.isEmpty) continue;
       if (c.localName == 'p') {
         note.add(t);
-      } else if (t == _noteHead || (noteLabel == null && note.isEmpty)) {
+      } else if (noteLabel == null && note.isEmpty) {
         noteLabel = t;
       } else if (t.startsWith('—')) {
         noteSign = t;
@@ -619,7 +619,7 @@ bool _small(BuildContext context) => MediaQuery.sizeOf(context).width <= 620;
 TextStyle _named(BuildContext context) =>
     KitText.label(context, color: Tokens.of(context).fgSubtle);
 
-/// The letter in the app's own type: the librarian's note on the letter's own
+/// The letter in the app's own type: the letter's note on its own
 /// sheet of color, the one filled thing on the page; then each passage beside
 /// the cover of what it is from, under its §31 numbered head (keyed by
 /// [headKey], so the running line and Contents follow them); *Added since your
@@ -664,7 +664,7 @@ class KitLetterNative extends StatelessWidget {
   }
 }
 
-/// `.lf-note` — what the librarian says of the letter, on the letter's color.
+/// `.lf-note` — what the letter says of itself, on the letter's color.
 class _Note extends StatelessWidget {
   final KitLetterDoc doc;
   const _Note(this.doc);
@@ -1052,7 +1052,7 @@ class _SourceLine extends StatelessWidget {
 String? _at(String? chunkId) =>
     chunkId == null ? null : 'p=${Uri.encodeQueryComponent(chunkId)}';
 
-/// `.lf-why` — the librarian's reason, on the sunken ground.
+/// `.lf-why` — the reason for a passage, on the sunken ground.
 class _Why extends StatelessWidget {
   final String why;
   const _Why(this.why);
