@@ -8,6 +8,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_app/router.dart';
+import 'package:flutter_app/services/api_service.dart';
 import 'package:flutter_app/services/auth_errors.dart';
 import 'package:flutter_app/services/google_sign_in_setup.dart';
 import 'package:flutter_app/site/signin_page.dart';
@@ -53,6 +54,20 @@ void main() {
       }
       final fallback = RegExp(r"\|\|\s*'([^']*)'").firstMatch(js)!.group(1);
       expect(humanizeAuthCode('something-new'), fallback);
+    });
+
+    // 5.128.0, ADR-321. The reset mail is one of our endpoints: its sentence
+    // is shown as it came, and a request nothing answered has web's.
+    test('a reset says what web says', () {
+      final js =
+          File('../NoteLetter-web/src/shared/authErrors.js').readAsStringSync();
+      expect(js, contains("RESET_SAID = '$resetSaid'"));
+      final unanswered = resetRefusal(const ApiException(0, 'a constant'));
+      expect(js, contains("|| '$unanswered'"));
+      expect(
+          resetRefusal(const ApiException(502, 'The server said this.',
+              serverSentence: true)),
+          'The server said this.');
     });
 
     test('the SDK exception reaches the same sentence', () {

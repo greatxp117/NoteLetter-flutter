@@ -1119,7 +1119,7 @@ class KitAvatarPlate extends StatelessWidget {
       width: 40,
       height: 40,
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: t.chrome, shape: BoxShape.circle),
+      decoration: BoxDecoration(color: t.plate, shape: BoxShape.circle),
       child: Text(initials,
           style: AppTheme.sans(
               fontSize: 14, fontWeight: FontWeight.w600, color: t.chromeFg)),

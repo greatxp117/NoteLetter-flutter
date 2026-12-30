@@ -1,4 +1,3 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -52,12 +51,6 @@ const _points = <(String, String, String)>[
     'Read it in the inbox, or hear it on the walk.',
   ),
 ];
-
-/// The reset sentence is the SAME whether or not the address has an account:
-/// this form is unauthenticated, and any other answer tells a visitor which
-/// addresses are registered.
-const _resetSaid =
-    'If that address has an account, a reset link is on its way.';
 
 class _SignInPageState extends State<SignInPage> {
   final _email = TextEditingController();
@@ -115,18 +108,9 @@ class _SignInPageState extends State<SignInPage> {
     setState(() => _loading = true);
     try {
       await AuthService.instance.sendPasswordReset(email);
-      if (mounted) setState(() => _said = _resetSaid);
-    } on FirebaseAuthException catch (e) {
-      // `user-not-found` answers exactly as success does — the constant is the
-      // point here, not a dropped sentence.
-      if (!mounted) return;
-      setState(
-        () => e.code == 'user-not-found'
-            ? _said = _resetSaid
-            : _error = humanizeAuthCode(e.code),
-      );
+      if (mounted) setState(() => _said = resetSaid);
     } catch (e) {
-      if (mounted) setState(() => _error = humanizeAuthError(e));
+      if (mounted) setState(() => _error = resetRefusal(e));
     } finally {
       if (mounted) setState(() => _loading = false);
     }

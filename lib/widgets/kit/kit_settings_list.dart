@@ -127,7 +127,7 @@ class KitSetPlate extends StatelessWidget {
       width: 30,
       height: 30,
       decoration: BoxDecoration(
-        color: quiet ? t.surfaceSunken : t.chrome,
+        color: quiet ? t.surfaceSunken : t.plate,
         borderRadius: BorderRadius.circular(8),
       ),
       alignment: Alignment.center,
@@ -286,7 +286,7 @@ class KitSetAccountCard extends StatelessWidget {
                 width: 52,
                 height: 52,
                 decoration: BoxDecoration(
-                  color: t.chrome,
+                  color: t.plate,
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,

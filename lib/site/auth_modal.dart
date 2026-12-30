@@ -1,4 +1,3 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -148,21 +147,13 @@ class _AuthModalState extends State<AuthModal> {
       setState(() => _error = humanizeAuthCode('missing-email'));
       return;
     }
-    const said = 'If that address has an account, a reset link is on its way.';
     _pressed = 'forgot';
     setState(() => _loading = true);
     try {
       await AuthService.instance.sendPasswordReset(email);
-      if (mounted) setState(() => _said = said);
-    } on FirebaseAuthException catch (e) {
-      if (!mounted) return;
-      setState(
-        () => e.code == 'user-not-found'
-            ? _said = said
-            : _error = humanizeAuthCode(e.code),
-      );
+      if (mounted) setState(() => _said = resetSaid);
     } catch (e) {
-      if (mounted) setState(() => _error = humanizeAuthError(e));
+      if (mounted) setState(() => _error = resetRefusal(e));
     } finally {
       if (mounted) setState(() => _loading = false);
     }

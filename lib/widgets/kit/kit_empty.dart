@@ -55,7 +55,7 @@ class KitMark extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: seal ? t.accentSoft : t.chrome,
+        color: seal ? t.accentSoft : t.plate,
         borderRadius: seal ? null : AppRadius.lgR,
         shape: seal ? BoxShape.circle : BoxShape.rectangle,
         boxShadow: lifted ? AppShadows.s2 : null,

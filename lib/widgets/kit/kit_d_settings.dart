@@ -148,7 +148,7 @@ class KitDSetFeature extends StatelessWidget {
       width: 52,
       height: 52,
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: t.chrome, borderRadius: AppRadius.mdR),
+      decoration: BoxDecoration(color: t.plate, borderRadius: AppRadius.mdR),
       child: KitGlyph(icon, size: 24, color: t.chromeFg),
     );
     final main = Column(

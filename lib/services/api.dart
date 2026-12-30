@@ -1228,4 +1228,10 @@ class Api {
   /// Idempotent; marking an absent thread is a `200` no-op.
   Future<Map<String, dynamic>> markSupportRead() =>
       _http.post('/fn_mark_support_read', data: const <String, dynamic>{});
+
+  /// The password-reset mail (5.128.0, ADR-321): the one call made signed out,
+  /// so it goes with no token. The answer never says whether the address has an
+  /// account. The mail's link opens `/reset` in the browser.
+  Future<Map<String, dynamic>> requestPasswordReset(String email) =>
+      _http.post('/fn_request_password_reset', data: {'email': email});
 }

@@ -472,6 +472,18 @@ class _Masthead extends StatelessWidget {
         );
         final m = _widths(context, said, style);
         final both = h.whole + m.whole;
+        // A marker that never breaks goes under the title where the two do not
+        // both fit (web `.rl-paper .masthead`).
+        if (markerWhole && both + 12 > c.maxWidth) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              head,
+              const SizedBox(height: 6),
+              Text(said, maxLines: 1, softWrap: false, style: style),
+            ],
+          );
+        }
         final least = markerWhole ? m.whole : m.least;
         final share = h.whole * math.min(1, c.maxWidth / both);
         final width = math.min(

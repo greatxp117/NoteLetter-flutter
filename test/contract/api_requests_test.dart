@@ -338,6 +338,8 @@ final Map<String, Future<dynamic> Function(Map<String, dynamic> b)> adapters = {
         platform: b['platform'] ?? 'flutter',
       ),
   'fn_mark_support_read': (b) => Api.instance.markSupportRead(),
+  'fn_request_password_reset': (b) =>
+      Api.instance.requestPasswordReset(b['email']),
   // 4.79.0 (ADR-113, INV-28). A GET, so the loop below skips it as a read —
   // naming the builder is what takes it out of the debt list, exactly as the
   // three cloud reads above.
@@ -403,6 +405,8 @@ const _suites = [
   'api/summary-settings',
   // 4.18.0 (ADR-054) — the support thread.
   'api/support',
+  // 5.128.0 (ADR-321) — the password-reset mail (F-277).
+  'api/password-reset',
   // 4.53.0 (ADR-090) — Ask conversation history.
   'api/ask',
   // 4.79.0 (ADR-113, INV-28) — the plan status and the refusals it explains.

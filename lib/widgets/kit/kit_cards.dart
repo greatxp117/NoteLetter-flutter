@@ -1130,7 +1130,7 @@ class KitFeatureCard extends StatelessWidget {
       height: 52,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: t.chrome,
+        color: t.plate,
         borderRadius: AppRadius.mdR,
         boxShadow: AppShadows.s1,
       ),

@@ -38,10 +38,9 @@ class AuthService {
     return result;
   }
 
-  /// "Forgot it?" — Firebase's password-reset email. The email/password
-  /// provider is already on, so this needs nothing enabled that is not.
+  /// "Forgot it?" — our own mail (5.128.0, ADR-321), not Firebase's.
   Future<void> sendPasswordReset(String email) =>
-      _auth.sendPasswordResetEmail(email: email.trim());
+      Api.instance.requestPasswordReset(email.trim());
 
   bool _googleReady = false;
 

@@ -3998,3 +3998,16 @@ a new obligation on a finished screen is a new item.
 - shots: none
 - extra_gates: none
 - notes: Xavier 2026-12-29, after six rounds of drawings: *"Yes, build it on web, then my iPhone."* Where the line goes is web's to the pixel (`pen_reference_test.dart`: 51 lines, 20 scrolls, 6 journeys). The rail's half and the pane's are two canvases that find each other through `KitLineLink`, which `KitShell` makes; the pane's half reads the scroll as it paints, so the two never part. In the drawer there is no page beside the menu, so the line stops at the name with the quill. `kit_nav_pen.dart`, the rail's group labels and its `+` are gone (*New shelf* is on the Shelves page). Drawing the drawer found a fault web had too: the reader's card grows when the activity answers and lifts the Guide, so what grows in the rail or its foot has the line measured again. Checked by widget tests and by drawings of the real app at 390, 1194 and 1366, both themes; not held on a tablet or its simulator, and `device_run_test.dart`'s rail lines were edited but not run.
+
+## F-277 · Forgot it? sends our own mail (5.128.0, ADR-321)
+- status: done 2026-12-29
+- screen: none
+- route: /signin; the sign-in overlay
+- spec: spec/api/account.md; spec/screens/reset.md
+- web: src/shared/authErrors.js; src/pages/SignIn.jsx; src/shared/AuthModal.jsx; src/pages/ResetPassword.jsx
+- flutter: lib/services/auth_service.dart; lib/services/auth_errors.dart; lib/services/api.dart; lib/site/signin_page.dart; lib/site/auth_modal.dart
+- folds: 5.128.0
+- device_test: none
+- shots: none
+- extra_gates: none
+- notes: Both forms call fn_request_password_reset, signed out, with no token. The link opens /reset in the browser: the app claims /reader/* alone. The endpoint is live before the build that calls it.

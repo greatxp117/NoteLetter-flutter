@@ -72,6 +72,7 @@ const Map<String, int> kEndpointDeadlineSeconds = {
   'fn_scripture_lookup': 60,
   'fn_scripture_newsletter_settings': 60,
   'fn_search_notes': 60,
+  'fn_request_password_reset': 60,
   'fn_send_support_message': 60,
   'fn_set_organized_folders': 60,
   'fn_set_passage_favorite': 60,

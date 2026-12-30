@@ -92,6 +92,10 @@ class Tokens {
   Color get surfaceOver =>
       _p(AppColors.surfaceOverLight, AppColors.surfaceOverDark);
 
+  /// A plum mark standing on a page or a card: the chrome by day. At night the
+  /// chrome is the card's own color, so it is a step lighter there.
+  Color get plate => _p(AppColors.chrome, AppColors.plateDark);
+
   /// What is under the ink here: the page, or the sheet of color it stands on.
   Color get ground => bg;
 

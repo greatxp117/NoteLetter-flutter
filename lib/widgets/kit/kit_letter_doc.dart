@@ -72,7 +72,10 @@ class KitLetterList extends KitLetterBlock {
 class KitLetterImage extends KitLetterBlock {
   final String src;
   final String alt;
-  const KitLetterImage(this.src, this.alt);
+
+  /// The figure's own caption, drawn under it. An `alt` alone is not one.
+  final String caption;
+  const KitLetterImage(this.src, this.alt, {this.caption = ''});
 }
 
 /// §17.1 — an extraction marker standing as its own block (*On screen*).
@@ -376,12 +379,10 @@ List<KitLetterBlock> kitLetterBlocks(dom.Element? body) {
           final img = c.querySelector('img');
           final src = img?.attributes['src'] ?? '';
           final cap = _clean(c.querySelector('figcaption')?.text ?? '');
+          final alt = img?.attributes['alt'] ?? '';
           if (src.isNotEmpty) {
             out.add(
-              KitLetterImage(
-                src,
-                cap.isNotEmpty ? cap : (img?.attributes['alt'] ?? ''),
-              ),
+              KitLetterImage(src, alt.isNotEmpty ? alt : cap, caption: cap),
             );
           }
         case 'img':
@@ -854,8 +855,8 @@ KitLetterPiece _block(BuildContext context, KitLetterBlock b) => switch (b) {
     top: 0,
     bottom: 16,
   ),
-  KitLetterImage(:final src, :final alt) => (
-    child: _Picture(src: src, alt: alt),
+  KitLetterImage(:final src, :final alt, :final caption) => (
+    child: _Picture(src: src, alt: alt, caption: caption),
     top: 0,
     bottom: 18,
   ),
@@ -1262,7 +1263,12 @@ class _Closing extends StatelessWidget {
 class _Picture extends StatelessWidget {
   final String src;
   final String alt;
-  const _Picture({required this.src, required this.alt});
+  final String caption;
+  const _Picture({
+    required this.src,
+    required this.alt,
+    required this.caption,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1292,11 +1298,11 @@ class _Picture extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ClipRRect(borderRadius: AppRadius.xsR, child: image),
-        if (alt.isNotEmpty)
+        if (caption.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
-              alt,
+              caption,
               style: KitText.ui(context, color: t.fgSubtle, height: 19),
             ),
           ),

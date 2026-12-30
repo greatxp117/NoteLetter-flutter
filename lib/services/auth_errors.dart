@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import 'api_service.dart';
 import 'google_sign_in_setup.dart';
 
 /// One error vocabulary for every signed-out surface — the reference's
@@ -48,6 +49,17 @@ String humanizeAuthError(Object error) {
   }
   return _fallback;
 }
+
+/// What a sent reset says, whether or not the address has an account: any other
+/// answer on a form nobody has signed in to says which addresses are registered.
+const resetSaid = 'If that address has an account, a reset link is on its way.';
+
+/// Why a reset was not sent — web's `resetRefusal`. It is one of our endpoints
+/// (5.128.0, ADR-321), so its own sentence is the one to show.
+String resetRefusal(Object error) =>
+    error is ApiException && error.serverSentence
+        ? error.message
+        : 'Couldn’t send the email. Check your connection and try again.';
 
 /// Thrown instead of calling into a Google SDK this build is not configured
 /// for (see [GoogleSignInSetup]).

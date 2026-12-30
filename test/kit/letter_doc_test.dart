@@ -38,7 +38,7 @@ const _body = '''
 <div><div><span>&sect; 02</span> <span>The Bread Notebook</span></div>
 <h2>Patience in Dough</h2>
 <div><h3>Method</h3><p>A wet dough rests longer.</p>
-<figure><img alt="A loaf, cut open" src="https://example.com/loaf.webp"/></figure></div>
+<figure><img alt="A loaf, cut open" src="https://example.com/loaf.webp"/><figcaption>The morning after</figcaption></figure></div>
 <div><b>Why this, today:</b> Another kind of waiting.</div>
 <div><a href="https://noteletter.com/reader/doc-bread?p=c0">Read &ldquo;The Bread Notebook&rdquo; in context &rarr;</a></div>
 </div>
@@ -108,6 +108,7 @@ void main() {
         KitLetterImage,
       ]);
       expect((b[2] as KitLetterImage).alt, 'A loaf, cut open');
+      expect((b[2] as KitLetterImage).caption, 'The morning after');
     });
 
     test('what was added, and the closing', () {
