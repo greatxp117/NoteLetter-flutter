@@ -188,10 +188,16 @@ class AppColors {
   // themes as the reference pins it.
   static const askAvatarYou = _sage700;
 
-  // ── The landing's seven colors (ADR-317) ─────────────────────────────────
+  // ── The landing's eight colors (ADR-317) ─────────────────────────────────
   // A ground, the words on it and the line of ink down it, light and dark
   // (design-tokens.md §The landing's colors). Nothing behind sign-in uses them.
   // `site/bands.dart` makes a band's tokens from its three.
+  static const sitePaperLight = Color(0xFFFCFBFA);
+  static const sitePaperDark = Color(0xFF1F151E);
+  static const sitePaperInkLight = Color(0xFF1F151E);
+  static const sitePaperInkDark = Color(0xFFFFF9F4);
+  static const sitePaperLineLight = Color(0xFFA3161F);
+  static const sitePaperLineDark = Color(0xFFFF9FB0);
   static const siteMarigoldLight = Color(0xFFFFCB52);
   static const siteMarigoldDark = Color(0xFF33183F);
   static const siteMarigoldInkLight = Color(0xFF231B33);

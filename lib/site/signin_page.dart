@@ -15,7 +15,7 @@ import 'site_sheet.dart';
 ///
 /// The addressable half of signing in: the URL a reader can be sent back to.
 /// The landing's modal is the inline half; they share the auth calls and one
-/// error vocabulary (`services/auth_errors.dart`), and "Start your library"
+/// error vocabulary (`services/auth_errors.dart`), and "Get started"
 /// opens that same modal in its subscribe mode, so the sign-up form and its
 /// letter opt-in exist once.
 ///
@@ -409,7 +409,7 @@ class _FormPanel extends StatelessWidget {
                   alignment: PlaceholderAlignment.baseline,
                   baseline: TextBaseline.alphabetic,
                   child: SiteTextButton(
-                    'Start your library',
+                    'Get started',
                     style: type.noteLink,
                     onTap: onStart,
                   ),

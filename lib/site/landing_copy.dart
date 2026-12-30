@@ -9,7 +9,7 @@ import 'bands.dart';
 typedef LandingPart = ({String name, Band band});
 
 abstract final class LandingCopy {
-  static const start = 'Start your library';
+  static const start = 'Get started';
   static const signIn = 'Sign in';
 
   /// In the page's order.
@@ -31,9 +31,10 @@ abstract final class LandingCopy {
   static const position = 'Film position';
 
   // ── the headline ──
-  static const headline = ('What you save', 'writes back.');
+  static const headline = 'Bring your notes back to life.';
   static const headlineLede =
-      'NoteLetter reads the books, videos, podcasts and notes you keep. It finds the right words when you ask, and sends you a letter of them at the hour you choose.';
+      'They deserve to be reread. NoteLetter reads the books, videos, podcasts and notes you keep, finds the right words when you ask, and sends you a letter of them at the hour you choose.';
+  static const from = 'From Notion, Google Drive, Dropbox, OneDrive or your own files.';
 
   // ── what it reads ──
   static const reads = 'It reads everything you give it.';

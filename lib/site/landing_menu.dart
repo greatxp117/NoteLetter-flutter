@@ -1,13 +1,17 @@
 // The landing's menu (ADR-317), pinned to the top of the window: web's
 // `pages/landing/Parts.jsx` `Menu` and `Down`, and landing-page.css.
 //
-// Every band has one, in its own colors and with its own name in it, all in the
-// same place and each cut off where its band is. So as the page goes by, the menu
-// changes where the page does, at the very edge, as the line does. Only the ones
-// in the window's top are built: the band there, and the next one as it comes up.
+// One bar of the opening's paper, with the page's parts on it as the tabs of a
+// file, each in its part's own color. The tab of the part you are in stands taller
+// and runs into its page (Xavier 2026-12-30: "The header needs to be changed to
+// look better. I don't just like the simple fade").
 //
-// A window with room for them names the page's five parts and marks the one you
-// are in with a stroke of the pen. In a narrower one the part you are in stands by
+// Every band has one, with its own tab up, all in the same place and each cut off
+// where its band is. So as the page goes by, the menu changes where the page does,
+// at the very edge, as the line does. Only the ones in the window's top are built:
+// the band there, and the next one as it comes up.
+//
+// In a window with no room for five names the tab of the part you are in stands by
 // the mark and, pressed, lets the names down, each a strip of its part's color.
 import 'dart:math' as math;
 
@@ -25,15 +29,23 @@ import 'landing_bits.dart' show svgPath;
 import 'landing_copy.dart';
 import 'landing_parts.dart';
 
-/// The page's bands from the top: the film's, the ones with a name, the foot's.
-final List<Band> landingBands = [Band.pink, for (final p in LandingCopy.parts) p.band, Band.marigold];
+/// The page's bands from the top: the film's, the headline's, the ones with a name, the foot's.
+final List<Band> landingBands = [Band.paper, Band.pink, for (final p in LandingCopy.parts) p.band, Band.marigold];
 
-/// The name of the part in band [at]; the first band and the last have none, and
-/// say the app's.
-String? _nameOf(int at) => at > 0 && at <= LandingCopy.parts.length ? LandingCopy.parts[at - 1].name : null;
+/// The band the first part with a name is.
+const landingNamed = 2;
 
-/// Under the menu, what goes by fades out over this much.
-const double landingFade = 20;
+/// The name of the part in band [at]; the first two bands and the last have none,
+/// and say the app's.
+String? _nameOf(int at) => at >= landingNamed && at < landingNamed + LandingCopy.parts.length ? LandingCopy.parts[at - landingNamed].name : null;
+
+/// Over the film, whose ground is the menu's own, the page's rule stays under the
+/// menu, this thick, as the page moves. Every other part's color is edge enough.
+const double landingRule = 4;
+
+/// A tab goes on this far below the menu's edge, where it is cut off, so that it
+/// can rise and still stand on it.
+const double _under = 8;
 
 /// Where the page is, as far as the menu goes: the band at the window's top and
 /// whether the next one is coming in under it; whether the page is at its top,
@@ -138,11 +150,11 @@ class LandingMenuState extends State<LandingMenu> with SingleTickerProviderState
           left: 0,
           right: 0,
           top: 0,
-          height: lp.head + landingFade,
+          height: lp.head + landingRule,
           child: ClipRect(
             clipper: _Within(i, last, widget.scroll, widget.bands, widget.moved),
             child: TokenScope.over(
-              BandTokens.of(landingBands[i], dark: widget.dark),
+              BandTokens.of(landingBands.first, dark: widget.dark),
               child: ExcludeSemantics(
                 excluding: i != at.band,
                 child: ExcludeFocus(
@@ -218,9 +230,9 @@ class LandingMenuState extends State<LandingMenu> with SingleTickerProviderState
                           // after the menu's own, and in their order: one that is lifted laps over the next
                           child: FocusTraversalOrder(
                             order: NumericFocusOrder((i + 1) / 10),
-                            child: _Strip(part.name, lp: lp, here: i + 1 == _from, node: i == (_nameOf(_from) == null ? 0 : _from - 1) ? _here : null, onTap: () {
+                            child: _Strip(part.name, lp: lp, here: i + landingNamed == _from, node: i == (_nameOf(_from) == null ? 0 : _from - landingNamed) ? _here : null, onTap: () {
                               _up();
-                              widget.onBand(i + 1);
+                              widget.onBand(i + landingNamed);
                             }),
                           ),
                         ),
@@ -289,30 +301,22 @@ class _Head extends StatelessWidget {
     // At the top of the page the button beside the mark is the name: the logo in its two halves, which meet.
     final whole = !lp.named && _nameOf(band) == null;
     return Stack(children: [
-      Positioned(
-        left: 0,
-        right: 0,
-        top: lp.head,
-        height: landingFade,
-        child: IgnorePointer(
-          child: AnimatedOpacity(
-            // at the page's top the line begins here, as a rule right under the menu
-            opacity: menu.at.top ? 0 : 1,
-            duration: menu.calm ? Duration.zero : AppMotion.durFast,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [t.bg, t.bg.withValues(alpha: 0)]),
-              ),
-            ),
-          ),
+      // at the page's top the line itself begins here
+      if (band == 0 && !menu.at.top)
+        Positioned(
+          left: lp.gut,
+          right: lp.gut * .5 - 5,
+          top: lp.head,
+          height: landingRule,
+          child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(color: t.accent, borderRadius: BorderRadius.circular(landingRule / 2)))),
         ),
-      ),
       Positioned(
         left: 0,
         right: 0,
         top: 0,
         height: lp.head,
-        child: ColoredBox(
+        child: ClipRect(
+          child: ColoredBox(
           color: t.bg,
           child: Padding(
             padding: EdgeInsets.only(top: lp.safe.top, right: lp.gut),
@@ -332,14 +336,16 @@ class _Head extends StatelessWidget {
               SizedBox(width: whole ? 0 : gap),
               Expanded(
                 child: Align(
-                  alignment: Alignment.centerLeft,
+                  // tabs stand on the menu's edge
+                  alignment: whole ? Alignment.centerLeft : Alignment.bottomLeft,
                   // a reader's larger text is drawn smaller again rather than cut
-                  child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: lp.named ? _names(t) : _here(t)),
+                  child: FittedBox(fit: BoxFit.scaleDown, alignment: whole ? Alignment.centerLeft : Alignment.bottomLeft, child: lp.named ? _names() : _here(t)),
                 ),
               ),
               SizedBox(width: gap),
               _acts(t),
             ]),
+          ),
           ),
         ),
       ),
@@ -349,47 +355,65 @@ class _Head extends StatelessWidget {
   /// The logo's size, as the name's: web's `--lp-logo`.
   double get _logo => menu.lp.small ? (menu.lp.w <= 380 ? 14.5 : 16.5) : 19;
 
-  Widget _names(Tokens t) => Padding(
+  /// The colors of the part in band [i].
+  BandTokens _of(int i) => BandTokens.of(landingBands[i], dark: menu.dark);
+
+  Widget _names() => Padding(
         padding: EdgeInsets.only(left: menu.lp.vw(4, 1.2, 22)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           for (final (i, part) in LandingCopy.parts.indexed) ...[
-            if (i > 0) SizedBox(width: menu.lp.vw(20, 2.1, 34)),
-            Semantics(
-              selected: i + 1 == band,
-              child: LandingTap(
-                link: true,
-                onTap: () => menu.onBand(i + 1),
-                child: _Name(part.name, lp: menu.lp, size: 18, here: i + 1 == band, high: 44, color: i + 1 == band ? t.fg : t.fgMuted),
-              ),
-            ),
+            if (i > 0) const SizedBox(width: 5),
+            () {
+              final at = i + landingNamed, up = at == band, t = _of(at);
+              return Semantics(
+                selected: up,
+                child: LandingTap(
+                  link: true,
+                  level: true,
+                  radius: _tabRound,
+                  onTap: () => menu.onBand(at),
+                  child: _Tab(
+                    high: menu.lp.tab,
+                    shows: up ? menu.lp.tab : menu.lp.tab - 14,
+                    color: up ? t.bg : t.tab,
+                    padding: const EdgeInsets.symmetric(horizontal: 17),
+                    child: Text(part.name, softWrap: false, style: menu.lp.heading(t, up ? 18.5 : 17, height: 1.2)),
+                  ),
+                ),
+              );
+            }(),
           ],
         ]),
       );
 
-  Widget _here(Tokens t) {
-    final lp = menu.lp, name = _nameOf(band);
+  /// The button that lets the names down: the tab of the part you are in, or at either end of the page the app's own name.
+  Widget _here(Tokens paper) {
+    final lp = menu.lp, name = _nameOf(band), t = name == null ? paper : _of(band), tight = lp.w <= 359;
+    final row = Row(mainAxisSize: MainAxisSize.min, children: [
+      name == null ? KitLogo(size: _logo, color: t.fg, part: KitLogoPart.name) : Text(name, softWrap: false, style: lp.heading(t, 18, height: 1.2)),
+      const SizedBox(width: 5),
+      AnimatedRotation(
+        turns: down ? .5 : 0,
+        duration: menu.calm ? Duration.zero : AppMotion.durBase,
+        curve: AppMotion.easeOut,
+        child: SizedBox.square(dimension: 16, child: CustomPaint(painter: _Chevron(t.fg))),
+      ),
+    ]);
     return TapRegion(
       groupId: group,
       child: Semantics(
         expanded: down,
-        child: LandingTap(
-          label: '${name ?? 'NoteLetter'}${LandingCopy.partsMore}',
-          node: node,
-          onTap: onPress,
-          child: SizedBox(
-            height: 44,
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              name == null
-                  ? KitLogo(size: _logo, color: t.fg, part: KitLogoPart.name)
-                  : Text(name, softWrap: false, style: lp.heading(t, 18, height: 1.2)),
-              const SizedBox(width: 5),
-              AnimatedRotation(
-                turns: down ? .5 : 0,
-                duration: menu.calm ? Duration.zero : AppMotion.durBase,
-                curve: AppMotion.easeOut,
-                child: SizedBox.square(dimension: 16, child: CustomPaint(painter: _Chevron(t.fg))),
-              ),
-            ]),
+        child: Padding(
+          padding: EdgeInsets.only(left: name == null ? 0 : (tight ? 2 : 8)),
+          child: LandingTap(
+            label: '${name ?? 'NoteLetter'}${LandingCopy.partsMore}',
+            node: node,
+            onTap: onPress,
+            level: name != null,
+            radius: name == null ? BorderRadius.zero : _tabRound,
+            child: name == null
+                ? SizedBox(height: 44, child: row)
+                : _Tab(high: lp.tab, shows: lp.tab, color: t.bg, padding: tight ? const EdgeInsets.only(left: 9, right: 7) : const EdgeInsets.only(left: 15, right: 12), child: row),
           ),
         ),
       ),
@@ -415,6 +439,41 @@ class _Head extends StatelessWidget {
 }
 
 // ─── a name ──────────────────────────────────────────────────────────────────
+
+final _tabRound = BorderRadius.vertical(top: Radius.circular(AppRadius.control(44)));
+
+/// A tab, [shows] tall at the foot of its press target, which is [high].
+class _Tab extends StatelessWidget {
+  final double high, shows;
+  final Color color;
+  final EdgeInsets padding;
+  final Widget child;
+  const _Tab({required this.high, required this.shows, required this.color, required this.padding, required this.child});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: high,
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          widthFactor: 1,
+          child: CustomPaint(
+            painter: _TabGround(color),
+            child: SizedBox(height: shows, child: Padding(padding: padding, child: Center(widthFactor: 1, child: child))),
+          ),
+        ),
+      );
+}
+
+class _TabGround extends CustomPainter {
+  final Color color;
+  const _TabGround(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawRRect(_tabRound.toRRect(Offset.zero & Size(size.width, size.height + _under)), Paint()..color = color);
+
+  @override
+  bool shouldRepaint(_TabGround oldDelegate) => oldDelegate.color != color;
+}
 
 /// A strip of a part's own color, with its name.
 class _Strip extends StatelessWidget {

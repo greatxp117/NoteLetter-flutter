@@ -24,7 +24,7 @@ import 'landing_parts.dart';
 
 /// A key on each thing the line goes to.
 class LandingMarks {
-  final bands = [for (var i = 0; i < 7; i++) GlobalKey()];
+  final bands = [for (var i = 0; i < 8; i++) GlobalKey()];
   final say = GlobalKey(), title = GlobalKey(), start = GlobalKey(), shelf = GlobalKey();
   final stands = [for (final _ in LandingLibrary.shelf) GlobalKey()];
   final things = [for (final _ in LandingLibrary.reads) GlobalKey()];
@@ -107,26 +107,34 @@ class LandingSay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context), small = lp.small, narrow = lp.narrow;
-    final size = small ? lp.w * .1428 : [lp.w * .0924, lp.h * .189, 155.0].reduce(math.min);
-    final title = lp.display(t, size, height: .95);
-    final (a, b) = LandingCopy.headline;
-    final start = LandingButton(key: marks.start, LandingCopy.start, lp: lp, onTap: onSignUp);
-    final lede = LandingLede(LandingCopy.headlineLede, lp: lp);
-    final act = narrow
-        ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [start, SizedBox(height: small ? 20 : 18), lede])
-        : Row(children: [start, const SizedBox(width: 30), Flexible(child: lede)]);
-    final top = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Semantics(
-        header: true,
-        label: '$a $b',
-        excludeSemantics: true,
-        child: Column(key: marks.title, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          for (final s in [a, b]) Text(s, softWrap: false, overflow: TextOverflow.visible, textScaler: TextScaler.noScaling, style: title),
-        ]),
+    final size = small ? lp.w * .14 : [lp.w * .0924, lp.h * .17, 150.0].reduce(math.min);
+    final start = LandingButton(key: marks.start, LandingCopy.start, lp: lp, onTap: onSignUp, size: 18);
+    final quiet = lp.sans(t, 16, height: 1.4, color: t.fgMuted), scaler = MediaQuery.textScalerOf(context);
+    final from = LayoutBuilder(
+      builder: (context, box) => Align(
+        alignment: Alignment.centerLeft,
+        widthFactor: 1,
+        heightFactor: 1,
+        child: SizedBox(
+          width: balanced(LandingCopy.from, quiet, math.min(box.maxWidth, lp.ch(27, quiet)), scaler),
+          child: Text(LandingCopy.from, style: quiet),
+        ),
       ),
-      SizedBox(height: small ? 24 : math.min(lp.h * .038, 38)),
-      ConstrainedBox(constraints: BoxConstraints(maxWidth: narrow ? 520 : math.min(740, lp.w * .51)), child: act),
-      if (!narrow) const SizedBox(height: 40),
+    );
+    final act = narrow
+        ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [start, SizedBox(height: small ? 20 : 18), from])
+        : Row(children: [start, const SizedBox(width: 30), Flexible(child: from)]);
+    final top = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      ConstrainedBox(
+        key: marks.title,
+        constraints: BoxConstraints(maxWidth: size * 8.9),
+        child: LandingHeading(LandingCopy.headline, style: lp.display(t, size, height: .95)),
+      ),
+      SizedBox(height: math.min(lp.h * .036, 34)),
+      LandingLede(LandingCopy.headlineLede, lp: lp, ch: 47),
+      SizedBox(height: small ? 24 : math.min(lp.h * .032, 28)),
+      act,
+      SizedBox(height: small ? 0 : lp.vw(110, 9.4, 150)),
     ]);
     // the covers stand on the line: they are what it is laid under
     final on = LandingLibrary.shelf.take(small ? 4 : 5).toList(), lights = ink.lights[InkPass.stand]!;

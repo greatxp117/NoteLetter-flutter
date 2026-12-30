@@ -1,4 +1,4 @@
-// The landing's seven colors as the app's own tokens (ADR-317, contracts
+// The landing's eight colors as the app's own tokens (ADR-317, contracts
 // spec/design-tokens.md §The landing's colors; web's landing-page.css).
 //
 // A band takes a color by name. From its three (the ground, the words on it, the
@@ -10,13 +10,16 @@ import 'package:flutter/material.dart';
 import '../theme/oklab.dart';
 import '../theme/tokens.dart';
 
-enum Band { pink, mint, cobalt, coral, plum, ice, marigold }
+enum Band { paper, pink, mint, cobalt, coral, plum, ice, marigold }
 
 class BandTokens extends Tokens {
   @override
   final Color bg, fg, fgMuted, fgSubtle, accent, accentText, accentFg, accentSoft, highlight, seal;
   @override
   final Color surface, surfaceRaised, surfaceSunken, border, rule;
+
+  /// Its part's tab in the menu, while another part is up.
+  final Color tab;
 
   BandTokens._(Tokens app, Color ground, Color words, Color line)
       : bg = ground,
@@ -31,6 +34,7 @@ class BandTokens extends Tokens {
         seal = line,
         surface = mixOklab(ground, Colors.white, app.siteLeaf),
         surfaceRaised = mixOklab(ground, Colors.white, app.siteLeafRaised),
+        tab = mixOklab(ground, Colors.white, app.siteTab),
         surfaceSunken = mixOklab(ground, words, .92),
         border = words.withValues(alpha: .13),
         rule = words.withValues(alpha: .10),
@@ -43,6 +47,7 @@ class BandTokens extends Tokens {
   Color get partFg => bg;
 
   static BandTokens _make(Band b, Tokens t) => switch (b) {
+        Band.paper => BandTokens._(t, t.sitePaper, t.sitePaperInk, t.sitePaperLine),
         Band.pink => BandTokens._(t, t.sitePink, t.sitePinkInk, t.sitePinkLine),
         Band.mint => BandTokens._(t, t.siteMint, t.siteMintInk, t.siteMintLine),
         Band.cobalt => BandTokens._(t, t.siteCobalt, t.siteCobaltInk, t.siteCobaltLine),

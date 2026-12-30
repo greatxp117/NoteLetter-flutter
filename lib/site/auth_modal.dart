@@ -22,7 +22,7 @@ enum AuthMode { signin, signup }
 
 /// The sign-in / subscribe modal — the reference's `shared/AuthModal.jsx`.
 ///
-/// Opened by `/signin`'s "Start your library" and by the landing. It owns the
+/// Opened by `/signin`'s "Get started" and by the landing. It owns the
 /// auth call, the pre-signup **letter opt-in**, and nothing else: the page
 /// behind it owns the copy above. A success is handled by the router: its
 /// redirect replaces the signed-out page, and the modal leaves with it.

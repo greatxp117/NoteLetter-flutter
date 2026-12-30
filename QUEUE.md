@@ -4024,3 +4024,16 @@ a new obligation on a finished screen is a new item.
 - shots: none
 - extra_gates: none
 - notes: Xavier 2026-12-29: "Put the rewritten copy in all the apps. I'll review them later as I use the apps." The words are web's wherever the two say the same thing. A test that quotes a sentence quotes the new one.
+
+## F-279 · The landing opens on paper, under tabs (UI-only at 5.129.0)
+- status: done 2026-12-30
+- screen: none
+- route: /landing; /signin
+- spec: spec/screens/landing.md; spec/design-tokens.md; spec/decisions/ADR-317-the-landing-is-one-quill.md
+- web: src/pages/LandingActual.jsx; src/pages/landing/Parts.jsx; src/styles/landing-page.css; src/pages/SignIn.jsx
+- flutter: lib/site/bands.dart; lib/site/landing_menu.dart; lib/site/landing_bands.dart; lib/site/landing_page.dart; lib/site/landing_parts.dart; lib/site/landing_copy.dart; lib/site/ink_page.dart; lib/site/signin_page.dart; lib/theme/app_colors.dart; lib/theme/tokens.dart; test/contract/landing_test.dart; test/contract/bands_test.dart
+- folds: none
+- device_test: none
+- shots: none
+- extra_gates: none
+- notes: Xavier 2026-12-30: *"yes, port it to iPhone."* Web's page of the same day (`902a7d4`): the film on the app's own white or dark plum, the headline on the pink the page used to open on, the menu as the tabs of a file on one bar, *Bring your notes back to life.* and *Get started*. The phone's clock now stands on the menu's paper whatever part is under it, so it is dark by day and light at night the whole way down. The film's line and the headline's are one color, which showed a hair where the two bands share a row of pixels: each band now draws the line a pixel over the one before. The film's stutter was the browser's; here each cover was already a layer of its own, and its frame rate was not measured.

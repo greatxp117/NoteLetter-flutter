@@ -33,7 +33,7 @@ void main() {
         body: SingleChildScrollView(
           controller: scroll,
           child: TokenScope.over(
-            BandTokens.of(Band.pink, dark: false),
+            BandTokens.of(Band.paper, dark: false),
             child: Builder(builder: (context) => Column(children: [LandingFilm(lp: Lp.of(context), onSignUp: () {}), const SizedBox(height: 3000)])),
           ),
         ),

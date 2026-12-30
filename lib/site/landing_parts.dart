@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import '../theme/app_motion.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
@@ -31,7 +32,7 @@ class Lp {
   bool get small => w <= 620;
   bool get narrow => w <= 1000;
 
-  /// The menu has room for the five names.
+  /// The menu has room for the five names, or for one beside the mark.
   bool get named => w >= 1080;
 
   /// The margins: the film's own, 64 of its 1200. On its side a phone's camera
@@ -42,9 +43,10 @@ class Lp {
   /// margin.
   double get clear => small ? 18 : (w * .01).clamp(10, 18);
 
-  /// The menu's own height, and all of the window's top that it covers: the
+  /// The menu's own height, how much of it the tab of the part you are in takes, and all of the window's top that it covers: the
   /// phone's clock stands on its ground too.
-  double get bar => h <= 480 ? 52 : (small ? 56 : 64);
+  double get bar => h <= 480 ? 52 : (small ? 60 : 74);
+  double get tab => h <= 480 ? 44 : (small ? 46 : 54);
   double get head => safe.top + bar;
 
   /// A band's padding at its top, never less than keeps its heading out from
@@ -371,7 +373,10 @@ class LandingKeys extends StatefulWidget {
   final VoidCallback? onTap;
   final BorderRadius radius;
   final FocusNode? node;
-  const LandingKeys({super.key, required this.child, required this.onTap, this.radius = BorderRadius.zero, this.node});
+
+  /// How far out from it the ring runs: inside it, where what is round it is cut off.
+  final double ring;
+  const LandingKeys({super.key, required this.child, required this.onTap, this.radius = BorderRadius.zero, this.node, this.ring = 5.5});
 
   @override
   State<LandingKeys> createState() => _LandingKeysState();
@@ -387,7 +392,7 @@ class _LandingKeysState extends State<LandingKeys> {
         onShowFocusHighlight: (here) => setState(() => _here = here),
         actions: {ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) => widget.onTap?.call())},
         child: CustomPaint(
-          foregroundPainter: _here ? LandingRing(Tokens.of(context).fg, widget.radius) : null,
+          foregroundPainter: _here ? LandingRing(Tokens.of(context).fg, widget.radius, widget.ring) : null,
           child: GestureDetector(onTap: widget.onTap, behavior: HitTestBehavior.opaque, child: widget.child),
         ),
       );
@@ -397,11 +402,12 @@ class _LandingKeysState extends State<LandingKeys> {
 class LandingRing extends CustomPainter {
   final Color color;
   final BorderRadius radius;
-  const LandingRing(this.color, [this.radius = BorderRadius.zero]);
+  final double out;
+  const LandingRing(this.color, [this.radius = BorderRadius.zero, this.out = 5.5]);
 
   @override
   void paint(Canvas canvas, Size size) => canvas.drawRRect(
-        radius.toRRect(Offset.zero & size).inflate(5.5),
+        radius.toRRect(Offset.zero & size).inflate(out),
         Paint()
           ..color = color
           ..style = PaintingStyle.stroke
@@ -409,7 +415,7 @@ class LandingRing extends CustomPainter {
       );
 
   @override
-  bool shouldRepaint(LandingRing oldDelegate) => oldDelegate.color != color || oldDelegate.radius != radius;
+  bool shouldRepaint(LandingRing oldDelegate) => oldDelegate.color != color || oldDelegate.radius != radius || oldDelegate.out != out;
 }
 
 /// A press target of the page's own: §49's answer to a hand, and a button's
@@ -422,7 +428,10 @@ class LandingTap extends StatelessWidget {
   final BorderRadius radius;
   final bool link;
   final FocusNode? node;
-  const LandingTap({super.key, required this.child, required this.onTap, this.label, this.face = KitLiftFace.type, this.radius = BorderRadius.zero, this.link = false, this.node});
+
+  /// A tab of the menu: it rises, but does not turn, and has nothing under it to cast on.
+  final bool level;
+  const LandingTap({super.key, required this.child, required this.onTap, this.label, this.face = KitLiftFace.type, this.radius = BorderRadius.zero, this.link = false, this.node, this.level = false});
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -431,12 +440,19 @@ class LandingTap extends StatelessWidget {
         label: label,
         excludeSemantics: label != null,
         onTap: label != null ? onTap : null,
-        child: KitLift(
-          face: face,
-          radius: radius,
-          enabled: onTap != null,
-          child: LandingKeys(onTap: onTap, radius: radius, node: node, child: child),
-        ),
+        child: level
+            ? KitLift.builder(
+                moves: false,
+                enabled: onTap != null,
+                builder: (context, v, child) => Transform.translate(offset: Offset(0, MediaQuery.disableAnimationsOf(context) ? 0 : -AppMotion.liftRise * v), child: child),
+                child: LandingKeys(onTap: onTap, radius: radius, node: node, ring: -6.5, child: child),
+              )
+            : KitLift(
+                face: face,
+                radius: radius,
+                enabled: onTap != null,
+                child: LandingKeys(onTap: onTap, radius: radius, node: node, child: child),
+              ),
       );
 }
 
@@ -447,7 +463,10 @@ class LandingButton extends StatelessWidget {
   final VoidCallback onTap;
   final Lp lp;
   final bool small;
-  const LandingButton(this.text, {super.key, required this.lp, required this.onTap, this.small = false});
+
+  /// How large its words are, where that is not the page's own 17.5.
+  final double? size;
+  const LandingButton(this.text, {super.key, required this.lp, required this.onTap, this.small = false, this.size});
 
   @override
   Widget build(BuildContext context) {
@@ -462,7 +481,7 @@ class LandingButton extends StatelessWidget {
         constraints: BoxConstraints(minHeight: high),
         padding: EdgeInsets.symmetric(horizontal: pad, vertical: 6),
         decoration: BoxDecoration(color: t.fg, borderRadius: r),
-        child: Center(widthFactor: 1, heightFactor: 1, child: Text(text, softWrap: false, style: lp.sans(t, size, height: 1.1, weight: FontWeight.w600, color: t.bg))),
+        child: Center(widthFactor: 1, heightFactor: 1, child: Text(text, softWrap: false, style: lp.sans(t, this.size ?? size, height: 1.1, weight: FontWeight.w600, color: t.bg))),
       ),
     );
   }

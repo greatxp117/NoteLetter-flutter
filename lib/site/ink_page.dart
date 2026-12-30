@@ -439,6 +439,11 @@ class InkPage {
   }
 }
 
+/// What a band draws of the line: its own part, and a pixel over the one before.
+/// Between pixels the two share a row, and where both lines are one color (the
+/// film's and the headline's) it showed as a hair across the line.
+Rect _own(Size size, int band) => Rect.fromLTRB(0, band == 0 ? 0 : -1, size.width, size.height);
+
 /// The part of the line that crosses a band, under the band's words.
 class InkUnder extends CustomPainter {
   final InkPage ink;
@@ -451,7 +456,7 @@ class InkUnder extends CustomPainter {
     final l = ink._l;
     if (l == null) return;
     final b = ink._bands[band];
-    canvas.clipRect(Offset.zero & size);
+    canvas.clipRect(_own(size, band));
     canvas.translate(0, -b.top);
     final fill = Paint()..color = line;
     final stroke = Paint()
@@ -466,6 +471,7 @@ class InkUnder extends CustomPainter {
     }
     final a = ink._clear, q = ink._quills.first;
     if (ink.calm || a <= 0 || !ink._seen(b, q)) return;
+    canvas.clipRect(Rect.fromLTRB(0, b.top, size.width, b.foot));
     ink._drawQuill(canvas, q, ink._turn, (k) {
       final c = ground.withValues(alpha: a);
       canvas.drawPath(KitQuill.path, Paint()..color = c);
@@ -496,7 +502,7 @@ class InkOver extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (ink._l == null) return;
     final b = ink._bands[band];
-    canvas.clipRect(Offset.zero & size);
+    canvas.clipRect(_own(size, band));
     canvas.translate(0, -b.top);
     for (final p in ink._quills) {
       if (!ink._seen(b, p)) continue;

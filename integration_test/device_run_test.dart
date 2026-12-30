@@ -255,7 +255,7 @@ void main() {
       final router = await pumpApp(tester);
       router.go('/signin');
       await pumpFor(tester, total: const Duration(seconds: 2));
-      await tester.tap(find.text('Start your library'));
+      await tester.tap(find.text('Get started'));
       await pumpFor(tester, total: const Duration(seconds: 1));
       expect(find.byType(AuthModal), findsOneWidget);
       expect(find.text('Create your account.'), findsOneWidget);

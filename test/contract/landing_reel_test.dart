@@ -629,7 +629,7 @@ void main() {
       final (total, chapters, still) = LandingReel.film;
       final clock = FilmClock(vsync: tester, total: total, chapters: chapters, still: still);
       addTearDown(clock.dispose);
-      final ground = BandTokens.of(Band.pink, dark: dark);
+      final ground = BandTokens.of(Band.paper, dark: dark);
       await tester.pumpWidget(MaterialApp(
         theme: dark ? AppTheme.dark : AppTheme.light,
         home: Scaffold(

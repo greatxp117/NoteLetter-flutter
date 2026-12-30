@@ -57,7 +57,7 @@ void main() {
     final (total, chapters, still) = LandingDepth.film;
     final clock = FilmClock(vsync: tester, total: total, chapters: chapters, still: still);
     addTearDown(clock.dispose);
-    final ground = BandTokens.of(Band.pink, dark: dark);
+    final ground = BandTokens.of(Band.paper, dark: dark);
     await tester.pumpWidget(MaterialApp(
       theme: dark ? AppTheme.dark : AppTheme.light,
       home: Scaffold(
@@ -69,7 +69,7 @@ void main() {
               color: ground.bg,
               child: TokenScope.over(
                 ground,
-                child: LandingDepth(clock: clock, cta: ElevatedButton(key: const ValueKey('cta'), onPressed: () => pressed++, child: const Text('Start your library'))),
+                child: LandingDepth(clock: clock, cta: ElevatedButton(key: const ValueKey('cta'), onPressed: () => pressed++, child: const Text('Get started'))),
               ),
             ),
           ),

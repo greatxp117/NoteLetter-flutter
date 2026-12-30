@@ -244,7 +244,7 @@ class Tokens {
   Color get clothNone => AppColors.clothNone;
   Color get clothDark => AppColors.clothDark;
 
-  // ── The landing's seven colors (ADR-317) ─────────────────────────────────
+  // ── The landing's eight colors (ADR-317) ─────────────────────────────────
   // Read by `site/bands.dart` alone, which makes each band's tokens from them.
   Color get siteMarigold =>
       _p(AppColors.siteMarigoldLight, AppColors.siteMarigoldDark);
@@ -283,6 +283,11 @@ class Tokens {
       _p(AppColors.sitePinkInkLight, AppColors.sitePinkInkDark);
   Color get sitePinkLine =>
       _p(AppColors.sitePinkLineLight, AppColors.sitePinkLineDark);
+  Color get sitePaper => _p(AppColors.sitePaperLight, AppColors.sitePaperDark);
+  Color get sitePaperInk =>
+      _p(AppColors.sitePaperInkLight, AppColors.sitePaperInkDark);
+  Color get sitePaperLine =>
+      _p(AppColors.sitePaperLineLight, AppColors.sitePaperLineDark);
   Color get siteMarked =>
       _p(AppColors.siteMarkedLight, AppColors.siteMarkedDark);
   Color get siteSheet => _p(AppColors.siteSheetLight, AppColors.siteSheetDark);
@@ -293,6 +298,10 @@ class Tokens {
   /// (`--site-leaf`, `--site-leaf-raised`).
   double get siteLeaf => _p(0.34, 0.94);
   double get siteLeafRaised => _p(0.60, 0.89);
+
+  /// The same of a part's tab in the landing's menu, while another part is up
+  /// (`--site-tab`).
+  double get siteTab => _p(1.0, 0.88);
 
   // ── Chrome — identical in both themes (§1.2) ─────────────────────────────
   Color get chrome => AppColors.chrome;

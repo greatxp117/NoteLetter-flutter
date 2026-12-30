@@ -1,4 +1,4 @@
-// The landing's seven colors (contracts spec/design-tokens.md §The landing's
+// The landing's eight colors (contracts spec/design-tokens.md §The landing's
 // colors, ADR-317), as this client has them: the spec's table, both themes, and
 // what a band makes of its three.
 import 'dart:io';
@@ -37,20 +37,20 @@ void main() {
     }
   });
 
-  test('and so are the marked words, the sample letter and the papers', () {
+  test('and so are the marked words, the sample letter, the papers and the tabs', () {
     final said = _spec.substring(_spec.indexOf('The rest: `--site-marked`')).split('\n\n').first;
     final [marked, sheet, ink] = _pair.allMatches(said).toList();
     final leaves = RegExp(r'(\d+)% / (\d+)%').allMatches(said).toList();
     for (final (t, k) in [(Tokens.light, 1), (Tokens.dark, 2)]) {
       expect([_hex(t.siteMarked), _hex(t.siteSheet), _hex(t.siteSheetInk)], [marked[k], sheet[k], ink[k]]);
-      expect([(t.siteLeaf * 100).round(), (t.siteLeafRaised * 100).round()], [for (final m in leaves) int.parse(m[k]!)]);
+      expect([(t.siteLeaf * 100).round(), (t.siteLeafRaised * 100).round(), (t.siteTab * 100).round()], [for (final m in leaves) int.parse(m[k]!)]);
     }
   });
 
-  test('each color is given to one band, pink first and marigold last', () {
+  test('each color is given to one band, the app\'s own paper first and marigold last', () {
     expect(landingBands.toSet(), Band.values.toSet());
     expect(landingBands, hasLength(Band.values.length));
-    expect([landingBands.first, landingBands.last], [Band.pink, Band.marigold]);
+    expect([landingBands.first, landingBands.last], [Band.paper, Band.marigold]);
   });
 
   test('its words are 4.5 to 1 on their ground, quiet ones too, and its line is 3 to 1', () {
@@ -71,7 +71,17 @@ void main() {
     }
   });
 
-  test('by day too, the phone\'s clock is light over cobalt and plum, and dark over the rest', () {
+  test('a part\'s name reads on its tab, whichever part is up', () {
+    for (final dark in [false, true]) {
+      for (final b in Band.values) {
+        final t = BandTokens.of(b, dark: dark);
+        expect(_contrast(t.fg, t.tab), greaterThanOrEqualTo(4.5), reason: '${b.name} ${dark ? 'dark' : 'light'}');
+        expect(_hex(t.tab) == _hex(t.bg), !dark, reason: b.name);
+      }
+    }
+  });
+
+  test('by day too, cobalt and plum are deep, and the rest are not', () {
     expect({for (final b in Band.values) if (BandTokens.of(b, dark: false).deep) b}, {Band.cobalt, Band.plum});
     expect(Band.values.every((b) => BandTokens.of(b, dark: true).deep), isTrue);
   });

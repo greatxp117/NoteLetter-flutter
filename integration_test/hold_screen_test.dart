@@ -510,7 +510,7 @@ Future<void> _landingPart(WidgetTester tester, String part) async {
       page.pixels + tester.getBottomLeft(find.byKey(key)).dy;
   final (at, of) = switch (part) {
     'headline' => (foot(marks.say), 1.0),
-    'reads' => (foot(marks.bands[1]), 1.0),
+    'reads' => (foot(marks.bands[2]), 1.0),
     // the foot of the answers is 48 over what the page says of them
     'ask' => (
         page.pixels +
@@ -522,7 +522,7 @@ Future<void> _landingPart(WidgetTester tester, String part) async {
       ),
     'letter' => (foot(marks.sheet), .8),
     'study' => (foot(marks.hops), .8),
-    'questions' => (foot(marks.bands[5]), .9),
+    'questions' => (foot(marks.bands[6]), .9),
     'close' => (page.maxScrollExtent + page.viewportDimension, 1.0),
     _ => throw ArgumentError('the landing has no part "$part"'),
   };

@@ -1,9 +1,9 @@
-// `/landing`, the signed-out home (ADR-317): seven bands of color, and one line of
+// `/landing`, the signed-out home (ADR-317): eight bands of color, and one line of
 // ink down all of them. Web's `LandingActual.jsx` is the reference; site furniture
 // with its own sheet, as `site_sheet.dart` records.
 //
-//   the film, and what it comes to    landing_film.dart, landing_bands.dart
-//   what NoteLetter reads · asking · the letter · Study · questions · the close
+//   the film                          landing_film.dart, on the app's own paper
+//   the headline · what NoteLetter reads · asking · the letter · Study · questions · the close
 //
 // Each band is a color of its own (`bands.dart`) and the line is another. The
 // words are in landing_copy.dart, the sample library in landing_library.dart. The
@@ -47,9 +47,7 @@ class LandingPageState extends State<LandingPage> with TickerProviderStateMixin 
   final _moved = _Moved();
   final _place = ValueNotifier<LandingPlace>((band: 0, next: false, top: true, past: false));
 
-  /// The band behind the phone's own clock, and whether the page is nearer its
-  /// foot than its top.
-  final _clock = ValueNotifier(0);
+  /// Whether the page is nearer its foot than its top.
   final _low = ValueNotifier(false);
 
   /// Where the headline's own button is out of sight, under the menu.
@@ -80,7 +78,7 @@ class LandingPageState extends State<LandingPage> with TickerProviderStateMixin 
     FocusManager.instance.removeListener(_reached);
     scroll.dispose();
     _ink?.dispose();
-    for (final n in [_moved, _place, _clock, _low]) {
+    for (final n in [_moved, _place, _low]) {
       n.dispose();
     }
     super.dispose();
@@ -169,8 +167,7 @@ class LandingPageState extends State<LandingPage> with TickerProviderStateMixin 
     final bands = ink.bands;
     if (bands.isEmpty || !scroll.hasClients) return;
     final y = scroll.offset, i = _at(bands, y);
-    _place.value = (band: i, next: bands[i].foot < y + _lp.head + landingFade, top: y < 2, past: y > _past);
-    _clock.value = _at(bands, y + _lp.safe.top / 2);
+    _place.value = (band: i, next: bands[i].foot < y + _lp.head, top: y < 2, past: y > _past);
     _low.value = y > scroll.position.maxScrollExtent / 2;
   }
 
@@ -185,7 +182,7 @@ class LandingPageState extends State<LandingPage> with TickerProviderStateMixin 
     final node = FocusManager.instance.primaryFocus, on = node?.context;
     if (!mounted || on == null || !scroll.hasClients || Scrollable.maybeOf(on)?.position != scroll.position) return;
     const clear = 12.0;
-    final at = node!.rect, over = at.top - (_lp.head + landingFade + clear), under = at.bottom - (_lp.h - _lp.safe.bottom - clear);
+    final at = node!.rect, over = at.top - (_lp.head + landingRule + clear), under = at.bottom - (_lp.h - _lp.safe.bottom - clear);
     final by = over < 0 ? over : math.max(0.0, under);
     if (by != 0) scroll.jumpTo((scroll.offset + by).clamp(0, scroll.position.maxScrollExtent));
   }
@@ -205,8 +202,8 @@ class LandingPageState extends State<LandingPage> with TickerProviderStateMixin 
     final parts = <List<Widget>>[
       [
         Padding(padding: EdgeInsets.only(top: lp.head), child: LandingFilm(lp: lp, onSignUp: _signUp)),
-        LandingSay(lp: lp, ink: ink, marks: marks, onSignUp: _signUp),
       ],
+      [LandingSay(lp: lp, ink: ink, marks: marks, onSignUp: _signUp)],
       [LandingReads(lp: lp, ink: ink, marks: marks)],
       [LandingAsk(lp: lp, ink: ink, marks: marks)],
       [LandingLetter(lp: lp, ink: ink, marks: marks)],
@@ -231,12 +228,9 @@ class LandingPageState extends State<LandingPage> with TickerProviderStateMixin 
       ]),
     );
     Color ground(int i) => BandTokens.of(landingBands[i], dark: dark).bg;
-    return ValueListenableBuilder(
-      valueListenable: _clock,
-      builder: (context, i, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-        value: KitD.statusBarOnGround(BandTokens.of(landingBands[i], dark: dark).deep ? Brightness.dark : Brightness.light),
-        child: child!,
-      ),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // the phone's own clock stands on the menu's paper, whatever part is under it
+      value: KitD.statusBarOnGround(dark ? Brightness.dark : Brightness.light),
       // a tap on the phone's clock goes to the top of what is primary
       child: PrimaryScrollController(
         controller: scroll,
