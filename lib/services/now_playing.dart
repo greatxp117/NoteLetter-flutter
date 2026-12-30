@@ -27,7 +27,7 @@ import '../pages/reader/reader_prefs.dart';
 /// The card's sentence for every way a recording fails to reach the ear
 /// (reader.md §Listen) — web's own, word for word. The player owns it now;
 /// listen_player.dart re-exports it.
-const listenLoadFailed = 'This recording could not be loaded.';
+const listenLoadFailed = 'Couldn’t load this recording.';
 
 /// Back and forward, in seconds (§45: back 15 s and forward 15 s).
 const nowPlayingSkip = 15;

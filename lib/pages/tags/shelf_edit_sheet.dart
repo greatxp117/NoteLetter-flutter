@@ -180,7 +180,7 @@ class ShelfEdit extends ChangeNotifier {
       error = e.message;
     } catch (_) {
       // Not swallowed: no envelope came back; said over the buttons.
-      error = 'The shelf could not be created right now.';
+      error = 'Couldn’t create the shelf right now.';
     }
     set(() => held.value = false);
   }
@@ -277,7 +277,7 @@ class _ShelfEditBodyState extends State<ShelfEditBody> {
     final leave = await KitConfirm.show(
       context,
       title: 'Discard your changes?',
-      body: 'This shelf stays as it was.',
+      body: 'This shelf hasn’t changed.',
       confirmLabel: 'Discard changes',
       cancelLabel: 'Keep editing',
       onConfirm: () async => null,
@@ -330,8 +330,8 @@ class _ShelfEditBodyState extends State<ShelfEditBody> {
                 child: KitTextField(
                   key: const ValueKey('shelf-edit-description'),
                   controller: edit.description,
-                  placeholder: 'What belongs here? A sentence helps '
-                      'NoteLetter recognize what to file here.',
+                  placeholder: 'What belongs here? A sentence helps NoteLetter know '
+                      'what to file here.',
                   maxLength: shelfDescriptionMax,
                   face: KitFieldFace.sans,
                   minLines: 3,

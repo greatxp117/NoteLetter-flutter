@@ -198,7 +198,7 @@ void main() {
       await open(tester);
       await tester.tap(find.text('Reorganize 1 section'));
       await tester.pumpAndSettle();
-      final consequence = find.textContaining('Split removes those sections');
+      final consequence = find.textContaining('Splitting removes those sections');
       expect(consequence, findsOneWidget);
       final style = tester.widget<Text>(consequence).style!;
       expect(style.color, Tokens.light.fgMuted,

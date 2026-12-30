@@ -258,7 +258,7 @@ void main() {
       await tester.tap(find.text('Start your library'));
       await pumpFor(tester, total: const Duration(seconds: 1));
       expect(find.byType(AuthModal), findsOneWidget);
-      expect(find.text('Begin your subscription.'), findsOneWidget);
+      expect(find.text('Create your account.'), findsOneWidget);
 
       final fields = find.descendant(
           of: find.byType(AuthModal), matching: find.byType(TextField));
@@ -2523,7 +2523,7 @@ void main() {
     expect(find.text('On the shelves'), findsOneWidget);
     expect(tester.widget<KitShelvesViewToggle>(toggle).map, isTrue);
     expect(find.byType(KitRelationshipMap), findsOneWidget);
-    expect(find.text('Tap a shelf to see what is on it.'), findsOneWidget,
+    expect(find.text('Tap a shelf to see what’s on it.'), findsOneWidget,
         reason: 'a phone has no hover; the hint names the tap');
 
     await Scrollable.ensureVisible(tester.element(canvas), alignment: 0.0);
@@ -2598,7 +2598,7 @@ void main() {
     // Again clears.
     await tester.tapAt(inRecipes);
     await pumpFor(tester, total: const Duration(milliseconds: 800));
-    expect(find.text('Tap a shelf to see what is on it.'), findsOneWidget);
+    expect(find.text('Tap a shelf to see what’s on it.'), findsOneWidget);
     // Its label selects it too.
     await tester.tap(find.byKey(Key('relmap-node-$bakingKey')));
     await pumpFor(tester, total: const Duration(milliseconds: 800));
@@ -3270,7 +3270,7 @@ void main() {
       expect(
         find.descendant(
           of: band,
-          matching: find.text('3 questions waiting — 2 new, 1 due for review', findRichText: true),
+          matching: find.text('3 questions waiting: 2 new, 1 due for review', findRichText: true),
         ),
         findsOneWidget,
       );
@@ -4201,7 +4201,7 @@ void main() {
           'error=${d.error} n=${d.documents.length} tags loading=${tg.loading} '
           'error=${tg.error} uid=${FirebaseAuth.instance.currentUser?.uid}');
       expect(mast()?.stand,
-          startsWith('Your library is empty for now. Bring in what you’ve read'),
+          startsWith('Your library is empty. Add something you’ve read'),
           reason: "Home's empty standfirst");
       await oneHead();
       expect(
@@ -4209,7 +4209,7 @@ void main() {
               of: find.byType(KitSectionHead),
               matching: find.text('Your first sources')),
           findsOneWidget);
-      expect(find.text('Your first letter is waiting on your library'),
+      expect(find.text('Add a source to get your first letter'),
           findsOneWidget);
       expect(recentHead, findsNothing,
           reason: 'an empty library draws no Recently added');
@@ -4237,7 +4237,7 @@ void main() {
       expect(find.byKey(const ValueKey('d-first-dz')), findsNothing,
           reason: 'a reading library offers no first sources');
       fresh.go('/sources');
-      await waitFor(find.textContaining('Nothing has finished reading yet.'),
+      await waitFor(find.textContaining('NoteLetter hasn’t finished reading anything yet.'),
           'the reading catalogue');
       await oneHead();
       expect(find.textContaining('One volume is being read now.'), findsOneWidget);
@@ -4546,9 +4546,9 @@ void main() {
       line = tester.widget<KitLibPeek>(find.byType(KitLibPeek));
       expect((line.title, line.meta), ('For your review', 'Nothing waiting'));
       await toggleHead();
-      expect(find.text('Nothing is waiting on you.'), findsOneWidget);
+      expect(find.text('Nothing needs you right now.'), findsOneWidget);
       debugPrint('DEVICE-RUN F-145 review empty: "${line.title} '
-          '${line.meta}"; sheet says "Nothing is waiting on you."');
+          '${line.meta}"; sheet says "Nothing needs you right now."');
       await tester.tap(find.descendant(
           of: find.byType(KitSheetAlso),
           matching: find.text('See what happened recently')));
@@ -4702,7 +4702,7 @@ void main() {
         reason: "the off caption is the switch's honest half");
     router.go('/ask');
     await pumpFor(tester, total: const Duration(seconds: 2));
-    expect(find.textContaining('Ask is off.'), findsOneWidget);
+    expect(find.textContaining('Ask is off because'), findsOneWidget);
     router.go('/reader/seed-doc-pdf-complete');
     await pumpFor(tester, total: const Duration(seconds: 4));
     await _dropHead(tester);
@@ -4817,7 +4817,7 @@ void main() {
     expect(pending, findsNothing,
         reason: 'a Sending row stood beside the record it was waiting for');
     expect(
-        find.text('Gathering the best passages from your library…',
+        find.text('Picking passages from your library…',
             skipOffstage: false),
         findsOneWidget,
         reason: 'a building letter says it is being built');
@@ -4839,7 +4839,7 @@ void main() {
     expect(patched.statusCode, 200);
     await pumpFor(tester, total: const Duration(seconds: 3));
     expect(
-        find.text('Gathering the best passages from your library…',
+        find.text('Picking passages from your library…',
             skipOffstage: false),
         findsNothing,
         reason: 'the row kept saying it was building after the letter landed');
@@ -4924,7 +4924,7 @@ void main() {
           CloudReturn('claim', claim: driveToken, provider: 'google_drive'));
       await pumpFor(tester, total: const Duration(seconds: 6));
       expect(find.text('Already Connected'), findsOneWidget);
-      await tester.tap(find.text('Choose what comes across'));
+      await tester.tap(find.text('Choose what to bring in'));
       await pumpFor(tester, total: const Duration(seconds: 6));
       expect(find.text('Google Drive, Connected'), findsOneWidget);
       // The shim's Drive fake: one folder, Docs, at the root.
@@ -6216,7 +6216,7 @@ void main() {
       expect(left, findsOneWidget,
           reason: 'the recording\'s stored three seconds are not on its card');
       expect(
-          find.textContaining('The recording itself, at your pace.'),
+          find.textContaining('The original recording'),
           findsOneWidget);
       expect(find.textContaining('Hear the source read aloud'), findsNothing);
       const said = '-0:03 left, Play';
@@ -6732,9 +6732,7 @@ void main() {
       return token;
     }
 
-    const full = 'Your library holds 100 of the Free plan’s 100 sources, '
-        'so 2 more will not fit. Remove some to add others, or ask about '
-        'upgrading.';
+    const full = 'Your library holds 100 of the Free plan\'s 100 sources, so 2 more won\'t fit. Remove some to add others, or ask about upgrading.';
     final picker = _PickerAnswer();
     ApiService.instance.httpClientAdapter = picker;
     try {

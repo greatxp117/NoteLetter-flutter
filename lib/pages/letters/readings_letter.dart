@@ -47,7 +47,7 @@ import 'delivery.dart';
 const calendarId = 'roman';
 const calendarLabel = 'Roman';
 const calendarNote =
-    'Revised Common and Anglican aren’t in the lectionary yet.';
+    'The Revised Common and Anglican calendars aren’t available yet.';
 
 /// Letters' *The readings letter* section (screens/letters.md §Composition
 /// *Letters*, column 2): a §31 head, then the card while on (its *Settings*
@@ -144,7 +144,7 @@ class ReadingsSentSection extends StatelessWidget {
     final note = n.status == 'empty'
         ? (n.errorMessage ?? 'No readings for this day')
         : n.status == 'email_failed'
-        ? (n.errorMessage ?? 'The email did not go out.')
+        ? (n.errorMessage ?? 'The email didn’t go out.')
         : (deliveryNote(
                 state: n.delivery?.state,
                 detail: n.delivery?.detail,
@@ -214,10 +214,9 @@ class _OptIn extends StatelessWidget {
             // `.rl-optin-p`: at most 54ch.
             constraints: BoxConstraints(maxWidth: 54 * KitText.ch(context, said)),
             child: Text(
-              'Each morning the day’s Mass readings arrive with the passages '
-              'from your own shelves that answer them. It comes beside your '
-              'daily letter, at its own hour — your daily letter is not '
-              'changed.',
+              'Every morning, the day’s Mass readings with related passages '
+              'from your shelves. It’s a separate letter with its own '
+              'delivery time, so your daily letter doesn’t change.',
               style: said,
             ),
           ),
@@ -288,7 +287,7 @@ class _OnCard extends StatelessWidget {
       date: n?.generatedAt == null ? null : longDate(n!.generatedAt),
       line:
           n?.liturgicalDay?.title ??
-          'No readings letter has arrived yet — the next one sends on schedule.',
+          'No readings letter yet. The next one goes out on schedule.',
       readings: [
         if (n != null)
           for (final r in n.readings)
@@ -352,13 +351,13 @@ class ReadingsLetterDocument extends StatelessWidget {
       // go. Rendered above the readings rather than instead of them.
       if (n.status == 'email_failed')
         KitLetterNone.block(
-          'This letter did not reach your inbox. ${n.errorMessage ?? ''}'
+          'This letter didn’t reach your inbox. ${n.errorMessage ?? ''}'
               .trim(),
         ),
 
       if (n.status == 'empty')
         KitLetterNone.block(
-          n.errorMessage ?? 'No readings are available for this day yet.',
+          n.errorMessage ?? 'There are no readings for this day yet.',
         )
       else
         ..._readings(context),
@@ -383,11 +382,11 @@ class ReadingsLetterDocument extends StatelessWidget {
             '${longDate(n.generatedAt)} · ${n.passagesSent ?? 0} of '
             '${kitCounted(found, 'passage')}.',
         if (n.verseSource == 'system')
-          'Matched against ${n.verseEdition ?? 'a public-domain edition'} — '
-              'add your own bible and it uses that instead.',
+          'Matched against ${n.verseEdition ?? 'a public-domain edition'}. '
+          'Add your own Bible and NoteLetter will use that instead.',
         if (n.verseSource == 'none')
-          'Matched on the citations alone — no verse text was available for '
-              'this day.',
+          'Matched on the citations alone, because there was no verse text '
+          'for this day.',
       ].join(' '),
       children: kitLetterFlow(body),
     );
@@ -412,11 +411,11 @@ class ReadingsLetterDocument extends StatelessWidget {
         body.add(
           KitLetterNone.block(
             r.parsed
-                ? 'Nothing on your shelves answers this reading yet.'
+                ? 'Nothing on your shelves matches this reading yet.'
                 // A citation that did not parse says so, rather than showing
                 // an empty result — which would read as an empty library.
-                : 'This citation could not be read, so nothing was matched '
-                      'against it.',
+                : 'Couldn’t read this citation, so nothing was matched to '
+                    'it.',
           ),
         );
         continue;

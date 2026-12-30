@@ -167,11 +167,11 @@ void main() {
       ApiService.instance.httpClientAdapter = _Server(const {});
       CloudReturn.session = (_) async => fail('no link, no session');
       expect(await CloudNotifier().connect('google_drive'),
-          'The sign-in link did not come back. Try connecting again.');
+          'The sign-in link didn’t come back. Try connecting again.');
       expect(await CloudNotifier().connect('google_drive', again: true),
-          'The sign-in link did not come back. Try reconnecting.');
+          'The sign-in link didn’t come back. Try reconnecting.');
       expect(await OrgNotifier().enableOrganization('google_drive'),
-          'The sign-in link did not come back. Try connecting again.');
+          'The sign-in link didn’t come back. Try connecting again.');
     });
 
     test('a cancelled session parked nothing and says nothing', () async {
@@ -276,8 +276,7 @@ void main() {
       expect(routerPath(router), '/connect/google_drive');
       expect(find.text('Already Connected'), findsOneWidget);
       expect(
-          find.text('This Google Drive account was connected already. Your '
-              'sign-in was refreshed, and nothing else changed.'),
+          find.text('This Google Drive account was already connected. Your sign-in was refreshed, and nothing else changed.'),
           findsOneWidget);
       expect(find.text('no sync folders · auto-sync off'), findsOneWidget);
       expect(cloud.opened, isEmpty,
@@ -295,7 +294,7 @@ void main() {
       await settle(tester);
       expect(find.text('Not Connected'), findsOneWidget);
       expect(find.byType(KitFailureBlock), findsOneWidget);
-      expect(find.text('The connection was not finished.'), findsOneWidget);
+      expect(find.text('The connection didn’t finish.'), findsOneWidget);
       expect(find.text(refused['error'] as String), findsOneWidget);
       expect(find.text('Connect Google Drive again'), findsOneWidget);
       expect(find.text('Google Drive, Connected'), findsNothing);
@@ -334,8 +333,7 @@ void main() {
       await settle(tester);
       expect(find.text('Nothing Was Shared'), findsOneWidget);
       expect(
-          find.text('You declined access in the Google Drive window, so '
-              'nothing came across. Your library is exactly as you left it.'),
+          find.text('You declined access in the Google Drive window, so nothing was connected. Your library hasn’t changed.'),
           findsOneWidget);
       expect(find.text('error: access_denied'), findsOneWidget);
       expect(find.text('Try Google Drive again'), findsOneWidget);

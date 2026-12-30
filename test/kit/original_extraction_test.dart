@@ -96,9 +96,7 @@ void main() {
         }),
         chunks: _chunks);
     expect(
-        _says('This source came from a link — there is no uploaded file. '
-            'Here is the source itself, and below it the page as NoteLetter '
-            'captured it.'),
+        _says('This source came from a link, so there’s no uploaded file. The source is here, with the page as NoteLetter saved it below.'),
         findsOneWidget);
     expect(find.text('The page as we captured it'), findsOneWidget);
     expect(_says('The first paragraph we read.'), findsOneWidget);
@@ -114,8 +112,7 @@ void main() {
     await _pump(tester, _doc({'type': 'pdf', 'gcs_path': 'u1/d1/a.pdf'}),
         chunks: _chunks);
     expect(
-        _says('The source exactly as it arrived. NoteLetter keeps the '
-            'original file alongside the text it extracted.'),
+        _says('The original, exactly as you added it. NoteLetter keeps the file alongside the text it read.'),
         findsOneWidget);
     expect(find.text('The document as we read it'), findsOneWidget);
     expect(_says('The first paragraph we read.'), findsOneWidget);
@@ -137,12 +134,10 @@ void main() {
     expect(raw, findsOneWidget);
     expect(find.text('9 words'), findsOneWidget);
     // Collapsed: the stored text is not drawn until it is opened.
-    expect(_says('The text of the resolved article, exactly as it was '
-        'extracted and stored.'), findsNothing);
+    expect(_says('The text of the article, as NoteLetter saved it.'), findsNothing);
     await tester.tap(raw);
     await tester.pump();
-    expect(_says('The text of the resolved article, exactly as it was '
-        'extracted and stored.'), findsOneWidget);
+    expect(_says('The text of the article, as NoteLetter saved it.'), findsOneWidget);
   });
 
   testWidgets('a video link: the provider\'s poster in place of the embed',
@@ -216,8 +211,7 @@ void main() {
       OriginalPanel.fetchOriginal = (_) async => throw Exception('403');
       await _pump(tester, recipe(), chunks: _chunks);
       expect(
-          _says('The full original text couldn’t be loaded here — open it '
-              'with the link below.'),
+          _says('Couldn’t load the full original text here. Use the link below to open it.'),
           findsOneWidget);
       expect(find.text('Full original text'), findsOneWidget);
     });
@@ -226,8 +220,7 @@ void main() {
     // the recipe" is the fetched text or says where it is — never the
     // recipe's own chunks, which are the distillation itself.
     const loading = 'Loading the full original text…';
-    const refused = 'The full original text couldn’t be loaded here — open '
-        'it with the link below.';
+    const refused = 'Couldn’t load the full original text here. Use the link below to open it.';
 
     for (final (shape, extra) in <(String, Map<String, dynamic>)>[
       ('a link', const {}),

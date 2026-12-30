@@ -91,7 +91,7 @@ class _LetterPreviewPaneState extends State<LetterPreviewPane> {
       if (!mounted) return;
       setState(
         () => _copyError =
-            'The letter could not be copied — ${describeSdkError(e)}',
+            'Couldn’t copy the letter: ${describeSdkError(e)}',
       );
     }
   }
@@ -113,7 +113,7 @@ class _LetterPreviewPaneState extends State<LetterPreviewPane> {
         if (widget.error != null)
           // It names no day (ADR-132): the record it could not read has none.
           KitFailureInline(
-            'Your latest letter could not be read — ${widget.error}',
+            'Couldn’t load your latest letter: ${widget.error}',
           ),
         if (n != null)
           KitDSlot(
@@ -128,7 +128,7 @@ class _LetterPreviewPaneState extends State<LetterPreviewPane> {
           )
         else if (widget.loaded && widget.error == null)
           // `.letter-none`: a sentence, never a letter-shaped placeholder.
-          const KitDLetterNone('No letter has been built yet.'),
+          const KitDLetterNone('No letters yet.'),
         KitDLetterActions(
           figures: n == null ? null : letterFigures(n),
           actions: KitActionFlow(

@@ -152,7 +152,7 @@ void main() {
       expect(find.textContaining('could not be read'), findsNothing);
       expect(find.byType(KitFailureInline), findsNothing);
       // The library is READY (its source is complete): nothing is "being read".
-      expect(_stand(tester), 'No letter has been built yet.');
+      expect(_stand(tester), 'No letters yet.');
     });
 
     testWidgets('no letter, the first sources still being read, delivery off: '
@@ -166,7 +166,7 @@ void main() {
         _inCard(find.text('Your first letter is being written')),
         findsOneWidget,
       );
-      expect(_stand(tester), 'Your library is being read.');
+      expect(_stand(tester), 'NoteLetter is reading your library.');
       expect(find.textContaining('Tomorrow'), findsNothing);
       expect(
         _inCard(find.textContaining('Scheduled delivery is off')),
@@ -185,8 +185,7 @@ void main() {
       );
       expect(
         _stand(tester),
-        'Today’s letter, “The long view,” is ready — three passages from your '
-        'library.',
+        'Today’s letter, “The long view,” is ready (three passages from your library).',
       );
     });
 
@@ -205,8 +204,7 @@ void main() {
       expect(_inCard(find.textContaining('This morning')), findsOneWidget);
       expect(
         _stand(tester),
-        'Today’s letter, “The long view,” is ready — one passage from your '
-        'library.',
+        'Today’s letter, “The long view,” is ready (one passage from your library).',
       );
     });
 
@@ -220,8 +218,7 @@ void main() {
         );
         expect(
           _stand(tester),
-          'Your latest letter, “The long view,” is from Tuesday, September 22 — '
-          'three passages from your library.',
+          'Your latest letter, “The long view,” is from Tuesday, September 22 (three passages from your library).',
         );
         expect(find.textContaining('This morning'), findsNothing);
         expect(_inCard(find.textContaining('This morning')), findsNothing);
@@ -306,9 +303,9 @@ void main() {
       tester,
     ) async {
       await _pump(tester, const [], fail: true);
-      expect(_stand(tester), 'Your latest letter could not be read.');
+      expect(_stand(tester), 'Couldn’t load your latest letter.');
       expect(
-        _inCard(find.text('The letter could not be read')),
+        _inCard(find.text('Couldn’t load the letter')),
         findsOneWidget,
       );
       expect(_inCard(find.byType(KitFailureInline)), findsOneWidget);

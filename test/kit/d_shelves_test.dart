@@ -144,8 +144,7 @@ class _Settings extends SettingsNotifier {
 
 /// The shelf map's standfirst, naming [gesture] (Hover or Tap).
 String _mapStand(String gesture) =>
-    'Every shelf as a place, its volumes the dots inside it. A volume on two '
-    'shelves sits between them. $gesture a shelf to see what is on it.';
+    'Every shelf on a map, with its volumes as dots. A volume on two shelves sits between them. $gesture a shelf to see what’s on it.';
 
 Future<void> _pump(
   WidgetTester tester,
@@ -245,8 +244,7 @@ void main() {
             findsOneWidget);
         expect(find.text('Shelves'), findsOneWidget);
         expect(
-            find.text('Group your volumes by subject, project, or year — each '
-                'shelf can feed your letter on its own. 4 volumes, shelved.'),
+            find.text('Group your volumes by subject, project, or year. Each shelf can feed your letter on its own. 4 volumes, shelved.'),
             findsOneWidget);
         expect(KitPageTools.instance.action?.label, 'New shelf');
         expect(KitPageTools.instance.action?.short, 'New shelf');
@@ -343,9 +341,9 @@ void main() {
           reads: _Reads(tagsError: 'Missing or insufficient permissions.'));
       // The shelves read alone was refused: it is the read named (kit §14.3,
       // F-206), never the library the documents read answered.
-      expect(find.textContaining('Your shelves could not be read — '),
+      expect(find.textContaining('Couldn’t load your shelves: '),
           findsOneWidget);
-      expect(find.textContaining('Your library could not be read'),
+      expect(find.textContaining('Couldn’t load your library'),
           findsNothing);
       expect(find.text('No shelves yet'), findsNothing);
       expect(find.text('The shelves · — shelves · — volumes'),
@@ -578,7 +576,7 @@ void main() {
             findsNothing);
         final hint =
             tester.widget<Text>(find.byKey(const Key('relmap-help'))).data!;
-        expect(hint, startsWith('$says a shelf to see what is on it'));
+        expect(hint, startsWith('${says == 'Hover' ? 'Hover over' : says} a shelf to see what’s on it'));
         await pointer?.removePointer();
       });
     }
@@ -725,8 +723,7 @@ void main() {
       await _pump(tester, const ShelfMapPage(), height: 1600);
       await settle(tester);
       expect(
-          find.text('The shelves are drawn by size — their meaning could not '
-              'be read.'),
+          find.text('The shelves are arranged by size, because NoteLetter couldn’t load what they’re about.'),
           findsOneWidget);
       expect(find.text('The shelf map could not be computed.'),
           findsOneWidget);
@@ -831,14 +828,14 @@ void main() {
       expect(refusedRead('a', null), LibraryRead.documents);
       expect(refusedRead('a', 'b'), LibraryRead.documents);
       expect(refusedRead(null, 'b'), LibraryRead.shelves);
-      expect(libraryReadLine(null, 'b', 'Your sources could not be read'),
-          'Your shelves could not be read — b');
-      expect(libraryReadLine('a', 'b', 'Your sources could not be read'),
-          'Your sources could not be read — a');
-      expect(libraryReadSentence(null, 'b', 'Your sources could not be read.'),
-          'Your shelves could not be read.');
-      expect(libraryReadSentence('a', null, 'Your sources could not be read.'),
-          'Your sources could not be read.');
+      expect(libraryReadLine(null, 'b', 'Couldn’t load your sources'),
+          'Couldn’t load your shelves: b');
+      expect(libraryReadLine('a', 'b', 'Couldn’t load your sources'),
+          'Couldn’t load your sources: a');
+      expect(libraryReadSentence(null, 'b', 'Couldn’t load your sources.'),
+          'Couldn’t load your shelves.');
+      expect(libraryReadSentence('a', null, 'Couldn’t load your sources.'),
+          'Couldn’t load your sources.');
       expect(libraryReadLine(null, null, 'x'), isNull);
     });
 
@@ -846,7 +843,7 @@ void main() {
         (tester) async {
       await _pump(tester, const ShelvesPage(),
           reads: _Reads(docsError: StateError(denied)));
-      expect(find.textContaining('Your library could not be read — '),
+      expect(find.textContaining('Couldn’t load your library: '),
           findsOneWidget);
       expect(find.textContaining('Your shelves could not be read'),
           findsNothing);
@@ -857,7 +854,7 @@ void main() {
       await _pump(tester, const ShelfPage(shelfId: 'cook'),
           reads: _Reads(docsError: StateError(denied)));
       expect(find.text('Recipes'), findsWidgets);
-      expect(find.textContaining('Your sources could not be read — '),
+      expect(find.textContaining('Couldn’t load your sources: '),
           findsOneWidget);
       expect(find.textContaining('This shelf could not be read'),
           findsNothing);
@@ -867,17 +864,16 @@ void main() {
         'shelves line', (tester) async {
       await _pump(tester, const ShelfPage(shelfId: 'cook'),
           reads: _Reads(tagsError: StateError(denied), tagsLater: true));
-      expect(find.textContaining('Your shelves could not be read — '),
+      expect(find.textContaining('Couldn’t load your shelves: '),
           findsOneWidget);
       expect(find.textContaining('This shelf could not be read'),
           findsNothing);
     });
 
-    testWidgets('a shelf, the shelves read refused before: Shelf, and This '
-        'shelf could not be read.', (tester) async {
+    testWidgets('a shelf, the shelves read refused before: Shelf, and Couldn’t load this shelf.', (tester) async {
       await _pump(tester, const ShelfPage(shelfId: 'cook'),
           reads: _Reads(tagsError: StateError(denied)));
-      expect(find.text('This shelf could not be read.'), findsOneWidget);
+      expect(find.text('Couldn’t load this shelf.'), findsOneWidget);
       expect(find.text('Shelf Not Found'), findsNothing);
     });
 
@@ -886,7 +882,7 @@ void main() {
       await _pump(tester, const ShelfPage(shelfId: 'gone'),
           reads: _Reads(docsError: StateError(denied)));
       expect(find.text('Shelf Not Found'), findsOneWidget);
-      expect(find.text('This shelf could not be read.'), findsNothing);
+      expect(find.text('Couldn’t load this shelf.'), findsNothing);
     });
 
     testWidgets('a shelf, the documents read refused and the shelves read '
@@ -903,8 +899,8 @@ void main() {
     ) async {
       await _pump(tester, const ShelfMapPage(),
           height: 1600, reads: _Reads(docsError: StateError(denied)));
-      expect(find.text('Your sources could not be read.'), findsOneWidget);
-      expect(find.text('Your shelves could not be read.'), findsNothing);
+      expect(find.text('Couldn’t load your sources.'), findsOneWidget);
+      expect(find.text('Couldn’t load your shelves.'), findsNothing);
     });
 
     testWidgets('the map, the shelves read refused: the shelves', (
@@ -912,8 +908,8 @@ void main() {
     ) async {
       await _pump(tester, const ShelfMapPage(),
           height: 1600, reads: _Reads(tagsError: StateError(denied)));
-      expect(find.text('Your shelves could not be read.'), findsOneWidget);
-      expect(find.text('Your sources could not be read.'), findsNothing);
+      expect(find.text('Couldn’t load your shelves.'), findsOneWidget);
+      expect(find.text('Couldn’t load your sources.'), findsNothing);
     });
 
   });

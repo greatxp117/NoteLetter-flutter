@@ -183,7 +183,7 @@ class _ShelvesPageState extends State<ShelvesPage> {
           '${known ? kitCounted(totalVols, 'volume') : '— volumes'}',
       title: 'Shelves',
       stand:
-          'Group your volumes by subject, project, or year — each shelf can '
+          'Group your volumes by subject, project, or year. Each shelf can '
           'feed your letter on its own.$volsShelved',
       // §27 item 2 (5.107.0, ADR-300): the way to the map, quieter than the
       // action; from 1024 down the column's toggle is the way.
@@ -219,7 +219,7 @@ class _ShelvesPageState extends State<ShelvesPage> {
                 const KitSectionHead('On the shelves', flushTop: true),
                 // Named for the read that was refused (kit §14.3, F-206).
                 KitFailureInline(libraryReadLine(docs.error, tags.error,
-                    'Your library could not be read')!),
+                    'Couldn’t load your library')!),
               ],
             )
           : bare
@@ -227,8 +227,8 @@ class _ShelvesPageState extends State<ShelvesPage> {
               icon: Icons.shelves,
               title: 'No shelves yet',
               standfirst:
-                  'A shelf groups volumes by subject, project or year, and '
-                  'each one can feed your letter on its own.',
+                  'A shelf groups volumes by subject, project, or year. Each '
+                  'one can feed your letter on its own.',
               suggestions: [
                 KitSuggestion(
                   icon: Icons.add,

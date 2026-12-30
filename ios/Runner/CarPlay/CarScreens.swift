@@ -200,7 +200,7 @@ final class CarScreens: NSObject, CPNowPlayingTemplateObserver {
 
   private func send(_ method: String, _ argument: Any? = nil, then: ((Bool) -> Void)? = nil) {
     guard let ask else {
-      say("NoteLetter could not do that.")
+      say("NoteLetter couldn’t do that.")
       then?(false)
       return
     }
@@ -209,7 +209,7 @@ final class CarScreens: NSObject, CPNowPlayingTemplateObserver {
         self?.say(sentence)
         then?(false)
       } else if answer is FlutterError || (answer as AnyObject?) === FlutterMethodNotImplemented {
-        self?.say("NoteLetter could not do that.")
+        self?.say("NoteLetter couldn’t do that.")
         then?(false)
       } else {
         then?(true)

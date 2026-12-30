@@ -66,13 +66,13 @@ String? deliveryNote({
 }) {
   if (state == 'deferred') {
     final n = attempts > 0 ? ' ($attempts attempts so far)' : '';
-    return 'The receiving mail server is asking us to slow down$n. It is '
-        'still being retried.';
+    return 'The receiving mail server asked us to slow down$n. We’re still '
+        'trying.';
   }
   if (state == 'bounced' || state == 'dropped' || state == 'spam') {
     return (detail != null && detail.isNotEmpty)
         ? detail
-        : 'The receiving mail server refused this message.';
+        : 'The receiving mail server refused this email.';
   }
   return null;
 }

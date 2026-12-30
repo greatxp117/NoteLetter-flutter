@@ -102,7 +102,7 @@ void main() {
               onSend: () {}));
       expect(find.byType(LetterHost), findsOneWidget);
       expect(find.text('3 passages · ~3 min read'), findsOneWidget);
-      expect(find.text('No letter has been built yet.'), findsNothing);
+      expect(find.text('No letters yet.'), findsNothing);
     });
 
     testWidgets('none built says so, draws no figure, and Copy is disabled',
@@ -115,7 +115,7 @@ void main() {
               error: null,
               sending: false,
               onSend: null));
-      expect(find.text('No letter has been built yet.'), findsOneWidget);
+      expect(find.text('No letters yet.'), findsOneWidget);
       expect(find.byType(LetterHost), findsNothing);
       expect(find.textContaining('Passages'), findsNothing);
       final copy = tester.widget<KitButton>(
@@ -136,9 +136,9 @@ void main() {
       // It names no day (ADR-132; web D's sentence).
       expect(
           find.text(
-              'Your latest letter could not be read — You appear to be offline.'),
+              'Couldn’t load your latest letter: You appear to be offline.'),
           findsOneWidget);
-      expect(find.text('No letter has been built yet.'), findsNothing);
+      expect(find.text('No letters yet.'), findsNothing);
     });
 
     testWidgets('Copy copies that record and says it did', (tester) async {
@@ -170,7 +170,7 @@ void main() {
               copy: (_) async => throw Exception('clipboard refused')));
       await tester.tap(find.text('Copy'));
       await tester.pump();
-      expect(find.textContaining('The letter could not be copied — '),
+      expect(find.textContaining('Couldn’t copy the letter: '),
           findsOneWidget);
       expect(find.text('Copied'), findsNothing);
     });

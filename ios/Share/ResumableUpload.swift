@@ -123,10 +123,10 @@ enum ResumableUpload {
         let (_, res) = try await session.data(for: req)
         let http = res as? HTTPURLResponse
         guard let status = http?.statusCode, status == 200 || status == 201 else {
-            throw failure("Upload could not start: HTTP \(http?.statusCode ?? 0)", url, http?.statusCode)
+            throw failure("Couldn’t start the upload: HTTP \(http?.statusCode ?? 0)", url, http?.statusCode)
         }
         guard let location = http?.value(forHTTPHeaderField: "Location"), let uri = URL(string: location) else {
-            throw failure("Upload could not start: the storage session returned no Location.", url, status)
+            throw failure("Couldn’t start the upload: the server didn’t return an address.", url, status)
         }
         return uri
     }
@@ -142,7 +142,7 @@ enum ResumableUpload {
         case 200, 201: return total
         case 308: return nextOffset(fromRange: http?.value(forHTTPHeaderField: "Range")) ?? 0
         default:
-            throw failure("Upload could not resume: HTTP \(http?.statusCode ?? 0)", uri, http?.statusCode)
+            throw failure("Couldn’t resume the upload: HTTP \(http?.statusCode ?? 0)", uri, http?.statusCode)
         }
     }
 

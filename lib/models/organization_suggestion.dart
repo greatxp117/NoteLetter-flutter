@@ -79,8 +79,8 @@ class OrganizationSuggestion {
   /// What approving a `readme` card does, said on the card (4.92.0,
   /// ADR-126 §3): the charter changes, and nothing at the provider does.
   String get adoptionNote =>
-      'Approving makes your README this folder’s charter — nothing in '
-      '${_providerNames[provider] ?? 'your storage'} is changed.';
+      'If you approve, your README becomes this folder’s charter. Nothing in '
+      '${_providerNames[provider] ?? 'your storage'} changes.';
 
   static const _providerNames = {
     'google_drive': 'Google Drive',
@@ -92,7 +92,7 @@ class OrganizationSuggestion {
   /// The one line an approval this session made is followed under — the card
   /// is gone from the queue by then (it reads `pending` only).
   String get outcomeTitle => type == 'readme'
-      ? 'Adopt README edits as the charter'
+      ? 'Use your README edits as the charter'
       : detail.isNotEmpty
           ? detail
           : 'Suggestion';

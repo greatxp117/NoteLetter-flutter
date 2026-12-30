@@ -100,9 +100,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(KitConfirm), findsOneWidget);
     expect(find.text('Discard your custom style?'), findsOneWidget);
-    expect(find.textContaining('Your summary style, as written'), findsOneWidget,
+    expect(find.textContaining('Your style is deleted'), findsOneWidget,
         reason: 'names what is lost');
-    expect(find.text('Summaries already written keep their text.'),
+    expect(find.text('Existing summaries don’t change.'),
         findsOneWidget,
         reason: 'and what is not');
     expect(api.sent, isEmpty, reason: 'nothing is sent before the answer');

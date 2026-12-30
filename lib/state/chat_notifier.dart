@@ -338,7 +338,7 @@ class ChatNotifier extends ChangeNotifier with AccountBound {
       // The server's sentence, verbatim (§14.2).
       _fail(id, e.message);
     } catch (_) {
-      _fail(id, 'Could not reach your library. Check your connection.');
+      _fail(id, 'Couldn’t reach your library. Check your connection.');
     } finally {
       _entryBusyId = null;
       notifyListeners();
@@ -376,7 +376,7 @@ class ChatNotifier extends ChangeNotifier with AccountBound {
     } on ApiException catch (e) {
       return e.message;
     } catch (_) {
-      return 'Could not reach your library. Check your connection.';
+      return 'Couldn’t reach your library. Check your connection.';
     } finally {
       _entryBusyId = null;
       notifyListeners();
@@ -450,7 +450,7 @@ class ChatNotifier extends ChangeNotifier with AccountBound {
       refuse(e.message);
       return null;
     } catch (_) {
-      refuse('Could not reach your library. Check your connection.');
+      refuse('Couldn’t reach your library. Check your connection.');
       return null;
     }
 

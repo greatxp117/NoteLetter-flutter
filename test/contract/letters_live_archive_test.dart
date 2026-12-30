@@ -69,7 +69,7 @@ void main() {
     await lettersFrames(tester);
     expect(_row('n2'), findsOneWidget,
         reason: 'the build lands on its own, generating');
-    expect(find.text('Gathering the best passages from your library…'),
+    expect(find.text('Picking passages from your library…'),
         findsOneWidget);
   }, timeout: _t);
 
@@ -129,7 +129,7 @@ void main() {
     expect(sender.pendingSends, isEmpty);
     sender.age(now: DateTime.now().add(const Duration(minutes: 6)));
     await lettersFrames(tester);
-    expect(find.text('The letter did not start.'), findsNothing,
+    expect(find.text('The letter didn’t start.'), findsNothing,
         reason: 'a letter that exists never reads as one that did not start');
   }, timeout: _t);
 
@@ -187,7 +187,7 @@ void main() {
     sender.age(now: DateTime.now().add(const Duration(minutes: 6)));
     await lettersFrames(tester);
     expect(_pendingRow(), findsNothing);
-    expect(find.text('The letter did not start.'), findsOneWidget);
+    expect(find.text('The letter didn’t start.'), findsOneWidget);
     // A month under the failure keeps its margin (web's `.hx-sh+.dp-lgroup`
     // zeroes it only straight under the section head).
     final month = tester.widget<KitLetterMonthHead>(
@@ -199,7 +199,7 @@ void main() {
     await tester.tap(retry);
     await lettersFrames(tester);
     expect(sender.sends, 2);
-    expect(find.text('The letter did not start.'), findsNothing);
+    expect(find.text('The letter didn’t start.'), findsNothing);
     expect(_pendingRow(), findsOneWidget, reason: 'a fresh send is on its way');
   }, timeout: _t);
 }

@@ -317,7 +317,7 @@ class KitShelvesRead extends InheritedWidget {
     final r = of(context);
     return r.read == ShelvesRead.failed
         ? shelvesReadLine(r.error ??
-            'This could not be read right now. Please try again.')
+            'Couldn’t load this right now. Please try again.')
         : null;
   }
 
@@ -357,12 +357,12 @@ class KitAddShelves extends StatelessWidget {
     this.fillPhone = false,
   });
 
-  static const sentence = 'Optional. NoteLetter still adds its own as it reads.';
+  static const sentence = 'Optional. NoteLetter adds others as it reads.';
 
   /// What the four endpoints take (`_CHOSEN_SHELVES_MAX`). An eleventh is held
   /// here rather than refused there, and [sentenceFull] says why.
   static const max = 10;
-  static const sentenceFull = 'Ten is the most one add can carry.';
+  static const sentenceFull = 'You can choose up to ten.';
 
   /// §20.1's subtitle for the form the create row opens.
   static const createSubtitle = 'It goes on what you add next.';
@@ -431,7 +431,7 @@ class KitAddPriority extends StatelessWidget {
   const KitAddPriority({super.key, required this.chosen, this.disabled = false});
 
   static const sentence =
-      'How much it weighs in search and your letters — a nudge, not a guarantee.';
+      'How much it counts in search and your letters. It’s only a nudge.';
   static const pinTitle = 'Pin for the next letter';
   static const pinSub = 'Jumps the queue, ahead of older passages.';
 

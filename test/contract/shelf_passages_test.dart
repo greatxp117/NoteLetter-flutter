@@ -252,7 +252,7 @@ void main() {
       await open(tester, error: Exception('refused'));
       expect(find.text('Passages from other sources'), findsOneWidget);
       expect(
-          find.textContaining('Passages from other sources could not be read — '),
+          find.textContaining('Couldn’t load passages from other sources: '),
           findsOneWidget);
       expect(find.byType(KitEchoRow), findsNothing);
     });

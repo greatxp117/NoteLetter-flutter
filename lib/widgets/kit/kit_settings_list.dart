@@ -330,7 +330,7 @@ class KitSetAccountCard extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
                       child: Text(
-                        'Plan, account and sign out',
+                        'Plan, account, and sign out',
                         style: _sans(13, height: 18 / 13, color: t.fgSubtle),
                       ),
                     ),

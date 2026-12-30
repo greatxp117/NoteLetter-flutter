@@ -522,7 +522,7 @@ void main() {
         child: KitReaderFinish(
           label: 'Mark finished',
           note: 'Reaching the end marks this for you.',
-          error: 'That did not save. Try again.',
+          error: 'That didn’t save. Try again.',
           onPressed: () => pressed++,
         ),
       ),

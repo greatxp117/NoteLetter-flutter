@@ -81,7 +81,7 @@ void main() {
       expect(find.text('mm/dd/yyyy'), findsOneWidget,
           reason: 'a topic with no date says so in the field');
       expect(find.text('A paper I hand in'), findsOneWidget);
-      expect(find.textContaining('Thanksgiving · 2026-01-15 — a week that teaches nothing'),
+      expect(find.textContaining('Thanksgiving · 2026-01-15 — a week with no material'),
           findsOneWidget);
       await tester.enterText(find.byType(TextField).at(1), '  ');
       await tester.pump();
@@ -100,7 +100,7 @@ void main() {
         (tester) async {
       final sent = await mount(tester,
           proposal: const {'units': [], 'assessments': [], 'skipped': [], 'notes': 'A photograph.'});
-      expect(find.textContaining('Nothing usable could be read'), findsOneWidget);
+      expect(find.textContaining('Couldn’t find anything usable'), findsOneWidget);
       expect(find.textContaining('A photograph.'), findsOneWidget);
       await tester.tap(find.text('Apply this plan'));
       await tester.pump();
@@ -129,13 +129,13 @@ void main() {
     // "Failed: {error}. Nothing below…", and the worker's error is a sentence
     // that ends in its own full stop — "…not saved.. Nothing below". Web
     // (ReorganizeSheet.jsx) says the note, then the worker's sentence as §14's
-    // failure line, verbatim, or "The reorganization did not complete."
+    // failure line, verbatim, or "The reorganization didn’t finish."
     for (final (error, line) in [
       (
         'The file “Kitchen.md” was written, but its document was not saved.',
         'The file “Kitchen.md” was written, but its document was not saved.',
       ),
-      (null, 'The reorganization did not complete.'),
+      (null, 'The reorganization didn’t finish.'),
     ]) {
       testWidgets('a failed plan: the note, then the worker\'s sentence as its '
           'failure line (${error == null ? 'none' : 'a sentence'})',
@@ -202,7 +202,7 @@ void main() {
             apply: (ops) async {
               applied.add(ops);
               throw const ApiException(409,
-                  'This document changed after the plan was made — analyze it again.',
+                  'This document changed after the plan was made. Analyze it again.',
                   errorCode: 'STALE');
             },
             rerun: () async => reran++,
@@ -217,7 +217,7 @@ void main() {
         await tester.pumpAndSettle();
       }
       expect(applied.single.single['section_id'], 's1');
-      expect(find.textContaining('analyze it again'), findsOneWidget);
+      expect(find.textContaining('Analyze it again'), findsOneWidget);
       await tester.tap(find.text('Run again'));
       await tester.pumpAndSettle();
       expect(reran, 1);

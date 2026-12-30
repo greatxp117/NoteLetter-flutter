@@ -438,7 +438,7 @@ class KitPurposeBand extends StatelessWidget {
   @override
   Widget build(BuildContext context) => KitOfferBand(
     glyph: KitQuill(size: 17, color: Tokens.of(context).seal),
-    eyebrow: 'Your librarian',
+    eyebrow: 'Your letter’s purpose',
     title: 'What are you reading toward?',
     line: const TextSpan(
       text:
@@ -553,7 +553,7 @@ class KitEditionLetter extends StatelessWidget {
       return KitLetterCompact(
         cardKey: const ValueKey('ed-letter'),
         state: KitLatestState.refused,
-        noneTitle: 'The letter could not be read',
+        noneTitle: 'Couldn’t load the letter',
         failure: KitFailureInline(read.error!),
         settingsLabel: 'Go to Letters',
         settingsIcon: Icons.mail_outline,
@@ -582,31 +582,31 @@ class KitEditionLetter extends StatelessWidget {
       String? deck;
       if (off) {
         deck =
-            'Scheduled delivery is off. Turn it on in Letter settings and '
-            'the first letter follows its schedule.';
+            'Scheduled delivery is off. Turn it on in Letter settings to '
+            'start getting letters.';
       } else if (first) {
         deck =
-            'Add a source, and the first letter arrives '
-            '${next != null ? kitNextInSentence(next) : 'the next morning'}, drawn '
-            'from whatever is indexed by then.';
+            'Add a source, and your first letter arrives '
+            '${next != null ? kitNextInSentence(next) : 'the next morning'}, '
+            'made from whatever has been read by then.';
       } else if (libState == KitLibState.reading) {
         deck =
-            'Your library is being read. ${next != null ? 'The first '
-                      'letter arrives ${kitNextInSentence(next)}, drawn from what’s '
-                      'indexed by then.' : 'Tomorrow’s letter will draw from '
-                      'what’s indexed so far.'}';
+            'NoteLetter is reading your library. '
+            '${next != null ? 'Your first letter arrives ${kitNextInSentence(next)}, made '
+                'from whatever has been read by then.' : 'Tomorrow’s letter will use what’s been read so '
+                          'far.'}';
       } else if (libState == KitLibState.ready && next != null) {
         deck =
-            'The first letter arrives ${kitNextInSentence(next)}, drawn from '
-            'what’s indexed by then.';
+            'Your first letter arrives ${kitNextInSentence(next)}, made from '
+            'whatever has been read by then.';
       }
       return KitLetterCompact(
         cardKey: const ValueKey('ed-letter'),
         state: KitLatestState.none,
         noneTitle: !known
-            ? 'No letter has been built yet'
+            ? 'No letter yet'
             : first
-            ? 'Your first letter is waiting on your library'
+            ? 'Add a source to get your first letter'
             : 'Your first letter is being written',
         noneDeck: deck ?? '',
         settingsLabel: 'Letter settings',
@@ -709,7 +709,7 @@ class KitDeskLedger extends StatelessWidget {
     required this.rows,
     this.quiet = false,
     this.label = 'On your desk',
-    this.quietText = 'Nothing is waiting on you. The library is quiet.',
+    this.quietText = 'You’re all caught up.',
     this.loading = false,
     this.wide = false,
   });
@@ -1160,7 +1160,7 @@ class KitRecentlyAdded extends StatelessWidget {
         ? const <Document>[]
         : incoming.take(6).toList();
     final failed =
-        libraryReadLine(docsError, tagsError, 'Your library could not be read');
+        libraryReadLine(docsError, tagsError, 'Couldn’t load your library');
     final String? meta = !loaded || failed != null
         ? null
         : (items.isNotEmpty || reading.isEmpty)
@@ -1184,7 +1184,7 @@ class KitRecentlyAdded extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [for (final v in reading) KitRegisterRow(doc: v)],
             )
-          : const KitDNone('Nothing has finished reading yet.');
+          : const KitDNone('NoteLetter hasn’t finished reading anything yet.');
     } else if (grid) {
       body = KitCoverStrip(
         items: model.complete.take(12).toList(),
@@ -1270,7 +1270,7 @@ class KitFirstSources extends StatelessWidget {
               key: const ValueKey('d-first-dz'),
               icon: KitUploadGlyph.icon,
               title: 'Drop files to begin',
-              sub: 'or tap to browse — PDF, EPUB, Word, slides, Markdown, '
+              sub: 'or tap to browse: PDF, EPUB, Word, slides, Markdown, '
                   'images, audio, video',
               onTap: onAddFiles,
             ),
@@ -1288,7 +1288,7 @@ class KitFirstSources extends StatelessWidget {
                   onTap: onPasteLink,
                 ),
                 KitHxLink(
-                  'Connect Google Drive, Dropbox or Notion',
+                  'Connect Google Drive, Dropbox, or Notion',
                   icon: Icons.menu_book_outlined,
                   iconSize: 14,
                   onTap: onConnect,

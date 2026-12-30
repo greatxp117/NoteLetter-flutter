@@ -28,9 +28,8 @@ import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 import 'package:flutter_app/widgets/shelves_read_scope.dart';
 
-const _denied = 'NoteLetter could not read this. Sign out and back in, or '
-    'contact support.';
-const _line = 'Your shelves could not be read — $_denied';
+const _denied = 'NoteLetter couldn’t read this. Sign out and back in, or contact support.';
+const _line = 'Couldn’t load your shelves: $_denied';
 
 Tag _s(String id, String title) =>
     Tag(id: id, userId: 'u', title: title, color: 'sage-500');

@@ -19,7 +19,7 @@ import '../../theme/app_motion.dart';
 String noteFailure(Object e) {
   if (e is ApiException) return e.message;
   if (e is FirebaseException) return describeSdkError(e);
-  return 'The request did not complete.';
+  return 'The request didn’t go through.';
 }
 
 /// Kit §46 · Note composer (5.105.0, ADR-297) — web `shared/NoteComposer.jsx`.

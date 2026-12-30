@@ -141,7 +141,7 @@ class _PassageShelvesState extends State<PassageShelves> {
         canBackfill: true,
         land: null,
         initialName: name,
-        createSubtitle: 'This passage goes on it as soon as it is created.',
+        createSubtitle: 'This passage will go on it once it’s created.',
         onCreated: _put,
       ),
     );

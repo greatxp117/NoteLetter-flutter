@@ -114,7 +114,7 @@ const String imageCountRefusal = 'Select between 1 and 20 images.';
 
 /// iOS's `readFailure`: the system's own words, named as a read failure so
 /// the sentence is never mistaken for one about the kind of thing shared.
-String readFailure(String reason) => 'It couldn’t be read — $reason';
+String readFailure(String reason) => 'Couldn’t read it: $reason';
 
 final RegExp _webLink = RegExp(
   r'''https?://[^\s<>"']+''',

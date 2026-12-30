@@ -45,7 +45,7 @@ Future<String?> requestShelfBackfill(String tagId) async {
     return e.message;
   } catch (_) {
     // Not swallowed: no envelope came back; the caller renders this sentence.
-    return 'That request could not be completed.';
+    return 'That request couldn’t be completed.';
   }
 }
 
@@ -68,7 +68,7 @@ Future<void> startCreatedBackfill(BuildContext host, String tagId, String title,
     host,
     refused == null
         ? backfillStartedToast(title)
-        : 'Sources for “$title” could not be looked for. $refused',
+        : 'Couldn’t look for sources for “$title”. $refused',
     type: refused == null ? ToastType.info : ToastType.error,
   );
 }
@@ -350,7 +350,7 @@ class _ShelfFormFieldsState extends State<ShelfFormFields> {
       final tagId = res['tagId'] as String?;
       if (tagId == null || tagId.isEmpty) {
         // A 2xx with no id is not a shelf we can open or fill.
-        throw const ApiException(0, 'The shelf was not created.');
+        throw const ApiException(0, 'The shelf wasn’t created.');
       }
       // `origin` says HOW a shelf came to exist, never its name.
       Analytics.track('shelf_created', {'origin': 'manual'});
@@ -418,8 +418,8 @@ class _ShelfFormFieldsState extends State<ShelfFormFields> {
           KitTextField(
             key: const ValueKey('shelf-form-description'),
             controller: _desc,
-            placeholder: 'Optional — a sentence helps NoteLetter recognize '
-                'what to file here.',
+            placeholder: 'Optional. A sentence helps NoteLetter know what to file '
+                'here.',
             maxLength: shelfDescriptionMax,
             face: KitFieldFace.sans,
             minLines: 2,
@@ -464,7 +464,7 @@ class _ShelfFormFieldsState extends State<ShelfFormFields> {
           KitCheckRow(
             value: _backfill,
             title: 'Find sources that belong here',
-            subtitle: 'NoteLetter reads your library and suggests sources '
+            subtitle: 'NoteLetter looks through your library and suggests sources '
                 'for this shelf. Nothing is filed until you choose.',
             onChanged: _busy ? null : (v) => setState(() => _backfill = v),
           ),
@@ -651,7 +651,7 @@ class _ShelfBackfillReviewState extends State<ShelfBackfillReview> {
                       TextSpan(text: ' ${_sources(_counts.asked)} most like '),
                       TextSpan(text: widget.title, style: em),
                       TextSpan(
-                        text: ' looks like it belongs on it yet; '
+                        text: ' looks like it belongs on it yet, and '
                             '${uncheckedTail(_counts.rest)}',
                       ),
                     ]
@@ -691,7 +691,7 @@ class _ShelfBackfillReviewState extends State<ShelfBackfillReview> {
                     TextSpan(text: ' ${_sources(_counts.asked)} most like '),
                     TextSpan(text: widget.title, style: em),
                     TextSpan(
-                      text: ' look like they belong on it; '
+                      text: ' look like they belong on it, and '
                           '${uncheckedTail(_counts.rest)}',
                     ),
                   ]
@@ -765,4 +765,4 @@ class _ShelfBackfillReviewState extends State<ShelfBackfillReview> {
 }
 
 String _detail(Object e) =>
-    e is ApiException ? e.message : 'That request could not be completed.';
+    e is ApiException ? e.message : 'That request couldn’t be completed.';

@@ -33,8 +33,8 @@ class SweepWords {
     deferredTitle: 'Waiting for iCloud',
     deferredFigure: 'waiting for iCloud',
     deferredSentence:
-        'This photo hasn’t finished downloading from iCloud. '
-        'It stays here and the next look will try again.',
+        'This photo hasn’t finished downloading from iCloud. NoteLetter will '
+        'try it again next time.',
   );
 
   /// Android's (5.26.1): no iCloud — a deferred photo is a file that would
@@ -43,8 +43,8 @@ class SweepWords {
     deferredTitle: 'Couldn’t be opened yet',
     deferredFigure: 'couldn’t be opened yet',
     deferredSentence:
-        'This photo couldn’t be opened on this phone. '
-        'It stays here and the next look will try again.',
+        'This photo couldn’t be opened on this phone. NoteLetter will try it '
+        'again next time.',
   );
 
   static SweepWords forPlatform(TargetPlatform p) =>

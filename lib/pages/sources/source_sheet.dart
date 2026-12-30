@@ -84,8 +84,7 @@ class SourceSheet {
       title: doc.title.isEmpty ? 'Untitled' : doc.title,
       // The reference's sentence — what this sheet IS — not the type token,
       // which the object beside it already says.
-      subtitle: 'The source exactly as it arrived, before anything was read '
-          'out of it.',
+      subtitle: 'The original, exactly as you added it.',
       builder: (_) => _SourceBody(doc: doc, shape: shape),
     );
   }
@@ -195,7 +194,7 @@ class _SourceBodyState extends State<_SourceBody> {
           members: _members ?? const [],
           joined: KitJoinedPicture.of(widget.doc, url: _url),
           onOpenPage: (i, m) => KitLightbox.show(context,
-              url: m.signedUrl!, caption: 'Page ${i + 1} — ${m.name}'),
+              url: m.signedUrl!, caption: 'Page ${i + 1}: ${m.name}'),
         ),
       );
     }
@@ -207,9 +206,9 @@ class _SourceBodyState extends State<_SourceBody> {
     if (_url == null || _url!.isEmpty) {
       return _Said(
         widget.doc.status == DocumentStatus.pendingUpload
-            ? 'This file hasn’t finished uploading yet — it can be opened as '
-                'soon as the bytes land.'
-            : 'No original file is stored for this source.',
+            ? 'This file is still uploading. You can open it once it’s '
+                'done.'
+            : 'There’s no original file for this source.',
       );
     }
 

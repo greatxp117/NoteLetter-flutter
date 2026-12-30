@@ -73,7 +73,7 @@ class KitAppHeader extends StatelessWidget implements PreferredSizeWidget {
                 KitAppBarButton(
                   icon: Icons.menu,
                   label: attention
-                      ? 'Menu — something is waiting for your review'
+                      ? 'Menu (something is waiting for your review)'
                       : 'Menu',
                   onPressed: onMenu,
                 ),
@@ -809,7 +809,7 @@ class _CardStub extends StatelessWidget {
       onTap: card.onActivity,
       label:
           'Activity, '
-          '${measured ? '$n unread' : 'unread could not be counted'}',
+          '${measured ? '$n unread' : 'unread couldn’t be counted'}',
       selected: card.activityLit,
       builder: (context, hover, focus) {
         final fg = t.chromeFg;

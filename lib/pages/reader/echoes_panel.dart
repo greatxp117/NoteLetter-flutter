@@ -11,9 +11,9 @@ import 'reader_ui.dart';
 // The sentences are the contract's (screens/reader.md §Echoes, api/echoes.md
 // §States) and web's `EchoesPanel.jsx`, byte for byte.
 const echoesNothingClose =
-    'Nothing elsewhere in your library is close to this yet.';
+    'Nothing else in your library is close to this yet.';
 const echoesNothingToCompare = 'This source has no passages to compare yet.';
-const echoesFailed = 'Echoes could not be found.';
+const echoesFailed = 'Couldn’t find echoes.';
 const echoesStandfirst =
     'Passages in your other sources that say something close to this one.';
 String echoesComparedNote(int compared, int passages) =>

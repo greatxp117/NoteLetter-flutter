@@ -234,14 +234,14 @@ class _ListenPanelState extends State<ListenPanel> {
         // (api/audio.md). A 200 without one is a failure, not a queue — the
         // "check back shortly" this used to write was a success sentence in
         // the failure slot for a state the backend cannot produce (C9/D6/F2).
-        setState(() => _error = 'Narration could not be generated. Please try again.');
+        setState(() => _error = 'Couldn’t make the narration. Please try again.');
       }
     } on ApiException catch (e) {
       setState(() {
         if (e.statusCode == 413) {
           _error = 'This document is too long to narrate.';
         } else if (e.statusCode == 422) {
-          _error = 'There is no readable text to narrate.';
+          _error = 'There’s no readable text to narrate.';
         } else {
           _error = e.message;
         }
@@ -285,10 +285,13 @@ class _ListenPanelState extends State<ListenPanel> {
   /// keyed to WHOSE audio it is (F-199, web eca03fc): a podcast's episode, the
   /// reader's own recording or a reel's own track, or a narration of the text.
   String get _note => _sourceAudio != null
-      ? 'The original episode, at your pace. The transcript follows along — tap any line to jump there.'
+      ? 'The original episode. Tap any line of the transcript to jump to '
+          'it.'
       : _own
-          ? 'The recording itself, at your pace. The transcript follows along — tap any line to jump there.'
-          : 'Hear the source read aloud, at your pace. The transcript follows along — tap any line to jump there.';
+          ? 'The original recording. Tap any line of the transcript to jump '
+              'to it.'
+          : 'Listen to the source read aloud. Tap any line of the '
+              'transcript to jump to it.';
 
   @override
   Widget build(BuildContext context) {
@@ -307,7 +310,7 @@ class _ListenPanelState extends State<ListenPanel> {
         ui.intro('Listen', _note),
         ReaderEmpty(
           'No narration yet.',
-          'Generate an audio reading of this source.',
+          'Make an audio version of this source.',
           around: const EdgeInsets.only(top: 4, bottom: 16),
           action: KitButton.primary(
             _generating ? 'Generating' : 'Generate audio',

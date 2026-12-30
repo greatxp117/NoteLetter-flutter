@@ -76,7 +76,7 @@ String taskDetail(BackgroundTask t) {
 String? taskSentence(BackgroundTask t, DateTime now) {
   if (t.isStalled(now)) return taskStalledSentence;
   if (t.status == 'failed') {
-    return t.errorMessage ?? 'This could not be finished. Try again.';
+    return t.errorMessage ?? 'Couldn’t finish this. Try again.';
   }
   if (t.status == 'awaiting_review') return proposalLine(t);
   return null;
@@ -103,7 +103,7 @@ String? proposalLine(BackgroundTask t) {
       return units > 0 || tests > 0
           ? '${_counted(units, 'topic')} and ${_counted(tests, 'assessment')} '
               'read from $doc.'
-          : 'Nothing usable was read from $doc.';
+          : 'Couldn’t find anything usable in $doc.';
     case 'reorg_plan':
       return '${t.subjectTitle ?? 'This document'} could be divided into '
           '${_counted(list('sections').length, 'section')}.';
@@ -115,8 +115,8 @@ String? proposalLine(BackgroundTask t) {
       return m > 0
           ? '$m of ${_counted(n('scanned'), 'source')} from $shelf have a '
               'suggested shelf.'
-          : 'None of your shelves looked like a clear fit for the sources '
-              'from $shelf.';
+          : 'None of your shelves were a clear fit for the sources from '
+              '$shelf.';
   }
   return null;
 }

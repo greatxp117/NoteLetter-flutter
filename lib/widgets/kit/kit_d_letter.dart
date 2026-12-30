@@ -329,26 +329,27 @@ String? kitLetterSentence(
   KitLetterSchedule? sched,
   DateTime? now,
 }) {
-  if (st.error != null) return 'Your latest letter could not be read.';
+  if (st.error != null) return 'Couldn’t load your latest letter.';
   if (!st.answered) return null;
   if (parts == null) {
-    if (libState == KitLibState.ready) return 'No letter has been built yet.';
+    if (libState == KitLibState.ready) return 'No letters yet.';
     if (libState != KitLibState.reading) return null;
     if (sched != null && sched.on == false) {
-      return 'Your library is being read.';
+      return 'NoteLetter is reading your library.';
     }
     final next = sched?.next;
     if (next != null && !next.startsWith('Tomorrow')) {
-      return 'Your library is being read. The next letter will draw from '
-          'what’s indexed so far.';
+      return 'NoteLetter is reading your library. Your next letter will use '
+          'what’s been read so far.';
     }
-    return 'Your library is being read. Tomorrow’s letter will draw from '
-        'what’s indexed so far.';
+    return 'NoteLetter is reading your library. Tomorrow’s letter will use '
+        'what’s been read so far.';
   }
   final n = parts.count;
   final what = n == null
       ? ''
-      : ' — ${kitSay(n)} ${n == 1 ? 'passage' : 'passages'} from your library';
+      : ' (${kitSay(n)} ${n == 1 ? 'passage' : 'passages'} from your '
+          'library)';
   return kitIsToday(parts.at, now)
       ? 'Today’s letter, “${parts.title},” is ready$what.'
       : 'Your latest letter, “${parts.title},” is from '
@@ -452,11 +453,11 @@ String? kitSentPhrase(int? ms, [DateTime? now]) {
   return due.started
       ? (
           '${due.left}',
-          ' of ${due.total} $q left — ${due.answered} answered already',
+          ' of ${due.total} $q left, ${due.answered} already answered',
         )
       : (
           '${due.total}',
-          ' $q waiting — ${due.fresh} new, ${due.review} due for review',
+          ' $q waiting: ${due.fresh} new, ${due.review} due for review',
         );
 }
 

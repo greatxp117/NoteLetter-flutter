@@ -77,7 +77,7 @@ String? syncLabel(SyncState? s) {
     case KitSync.synced:
       return 'Kept in sync with ${s.name}';
     case KitSync.paused:
-      return 'Sync with ${s.name} is paused — reconnect it';
+      return 'Sync with ${s.name} is paused. Reconnect it';
     case KitSync.from:
       return 'From ${s.name}';
   }
@@ -91,8 +91,10 @@ String? syncSentence(SyncState? s, {bool edited = false}) {
   switch (s.state) {
     case KitSync.synced:
       return edited
-          ? 'In a folder kept in sync with ${s.name}, but your edits hold it — a sync never replaces them.'
-          : 'Kept in sync with ${s.name}: when the file changes there, it updates here.';
+          ? 'In a folder kept in sync with ${s.name}. You’ve edited this '
+              'source, so a sync won’t replace it.'
+          : 'Kept in sync with ${s.name}. When the file changes there, it '
+              'updates here.';
     case KitSync.paused:
       return 'Sync with ${s.name} is paused until you reconnect it.';
     case KitSync.from:
@@ -100,7 +102,8 @@ String? syncSentence(SyncState? s, {bool edited = false}) {
         case KitSyncDetail.gone:
           return 'Imported from ${s.name}, which is no longer connected.';
         case KitSyncDetail.manual:
-          return 'Imported from ${s.name}. It changes here only when you update it.';
+          return 'Imported from ${s.name}. It only changes here when you update '
+              'it.';
         case KitSyncDetail.unknown:
         case null:
           return 'Imported from ${s.name}';

@@ -70,7 +70,7 @@ void main() {
     await _pump(tester, _program(enabled: false));
     final studyNow = find.widgetWithText(KitButton, 'Study now');
     final notice = find.byType(KitNotice);
-    final hint = find.textContaining('Turning this on sends the first session');
+    final hint = find.textContaining('This sends the first session');
     expect(notice, findsOneWidget);
     expect(hint, findsOneWidget);
     expect(_top(tester, find.text('Off')),
@@ -101,7 +101,7 @@ void main() {
             matching: findKitIcon(Icons.warning_amber_rounded)),
         findsOneWidget);
     final hintRow = find.ancestor(
-        of: find.textContaining('Turning this on sends the first session'),
+        of: find.textContaining('This sends the first session'),
         matching: find.byType(Row));
     expect(
         find.descendant(

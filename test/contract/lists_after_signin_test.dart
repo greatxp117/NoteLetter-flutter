@@ -129,7 +129,7 @@ class _Integrations implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-const _refused = 'could not read';
+const _refused = 'couldn’t read';
 
 AskThread _thread(String title) =>
     AskThread(id: title, title: title, preview: '', updatedAt: 1);
@@ -371,7 +371,7 @@ void main() {
     await show(tester, const ChatPage(), [provider]);
     expect(live.opened['threads'], hasLength(2));
     expect(find.text('Theirs'), findsNothing);
-    expect(find.text('Your conversations could not be loaded.'), findsNothing);
+    expect(find.text('Couldn’t load your conversations.'), findsNothing);
     live.opened['threads']!.last.add([_thread('Mine')]);
     await settle(tester);
     expect(find.text('Mine'), findsWidgets);
@@ -385,14 +385,14 @@ void main() {
         [ChangeNotifierProvider<ChatNotifier>.value(value: n)]);
     live.refuseAll();
     await settle(tester);
-    expect(find.text('Your conversations could not be loaded.'), findsOneWidget);
+    expect(find.text('Couldn’t load your conversations.'), findsOneWidget);
     await tester.tap(find.text('Try again'));
     await settle(tester);
     expect(live.opened['threads'], hasLength(2));
     live.opened['threads']!.last.add([_thread('Mine')]);
     await settle(tester);
     expect(find.text('Mine'), findsWidgets);
-    expect(find.text('Your conversations could not be loaded.'), findsNothing);
+    expect(find.text('Couldn’t load your conversations.'), findsNothing);
   });
 
   testWidgets('Support: a refused thread offers Try again, which reads it '
@@ -408,7 +408,7 @@ void main() {
     live.opened['support']!.last.addError(
         FirebaseException(plugin: 'cloud_firestore', code: 'unavailable'));
     await settle(tester);
-    expect(find.text('Your support thread could not be read.'), findsOneWidget);
+    expect(find.text('Couldn’t load your support thread.'), findsOneWidget);
     await tester.tap(find.text('Try again'));
     await settle(tester);
     live.opened['support']!.last.add(null);
@@ -417,7 +417,7 @@ void main() {
           id: 'm', sender: SupportSender.user, body: 'Where is my letter?'),
     ]);
     await settle(tester);
-    expect(find.text('Your support thread could not be read.'), findsNothing);
+    expect(find.text('Couldn’t load your support thread.'), findsNothing);
     expect(find.textContaining('Where is my letter?'), findsOneWidget);
   });
 

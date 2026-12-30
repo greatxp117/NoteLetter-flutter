@@ -63,11 +63,11 @@ PlanSummary planSummary(Map<String, dynamic>? status) {
   final docs = usage['documents'];
   final ingests = usage['ingests_this_month'];
   if (docCap is num && docs is num && docs >= docCap) {
-    notice = "Your library is at the ${_planLabel(plan)}'s $docCap sources — "
-        'new sources are held until one is removed.';
+    notice = "Your library is at the ${_planLabel(plan)}'s $docCap sources. New "
+        "ones are held until you remove one.";
   } else if (monthCap is num && ingests is num && ingests >= monthCap) {
-    notice = "You've added the ${_planLabel(plan)}'s $monthCap sources this "
-        'month — new sources are held${reset != null ? ' until $reset.' : '.'}';
+    notice = "You’ve added the ${_planLabel(plan)}'s $monthCap sources this month. "
+        "New ones are held${reset != null ? ' until $reset.' : '.'}";
   }
   return PlanSummary(title, parts.join(' · '), notice);
 }

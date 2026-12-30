@@ -100,7 +100,7 @@ class _SummariesSectionState extends State<SummariesSection> {
       setState(() => _error = e.message);
     } catch (_) {
       if (!mounted) return;
-      setState(() => _error = 'The style could not be saved.');
+      setState(() => _error = 'Couldn’t save the style.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -126,14 +126,13 @@ class _SummariesSectionState extends State<SummariesSection> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Your summary style, as written, is deleted and the default '
-              'takes its place for sources you add from now on. Nothing '
-              'else keeps a copy of it.',
+              'Your style is deleted, and new sources use the default. '
+              'There’s no other copy of it.',
               style: KitText.meta(context),
             ),
             const SizedBox(height: 8),
             Text(
-              'Summaries already written keep their text.',
+              'Existing summaries don’t change.',
               style: KitText.meta(context),
             ),
           ],
@@ -147,7 +146,7 @@ class _SummariesSectionState extends State<SummariesSection> {
         } on ApiException catch (e) {
           return e.message;
         } catch (_) {
-          return 'The style could not be reset.';
+          return 'Couldn’t reset the style.';
         }
         if (mounted) {
           setState(() {
@@ -177,7 +176,7 @@ class _SummariesSectionState extends State<SummariesSection> {
     final Widget body;
     if (_subError != null) {
       body = KitFailureBlock(
-        sentence: 'Your summary settings could not be read.',
+        sentence: 'Couldn’t load your summary settings.',
         detail: _subError!,
       );
     } else {
@@ -193,9 +192,9 @@ class _SummariesSectionState extends State<SummariesSection> {
             icon: KitQuill.icon,
             title: 'Summary style',
             description:
-                'How each new source’s summary is written. It applies to '
-                'sources you add from now on; an existing source’s summary '
-                'changes only when you regenerate it from its Summary tab.',
+                'How summaries are written for new sources. Existing '
+                'summaries change only when you regenerate them from the '
+                'Summary tab.',
             below: mode == 'simple'
                 ? _simpleMode(storedChoices, storedPrompt)
                 : _customMode(storedChoices, storedPrompt),

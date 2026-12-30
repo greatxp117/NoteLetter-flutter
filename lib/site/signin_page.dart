@@ -37,18 +37,19 @@ class SignInPage extends StatefulWidget {
 const _points = <(String, String, String)>[
   (
     '01',
-    'Connect the pile.',
-    'Point it at a folder you already keep — Drive, Dropbox, Notion.',
+    'Connect what you already have.',
+    'Bring things in from Google Drive, Dropbox, OneDrive, or Notion.',
   ),
   (
     '02',
-    'Indexed by meaning.',
-    'Ask in your own words and the passage turns up, not the filename.',
+    'Search by meaning.',
+    'Ask in your own words and find the passage, even if you’ve forgotten the '
+    'title.',
   ),
   (
     '03',
-    'A letter, on your schedule.',
-    'Read it in the inbox, or hear it on the walk.',
+    'A letter on your schedule.',
+    'Read it in your inbox, or listen to it in the app.',
   ),
 ];
 
@@ -330,8 +331,7 @@ class _FormPanel extends StatelessWidget {
             constraints: BoxConstraints(
                 maxWidth: 38 * KitText.ch(context, type.lede)),
             child: Text(
-              'Your passages are where you left them, and the next letter is '
-              'already set.',
+              'Everything is where you left it.',
               style: type.lede,
             ),
           ),
@@ -415,7 +415,7 @@ class _FormPanel extends StatelessWidget {
                   ),
                 ),
                 const TextSpan(
-                  text: '. It takes one source and about a minute.',
+                  text: '. It takes about a minute.',
                 ),
               ],
             ),

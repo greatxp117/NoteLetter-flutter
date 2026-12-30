@@ -34,9 +34,9 @@ PinState pinState(Document d, [DateTime? now]) => switch (docPhase(d, now)) {
   DocPhase.moving || DocPhase.uploading => PinState.waiting,
 };
 
-const pinFailedNote = 'couldn’t be read — it won’t be carried';
-const pinWaitingNote = 'still being read — it keeps its place';
-const pinStalledNote = 'stalled — it keeps its place';
+const pinFailedNote = 'couldn’t be read, so it won’t go in';
+const pinWaitingNote = 'still being read, so it keeps its place';
+const pinStalledNote = 'stalled, so it keeps its place';
 const pinLaterNote = 'in the letter after';
 
 /// The sentence over the rows (web `pinnedSentence`, verbatim): how many the
@@ -65,19 +65,19 @@ String? pinnedSentence(List<Document> pinned, int? cap) {
   }
   if (n == 0) {
     return failed == 1
-        ? 'It couldn’t be read, so it won’t be carried.'
-        : 'None of them could be read, so none will be carried.';
+        ? 'It couldn’t be read, so it won’t go in.'
+        : 'None of them could be read, so none will go in.';
   }
   if (cap == null) return null;
   final arriving = n < cap ? n : cap;
   final carried = n - arriving;
   final s = arriving == n
       ? '${n == 1 ? 'One source' : failed + stalled > 0 ? '$n sources' : 'All $n sources'} '
-            'will be carried, ahead of everything else.'
-      : '$arriving of $n will be carried — a letter is never more than half '
-            'pins. The other '
-            '${carried == 1 ? 'one arrives' : '$carried arrive'} in the letter '
-            'after.';
+          'will go in, ahead of everything else.'
+      : '$arriving of $n will go in. Pins never take up more than half a '
+          'letter. The other '
+          '${carried == 1 ? 'one arrives' : '$carried arrive'} in the letter '
+          'after.';
   return '$s$rest';
 }
 
@@ -154,8 +154,7 @@ class _PinnedSourcesState extends State<PinnedSources> {
       if (mounted) {
         setState(
           () => _error =
-              'That could not be unpinned. Please check your connection and '
-              'try again.',
+              'Couldn’t unpin that. Check your connection and try again.',
         );
       }
     } finally {

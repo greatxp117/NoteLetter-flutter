@@ -462,8 +462,7 @@ void main() {
       await _tap(tester, find.text('Essay.pdf'));
       // Measured: what a folder takes is the integration's include_types.
       expect(
-          find.text('From folders, NoteLetter takes these kinds: PDF and '
-              'Word. Change which in Sync settings.'),
+          find.text('From folders, NoteLetter brings in PDF and Word. You can change this in Sync settings.'),
           findsOneWidget);
       expect(find.text('New files in this folder come in once a day.'),
           findsOneWidget);
@@ -503,7 +502,7 @@ void main() {
       final sw = tester.widget<KitSwitch>(find.byType(KitSwitch));
       expect(sw.onChanged, isNull);
       expect(sw.value, isFalse);
-      expect(find.text('Only folders stay in sync — tick one to keep it.'),
+      expect(find.text('Only folders can stay in sync. Tick one to keep it.'),
           findsOneWidget);
       await _tap(tester, find.text('Bring in 1 item'));
       expect(find.text('Queued 0 folders and 1 file from Google Drive.'),
@@ -537,7 +536,7 @@ void main() {
           cloud: _Cloud([_drive]), shelves: _shelves);
       await _settle(tester);
       expect(
-          find.text('What Google Drive offers could not be listed — Google '
+          find.text('Couldn’t list what’s in Google Drive: Google '
               'Drive did not answer.'),
           findsOneWidget);
       expect(find.widgetWithText(KitHxLink, 'Try again'), findsOneWidget);
@@ -558,9 +557,7 @@ void main() {
       await _settle(tester);
       expect(find.text('Notion, Connected'), findsOneWidget);
       expect(
-          find.text('Notion passes along only the pages you ticked on its '
-              'permission screen — to bring more in, grant access in Notion '
-              'and return.'),
+          find.text('Notion only shares the pages you ticked on its permission screen. To bring in more, give access in Notion and come back.'),
           findsOneWidget);
       expect(find.textContaining('isn’t a supported file type'), findsNothing,
           reason: 'a Notion page is read as text, never classified');
@@ -743,7 +740,7 @@ void main() {
       await _tap(tester, find.text('Bring in 60 items'));
       await _settle(tester);
       expect(
-          find.text('Queued 50 of 60 pages. The other 10 were not sent — Your '
+          find.text('Queued 50 of 60 pages. The other 10 were not sent: Your '
               'free plan imports 60 documents a month.'),
           findsOneWidget);
       expect(routerPath(router), '/connect/notion');
@@ -784,7 +781,7 @@ void main() {
           answer: _granted,
           listing: [_items[0], ...files],
           importReply: (i, b) => i == 1
-              ? (500, {'error': 'Could not start the import. Try again.'})
+              ? (500, {'error': 'Couldn\'t start the import. Try again.'})
               : null);
       ApiService.instance.httpClientAdapter = backend;
       _claimReturn();
@@ -836,8 +833,7 @@ void main() {
           {for (final d in folders) d.id: true}, 'notion');
       expect(got.length, 20);
       expect(capLines(folders, got, 'notion'), [
-        'The first 20 databases are ticked — one import takes 20 at a time. '
-            'Bring these in, then choose the rest from the Library.',
+        'The first 20 databases are ticked, because one import takes 20 at a time. Bring these in, then choose the rest from the Library.',
       ]);
       // Ticks already made count against the cap of their own kind.
       final pages = [for (var i = 0; i < 3; i++) f('p$i', 'file', 'application/x-notion-page')];
@@ -866,7 +862,7 @@ void main() {
       await _settle(tester);
       expect(find.text('Already Connected'), findsOneWidget);
       expect(find.text('no sync folders · auto-sync off'), findsOneWidget);
-      await _tap(tester, find.text('Choose what comes across'));
+      await _tap(tester, find.text('Choose what to bring in'));
       expect(find.text('Google Drive, Connected'), findsOneWidget);
     });
 
@@ -880,8 +876,7 @@ void main() {
       expect(routerPath(router), '/connect/dropbox');
       expect(find.text('Nothing Was Shared'), findsOneWidget);
       expect(
-          find.text('You declined access in the Dropbox window, so nothing '
-              'came across. Your library is exactly as you left it.'),
+          find.text('You declined access in the Dropbox window, so nothing was connected. Your library hasn’t changed.'),
           findsOneWidget);
       expect(find.text('Try Dropbox again'), findsOneWidget);
       expect(find.text('error: access_denied'), findsOneWidget);
@@ -920,7 +915,7 @@ void main() {
       await pumpConnectApp(tester, SourcesStubService(), cloud: _Cloud());
       await _settle(tester);
       expect(find.text('The Link Expired'), findsOneWidget);
-      expect(find.textContaining('longer than ten minutes'), findsOneWidget);
+      expect(find.textContaining('more than ten minutes'), findsOneWidget);
       expect(find.textContaining('fifteen'), findsNothing);
       expect(returnTtlMinutes, 10);
       expect(find.text('Start again'), findsOneWidget);
@@ -935,8 +930,7 @@ void main() {
       await _settle(tester);
       expect(routerPath(router), '/sources');
       expect(
-          find.textContaining('didn’t grant the permissions needed for '
-              'auto-organization'),
+          find.textContaining('didn’t give the permissions needed for auto-organization'),
           findsOneWidget);
       expect(find.text('Not Connected'), findsNothing);
       expect(find.text('The Library'), findsWidgets);
@@ -963,8 +957,7 @@ void main() {
       expect(routerPath(router), '/connect');
       expect(find.text('Nothing Was Shared'), findsOneWidget);
       expect(
-          find.text('You declined access, so nothing came across. Your '
-              'library is exactly as you left it.'),
+          find.text('You declined access, so nothing was connected. Your library hasn’t changed.'),
           findsOneWidget);
       expect(find.textContaining('the the'), findsNothing);
       expect(find.textContaining('Try '), findsNothing,

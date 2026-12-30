@@ -7,7 +7,7 @@
 //   · the switch — no switch until the first snapshot; a failed read is ONE
 //     §14.1 block; write before you move (held while out, moves only on the
 //     subscription, a refusal is §14.2 and the switch stays); the caption
-//     only while off; Summaries and Your librarian absent while off, and
+//     only while off; Summaries and Your letter’s purpose absent while off, and
 //     Contents follows (numbering included).
 //   · Video reading — the STORED choice, a press on it sends nothing, held
 //     while out, no control (and no failure of its own) while unread/failed.
@@ -246,7 +246,7 @@ void main() {
       ai.fail();
       await _settle(tester);
       expect(
-        find.text('Your generative-AI setting could not be read.'),
+        find.text('Couldn’t load your generative AI setting.'),
         findsOneWidget,
       );
       expect(
@@ -258,7 +258,7 @@ void main() {
       expect(find.byKey(SettingsPage.videoKey), findsNothing);
     });
 
-    testWidgets('on: the switch on, no caption; Summaries and Your librarian '
+    testWidgets('on: the switch on, no caption; Summaries and Your letter’s purpose '
         'drawn, and listed', (tester) async {
       final ai = _Ai();
       await _pump(tester, const AiSettingsPage(), ai: ai);
@@ -590,7 +590,7 @@ void main() {
       );
       expect(find.byType(KitFigures), findsNothing);
       expect(
-        find.textContaining('Your channels could not be read'),
+        find.textContaining('Couldn’t load your channels'),
         findsOneWidget,
       );
       expect(find.text('No channels yet'), findsNothing);
@@ -766,14 +766,14 @@ void main() {
       await tester.tap(find.text('Think in systems'));
       await _settle(tester);
       await toEnd(tester);
-      expect(find.text('Curating for think in systems'), findsOneWidget);
+      expect(find.text('Picking passages for think in systems'), findsOneWidget);
       await tester.tap(find.text('Rewrite'));
       await _settle(tester);
       await tester.enterText(purposeBox(), 'Systems, for gardeners.');
       await _settle(tester);
       expect(lit(tester), isEmpty);
       await toEnd(tester);
-      expect(find.text('Curating for the purpose you wrote'), findsOneWidget);
+      expect(find.text('Picking passages for the purpose you wrote'), findsOneWidget);
       await next(tester, 'Open your library');
       expect(letters.purposes, ['Systems, for gardeners.']);
     });
@@ -843,13 +843,13 @@ void main() {
       await next(tester, 'Open your library');
       expect(
         find.text(
-          'Your AI choice could not be saved: generativeAI must be a boolean.',
+          'Couldn’t save your AI choice: generativeAI must be a boolean.',
         ),
         findsOneWidget,
       );
       expect(
         find.textContaining(
-          'your AI choice could not be saved. Try '
+          'your AI choice couldn’t be saved. Try '
           'again, or change it later in Settings.',
         ),
         findsOneWidget,

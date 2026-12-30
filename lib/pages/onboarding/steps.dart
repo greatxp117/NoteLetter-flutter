@@ -48,22 +48,21 @@ const List<_Move> _moves = [
     'I',
     Icons.layers_outlined,
     'Gather what you’ve read',
-    'Upload files or paste a link. NoteLetter reads the text and makes every '
-        'passage searchable.',
+    'Upload files or paste a link. NoteLetter reads the text and makes it '
+    'searchable.',
   ),
   _Move(
     'II',
     Icons.mail_outline,
     'Receive a daily letter',
-    'Each morning, a few passages from your own library arrive — chosen '
-        'quietly, set like a page.',
+    'Every morning you get a few passages from your own library.',
   ),
   _Move(
     'III',
     Icons.chat_bubble_outline,
     'Ask your library anything',
-    'Put a question to everything you’ve kept. Answers come with the passages '
-        'they’re drawn from.',
+    'Ask a question about anything you’ve saved. Answers show the passages '
+    'they came from.',
   ),
 ];
 
@@ -83,9 +82,9 @@ class WelcomeStep extends StatelessWidget {
         folioAside: 'a few minutes',
         title: 'Welcome to your library.',
         standfirst:
-            'You’ve read more than you remember. NoteLetter keeps '
-            'it close — searchable, and quietly distilled into a letter '
-            'you’ll actually read. Four steps and it’s yours.',
+            'You’ve read more than you remember. NoteLetter keeps it all '
+            'searchable and sends you a short letter from it. There are four '
+            'steps.',
       ),
       for (var i = 0; i < _moves.length; i++) ...[
         // `.ob-moves { gap: 2px }`: the rows are 2 apart, each closed by
@@ -134,17 +133,15 @@ class SourcesStep extends StatelessWidget {
           folioAside: 'of 04',
           title: 'Bring in your reading.',
           standfirst:
-              'Drop a file or paste a link. The more you bring, the '
-              'more your letter has to draw from — you can always add more '
-              'later.',
+              'Drop in a file or paste a link. The more you add, the better '
+              'your letters get. You can always add more later.',
         ),
         // *In your library* heads the rows this run added, inside the
         // uploader (web `.ob-added`, F-190) — never after them, and never
         // over nothing on a replay.
         FileUploader(addedTotal: '$indexed indexed · ${documents.length} total'),
         const KitObNote(
-          'Indexing runs in the background — you don’t have to wait here for '
-          'it to finish.',
+          'This runs in the background, so you don’t have to wait.',
         ),
       ],
     );
@@ -168,30 +165,30 @@ const List<OnboardingPreset> presets = [
   OnboardingPreset(
     'attention',
     'Focus & attention',
-    'I’m trying to reclaim my attention and do deeper, slower work. Favor '
-        'what I’ve read about focus, distraction, and the economics of '
-        'attention — and choose passages that challenge how I spend my time.',
+    'I want to get my attention back and do deeper, slower work. Favor what '
+    'I’ve read about focus and distraction, and pick passages that make me '
+    'question how I spend my time.',
   ),
   OnboardingPreset(
     'writing',
     'Become a better writer',
-    'Help me grow as a writer. Prioritize notes and books on style, structure, '
-        'and the writing process, and surface passages I can take a concrete '
-        'craft lesson from.',
+    'Help me become a better writer. Favor notes and books on style, '
+    'structure, and how writers work, and pick passages I can learn something '
+    'practical from.',
   ),
   OnboardingPreset(
     'systems',
     'Think in systems',
-    'I want to understand how complex systems behave and make better '
-        'decisions. Favor systems thinking, feedback, incentives, and models '
-        'for judgment under uncertainty.',
+    'I want to understand how complex systems behave so I can make better '
+    'decisions. Favor systems thinking, feedback, incentives, and judgment '
+    'under uncertainty.',
   ),
   OnboardingPreset(
     'meaning',
     'Read more philosophy',
-    'Bring me back to the larger questions. Prioritize philosophy, ethics, and '
-        'reflective essays on how to live, and choose passages that sit with a '
-        'question rather than rushing to answer it.',
+    'I want to spend more time with the big questions. Favor philosophy, '
+    'ethics, and essays on how to live, and pick passages that don’t rush to '
+    'an answer.',
   ),
 ];
 
@@ -226,13 +223,12 @@ class LibrarianStep extends StatelessWidget {
         onboarding: true,
         folio: '№ 02',
         folioAside: 'of 04',
-        title: 'Teach your librarian.',
+        title: 'Set your focus.',
         standfirst:
-            'Write a short mission — what you’re reading toward, '
-            'and what you want kept close. Your librarian uses it to '
-            'weight which passages reach your letter.',
+            'Write a sentence or two about what you’re reading for. '
+            'NoteLetter uses it to choose the passages in your letter.',
       ),
-      const KitLabel('Start from a mission'),
+      const KitLabel('Start from an example'),
       const SizedBox(height: AppSpacing.s3),
       // Lit while the box holds exactly its words, so a suggestion the reader
       // rewrote is theirs.
@@ -260,11 +256,11 @@ class LibrarianStep extends StatelessWidget {
         // The letter's `purposeText`, bounded as the endpoint bounds it
         // (screens/onboarding.md §Rules, 5.48.0).
         maxLength: missionMax,
-        placeholder: 'Describe what you’re reading toward…',
+        placeholder: 'Describe what you’re reading for…',
       ),
       const KitObNote(
-        'This is saved as your letter’s purpose and can be rewritten any '
-        'time in Letter settings.',
+        'This is saved as your letter’s purpose. You can change it any time '
+        'in Letter settings.',
       ),
       const SizedBox(height: 26),
       const KitLabel('What you read'),
@@ -279,9 +275,9 @@ class LibrarianStep extends StatelessWidget {
           value: on,
           title: 'I read scripture',
           description:
-              'Turns on verse search — a citation like Mt 16:24-28 is read '
-              'verse by verse, with the passages on your shelves that answer '
-              'each one.',
+              'Turns on verse search. Type a citation like Mt 16:24-28 to '
+              'read it verse by verse, with matching passages from your '
+              'shelves.',
           note: on
               ? 'You can add a second letter from the day’s readings in the '
                     'next step.'
@@ -304,9 +300,9 @@ class LibrarianStep extends StatelessWidget {
         value: useAI,
         title: 'Use generative AI',
         description:
-            'Summaries of each source, Ask, cohesive reading, and the '
-            'librarian’s notes in your letter. Untick it to see only what '
-            'you added — you can change this in Settings.',
+            'This covers summaries, Ask, cohesive reading, and the notes in '
+            'your letter. Untick it to see only what you added. You can '
+            'change this later in Settings.',
         onChanged: onUseAI,
       ),
     ],
@@ -344,8 +340,8 @@ class ShelvesStep extends StatelessWidget {
           folioAside: 'of 04',
           title: 'Choose your shelves.',
           standfirst:
-              'Every source is filed on a shelf. Say what you read '
-              'about and NoteLetter will suggest some — keep the ones you want.',
+              'Every source goes on a shelf. Tell NoteLetter what you read '
+              'about and it will suggest some. Keep the ones you want.',
         ),
         if (review) ...[
           SuggestReview(s: s),
@@ -365,8 +361,8 @@ class ShelvesStep extends StatelessWidget {
           review && n > 0
               ? '$n ${n == 1 ? 'shelf' : 'shelves'} will be created when you '
                     'finish.'
-              : 'You can skip this — NoteLetter also makes shelves as your '
-                    'sources are indexed.',
+              : 'You can skip this. NoteLetter also makes shelves as it '
+                  'reads your sources.',
         ),
       ],
     );
@@ -404,8 +400,7 @@ class LetterStep extends StatelessWidget {
         folioAside: 'of 04',
         title: 'Tune your letter.',
         standfirst:
-            'A letter is from someone, to someone. Set when yours '
-            'arrives and how much it carries.',
+            'Choose when your letter arrives and how long it is.',
       ),
       // `.ob-cfg`: a column of `.ob-cfg-group`s 22 apart, no rules.
       KitObField(
@@ -453,10 +448,10 @@ class LetterStep extends StatelessWidget {
                     icon: Icons.book_outlined,
                     title: 'The readings letter',
                     description:
-                        'The day’s Mass readings, with the passages from '
-                        'your shelves that answer them. It arrives beside '
-                        'the letter you’ve just tuned, at its own hour — '
-                        'that one is unchanged.',
+                        'The day’s Mass readings, with related passages from '
+                        'your shelves. It’s a separate letter with its own '
+                        'delivery time, so the one you just set up doesn’t '
+                        'change.',
                     below: readings
                         ? KitRowNote('$calendarLabel calendar. $calendarNote')
                         : null,
@@ -555,16 +550,16 @@ class DoneStep extends StatelessWidget {
           title: 'Your library is open.',
           standfirst: error != null
               ? (shelvesFailed
-                    ? 'Your sources and your letter are set, but your shelves '
-                          'could not be created. Try again, or suggest them later '
-                          'from your Library.'
+                    ? 'Your sources and letter are set up, but your shelves '
+                        'couldn’t be created. Try again, or get suggestions '
+                        'later from your Library.'
                     : aiFailed
-                    ? 'Your sources and your letter are set, but your AI choice '
-                          'could not be saved. Try again, or change it later in '
-                          'Settings.'
-                    : 'Your sources are safe, but these settings could not be '
-                          'saved. You can set them in Letter settings.')
-              : 'Everything’s in place. Here’s what to expect.',
+                    ? 'Your sources and letter are set up, but your AI '
+                        'choice couldn’t be saved. Try again, or change it '
+                        'later in Settings.'
+                    : 'Your sources are safe, but these settings couldn’t '
+                        'be saved. You can set them in Letter settings.')
+              : 'Here’s what happens next.',
         ),
         // §14.2 — the rejection, in the place the reader is looking, with every
         // choice above it kept.
@@ -588,12 +583,12 @@ class DoneStep extends StatelessWidget {
             ),
             KitObSummaryRow(
               icon: Icons.chat_bubble_outline,
-              label: 'Your librarian',
+              label: 'Your letter’s purpose',
               value: written.isEmpty
                   ? 'No purpose written yet'
                   : preset != null
-                  ? 'Curating for ${preset.label.toLowerCase()}'
-                  : 'Curating for the purpose you wrote',
+                  ? 'Picking passages for ${preset.label.toLowerCase()}'
+                  : 'Picking passages for the purpose you wrote',
               action: written.isEmpty ? 'Write it' : 'Rewrite',
               onTap: () => goTo(2),
             ),
@@ -629,15 +624,15 @@ class DoneStep extends StatelessWidget {
               KitObSummaryRow(
                 icon: Icons.book_outlined,
                 label: 'The readings letter',
-                value: 'On · $calendarLabel calendar, at its own hour',
+                value: 'On · $calendarLabel calendar, at its own time',
                 action: 'Adjust',
                 onTap: () => goTo(4),
               ),
           ],
         ),
         const KitObNote(
-          'Indexing continues in the background. Your first letter goes out on '
-          'the next scheduled send.',
+          'Indexing continues in the background. Your first letter goes out '
+          'at your next scheduled time.',
         ),
       ],
     );

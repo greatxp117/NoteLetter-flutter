@@ -186,7 +186,7 @@ class _RefuseSync implements HttpClientAdapter {
     return ResponseBody.fromString(
       jsonEncode(sync
           ? {
-              'error': 'Reconnect Dropbox first — its sign-in has expired.',
+              'error': 'Your Dropbox sign-in has expired. Reconnect it first.',
               'error_code': 'REQUEST_ERROR',
             }
           : <String, Object>{}),
@@ -427,7 +427,7 @@ void main() {
     expect(api.syncs, 1);
     final line = find.byType(KitFailureInline);
     expect(line, findsOneWidget);
-    expect(find.text('Reconnect Dropbox first — its sign-in has expired.'),
+    expect(find.text('Your Dropbox sign-in has expired. Reconnect it first.'),
         findsOneWidget);
     expect(_position(tester, line).pixels, greaterThan(before));
     expect(_inView(tester, line), isTrue,

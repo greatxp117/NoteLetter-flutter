@@ -294,10 +294,10 @@ class _ChatPageState extends State<ChatPage> {
       // answer that quotes its passages. D keeps them, not the prototype's
       // 5.28 sentence from before the written answer.
       stand: scope == null
-          ? 'Ask about what you’ve read — answers quote the passages they '
-              'draw on.'
-          : 'Only passages on this shelf are read — every answer quotes the '
-              'passages it draws on.',
+          ? 'Ask about anything you’ve read. Answers quote the passages '
+              'they use.'
+          : 'Answers come only from this shelf, and quote the passages they '
+              'use.',
       action: ask.activeId == null
           ? null
           : KitPageAction(
@@ -349,7 +349,7 @@ class _ChatPageState extends State<ChatPage> {
     // no conversations.
     if (ask.railError != null) {
       out.add(KitFailureBlock(
-        sentence: 'Your conversations could not be loaded.',
+        sentence: 'Couldn’t load your conversations.',
         detail: ask.railError!,
         onRetry: ask.retryThreads,
       ));
@@ -435,9 +435,8 @@ class _ChatPageState extends State<ChatPage> {
     final deleted = await KitConfirm.show(
       context,
       title: 'Delete “$name”?',
-      body: 'The questions in this conversation and the passages it found are '
-          'removed. Nothing leaves your library — a conversation cites your '
-          'passages, it does not hold them.',
+      body: 'This deletes the questions in this conversation and the passages '
+          'it found. Your library doesn’t change.',
       confirmLabel: 'Delete conversation',
       cancelLabel: 'Keep it',
       onConfirm: () => ask.deleteThread(id),
@@ -453,7 +452,7 @@ class _ChatPageState extends State<ChatPage> {
     // the empty state would say the reader had asked nothing (ADR-097).
     if (ask.threadError != null) {
       return KitFailureBlock(
-        sentence: 'This conversation could not be loaded.',
+        sentence: 'Couldn’t load this conversation.',
         detail: ask.threadError!,
         onRetry: () => context.read<ChatNotifier>().retryThread(),
       );
@@ -484,10 +483,10 @@ class _ChatPageState extends State<ChatPage> {
             ? 'Ask your library a question'
             : 'Ask $scope a question',
         standfirst: scope == null
-            ? 'Ask a question and NoteLetter will answer from your notes, '
-                'quoting the passages it draws on.'
-            : 'Ask a question and NoteLetter will answer from $scope, quoting '
-                'the passages it draws on.',
+            ? 'Ask a question and NoteLetter will answer from your notes '
+                'and quote the passages it used.'
+            : 'Ask a question and NoteLetter will answer from $scope and '
+                'quote the passages it used.',
         suggestions: [
           for (final p in scope == null ? _prompts : const <String>[])
             KitSuggestion(
@@ -608,7 +607,7 @@ String _emptyAnswer(AskScope? scope) {
   return scope.exhaustive
       ? 'No passages on $name relate to that.'
       : 'No passages on $name came up among the closest matches in your '
-          'library. A narrower question may reach them.';
+          'library. Try a narrower question.';
 }
 
 /// The sheet's group labels, computed in the READER's own timezone — the list

@@ -153,7 +153,7 @@ class _ServicePageState extends State<ServicePage> {
         folio: '',
         title: name,
         child: KitFailureBlock(
-          sentence: 'Your connected accounts could not be read.',
+          sentence: 'Couldn’t load your connected accounts.',
           detail: cloud.integrationsError!,
           onRetry: () => context.read<CloudNotifier>().loadIntegrations(),
         ),
@@ -207,7 +207,7 @@ class _ServicePageState extends State<ServicePage> {
       folio: '${expired ? 'Sign-in expired' : 'Connected'}'
           '${(email != null && email.isNotEmpty) ? ' · $email' : ''}',
       title: name,
-      stand: 'What comes in from $name, how it stays current, and how to '
+      stand: 'What comes in from $name, how it stays up to date, and how to '
           'disconnect.',
       sections: _sec,
       sheet: KitDSheet(
@@ -417,8 +417,8 @@ class _BringInState extends State<_BringIn> {
           KitFailureInline(_addFail!, dense: true),
         if (needsReconnect) ...[
           KitReconnect(
-            '${widget.name} needs to be reconnected — its sign-in has '
-            'expired.',
+            'Your ${widget.name} sign-in has expired. Reconnect it to keep '
+            'importing.',
             reason: i.statusReason,
             busy: _reconnecting,
             onReconnect: _reconnect,
@@ -430,17 +430,18 @@ class _BringInState extends State<_BringIn> {
         // Notion, word for word with the reference.
         KitCloudNote(
           notion
-              ? 'Notion pages keep their headings, lists, tables, pictures and links. A PDF, video or file stored in Notion becomes a link to it there.'
+              ? 'Notion pages keep their headings, lists, tables, pictures, '
+                  'and links. A PDF, video, or other file stored in Notion '
+                  'becomes a link to it there.'
               : regrant
-                  ? '${widget.name} was connected for the files you pick '
-                      'only. Connect it again to let NoteLetter open its '
+                  ? '${widget.name} is connected only for the files you '
+                      'pick. Connect it again to let NoteLetter open its '
                       'folders.'
               : picked
-                  ? 'Pick files in ${widget.name}’s own window. NoteLetter '
-                      'reads only the files you pick there — nothing else in '
-                      'your Drive.'
-                  : 'Choose what belongs in your library. Nothing is copied '
-                      'from ${widget.name} until you say so.',
+                  ? 'Pick files in ${widget.name}’s own window. Those are '
+                      'the only files NoteLetter can see.'
+                  : 'Choose what to add to your library. Nothing is copied '
+                      'from ${widget.name} until you do.',
         ),
         if (browsing && !needsReconnect)
           _PickerPanel(onQueued: () {
@@ -494,7 +495,7 @@ class _SyncSectionState extends State<_SyncSection> {
   /// (`fn_request_cloud_sync`). Sync now is held on the same condition, and
   /// the reason is VISIBLE — a tooltip reaches neither a finger nor a screen
   /// reader.
-  static const _noFolders = 'Nothing to sync — choose sync folders first.';
+  static const _noFolders = 'There’s nothing to sync. Choose sync folders first.';
 
   Future<void> _syncNow() async {
     setState(() {
@@ -606,8 +607,8 @@ class _Filing extends StatelessWidget {
         ),
         if (!on)
           KitCloudNote(
-            'NoteLetter files what comes in from $name on your shelves as it '
-            'reads it. Organizing the folders in $name itself is off.',
+            'As NoteLetter reads what comes in from $name, it files it on '
+            'your shelves. Organizing the folders in $name itself is off.',
             padding: EdgeInsets.zero,
           ),
         // A suggestion from another service waits on that service's page and
@@ -665,12 +666,9 @@ class _Connection extends StatelessWidget {
     final done = await KitConfirm.show(
       context,
       title: 'Disconnect $name?',
-      body: '${disconnectConsequences(name, picked: picked)}'
-          '${revoke != null ? '\n\n$revoke' : ''}'
-          '\n\nEverything already in your library stays — '
-          'documents, passages and letters are unaffected, and the '
-          'files in $name itself are never touched. '
-          'Reconnecting starts a fresh pick of ${picked ? 'files' : 'folders'}.',
+      body: '${disconnectConsequences(name, picked: picked)}${revoke != null ? '\n\n$revoke' : ''}\n\nEverything '
+          'already in your library stays, and nothing in $name is touched. If '
+          'you reconnect, you’ll pick ${picked ? 'files' : 'folders'} again.',
       confirmLabel: 'Disconnect',
       cancelLabel: 'Stay connected',
       onConfirm: () async {
@@ -791,8 +789,8 @@ class _PickerPanelState extends State<_PickerPanel> {
         // a finding about THIS connection.
         if (provider == 'notion' && cloud.browseError == null && !cloud.browsing)
           const KitCloudNote(
-            'Notion passes along only the pages you ticked — to bring more '
-            'in, grant access in Notion and return.',
+            'Notion only shares the pages you ticked. To bring in more, give '
+            'access in Notion and come back.',
             padding: EdgeInsets.only(bottom: 8),
           ),
         for (final f in items)

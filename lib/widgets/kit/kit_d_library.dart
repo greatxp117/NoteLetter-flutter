@@ -1957,7 +1957,7 @@ class KitLibLinkField extends StatelessWidget {
     required this.focusNode,
     required this.onSubmit,
     this.submitting = false,
-    this.placeholder = 'Paste a link — article, video, or podcast…',
+    this.placeholder = 'Paste a link to an article, video, or podcast…',
   });
 
   @override

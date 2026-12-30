@@ -21,9 +21,10 @@ const _filters = [
 /// The window, labelled as one: a half that returned its whole limit is the
 /// most recent N, never a total.
 const _readingWindowNote =
-    'Only your most recent $sourceHistoryLimit reading events are shown.';
+    'Showing only your most recent $sourceHistoryLimit reading events.';
 const _activityWindowNote =
-    'Only the most recent $sourceHistoryLimit Activity events for this source are shown.';
+    'Showing only the most recent $sourceHistoryLimit Activity events for '
+    'this source.';
 
 /// Reader → History (5.44.0, ADR-199; reader.md §History): the source's
 /// reading history AND its Activity events, one list, newest first — ported
@@ -178,7 +179,7 @@ class _HistoryPanelState extends State<HistoryPanel> {
     final actErr = _actErr;
     if (readErr != null && actErr != null) {
       return panel([
-        _block('This source’s history could not be loaded.', readErr, () {
+        _block('Couldn’t load this source’s history.', readErr, () {
           _loadReads();
           _subscribeActivity();
         }),
@@ -197,12 +198,12 @@ class _HistoryPanelState extends State<HistoryPanel> {
     // One half failed and the other has nothing to show: the block alone.
     if (readErr != null && actRows == 0) {
       return panel([
-        _block('Your reading history could not be loaded.', readErr, _loadReads),
+        _block('Couldn’t load your reading history.', readErr, _loadReads),
       ]);
     }
     if (actErr != null && readRows == 0) {
       return panel([
-        _block('Activity for this source could not be loaded.', actErr,
+        _block('Couldn’t load activity for this source.', actErr,
             _subscribeActivity),
       ]);
     }
@@ -243,16 +244,18 @@ class _HistoryPanelState extends State<HistoryPanel> {
       if (readBlock)
         _block(
           showActivity
-              ? 'Your reading history could not be loaded. Activity for this source is below.'
-              : 'Your reading history could not be loaded.',
+              ? 'Couldn’t load your reading history. Activity for this '
+                  'source is below.'
+              : 'Couldn’t load your reading history.',
           readErr,
           _loadReads,
         ),
       if (actBlock)
         _block(
           showReading
-              ? 'Activity for this source could not be loaded. Your reading history is below.'
-              : 'Activity for this source could not be loaded.',
+              ? 'Couldn’t load activity for this source. Your reading '
+                  'history is below.'
+              : 'Couldn’t load activity for this source.',
           actErr,
           _subscribeActivity,
         ),
@@ -269,7 +272,7 @@ class _HistoryPanelState extends State<HistoryPanel> {
               _row(ui, shown[i], last: i == shown.length - 1),
           ]),
         ),
-      if (nothing) _note('Nothing of this kind yet.'),
+      if (nothing) _note('Nothing like this yet.'),
       for (final n in notes) _note(n),
     ]);
   }

@@ -259,7 +259,7 @@ void main() {
     expect(tags.writes, hasLength(5));
     expect(find.byType(KitFailureInline), findsOneWidget);
     expect(
-      find.text('5 shelves were not changed — You are offline.'),
+      find.text('5 shelves were not changed: You are offline.'),
       findsOneWidget,
     );
     expect(find.text('5 of 9 shelves'), findsOneWidget);
@@ -297,7 +297,7 @@ void main() {
     await _pump(tester, const [], refused: 'You are offline.');
     expect(find.text('Draw from'), findsOneWidget);
     expect(
-      find.text('Your shelves could not be read — You are offline.'),
+      find.text('Couldn’t load your shelves: You are offline.'),
       findsOneWidget,
     );
   });

@@ -114,8 +114,7 @@ void main() {
     await _pump(tester, mode: 'muted');
     expect(_switchOn(tester), isFalse);
     expect(
-        find.text('This shelf is muted — passages only on muted shelves '
-            'stay out of your letter.'),
+        find.text('This shelf is muted. Passages that are only on muted shelves stay out of your letter.'),
         findsOneWidget);
     expect(_weight, findsNothing);   // no weight while muted
     expect(find.text('Muted'), findsOneWidget);  // the sheet's In your letter

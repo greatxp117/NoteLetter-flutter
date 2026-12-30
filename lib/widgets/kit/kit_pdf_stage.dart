@@ -122,7 +122,7 @@ class _KitPdfStageState extends State<KitPdfStage> {
         color: t.surfaceSunken,
         padding: const EdgeInsets.all(AppSpacing.s4),
         child: const KitProcNote(
-            'A PDF can’t be displayed here — open or download it above.',
+            'A PDF can’t be shown here. Open or download it above.',
             padding: EdgeInsets.zero),
       );
     }

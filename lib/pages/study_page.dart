@@ -116,9 +116,9 @@ class _StudyPageState extends State<StudyPage> {
       setState(
         () => _notes[p.id] = p.enabled
             // Off is a PAUSE — the copy may not imply progress is lost.
-            ? 'Off. Nothing further will arrive. The '
-                  '${kitCounted(n, 'passage')} it has introduced '
-                  '${n == 1 ? 'is' : 'are'} kept.'
+            ? 'Off. You won’t get any more sessions. The '
+                '${kitCounted(n, 'passage')} you’ve started '
+                '${n == 1 ? 'is' : 'are'} kept.'
             // 2.30.0 — the backend decides whether a session goes now; this
             // only reports what it decided.
             : (studyActivationMessage(res) ?? 'On.'),
@@ -146,8 +146,8 @@ class _StudyPageState extends State<StudyPage> {
       // about a session that has not been written yet.
       setState(
         () => _notes[p.id] =
-            'Session requested — it appears under Sessions in a moment, and by '
-            'email if this program sends one.',
+            'Session requested. It’ll show up under Sessions in a moment, and '
+            'in your inbox if this program sends email.',
       );
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -166,8 +166,8 @@ class _StudyPageState extends State<StudyPage> {
           } else {
             _notes[p.id] = cooldownSentence(
               e,
-              'Just a moment — a session for this program was '
-              'requested less than a minute ago.',
+              'You asked for a session less than a minute ago. Give it a '
+              'moment.',
             );
           }
         } else {
@@ -233,9 +233,9 @@ class _StudyPageState extends State<StudyPage> {
       folio: folio,
       title: 'Study Programs',
       stand:
-          'A program turns your own documents into questions that come back '
-          'on their own schedule. How you grade an answer decides when you '
-          'see it next.',
+          'A program turns your documents into questions and brings them back '
+          'over time. How well you answer decides when you see each one '
+          'again.',
       // How Deep Study Works (5.45.0) — in the standfirst, so a phone has it.
       standLink: KitStandLink(studyHowLabel, onTap: _openHow),
       action: KitPageAction(
@@ -289,7 +289,7 @@ class _StudyPageState extends State<StudyPage> {
                     // never beside it, and never over an offer to create
                     // the first program.
                     KitFailureBlock(
-                      sentence: 'Your study programs could not be read.',
+                      sentence: 'Couldn’t load your study programs.',
                       detail: describeSdkError(_progErr!),
                     )
                   else if (!loaded)
@@ -340,7 +340,7 @@ class _StudyPageState extends State<StudyPage> {
                     ),
                     if (_sessErr != null)
                       KitFailureBlock(
-                        sentence: 'Your recent sessions could not be read.',
+                        sentence: 'Couldn’t load your recent sessions.',
                         detail: describeSdkError(_sessErr!),
                       )
                     else
@@ -366,32 +366,31 @@ class _StudyPageState extends State<StudyPage> {
     icon: KitCardsGlyph.icon,
     title: 'Go deeper on one subject',
     standfirst:
-        'Your letter keeps the whole library in view. A study program is '
-        'the other direction — one set of documents, learned properly, '
-        'using spaced repetition and retrieval practice.',
+        'Your letter covers your whole library. A study program does the '
+        'opposite: one set of documents, learned properly, with spaced '
+        'repetition and self-testing.',
     suggestions: const [
       KitNumberedMove(
         number: 'I',
         title: 'One subject at a time',
         description:
-            'Up to ten finished documents, in the order you want them '
-            'taught — sessions introduce passages from the first before '
-            'moving on.',
+            'Choose up to ten finished documents, in the order you want to '
+            'learn them. Sessions work through the first before moving on.',
       ),
       KitNumberedMove(
         number: 'II',
         title: 'It arrives as its own session',
         description:
-            'Separate from your daily letter, at its own hour. The email '
-            'carries the questions only — answering happens here.',
+            'It’s separate from your daily letter and has its own delivery '
+            'time. The email has only the questions. You answer them here.',
       ),
       KitNumberedMove(
         number: 'III',
         title: 'Recall first, then grade yourself',
         description:
-            'You answer before the answer shows, then mark it Again, '
-            'Hard, Good or Easy. What you miss comes back sooner; what '
-            'you know comes back later, and the screen tells you when.',
+            'Answer before you see the answer, then mark it Again, Hard, '
+            'Good, or Easy. What you miss comes back sooner. What you know '
+            'comes back later, and the screen tells you when.',
       ),
     ],
     actions: [
@@ -502,8 +501,8 @@ class _ProgramCard extends StatelessWidget {
       schedule: '${on ? '' : 'Was: '}${programScheduleSentence(p)}',
       on: on,
       offNote:
-          'Off is a pause — the schedule and everything it has '
-          'introduced are kept, and “Study now” still works.',
+          'Turning this off is a pause. The schedule and everything you’ve '
+          'started are kept, and “Study now” still works.',
       switchLabel: on ? 'On' : 'Off',
       switchControl: KitSwitch(
         value: on,

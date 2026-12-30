@@ -116,7 +116,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(rec.sent, isEmpty, reason: 'nothing leaves before the confirm');
       expect(find.text('Retry “Field notes”?'), findsOneWidget);
-      expect(find.textContaining('processed again from its original'),
+      expect(find.textContaining('read again from its original'),
           findsOneWidget);
       expect(find.textContaining('This source is in a study program'),
           findsOneWidget);
@@ -148,7 +148,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Index “Field notes” anyway?'), findsOneWidget);
       expect(find.textContaining('read again as text'), findsOneWidget);
-      expect(find.textContaining('could not check whether these passages'),
+      expect(find.textContaining('couldn’t check whether you edited these passages'),
           findsOneWidget);
       await tester.tap(find.text('Keep it as it is'));
       await tester.pumpAndSettle();
@@ -212,7 +212,7 @@ void main() {
       await tester.tap(find.text('Start a new unit'));
       await tester.pumpAndSettle();
       expect(rec.sent, isEmpty, reason: 'the form is the confirm step');
-      expect(find.textContaining('unit 3 starts from here'), findsOneWidget);
+      expect(find.textContaining('unit 3 starts here'), findsOneWidget);
 
       final start = find.widgetWithText(KitButton, 'Start unit 3');
       await tester.tap(start);

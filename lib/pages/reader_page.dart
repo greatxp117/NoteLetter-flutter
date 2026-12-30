@@ -182,8 +182,8 @@ List<KitFigureRow> notesLedger(Document doc, List<Chunk> chunks) => [
 String notesVolumeShelfSentence(Document doc, List<Tag> shelves) {
   final id = doc.notesVolumeTagId;
   if (id == null) {
-    return 'None — these notes are on no shelf. A note moves from its own '
-        'Shelves, in Notes.';
+    return 'None. These notes aren’t on a shelf. To move one, use its own '
+        'Shelves menu in Notes.';
   }
   final title = shelves.where((s) => s.id == id).firstOrNull?.title;
   return '${title ?? 'Its shelf'}. A note moves from its own Shelves, in Notes.';
@@ -521,7 +521,7 @@ class _ReaderPageState extends State<ReaderPage> {
       if (!mounted) return;
       final said = e is ApiException ? e.message : describeSdkError(e);
       if (_edits.unsaved) {
-        AppToast.show(context, 'This source could not be loaded. $said',
+        AppToast.show(context, 'Couldn’t load this source. $said',
             type: ToastType.error);
         return;
       }
@@ -729,7 +729,7 @@ class _ReaderPageState extends State<ReaderPage> {
       child: missing
           ? const SizedBox.shrink()
           : KitFailureBlock(
-              sentence: 'This source could not be loaded.',
+              sentence: 'Couldn’t load this source.',
               detail: _error!,
               requestId: _errorRequestId,
               // Read once already: another open is not another reading.
@@ -959,8 +959,8 @@ class _ReaderPageState extends State<ReaderPage> {
               : (finished ? 'Mark unfinished' : 'Mark finished'),
           note: finished
               ? 'You finished this on ${readerDate(doc.finishedAt!)}.'
-              : 'Reaching the end marks this for you — this is for when you '
-                    'got there another way.',
+              : 'NoteLetter marks this when you reach the end. Use this if '
+                  'you finished it somewhere else.',
           busy: _finishBusy,
           onPressed: _finishBusy ? null : () => _setFinished(!finished),
           error: _finishError,
@@ -1058,7 +1058,7 @@ class _ReaderPageState extends State<ReaderPage> {
       if (mounted) {
         AppToast.show(
           context,
-          'This document could not be reorganized. ${e.message}',
+          'Couldn’t reorganize this document. ${e.message}',
           type: ToastType.error,
         );
       }
@@ -1067,7 +1067,7 @@ class _ReaderPageState extends State<ReaderPage> {
       if (mounted) {
         AppToast.show(
           context,
-          'This document could not be reorganized.',
+          'Couldn’t reorganize this document.',
           type: ToastType.error,
         );
       }
@@ -1132,7 +1132,7 @@ class _ReaderPageState extends State<ReaderPage> {
         canBackfill: true,
         land: null,
         initialName: name,
-        createSubtitle: 'This source goes on it as soon as it is created.',
+        createSubtitle: 'This source will go on it once it’s created.',
         onCreated: (id) {
           final read = _document?.tagIds ?? current;
           if (!read.contains(id)) _writeShelves([...read, id]);
@@ -1353,7 +1353,7 @@ class _ReaderPageState extends State<ReaderPage> {
       if (mounted) setState(() => _finishError = e.message);
     } catch (_) {
       if (mounted) {
-        setState(() => _finishError = 'That did not save. Try again.');
+        setState(() => _finishError = 'That didn’t save. Try again.');
       }
     } finally {
       if (mounted) setState(() => _finishBusy = false);

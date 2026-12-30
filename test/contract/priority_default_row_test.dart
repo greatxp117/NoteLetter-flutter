@@ -73,7 +73,7 @@ void main() {
     expect(find.text('default · 0.50'), findsOneWidget);
     expect(
         find.text(
-            'You have not weighted this source, so it counts at the default.'),
+            'You haven’t set a weight for this source, so it uses the default.'),
         findsOneWidget);
     expect(find.text('0.1000'), findsOneWidget,
         reason: 'the contribution is still the measured arithmetic');
@@ -90,8 +90,7 @@ void main() {
     await _open(tester, null);
     expect(find.textContaining('default ·'), findsNothing);
     expect(
-        find.text('The weight you gave this source. Defaults to 0.50 when '
-            'you have not set one.'),
+        find.text('The weight you gave this source. It’s 0.50 unless you change it.'),
         findsOneWidget);
   });
 }

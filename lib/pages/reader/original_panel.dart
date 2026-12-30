@@ -159,8 +159,8 @@ class _OriginalPanelState extends State<OriginalPanel> {
   String? get _fullPending => !_isDistilled || _fullLoaded
       ? null
       : _fullFailed
-          ? 'The full original text couldn’t be loaded here — open it with '
-              'the link below.'
+          ? 'Couldn’t load the full original text here. Use the link below '
+              'to open it.'
           : 'Loading the full original text…';
 
   /// The render, under its own eyebrow (`.orig-section`): 22 above, the
@@ -180,8 +180,8 @@ class _OriginalPanelState extends State<OriginalPanel> {
         else
           html.trim().isEmpty
               ? const ReaderNote(
-                  'Nothing has been extracted from this source yet — the '
-                  'preview appears once processing finishes.')
+                  'Nothing has been read from this source yet. The preview '
+                  'will show up when it’s done.')
               : KitExtractionPreview(
                   title: doc.title.isEmpty ? 'Captured page' : doc.title,
                   html: html,
@@ -269,7 +269,8 @@ class _OriginalPanelState extends State<OriginalPanel> {
     if (_hasTwoSources) {
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         ui.intro('Original · two sources',
-            'This article was recognized from a screenshot you captured. Both sources are kept: the image you shared, and the original web article it resolved to.'),
+            'NoteLetter found this article from your screenshot. Both are '
+            'kept: the screenshot and the article.'),
         GestureDetector(
           onTap: () => KitLightbox.show(context,
               url: doc.sourceImageUrl!, caption: 'The screenshot you captured'),
@@ -289,8 +290,9 @@ class _OriginalPanelState extends State<OriginalPanel> {
             liveUrl: (doc.sourceUrl?.isNotEmpty ?? false) ? doc.sourceUrl : null),
         _raw(
             note: _isDistilled
-                ? 'The complete text of the source, before it was reduced to the recipe.'
-                : 'The text of the resolved article, exactly as it was extracted and stored.'),
+                ? 'The full text of the source, before it was cut down to '
+                    'the recipe.'
+                : 'The text of the article, as NoteLetter saved it.'),
         _fullOriginal(),
       ]);
     }
@@ -307,8 +309,12 @@ class _OriginalPanelState extends State<OriginalPanel> {
         ui.intro(
           'Original · ${host.isEmpty ? kind : host.replaceFirst('www.', '')}',
           _isDistilled
-              ? 'This source came from a link and has been reduced to the recipe. Here is the source itself, and below it the page as NoteLetter captured it, in full.'
-              : 'This source came from a link — there is no uploaded file. Here is the source itself, and below it the page as NoteLetter captured it.',
+              ? 'This source came from a link and has been cut down to the '
+                  'recipe. The source is here, with the full page as '
+                  'NoteLetter saved it below.'
+              : 'This source came from a link, so there’s no uploaded file. '
+                  'The source is here, with the page as NoteLetter saved it '
+                  'below.',
         ),
         if (poster != null) KitPoster(poster, alt: doc.title),
         if (live != null)
@@ -324,14 +330,16 @@ class _OriginalPanelState extends State<OriginalPanel> {
             liveUrl: live),
         _raw(
             note:
-                'The complete text of the source, before it was reduced to the recipe.'),
+                'The full text of the source, before it was cut down to the '
+                'recipe.'),
         _fullOriginal(),
       ]);
     }
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       ui.intro('Original · $kind',
-          'The source exactly as it arrived. NoteLetter keeps the original file alongside the text it extracted.'),
+          'The original, exactly as you added it. NoteLetter keeps the file '
+          'alongside the text it read.'),
       // reader.md §Source freshness, 5.12.0 (ADR-172): beneath the intro,
       // before the file.
       UpdateFromSourceBar(
@@ -345,7 +353,8 @@ class _OriginalPanelState extends State<OriginalPanel> {
           : 'The document as we read it'),
       _raw(
           note:
-              'The complete text of the source, before it was reduced to the recipe.'),
+              'The full text of the source, before it was cut down to the '
+              'recipe.'),
       _fullOriginal(),
     ]);
   }
@@ -382,7 +391,7 @@ class _OriginalPanelState extends State<OriginalPanel> {
         members: _members ?? const [],
         joined: KitJoinedPicture.of(doc, url: _url),
         onOpenPage: (i, m) => KitLightbox.show(context,
-            url: m.signedUrl!, caption: 'Page ${i + 1} — ${m.name}'),
+            url: m.signedUrl!, caption: 'Page ${i + 1}: ${m.name}'),
       );
     }
 
@@ -392,8 +401,9 @@ class _OriginalPanelState extends State<OriginalPanel> {
       // defect in reverse (§15.1 rule 2).
       return ReaderNote(
         doc.status == DocumentStatus.pendingUpload
-            ? 'This file hasn’t finished uploading yet — it can be opened as soon as the bytes land.'
-            : 'No original file is stored for this source.',
+            ? 'This file is still uploading. You can open it once it’s '
+                'done.'
+            : 'There’s no original file for this source.',
       );
     }
 
@@ -429,8 +439,8 @@ class _OriginalPanelState extends State<OriginalPanel> {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const ReaderNote(
-          'The manuscript for this source has been reduced to the recipe. '
-          'Nothing was thrown away — the full original text is kept here.',
+          'This source has been cut down to the recipe. The full original '
+          'text is kept here.',
         ),
         const SizedBox(height: 10),
         KitButton.secondary('Full original text',

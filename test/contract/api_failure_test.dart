@@ -50,7 +50,7 @@ void main() {
   test('a refused integrations read is an ERROR, not an empty account',
       () async {
     ApiService.instance.httpClientAdapter = _CannedAdapter(500, {
-      'error': 'Could not reach the integrations service.',
+      'error': 'Couldn\'t reach the integrations service.',
       'error_code': 'INTERNAL',
       'request_id': 'req-123',
     });

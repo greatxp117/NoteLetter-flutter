@@ -124,7 +124,7 @@ enum APIClient {
         // words are the contract's, the same in all four clients, gated by
         // NON-ENVELOPE.
         let status = (response as? HTTPURLResponse)?.statusCode
-        let noEnvelope = "The server did not answer as expected (HTTP \(status ?? 0))."
+        let noEnvelope = "The server didn’t respond as expected (HTTP \(status ?? 0))."
 
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             // A plan refusal (4.79.0, ADR-113) is the one rejection another
@@ -194,7 +194,7 @@ extension APIClient {
         if (200..<300).contains(status) || status == 409 { return true }
         if status == 403 { return false }
         // Firestore's error body is not our envelope: the contract's words.
-        throw ApiError(message: "The server did not answer as expected (HTTP \(status)).", status: status, endpoint: endpoint, responseBody: nil, errorCode: nil, requestId: nil)
+        throw ApiError(message: "The server didn’t respond as expected (HTTP \(status)).", status: status, endpoint: endpoint, responseBody: nil, errorCode: nil, requestId: nil)
     }
 
     /// Whether `captures/{id}` is there to be read by this reader. The rules
@@ -217,7 +217,7 @@ extension APIClient {
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if (200..<300).contains(status) { return true }
         if status == 403 || status == 404 { return false }
-        throw ApiError(message: "The server did not answer as expected (HTTP \(status)).", status: status, endpoint: endpoint, responseBody: nil, errorCode: nil, requestId: nil)
+        throw ApiError(message: "The server didn’t respond as expected (HTTP \(status)).", status: status, endpoint: endpoint, responseBody: nil, errorCode: nil, requestId: nil)
     }
 
     /// Wake an endpoint this sheet may call: an unsigned OPTIONS, its answer

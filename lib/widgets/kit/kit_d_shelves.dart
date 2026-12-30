@@ -217,7 +217,7 @@ KitShelfModel kitShelfModel(List<Tag> shelves, List<Document> documents) {
           words: kitShelfWords(unshelved),
           unread: unshelved.where((v) => v.viewCount == 0).length,
           mode: null,
-          description: 'Volumes no shelf has claimed yet.',
+          description: 'Volumes that aren’t on a shelf yet.',
         );
   return KitShelfModel(
     roots: roots,
@@ -314,19 +314,19 @@ class KitShelfListing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final failed =
-        libraryReadLine(docsError, tagsError, 'Your library could not be read');
+        libraryReadLine(docsError, tagsError, 'Couldn’t load your library');
     if (failed != null) return KitFailureInline(failed);
     if (!loaded) return const KitSkeletonLines();
     if (model.roots.isEmpty && model.unshelved.isEmpty) {
       return Text.rich(
         TextSpan(
           children: [
-            const TextSpan(text: 'No shelves yet — '),
+            const TextSpan(text: 'No shelves yet. '),
             WidgetSpan(
               alignment: PlaceholderAlignment.baseline,
               baseline: TextBaseline.alphabetic,
               child: KitHxLink(
-                'create one from the Shelves page',
+                'Create one on the Shelves page',
                 onTap: onNewShelf,
               ),
             ),

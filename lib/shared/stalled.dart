@@ -50,9 +50,10 @@ bool needsReader(Document d, [DateTime? now]) => switch (docPhase(d, now)) {
 /// finish. Sources, For your review and Activity (activity.md §The row, ruled
 /// 2026-10-14) all draw it — one spelling, here.
 const stalledProcMsg =
-    'Indexing stopped before it finished. Waiting will not help — Retry to start it again.';
+    'Indexing stopped before it finished. It won’t restart on its own, so use '
+    'Retry.';
 const stalledQueuedMsg =
-    'Indexing never started. Waiting will not help — Retry to start it.';
+    'Indexing never started. It won’t start on its own, so use Retry.';
 
 String stalledMessage(Document doc) =>
     doc.status == DocumentStatus.queued ? stalledQueuedMsg : stalledProcMsg;

@@ -507,8 +507,7 @@ void main() {
       expect(find.text('Letter Settings'), findsOneWidget);
       expect(
         find.text(
-          'A letter is from someone, to someone. Tune how yours '
-          'arrives.',
+          'Choose when your letter arrives and what goes in it.',
         ),
         findsOneWidget,
       );
@@ -530,18 +529,17 @@ void main() {
       expect(_folio(tester, 'Letters · Settings'), 'Letters · Settings');
       expect(
         find.text(
-          'Your letter settings could not be read, so there is '
-          'nothing here to change yet.',
+          'Couldn’t load your letter settings, so there’s nothing to change here yet.',
         ),
         findsOneWidget,
       );
       expect(find.byType(KitFailureBlock), findsOneWidget);
       // Its detail is §14.3's sentence, never a constant of ours (F-193).
       expect(
-        find.text('This could not be read right now. Please try again.'),
+        find.text('Couldn’t load this right now. Please try again.'),
         findsOneWidget,
       );
-      expect(find.text('Could not load newsletter settings.'), findsNothing);
+      expect(find.text('Couldn’t load your letter settings.'), findsNothing);
       expect(find.byKey(const ValueKey('lset-schedule')), findsNothing);
       expect(find.byKey(const ValueKey('lset-length')), findsNothing);
       expect(find.byKey(const ValueKey('lset-save')), findsNothing);
@@ -598,7 +596,7 @@ void main() {
       ]);
       expect(_figure(tester, 'Built'), 'None yet');
       expect(_figure(tester, 'Passages'), '—');
-      expect(find.text('No letter has been built yet.'), findsOneWidget);
+      expect(find.text('No letters yet.'), findsOneWidget);
       await _unmount(tester);
     });
 
@@ -611,10 +609,10 @@ void main() {
       );
       expect(_figure(tester, 'Built'), '—');
       expect(
-        find.textContaining('Your latest letter could not be read — '),
+        find.textContaining('Couldn’t load your latest letter: '),
         findsOneWidget,
       );
-      expect(find.text('No letter has been built yet.'), findsNothing);
+      expect(find.text('No letters yet.'), findsNothing);
       await _unmount(tester);
     });
 
@@ -627,8 +625,7 @@ void main() {
       expect(_contents(tester), contains('The readings letter'));
       expect(
         find.textContaining(
-          'Your readings-letter settings could not be '
-          'read — ',
+          'Couldn’t load your readings-letter settings: ',
         ),
         findsOneWidget,
       );
@@ -698,7 +695,7 @@ void main() {
           readings: const ScriptureNewsletterSettings(enabled: true),
         ),
       );
-      expect(find.text('Your daily letter keeps arriving either way.'),
+      expect(find.text('You’ll still get your daily letter.'),
           findsOneWidget);
       expect(find.text('Saved.'), findsNothing);
       final save = find.descendant(
@@ -717,7 +714,7 @@ void main() {
         hasLength(1),
       );
       expect(find.text('Saved.'), findsOneWidget);
-      expect(find.text('Your daily letter keeps arriving either way.'),
+      expect(find.text('You’ll still get your daily letter.'),
           findsNothing);
       await _unmount(tester);
     });
@@ -751,7 +748,7 @@ void main() {
       ApiService.instance.httpClientAdapter = _HeldApi(gate.future);
       final row = find.byKey(const ValueKey('lset-schedule'));
       // Said BEFORE the switch is touched (2.30.0 rule 5).
-      expect(find.textContaining('Turning this on sends a letter'),
+      expect(find.textContaining('This sends a letter right away'),
           findsOneWidget);
       await tester.tap(
         find.descendant(of: row, matching: find.byType(KitSwitch)),
@@ -944,7 +941,7 @@ void main() {
   // here on every client. Strings verbatim, §6.9's sans face, the endpoint's
   // 1000 bound, held while Save is out, and `purposeText` sent only when it
   // differs from the last value read or accepted.
-  group('Letter settings: Your librarian', () {
+  group('Letter settings: Your letter’s purpose', () {
     const stored = 'Help me read Augustine slowly.';
     const refusal = 'An unexpected error occurred. Contact support with your '
         'request ID.';
@@ -983,15 +980,14 @@ void main() {
         ],
       );
       // KitFieldGroup draws the label in caps, as web's `.cfg-label .l`.
-      expect(find.text('Your librarian'), findsOneWidget);
+      expect(find.text('Your letter’s purpose'), findsOneWidget);
       expect(
-        find.text('What you want to learn or achieve. Your letter weights '
-            'passages by it.'),
+        find.text('What you want to learn or get done. NoteLetter uses it to pick passages.'),
         findsOneWidget,
       );
       final kit = tester.widget<KitTextField>(field);
       expect(kit.placeholder,
-          'e.g. Help me connect ideas across philosophy readings…');
+          'e.g. Help me connect ideas across my philosophy reading…');
       expect(kit.face, KitFieldFace.sans, reason: '§6.9: a sentence is sans');
       expect(kit.maxLength, 1000);
       expect(kit.controller.text, stored);
@@ -1102,8 +1098,7 @@ void main() {
           (w) => w is KitTextField && w.controller == prompt));
       expect(box.maxLength, 1000);
       expect(
-        find.text('This is saved as your letter’s purpose and can be '
-            'rewritten any time in Letter settings.'),
+        find.text('This is saved as your letter’s purpose. You can change it any time in Letter settings.'),
         findsOneWidget,
       );
     });
@@ -1132,7 +1127,7 @@ void main() {
       expect(_folio(tester, 'Support ·'), 'Support · — messages');
       expect(_figure(tester, 'Status'), '—');
       expect(
-        find.text('Your support thread could not be read.'),
+        find.text('Couldn’t load your support thread.'),
         findsOneWidget,
       );
       expect(find.text('Nothing sent yet'), findsNothing);
@@ -1149,7 +1144,7 @@ void main() {
       expect(_figure(tester, 'Status'), 'Nothing sent yet');
       expect(find.byType(KitEmptyState), findsOneWidget);
       expect(
-        find.text('Replies reach you through your notification channels.'),
+        find.text('You’ll be notified when there’s a reply.'),
         findsOneWidget,
       );
       expect(find.text('Notification channels'), findsOneWidget);

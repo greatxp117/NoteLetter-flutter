@@ -125,7 +125,7 @@ class _LetterDrawFromState extends State<LetterDrawFrom> {
       _held.clear();
       if (refusal != null) {
         _allError =
-            '${kitCounted(left, 'shelf was', 'shelves were')} not changed — '
+            '${kitCounted(left, 'shelf was', 'shelves were')} not changed: '
             '$refusal';
       }
     });

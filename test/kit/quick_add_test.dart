@@ -321,7 +321,7 @@ void main() {
       await tester.tap(find.text('Add'));
       await tester.pumpAndSettle();
       final said = find
-          .textContaining('That doesn’t look like a link NoteLetter can read');
+          .textContaining('NoteLetter can’t read that link');
       expect(tester.getBottomLeft(said).dy,
           lessThanOrEqualTo(tester.getTopLeft(find.byType(KitQaFoot)).dy));
       expect(position.pixels, greaterThan(from),
@@ -403,7 +403,7 @@ void main() {
       await tester.tap(find.text('What can I add?'));
       await tester.pumpAndSettle();
       expect(
-          find.text('Every kind of source NoteLetter reads, and the clever bits.'),
+          find.text('Everything NoteLetter can read, and the special cases.'),
           findsOneWidget);
       expect(find.byType(QuickAdd), findsOneWidget,
           reason: 'quick add stays under it');
@@ -456,7 +456,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.text('Add these 3 images as one source?'), findsNothing);
-    expect(find.text('3 images — one source'), findsOneWidget);
+    expect(find.text('3 images as one source'), findsOneWidget);
     final set = wire.sent.firstWhere(
         (r) => r.path.endsWith('fn_create_multi_image_session'));
     final files = ((set.data as Map)['files'] as List)
@@ -508,7 +508,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(wire.sent.single.path, endsWith('fn_ingest_url'));
     expect(find.text('example.com/essay'), findsOneWidget);
-    expect(find.text('added — indexing will begin shortly'), findsOneWidget);
+    expect(find.text('added, and indexing will start shortly'), findsOneWidget);
     expect(find.text('Filed'), findsOneWidget);
     expect(find.text('1 of 1 filed'), findsOneWidget);
     expect(tester.widget<TextField>(_linkField).controller!.text,
@@ -523,7 +523,7 @@ void main() {
     await tester.tap(find.text('Add'));
     await tester.pump();
     expect(wire.sent, isEmpty);
-    expect(find.textContaining('That doesn’t look like a link NoteLetter can read'),
+    expect(find.textContaining('NoteLetter can’t read that link'),
         findsOneWidget);
     expect(find.text('Error'), findsOneWidget);
     // The words come back to be corrected, as a refused note's do.
@@ -738,8 +738,7 @@ void main() {
       await tester.pump();
       expect(cloud.asked, ['google_drive']);
       expect(
-          find.text('Google Drive — The sign-in link did not come back. '
-              'Try connecting again.'),
+          find.text('Google Drive — The sign-in link didn’t come back. Try connecting again.'),
           findsOneWidget);
       expect(find.byType(KitFailureInline), findsOneWidget);
       expect(find.text('Google Drive'), findsOneWidget,

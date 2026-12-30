@@ -125,8 +125,7 @@ void main() {
       expect(find.text('0.50'), findsOneWidget);
       expect(find.text('Priority'), findsOneWidget);
       expect(
-          find.text('How much this source weighs in search and your letters — '
-              'a nudge, not a guarantee.'),
+          find.text('How much this source counts in search and your letters. It’s only a nudge.'),
           findsOneWidget);
     });
 

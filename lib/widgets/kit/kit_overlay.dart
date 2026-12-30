@@ -663,17 +663,16 @@ class KitSourceFileView extends StatelessWidget {
         // the frame says what it holds and the toolbar opens it. A black box
         // with no controls is the blank stage §15.1 rule 1 refuses.
         return _sentence(context, t,
-            'A video opens in the system player — open or download it above.');
+            'Videos open in the system player. Open or download it above.');
       case KitStage.audio:
         return _sentence(context, t,
-            'An audio file opens in the system player — open or download it '
-            'above. The Listen panel plays the same recording in place.');
+            'Audio files open in the system player. Open or download it '
+            'above, or play it here in the Listen panel.');
       case KitStage.pdf:
         return KitPdfStage(url: url);
       case KitStage.none:
         return _sentence(context, t,
-            'A $typeLabel can’t be displayed here — open or download '
-            'it above.');
+            'A $typeLabel can’t be shown here. Open or download it above.');
     }
   }
 
@@ -880,7 +879,7 @@ class _KitSourceSetGalleryState extends State<KitSourceSetGallery> {
     // answering "a set with no members", which differs from `null` (not a set)
     // and from a request that failed — the caller renders those.
     if (members.isEmpty) {
-      return const KitProcNote('This image set has no pages stored.');
+      return const KitProcNote('There are no pages in this image set.');
     }
 
     final landed = members.where((m) => m.signedUrl != null).length;
@@ -1160,7 +1159,7 @@ class _Tile extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 child: Text(
-                  'This page hasn’t finished uploading yet.',
+                  'This page is still uploading.',
                   textAlign: TextAlign.center,
                   style: small,
                 ),

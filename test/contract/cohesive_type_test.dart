@@ -115,7 +115,7 @@ void main() {
     expect(title.style?.fontSize, 14);
     expect(title.style?.fontWeight, SerifRole.name.weight(Tokens.light));
     final note = tester.widget<Text>(
-        find.text('The arrangement needed adjusting; every passage is here.'));
+        find.text('The sections needed adjusting. Every passage is here.'));
     expect(note.style?.color, Tokens.light.fgSubtle);
   });
 }

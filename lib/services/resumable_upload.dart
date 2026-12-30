@@ -95,7 +95,7 @@ Future<void> uploadResumable({
 }) async {
   if (resumableUrl.isEmpty) {
     throw ResumableUploadException(
-        'Upload could not start: the server returned no resumable URL.');
+        'Couldn’t start the upload: the server didn’t return an address.');
   }
   final wait = sleep ?? Future<void>.delayed;
   final total = source.length;
@@ -204,17 +204,17 @@ Future<String> _initiate(Dio dio, String resumableUrl, String mimeType) async {
     );
   } on DioException catch (e) {
     throw ResumableUploadException(
-        'Upload could not start: ${e.message ?? 'the connection failed'}');
+        'Couldn’t start the upload: ${e.message ?? 'the connection failed'}');
   }
   final status = res.statusCode ?? 0;
   if (status != 200 && status != 201) {
-    throw ResumableUploadException('Upload could not start: HTTP $status',
+    throw ResumableUploadException('Couldn’t start the upload: HTTP $status',
         statusCode: status);
   }
   final uri = res.headers.value('location');
   if (uri == null || uri.isEmpty) {
     throw ResumableUploadException(
-        'Upload could not start: the storage service returned no session '
+        'Couldn’t start the upload: the storage service didn’t return an '
         'address.');
   }
   return uri;
@@ -237,12 +237,12 @@ Future<int> _committedOffset(Dio dio, String uri, int total) async {
     );
   } on DioException catch (e) {
     throw ResumableUploadException(
-        'Upload could not resume: ${e.message ?? 'the connection failed'}');
+        'Couldn’t resume the upload: ${e.message ?? 'the connection failed'}');
   }
   final status = res.statusCode ?? 0;
   if (status == 200 || status == 201) return total; // already done
   if (status == 308) return _rangeEnd(res.headers.value('range')) ?? 0;
-  throw ResumableUploadException('Upload could not resume: HTTP $status',
+  throw ResumableUploadException('Couldn’t resume the upload: HTTP $status',
       statusCode: status);
 }
 

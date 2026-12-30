@@ -117,7 +117,7 @@ enum ShelvesRead { answered, loading, failed }
 /// host's slot), after §14.3's [detail] — a subscription has no envelope of
 /// ours (web `shelvesReadLine`, F-196).
 String shelvesReadLine(String detail) =>
-    'Your shelves could not be read — $detail';
+    'Couldn’t load your shelves: $detail';
 
 /// The two reads a library screen stands on (F-206).
 enum LibraryRead { documents, shelves }
@@ -127,7 +127,7 @@ enum LibraryRead { documents, shelves }
 /// Library, the Shelves index, a shelf's page and the map stand on the
 /// documents read and the shelves read, and each drew the documents read's
 /// sentence for either — so with the shelves read alone refused the Library
-/// said *Your sources could not be read* of sources it had just read.
+/// said *Couldn’t load your sources* of sources it had just read.
 ///
 /// Web tells the two apart by comparing one error object with the shelves
 /// context's; this client holds the two streams' errors apart, so the rule
@@ -146,7 +146,7 @@ LibraryRead? refusedRead(String? docsError, String? tagsError) =>
 String? libraryReadLine(
         String? docsError, String? tagsError, String documentsSentence) =>
     switch (refusedRead(docsError, tagsError)) {
-      LibraryRead.documents => '$documentsSentence — $docsError',
+      LibraryRead.documents => '$documentsSentence: $docsError',
       LibraryRead.shelves => shelvesReadLine(tagsError!),
       null => null,
     };
@@ -157,7 +157,7 @@ String? libraryReadSentence(
         String? docsError, String? tagsError, String documentsSentence) =>
     switch (refusedRead(docsError, tagsError)) {
       LibraryRead.documents => documentsSentence,
-      LibraryRead.shelves => 'Your shelves could not be read.',
+      LibraryRead.shelves => 'Couldn’t load your shelves.',
       null => null,
     };
 

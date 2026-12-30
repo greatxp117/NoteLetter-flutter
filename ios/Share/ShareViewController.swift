@@ -177,7 +177,7 @@ final class ShareViewController: UIViewController {
     /// it". Named as a read failure so the sentence is never mistaken for a
     /// statement about the kind of thing that was shared.
     static func readFailure(_ error: Error) -> String {
-        "It couldn’t be read — \(error.localizedDescription)"
+        "Couldn’t read it: \(error.localizedDescription)"
     }
 
     private static func loadImageData(from provider: NSItemProvider) async -> Result<Data, Error> {

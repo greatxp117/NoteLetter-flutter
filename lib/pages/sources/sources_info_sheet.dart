@@ -31,7 +31,7 @@ class SourcesInfoSheet {
       context,
       icon: Icons.auto_awesome_outlined,
       title: 'What can I add?',
-      subtitle: 'Every kind of source NoteLetter reads, and the clever bits.',
+      subtitle: 'Everything NoteLetter can read, and the special cases.',
       width: 560,
       heightFactor: 0.86,
       foot: Builder(
@@ -79,14 +79,14 @@ class _Body extends StatelessWidget {
         KitSiSection(
           icon: Icons.link,
           title: 'Paste a link',
-          note: 'Type is detected automatically — one field for all of these.',
+          note: 'One field for all of these. NoteLetter works out the type.',
           rows: kinds('link'),
         ),
         KitSiSection(
           icon: KitUploadGlyph.icon,
           title: 'Upload a file',
-          note: 'Drop it in, or pick from your device. Up to 100 MB — 2 GB for '
-              'video.',
+          note: 'Drop it in, or pick it from your device. Up to 100 MB, or 2 GB '
+              'for video.',
           rows: kinds('file'),
         ),
         const KitSiSection(

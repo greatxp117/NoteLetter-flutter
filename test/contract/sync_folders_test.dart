@@ -479,7 +479,7 @@ void main() {
     await tester.pump();
     expect(tester.widget<KitCheckbox>(check('fld-b')).value, isFalse);
     expect(
-      find.text('20-folder limit reached — untick one to choose another.'),
+      find.text('You’ve reached the 20-folder limit. Untick one to choose another.'),
       findsOneWidget,
     );
     expect(find.text('20/20 folders selected'), findsOneWidget);
@@ -532,7 +532,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(
-      find.textContaining('Notion passes along only the pages you ticked'),
+      find.textContaining('Notion only shares the pages you ticked'),
       findsOneWidget,
     );
     expect(
@@ -636,7 +636,7 @@ void main() {
     );
     await tester.tap(find.text('Sync 1 folder'));
     await tester.pumpAndSettle();
-    expect(find.text('Could not save these folders.'), findsOneWidget);
+    expect(find.text('Couldn’t save these folders.'), findsOneWidget);
     expect(find.text('Sync 1 folder'), findsOneWidget);
   });
 }

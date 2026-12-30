@@ -362,15 +362,13 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
         builder: (context) => Text.rich(
           TextSpan(children: [
             const TextSpan(
-                text: 'Your unsaved changes to this manuscript will be lost. '
-                    'Nothing has been sent yet, so the stored passages are '
-                    'exactly as they were. Staying takes you back to the '
-                    'manuscript, where '),
+                text: 'You’ll lose your unsaved changes to this manuscript. The '
+                    'saved version stays as it was. If you stay, '),
             TextSpan(
                 text: 'Save & re-index',
                 style: SupersessionBody.type(context)
                     .copyWith(fontWeight: FontWeight.w700)),
-            const TextSpan(text: ' keeps them.'),
+            const TextSpan(text: ' will keep them.'),
           ]),
           style: SupersessionBody.type(context),
         ),
@@ -1515,8 +1513,11 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
         'Manuscript · the extracted text',
         widget.heldNote ??
         (_editing
-            ? 'Edit a passage, split one in two, or merge it with the one above — saving re-embeds the changed passages. Images and tables can be removed but not edited.'
-            : "This is the content NoteLetter read out of your source. Switch on editing to correct the text or adjust how it’s split into passages."),
+            ? 'Edit a passage, split it in two, or merge it with the one '
+                'above. Saving updates search for the passages you changed. '
+                'You can remove images and tables but not edit them.'
+            : "This is the text NoteLetter took from your source. Turn on "
+                "editing to fix it or change how it’s split into passages."),
       ),
       // `.panel-bar` — the count as a label, and the edit control: a ghost
       // button at rest, the secondary while editing, so it is never louder
@@ -1669,7 +1670,7 @@ class _ManuscriptPanelState extends State<ManuscriptPanel> {
             if (_editing && c.atomic)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Text('Contains an image or table — remove only.',
+                child: Text('Contains an image or table, so it can only be removed.',
                     style: KitText.fine(context, color: ui.muted)),
               ),
             if (_editing && !c.atomic) _splitControl(ui, i),

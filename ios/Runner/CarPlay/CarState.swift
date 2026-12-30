@@ -38,7 +38,7 @@ struct CarState: Equatable {
   static let opening = CarState(message: Message(title: "Opening your letters…", detail: ""))
   /// The Dart side never answered (`CarScreens.answerDeadline`).
   static let unanswered = CarState(
-    message: Message(title: "Your letters could not be opened.", detail: ""))
+    message: Message(title: "Couldn’t open your letters.", detail: ""))
 
   init(message: Message? = nil, letters: [Letter] = [], now: Now? = nil) {
     self.message = message

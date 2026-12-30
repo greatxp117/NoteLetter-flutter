@@ -275,7 +275,7 @@ class FileUploaderState extends State<FileUploader> {
               // is **per type** (4.13.0, ADR-049): a flat "100 MB each" is
               // wrong for video by a factor of twenty, and a reader with a
               // phone-shot clip reads it as a refusal that has not happened.
-              help: '$uploadAcceptHelp — up to 100 MB each, 2 GB for video',
+              help: '$uploadAcceptHelp, up to 100 MB each (2 GB for video)',
               // No format pills here: the reference's add panel has none (the
               // help line already names every class), and "What can I add?"
               // in the section header is where the detail lives.
@@ -341,8 +341,8 @@ extension on FileUploaderState {
             icon: KitUploadGlyph.icon,
             title: uploading ? 'Uploading…' : 'Drop files to begin',
             // Touch copy (Flutter CLAUDE.md): web's "or click to browse".
-            sub: 'or tap to browse — PDF, EPUB, Word, slides, Markdown, '
-                'images, audio, video',
+            sub: 'or tap to browse: PDF, EPUB, Word, slides, Markdown, images, '
+                'audio, video',
             onTap: () => _pickFiles(notifier),
           ),
           KitLibLinkField(
@@ -355,7 +355,7 @@ extension on FileUploaderState {
           KitDropZone(
             icon: KitUploadGlyph.icon,
             title: uploading ? 'Uploading…' : 'Drop files, or tap to add a few',
-            help: '$uploadAcceptHelp — up to 100 MB each, 2 GB for video',
+            help: '$uploadAcceptHelp, up to 100 MB each (2 GB for video)',
             onTap: () => _pickFiles(notifier),
           ),
           // `.dp-add .empty-dropzone{margin:0 0 12px}`.
@@ -475,7 +475,7 @@ class _LinkRow extends StatelessWidget {
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
                     filled: false,
-                    hintText: 'Paste a link — article, video, or podcast…',
+                    hintText: 'Paste a link to an article, video, or podcast…',
                     hintStyle: TextStyle(
                       fontFamily: AppTheme.fontSans,
                       fontSize: 14,
@@ -528,10 +528,10 @@ class _InFlightRow extends StatelessWidget {
       // (4.114.0, ADR-151 — api/ingest.md §A playlist link); anything else
       // says web's line.
       UploadStatus.completed =>
-        (file.note ?? 'added — indexing continues in the background', 'Added'),
-      UploadStatus.error => (file.errorMessage ?? 'could not be added', 'Failed'),
+        (file.note ?? 'added, and now indexing in the background', 'Added'),
+      UploadStatus.error => (file.errorMessage ?? 'couldn’t be added', 'Failed'),
       UploadStatus.uploading || UploadStatus.pending => (
-          playlist ? '$playlistLabel — uploading…' : 'uploading…',
+          playlist ? '$playlistLabel: uploading…' : 'uploading…',
           'Uploading'
         ),
     };

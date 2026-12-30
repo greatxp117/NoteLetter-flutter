@@ -198,7 +198,7 @@ class NewsletterNotifier extends ChangeNotifier {
     } on ApiException catch (e) {
       return e.message;
     } catch (_) {
-      return 'Failed to request newsletter. Please try again.';
+      return 'Couldn’t send for a letter. Please try again.';
     } finally {
       _isSending = false;
       notifyListeners();

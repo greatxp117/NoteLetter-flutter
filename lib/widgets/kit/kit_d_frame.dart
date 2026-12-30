@@ -2879,7 +2879,7 @@ class _KitPhoneBarState extends State<KitPhoneBar> {
             key: const ValueKey('d-bar-menu'),
             icon: Icons.menu,
             label: widget.attention
-                ? 'Menu — something is waiting for your review'
+                ? 'Menu (something is waiting for your review)'
                 : 'Menu',
             dot: widget.attention,
             onTap: () => Scaffold.maybeOf(context)?.openDrawer(),

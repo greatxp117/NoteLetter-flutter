@@ -150,8 +150,7 @@ void main() {
     expect(KitPageTools.instance.openSettings(), isTrue);
     await tester.pump();
     expect(
-        find.text('This shelf is muted — passages only on muted shelves '
-            'stay out of your letter. Muted by Catholic.'),
+        find.text('This shelf is muted. Passages that are only on muted shelves stay out of your letter. Muted by Catholic.'),
         findsOneWidget);
     // It has no mode of its own, so there is nothing to clear.
     expect(find.text('Use the parent’s setting'), findsNothing);

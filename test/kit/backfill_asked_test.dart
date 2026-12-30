@@ -80,12 +80,10 @@ void main() {
             'asked': 150,
             'candidates': List.filled(14, 0),
           }),
-          '14 of the 150 sources most like Humor look like they belong on '
-          'it; your other 344 sources were not checked.');
+          '14 of the 150 sources most like Humor look like they belong on it, and your other 344 sources were not checked.');
       expect(
           _line({'scanned': 151, 'asked': 150, 'candidates': []}),
-          'Nothing among the 150 sources most like Humor looks like it '
-          'belongs on it yet; your other 1 source was not checked.');
+          'Nothing among the 150 sources most like Humor looks like it belongs on it yet, and your other 1 source was not checked.');
     });
 
     test('a result stored before 5.92.0 (no asked) read at most 150', () {
@@ -104,22 +102,19 @@ void main() {
             'asked': 150,
             'candidates': [_c(1), _c(2)],
           }),
-          '2 of the 150 sources most like Humor look like they belong on it; '
-          'your other 344 sources were not checked.');
+          '2 of the 150 sources most like Humor look like they belong on it, and your other 344 sources were not checked.');
     });
 
     testWidgets('nothing fits, over a pool', (tester) async {
       expect(
           await _lede(tester, {'scanned': 164, 'asked': 150, 'candidates': []}),
-          'Nothing among the 150 sources most like Humor looks like it '
-          'belongs on it yet; your other 14 sources were not checked.');
+          'Nothing among the 150 sources most like Humor looks like it belongs on it yet, and your other 14 sources were not checked.');
     });
 
     testWidgets('a result with no asked, over 150', (tester) async {
       expect(
           await _lede(tester, {'scanned': 494, 'candidates': [_c(1)]}),
-          '1 of the 150 sources most like Humor look like they belong on it; '
-          'your other 344 sources were not checked.');
+          '1 of the 150 sources most like Humor look like they belong on it, and your other 344 sources were not checked.');
     });
 
     testWidgets('every source read: the sentences it always said',

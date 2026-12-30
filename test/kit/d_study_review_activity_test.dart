@@ -233,7 +233,7 @@ void main() {
       FirestoreService.instance = _Study(programs: const _Read.refused());
       await _pumpPage(tester, const StudyPage());
       expect(find.text('Deep study\u00a0· — programs'), findsOneWidget);
-      expect(find.text('Your study programs could not be read.'), findsOneWidget);
+      expect(find.text('Couldn’t load your study programs.'), findsOneWidget);
       expect(find.text('Go deeper on one subject'), findsNothing);
       await _unmount(tester);
     });
@@ -330,7 +330,7 @@ void main() {
       expect(find.textContaining('Nothing waiting'), findsNothing,
           reason: 'a refused read says neither that something waits nor that '
               'nothing does');
-      expect(find.text('Your recent sessions could not be read.'), findsOneWidget);
+      expect(find.text('Couldn’t load your recent sessions.'), findsOneWidget);
       await dropSheet(tester);
       final rows = tester
           .widget<KitContents>(find.byType(KitContents))
@@ -382,7 +382,7 @@ void main() {
       FirestoreService.instance = refused;
       await _pumpPage(tester, const SessionPlayerPage(sessionId: 's1'));
       expect(find.text('This Session Couldn’t Be Loaded'), findsOneWidget);
-      expect(find.textContaining('nothing you graded has been lost'),
+      expect(find.textContaining('Your grades are safe'),
           findsOneWidget);
       await tester.tap(find.widgetWithText(KitButton, 'Reload'));
       await _settle(tester, 4);
@@ -480,7 +480,7 @@ void main() {
       );
       await _pumpPage(tester, const SessionPlayerPage(sessionId: 's1'));
       expect(find.text('This session is still being made'), findsOneWidget);
-      expect(find.text('Its questions are still being assembled.'),
+      expect(find.text('Its questions are still being written.'),
           findsOneWidget);
       expect(find.byType(KitStudyQuestions), findsNothing);
       expect(find.byType(KitStudyQuestionCard), findsNothing);
@@ -585,11 +585,11 @@ void main() {
     );
 
     testWidgets('while the feed is out: the ellipsis and skeleton lines, '
-        'never "Nothing of that kind yet."', (tester) async {
+        'never "Nothing like that yet."', (tester) async {
       await pump(tester, _Activity(loading: true));
       expect(find.text('Activity\u00a0· …'), findsOneWidget);
       expect(find.byType(KitSkeletonLines), findsOneWidget);
-      expect(find.text('Nothing of that kind yet.'), findsNothing);
+      expect(find.text('Nothing like that yet.'), findsNothing);
       expect(find.text('No activity yet.'), findsNothing);
       await _unmount(tester);
     });
@@ -627,12 +627,12 @@ void main() {
     });
 
     testWidgets('an empty feed under All says No activity yet.; a kind the '
-        'reader chose, emptied, says Nothing of that kind yet. (web 22f9461, '
+        'reader chose, emptied, says Nothing like that yet. (web 22f9461, '
         'activity.md §Composition 5.42.0)', (tester) async {
       final a = _Activity();
       await pump(tester, a);
       expect(find.text('No activity yet.'), findsOneWidget);
-      expect(find.text('Nothing of that kind yet.'), findsNothing,
+      expect(find.text('Nothing like that yet.'), findsNothing,
           reason: 'it names a filter nobody chose');
       await _unmount(tester);
 
@@ -648,7 +648,7 @@ void main() {
       // The reader's kind empties under them (the event aged out).
       b.set([item('a', 'doc_indexed', now)]);
       await _settle(tester, 6);
-      expect(find.text('Nothing of that kind yet.'), findsOneWidget);
+      expect(find.text('Nothing like that yet.'), findsOneWidget);
       expect(find.text('No activity yet.'), findsNothing);
       await _unmount(tester);
     });

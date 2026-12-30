@@ -194,7 +194,7 @@ void main() {
 
     test('the sentences are the contract\'s', () {
       expect(echoesNothingClose,
-          'Nothing elsewhere in your library is close to this yet.');
+          'Nothing else in your library is close to this yet.');
       expect(echoesNothingToCompare,
           'This source has no passages to compare yet.');
       expect(echoesStandfirst,

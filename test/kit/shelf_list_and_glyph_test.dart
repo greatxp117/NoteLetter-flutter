@@ -76,14 +76,14 @@ void main() {
       // Recipes and Unshelved each hold one unread volume of 350 words.
       expect(find.text('1 volume · 350 words · 1 unread'), findsNWidgets(2));
       expect(find.text(_desc), findsNothing);
-      expect(find.text('Volumes no shelf has claimed yet.'), findsNothing);
+      expect(find.text('Volumes that aren’t on a shelf yet.'), findsNothing);
     }
   });
 
   testWidgets('Grid draws no description either, and each card leads with the shelf’s mark', (tester) async {
     await _pump(tester, KitShelfCovers(nodes: nodes, letterOn: false, actions: actions), Brightness.light);
     expect(find.text(_desc), findsNothing);
-    expect(find.text('Volumes no shelf has claimed yet.'), findsNothing);
+    expect(find.text('Volumes that aren’t on a shelf yet.'), findsNothing);
     // Each head leads with the shelf's mark at 22 (a 14×20 swatch until then):
     // Recipes and Unshelved.
     final marks = tester.widgetList<KitShelfMark>(find.byType(KitShelfMark));

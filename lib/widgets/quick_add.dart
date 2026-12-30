@@ -303,7 +303,7 @@ class _QuickAddState extends State<QuickAdd> {
     // Taken now, before the frames are read: the row stays live meanwhile.
     final tagIds = _chosen.ids;
     final weight = _weighed.weight;
-    final item = _Item('${frames.length} images — one source', 'image_set');
+    final item = _Item('${frames.length} images as one source', 'image_set');
     setState(() => _items.insert(0, item));
     final images =
         <({String name, int size, Uint8List bytes, String mimeType})>[];
@@ -480,7 +480,7 @@ class _QuickAddState extends State<QuickAdd> {
         '${it.playlist ? '$playlistLabel — ' : ''}'
             '${pct == null ? 'uploading…' : 'uploading… $pct%'}',
       KitQaState.error => f?.errorMessage ?? it.refusal ?? 'failed to add',
-      KitQaState.filed => f?.note ?? 'added — indexing will begin shortly',
+      KitQaState.filed => f?.note ?? 'added, and indexing will start shortly',
     };
     return KitQaRow(
       id: it.id,

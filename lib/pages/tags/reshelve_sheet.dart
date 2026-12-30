@@ -242,7 +242,7 @@ class _ShelfReshelveReviewState extends State<ShelfReshelveReview> {
               'processed again',
         if (k('shelf_gone') > 0)
           '${k('shelf_gone')} ${k('shelf_gone') == 1 ? 'was' : 'were'} going '
-              'to a shelf that is gone',
+          'to a shelf that no longer exists',
       ];
       final filed = (summary['filed'] as num).toInt();
       return Column(
@@ -255,7 +255,7 @@ class _ShelfReshelveReviewState extends State<ShelfReshelveReview> {
               TextSpan(text: '$filed', style: em),
               TextSpan(
                   text: ' ${filed == 1 ? 'source' : 'sources'}. Of the rest, '
-                      '${said.join('; ')} — those were left as they are.'),
+                      '${said.join('; ')}. Those were left where they were.'),
             ]),
             style: lede,
           ),
@@ -291,8 +291,8 @@ class _ShelfReshelveReviewState extends State<ShelfReshelveReview> {
           )
         else
           Text(
-            'None of your shelves looked like a clear fit — choose one for '
-            'any source you want to file.',
+            'None of your shelves looked like a clear fit. Choose one for any '
+            'source you want to file.',
             style: lede,
           ),
         // `.bf-note`: the column's 14 and 6 of its own.
@@ -401,8 +401,8 @@ class _ShelfReshelveReviewState extends State<ShelfReshelveReview> {
       canBackfill: true,
       land: null,
       initialName: name,
-      createSubtitle: "It becomes this source's choice. Nothing is filed "
-          'until you choose File.',
+      createSubtitle: "This becomes the choice for this source. Nothing is filed until "
+          "you choose File.",
       onCreated: created,
     );
   }
@@ -415,4 +415,4 @@ class _ShelfReshelveReviewState extends State<ShelfReshelveReview> {
 }
 
 String _detail(Object e) =>
-    e is ApiException ? e.message : 'That request could not be completed.';
+    e is ApiException ? e.message : 'That request couldn’t be completed.';

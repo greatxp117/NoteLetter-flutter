@@ -408,8 +408,7 @@ void main() {
                       const KitReaderByline(readingTime: '1 min read'),
                       KitReaderMastNote(
                         child: KitProcNote(
-                          'The original file is no longer at Google Drive — '
-                          'this imported copy is the surviving record.',
+                          'The original file is no longer in Google Drive. This imported copy is the only one left.',
                           padding: EdgeInsets.only(
                             top: KitReaderMastNote.gap(context),
                           ),

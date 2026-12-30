@@ -200,7 +200,7 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
     final error = settings.readError;
     if (error != null || stored == null) {
       setState(
-        () => _cfgError = error ?? 'Could not load newsletter settings.',
+        () => _cfgError = error ?? 'Couldn’t load your letter settings.',
       );
       return;
     }
@@ -241,8 +241,8 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
           ? null
           : error;
       _sendMessage = error == null
-          ? 'On its way — it appears on the Letters screen in a few minutes, '
-                'and its row shows what happened to the email.'
+          ? 'On its way. It’ll be on the Letters screen in a few minutes, '
+              'and its row shows what happened to the email.'
           : null;
     });
   }
@@ -298,7 +298,7 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
   Future<void> _save() async {
     final email = trimText(_emailCtrl.text);
     if (email.isNotEmpty && !RegExp(_emailRe).hasMatch(email)) {
-      setState(() => _saveError = 'That does not look like an email address.');
+      setState(() => _saveError = 'That doesn’t look like an email address.');
       return;
     }
     setState(() {
@@ -501,7 +501,7 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
       // it, as web's `flex-wrap` puts it (Support's fits, and stays inline).
       crumbStacks: true,
       title: 'Letter Settings',
-      stand: 'A letter is from someone, to someone. Tune how yours arrives.',
+      stand: 'Choose when your letter arrives and what goes in it.',
       controller: _scroll,
       sections: _sec,
       sheet: KitDSheet(
@@ -539,8 +539,8 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
                     // §14.1 — the form IS the region that failed.
                     KitFailureBlock(
                       sentence:
-                          'Your letter settings could not be read, so there '
-                          'is nothing here to change yet.',
+                          'Couldn’t load your letter settings, so there’s '
+                          'nothing to change here yet.',
                       detail: _cfgError!,
                       onRetry: _loadSettings,
                     ),
@@ -647,11 +647,11 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
                     frequency: _frequency,
                   ),
             description: _enabled
-                ? 'Turn this off to pause letters without losing any of '
-                      'these settings. “Send now” keeps working either way.'
-                : 'Nothing is sent on a schedule while this is off. Your '
-                      'settings below are kept, and “Send now” still works. '
-                      '$activationHint',
+                ? 'Turn this off to pause your letters. Your settings are '
+                    'kept, and “Send now” still works.'
+                : 'This is off, so nothing is sent on a schedule. Your '
+                    'settings are kept, and “Send now” still works. '
+                    '$activationHint',
             value: _enabled,
             // Write before the switch moves (ADR-022): `_enabled` changes
             // only when the call resolves.
@@ -675,8 +675,8 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
             key: const ValueKey('lset-read-aloud'),
             icon: Icons.headset_outlined,
             title: 'The letter, read aloud',
-            description: 'Each letter is narrated as it is sent, to play '
-                'here, in the app and from the home-screen widget.',
+            description: 'Each letter is recorded as it’s sent. Play it here, in the '
+                'app, or from the home-screen widget.',
             value: _readAloud,
             // Write before the switch moves: `_readAloud` changes only when
             // the call resolves.
@@ -817,9 +817,8 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
           // The knob a "nothing new to send" result points at (2.2.0,
           // ADR-011): a shorter rest lets "Send now" resurface content.
           const KitDConfigSub(
-            'After a passage appears in a letter it rests this long before '
-            'it can be chosen again. Lower it if “Send now” says there’s '
-            'nothing new.',
+            'How long a passage waits after it’s been in a letter. Lower this '
+            'if “Send now” says there’s nothing new.',
             top: 6,
           ),
         ],
@@ -832,7 +831,7 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
     // on every client, a draft until Save. Settings' *Your librarian* row
     // opens this page at it (`?at=librarian`).
     KitFieldGroup(
-      label: 'Your librarian',
+      label: 'Your letter’s purpose',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -849,12 +848,12 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
             // Held while Save's write is out (§6.9, write before you move).
             enabled: !_saving,
             placeholder:
-                'e.g. Help me connect ideas across philosophy readings…',
+                'e.g. Help me connect ideas across my philosophy reading…',
             onChanged: (_) => _edit(() {}),
           ),
           const KitDConfigSub(
-            'What you want to learn or achieve. Your letter weights passages '
-            'by it.',
+            'What you want to learn or get done. NoteLetter uses it to pick '
+            'passages.',
             top: 6,
           ),
         ],
@@ -868,7 +867,7 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
     final read = rl.error == null
         ? null
         : KitFailureInline(
-            'Your readings-letter settings could not be read — ${rl.error}',
+            'Couldn’t load your readings-letter settings: ${rl.error}',
           );
     final cfg = rl.settings;
     // INV-24 (ADR-071): a first read that never answered is not "off".
@@ -893,9 +892,9 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
               icon: Icons.book_outlined,
               title: 'The readings letter',
               description:
-                  'The day’s Mass readings, with the passages from your '
-                  'shelves that answer them. It arrives beside the letter '
-                  'above, at its own hour.',
+                  'The day’s Mass readings, with related passages from your '
+                  'shelves. It’s a separate letter with its own delivery '
+                  'time.',
               value: cfg.enabled,
               busy: held && _rlField == 'enabled',
               // Writes before it moves (ADR-022): the notifier adopts the
@@ -986,17 +985,17 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
                         ),
                 ),
                 note: cfg.emailEnabled
-                    ? 'The day’s readings arrive in your inbox as well as '
-                          'here.'
-                    : 'The readings are waiting here each morning; nothing '
-                          'is emailed.',
+                    ? 'The day’s readings come to your inbox as well as '
+                        'here.'
+                    : 'The readings are here every morning. Nothing is '
+                        'emailed.',
               ),
               KitConfigField(
                 label: 'Send to',
                 error: refused('emailAddress'),
                 note:
-                    'Leave it blank to use your account address, or send the '
-                    'readings somewhere of its own.',
+                    'Leave this blank to use your account address, or enter a '
+                    'different one.',
                 child: KitConfigInline(
                   field: KitTextField(
                     controller: _rlEmailCtrl,
@@ -1036,7 +1035,7 @@ class _LetterSettingsPageState extends State<LetterSettingsPage> {
                     ? 'Saving…'
                     : _rlSaved
                     ? 'Saved.'
-                    : 'Your daily letter keeps arriving either way.',
+                    : 'You’ll still get your daily letter.',
               ),
             ],
             // INV-24 (ADR-071): a later read that failed says so here too.

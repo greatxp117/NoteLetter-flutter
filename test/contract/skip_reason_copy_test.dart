@@ -9,7 +9,7 @@ import 'package:flutter_app/pages/study/syllabus_plan_editor.dart';
 /// `pages/study/schedule.js`, copy for copy.
 ///
 /// Until 4.112.0 every row here was this client's paraphrase ("not a teaching
-/// week" where `screens/study.md` quotes "a week that teaches nothing"), and
+/// week" where `screens/study.md` quotes "a week with no material"), and
 /// the new `assessment` reason fell to the generic line. Reading the web file
 /// is what keeps a fifth paraphrase from passing: a hand-copied expectation
 /// would only agree with itself.

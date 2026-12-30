@@ -180,13 +180,11 @@ void main() {
     test('built today, built earlier, no chunk_ids', () {
       expect(
         kitLetterSentence(answered, parts(count: 3), now: today),
-        'Today’s letter, “The long view,” is ready — three passages from '
-        'your library.',
+        'Today’s letter, “The long view,” is ready (three passages from your library).',
       );
       expect(
         kitLetterSentence(answered, parts(count: 1), now: today),
-        'Today’s letter, “The long view,” is ready — one passage from your '
-        'library.',
+        'Today’s letter, “The long view,” is ready (one passage from your library).',
       );
       expect(
         kitLetterSentence(
@@ -194,8 +192,7 @@ void main() {
           parts(count: 13, at: DateTime(2026, 9, 22, 9).millisecondsSinceEpoch),
           now: today,
         ),
-        'Your latest letter, “The long view,” is from Tuesday, September 22 — '
-        '13 passages from your library.',
+        'Your latest letter, “The long view,” is from Tuesday, September 22 (13 passages from your library).',
       );
       expect(
         kitLetterSentence(answered, parts(), now: today),
@@ -207,14 +204,14 @@ void main() {
       expect(kitLetterSentence(const KitLetterRead(), null), isNull);
       expect(
         kitLetterSentence(const KitLetterRead(error: 'denied'), null),
-        'Your latest letter could not be read.',
+        'Couldn’t load your latest letter.',
       );
     });
 
     test('none built: only what the other reads support', () {
       expect(
         kitLetterSentence(answered, null, libState: KitLibState.ready),
-        'No letter has been built yet.',
+        'No letters yet.',
       );
       for (final s in [
         KitLibState.loading,
@@ -229,12 +226,11 @@ void main() {
           null,
           sched: const KitLetterSchedule(on: false),
         ),
-        'Your library is being read.',
+        'NoteLetter is reading your library.',
       );
       expect(
         kitLetterSentence(answered, null),
-        'Your library is being read. Tomorrow’s letter will draw from '
-        'what’s indexed so far.',
+        'NoteLetter is reading your library. Tomorrow’s letter will use what’s been read so far.',
       );
       expect(
         kitLetterSentence(
@@ -242,8 +238,7 @@ void main() {
           null,
           sched: const KitLetterSchedule(on: true, next: 'Monday, 8:00 AM'),
         ),
-        'Your library is being read. The next letter will draw from what’s '
-        'indexed so far.',
+        'NoteLetter is reading your library. Your next letter will use what’s been read so far.',
       );
     });
 
@@ -406,7 +401,7 @@ void main() {
         tester,
         () => card(const KitLetterRead(error: 'Missing permissions.')),
         check: (b) async {
-          expect(find.text('The letter could not be read'), findsOneWidget);
+          expect(find.text('Couldn’t load the letter'), findsOneWidget);
           expect(
             find.widgetWithText(KitFailureInline, 'Missing permissions.'),
             findsOneWidget,
@@ -429,13 +424,12 @@ void main() {
         ),
         check: (b) async {
           expect(
-            find.text('Your first letter is waiting on your library'),
+            find.text('Add a source to get your first letter'),
             findsOneWidget,
           );
           expect(
             find.text(
-              'Add a source, and the first letter arrives tomorrow, 8:00 AM, '
-              'drawn from whatever is indexed by then.',
+              'Add a source, and your first letter arrives tomorrow, 8:00 AM, made from whatever has been read by then.',
             ),
             findsOneWidget,
           );
@@ -463,7 +457,7 @@ void main() {
         tester,
         () => card(answered, lib: KitLibState.failed),
         check: (b) async {
-          expect(find.text('No letter has been built yet'), findsOneWidget);
+          expect(find.text('No letter yet'), findsOneWidget);
         },
       );
     });
@@ -495,7 +489,7 @@ void main() {
               id: 'review',
               n: null,
               line: 'set aside for your review',
-              sub: 'Could not be counted',
+              sub: 'Couldn’t be counted',
               onTap: () => opened = 'review',
             ),
             KitLedgerRow(
@@ -517,11 +511,11 @@ void main() {
         check: (b) async {
           expect(find.text('On your desk'), findsOneWidget);
           expect(find.text('—'), findsOneWidget);
-          expect(find.text('Could not be counted'), findsOneWidget);
+          expect(find.text('Couldn’t be counted'), findsOneWidget);
           expect(find.text('Queued'), findsNWidgets(3));
           expect(find.text('and one more in the queue'), findsOneWidget);
           expect(
-            find.text('Nothing is waiting on you. The library is quiet.'),
+            find.text('You’re all caught up.'),
             findsNothing,
           );
         },
@@ -538,7 +532,7 @@ void main() {
         () => const KitDeskLedger(rows: [], quiet: true),
         check: (b) async {
           expect(
-            find.text('Nothing is waiting on you. The library is quiet.'),
+            find.text('You’re all caught up.'),
             findsOneWidget,
           );
         },
@@ -598,14 +592,13 @@ void main() {
           expect(find.text('Drop files to begin'), findsOneWidget);
           expect(
             find.text(
-              'or tap to browse — PDF, EPUB, Word, slides, Markdown, images, '
-              'audio, video',
+              'or tap to browse: PDF, EPUB, Word, slides, Markdown, images, audio, video',
             ),
             findsOneWidget,
           );
           expect(find.text('Paste a link'), findsOneWidget);
           expect(
-            find.text('Connect Google Drive, Dropbox or Notion'),
+            find.text('Connect Google Drive, Dropbox, or Notion'),
             findsOneWidget,
           );
         },
@@ -684,7 +677,7 @@ void main() {
         () => recent([_doc('x', status: DocumentStatus.error, chunks: null)]),
         check: (b) async {
           expect(
-            find.text('Nothing has finished reading yet.'),
+            find.text('NoteLetter hasn’t finished reading anything yet.'),
             findsOneWidget,
           );
         },
@@ -705,11 +698,11 @@ void main() {
         () => recent(const [], error: 'Missing permissions.'),
         check: (b) async {
           expect(
-            find.text('Your library could not be read — Missing permissions.'),
+            find.text('Couldn’t load your library: Missing permissions.'),
             findsOneWidget,
           );
           expect(find.textContaining('Volume'), findsNothing);
-          expect(find.text('Nothing has finished reading yet.'), findsNothing);
+          expect(find.text('NoteLetter hasn’t finished reading anything yet.'), findsNothing);
         },
       );
     });
@@ -832,7 +825,7 @@ void main() {
         () => listing(error: 'Missing permissions.'),
         check: (b) async {
           expect(
-            find.text('Your library could not be read — Missing permissions.'),
+            find.text('Couldn’t load your library: Missing permissions.'),
             findsOneWidget,
           );
           expect(find.text('Unshelved'), findsNothing);
@@ -849,7 +842,7 @@ void main() {
         tester,
         () => listing(tags: const [], documents: const []),
         check: (b) async => expect(
-          find.text('create one from the Shelves page'),
+          find.text('Create one on the Shelves page'),
           findsOneWidget,
         ),
       );

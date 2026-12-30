@@ -43,22 +43,22 @@ class SettingsPage extends StatefulWidget {
   /// The generative-AI switch row's description (settings.md §Generative AI
   /// section), verbatim.
   static const aiDescription =
-      'Summaries, Ask and cohesive reading in the app, and the librarian’s '
-      'notes and study questions in what NoteLetter sends you.';
+      'Summaries, Ask, and cohesive reading in the app, plus the notes in '
+      'your letters and the questions in your study sessions.';
 
   /// The caption the switch row gains while generative AI is off — the
   /// honest half of the switch (ADR-186 §7); it may not be dropped.
   static const aiOffCaption =
-      'NoteLetter still uses AI to read what you add — recognizing text, '
-      'transcribing audio, indexing it for search — and to suggest shelves. '
-      'Summaries are still prepared, so they return if you switch this back '
-      'on.';
+      'NoteLetter still uses AI to read what you add (recognizing text, '
+      'transcribing audio, indexing it for search) and to suggest shelves. '
+      'Summaries are still made, so they come back if you turn this on again.';
 
   /// Video reading's description (settings.md §Video reading), verbatim.
   static const videoDescription =
-      'Which AI picks the pictures, decides what leads and indexes the '
-      'Instagram, TikTok and other short videos you add. Transcription and '
-      'search are the same either way. Applies to videos you add from now on.';
+      'Which AI handles the Instagram, TikTok, and other short videos you '
+      'add. It picks the pictures, decides what comes first, and indexes '
+      'them. Transcription and search are the same either way. This applies '
+      'to videos you add from now on.';
 
   /// Keys the holds and the device run find.
   static const aiSwitchKey = ValueKey('set-ai-switch');
@@ -193,7 +193,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 KitSetListRow(
                   key: SettingsPage.rowKey('librarian'),
                   icon: KitQuill.icon,
-                  title: 'Your librarian',
+                  title: 'Your letter’s purpose',
                   subtitle: 'What you want to learn or achieve',
                   onTap: () =>
                       open('/letters/settings?from=settings&at=librarian'),
@@ -215,9 +215,9 @@ class _SettingsPageState extends State<SettingsPage> {
             KitSetListGroup(
               label: 'Help',
               footnote:
-                  'Setup replays first-run: bring in sources, write your '
-                  'librarian’s mission and tune your letter. Nothing you’ve '
-                  'set changes until you finish.',
+                  'Go through setup again: add sources, say what you’re '
+                  'reading for, and adjust your letter. Nothing changes until '
+                  'you finish.',
               rows: [
                 KitSetListRow(
                   key: SettingsPage.rowKey('guide'),
@@ -345,8 +345,7 @@ class AppearanceSettingsPage extends StatelessWidget {
     return SettingsSubpage(
       title: 'Appearance',
       stand:
-          'Light, dark, or follow your system. The plum chrome stays warm '
-          'either way.',
+          'Light, dark, or match your system.',
       child: KitSetListGroup(
         label: 'Theme',
         rows: [
@@ -410,9 +409,8 @@ class ScriptureSettingsPage extends StatelessWidget {
             icon: Icons.book_outlined,
             title: 'Verse search',
             description:
-                'Turns a citation like Mt 16:24-28 into a verse-by-verse '
-                'read of the passage, with the notes and books on your '
-                'shelves that answer each verse.',
+                'Type a citation like Mt 16:24-28 to read the passage verse '
+                'by verse, with matching notes and books from your shelves.',
             trailing: [
               KitSwitch(
                 value: on,
@@ -428,9 +426,9 @@ class ScriptureSettingsPage extends StatelessWidget {
               icon: Icons.mail_outline,
               title: 'The readings letter',
               description:
-                  'A second letter carrying the day’s Mass readings. It has '
-                  'its own schedule and recipient, so it is set up with your '
-                  'letters rather than here.',
+                  'A second letter with the day’s Mass readings. It has its '
+                  'own schedule and address, so you set it up with your '
+                  'letters.',
               trailing: [
                 KitSettingLink(
                   'Open Letters',
@@ -453,8 +451,7 @@ class SourcesSettingsPage extends StatelessWidget {
   Widget build(BuildContext context) => SettingsSubpage(
     title: 'Connected sources',
     stand:
-        'How NoteLetter files what arrives from the services you have '
-        'connected.',
+        'How NoteLetter files what comes in from your connected services.',
     // The section draws nothing until a service is connected; the page says
     // so rather than stand empty.
     child: SourcesSection.shownFor(context.watch<CloudNotifier?>())
@@ -545,7 +542,7 @@ class _GenerativeAISection extends StatelessWidget {
           trailing: [
             if (genAI == GenAI.failed)
               KitFailureBlock(
-                sentence: 'Your generative-AI setting could not be read.',
+                sentence: 'Couldn’t load your generative AI setting.',
                 detail: ai?.error ?? '',
                 onRetry: ai?.start,
               )
@@ -660,7 +657,7 @@ class _PlanRowState extends State<_PlanRow> {
       trailing: [
         if (err != null)
           KitFailureBlock(
-            sentence: 'Your plan could not be read.',
+            sentence: 'Couldn’t load your plan.',
             detail: err.message,
             requestId: err.requestId,
             onRetry: _load,

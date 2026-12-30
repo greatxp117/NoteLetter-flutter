@@ -188,7 +188,7 @@ class _FolderList extends StatelessWidget {
           ..sort((a, b) => a.providerPath.compareTo(b.providerPath));
         if (folders.isEmpty) {
           return const KitCloudNote(
-              'No organized folders yet — choose folders to begin.');
+              'No organized folders yet. Choose some to begin.');
         }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

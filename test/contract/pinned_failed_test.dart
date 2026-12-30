@@ -55,17 +55,16 @@ void main() {
   group('the sentence counts only the pins that can arrive (web, verbatim)', () {
     test('none failed: unchanged', () {
       expect(pinnedSentence([_doc('a', 'complete')], 2),
-          'One source will be carried, ahead of everything else.');
+          'One source will go in, ahead of everything else.');
       expect(pinnedSentence([_doc('a', 'complete'), _doc('b', 'queued')], 2),
-          'All 2 sources will be carried, ahead of everything else.');
+          'All 2 sources will go in, ahead of everything else.');
       expect(
           pinnedSentence([
             _doc('a', 'complete'),
             _doc('b', 'complete'),
             _doc('c', 'complete'),
           ], 2),
-          '2 of 3 will be carried — a letter is never more than half pins. '
-          'The other one arrives in the letter after.');
+          '2 of 3 will go in. Pins never take up more than half a letter. The other one arrives in the letter after.');
     });
 
     test('a failed pin is not among the carried, and the sentence says how '
@@ -76,10 +75,10 @@ void main() {
             _doc('b', 'complete'),
             _doc('c', 'complete'),
           ], 2),
-          '2 sources will be carried, ahead of everything else. One couldn’t '
+          '2 sources will go in, ahead of everything else. One couldn’t '
           'be read.');
       expect(pinnedSentence([_doc('a', 'error'), _doc('b', 'complete')], 2),
-          'One source will be carried, ahead of everything else. One '
+          'One source will go in, ahead of everything else. One '
           'couldn’t be read.');
       expect(
           pinnedSentence([
@@ -89,15 +88,14 @@ void main() {
             _doc('d', 'complete'),
             _doc('e', 'complete'),
           ], 2),
-          '2 of 3 will be carried — a letter is never more than half pins. '
-          'The other one arrives in the letter after. 2 couldn’t be read.');
+          '2 of 3 will go in. Pins never take up more than half a letter. The other one arrives in the letter after. 2 couldn’t be read.');
     });
 
     test('every pin failed: nothing is promised, cap or none', () {
       expect(pinnedSentence([_doc('a', 'error')], 2),
-          'It couldn’t be read, so it won’t be carried.');
+          'It couldn’t be read, so it won’t go in.');
       expect(pinnedSentence([_doc('a', 'error'), _doc('b', 'skipped')], null),
-          'None of them could be read, so none will be carried.');
+          'None of them could be read, so none will go in.');
     });
 
     test('the cap unread: no promise while one could arrive', () {
@@ -145,7 +143,7 @@ void main() {
       ));
       await tester.pump();
       expect(
-          find.text('2 sources will be carried, ahead of everything else. '
+          find.text('2 sources will go in, ahead of everything else. '
               'One couldn’t be read.'),
           findsOneWidget);
       final rows = tester.widgetList<KitPinnedRow>(find.byType(KitPinnedRow))

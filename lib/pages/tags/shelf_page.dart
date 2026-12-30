@@ -369,12 +369,10 @@ class _ShelfPageState extends State<ShelfPage> {
     final title = shelf.title;
     var reshelveOn = true;
     final body =
-        'The shelf and its settings are removed. Its '
+        'This deletes the shelf and its settings. Its '
         '${plural(vols.length, 'volume stays', 'volumes stay')} in your '
-        'library — they just come off this shelf.'
-        '${orphans > 0 ? ' $orphans of them ${orphans == 1 ? 'is' : 'are'} on no other shelf.' : ''}'
-        // 5.28.0 (ADR-185 §7): the confirm says where the children go.
-        '${kids > 0 ? ' Its ${plural(kids, 'sub-shelf moves', 'sub-shelves move')} up ${upTitle != null ? 'into $upTitle' : 'to the top level'}.' : ''}';
+        'library, just not on this '
+        'shelf.${orphans > 0 ? ' $orphans of them ${orphans == 1 ? 'is' : 'are'} on no other shelf.' : ''}${kids > 0 ? ' Its ${plural(kids, 'sub-shelf moves', 'sub-shelves move')} up ${upTitle != null ? 'into $upTitle' : 'to the top level'}.' : ''}';
     final done = await KitConfirm.show(
       over,
       title: 'Delete the “$title” shelf?',
@@ -390,9 +388,10 @@ class _ShelfPageState extends State<ShelfPage> {
                 value: reshelveOn,
                 title: 'Suggest new shelves for its sources',
                 subtitle:
-                    'After the delete, NoteLetter suggests one of your '
-                    'other shelves for each. They wait in For your review, '
-                    'and nothing is filed until you choose.',
+                    'After the shelf is deleted, NoteLetter suggests one of '
+                    'your other shelves for each source. The suggestions wait '
+                    'in For your review, and nothing is filed until you '
+                    'choose.',
                 onChanged: (v) => setLocal(() => reshelveOn = v),
               ),
             ],
@@ -413,7 +412,7 @@ class _ShelfPageState extends State<ShelfPage> {
         } catch (_) {
           // Not swallowed: no envelope came back, so this is the §18 slot's
           // sentence, rendered in the panel.
-          return 'The shelf could not be deleted right now.';
+          return 'Couldn’t delete the shelf right now.';
         }
       },
     );
@@ -544,7 +543,7 @@ class _ShelfPageState extends State<ShelfPage> {
       // read that was refused (kit §14.3, F-206), never the shelf.
       if (libError != null)
         KitFailureInline(libraryReadLine(
-            docs.error, tags.error, 'Your sources could not be read')!),
+            docs.error, tags.error, 'Couldn’t load your sources')!),
     ];
 
     return KitDPage(
@@ -671,7 +670,7 @@ class _ShelfPageState extends State<ShelfPage> {
               ),
               if (_elsewhereError != null)
                 KitFailureInline(
-                  'Passages from other sources could not be read — '
+                  'Couldn’t load passages from other sources: '
                   '${describeSdkError(_elsewhereError!)}',
                   dense: true,
                 )
@@ -755,8 +754,8 @@ class _ShelfPageState extends State<ShelfPage> {
               key: const ValueKey('shelf-description'),
               controller: _desc,
               focusNode: _descFocus,
-              placeholder: 'What belongs here? A sentence helps NoteLetter '
-                  'recognize what to file here.',
+              placeholder: 'What belongs here? A sentence helps NoteLetter know what '
+                  'to file here.',
               face: KitFieldFace.sans,
               maxLength: shelfDescriptionMax,
               minLines: 3,
@@ -796,7 +795,7 @@ class _ShelfPageState extends State<ShelfPage> {
                 land: null,
                 initialName: name,
                 createSubtitle:
-                    '${shelf.title} moves into it as soon as it is created.',
+                    '${shelf.title} moves into it once it’s created.',
                 onCreated: (id) => _moveTo(shelf, parentId, id),
               ),
             ),
@@ -901,7 +900,7 @@ class _ShelfPageState extends State<ShelfPage> {
     stand: error != null ? null : 'This shelf may have been deleted.',
     child: error != null
         ? KitFailureBlock(
-            sentence: 'This shelf could not be read.',
+            sentence: 'Couldn’t load this shelf.',
             detail: error,
           )
         : const SizedBox.shrink(),

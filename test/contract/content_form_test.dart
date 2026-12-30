@@ -95,10 +95,10 @@ void main() {
     final all = ContentFormAction.supersessionLines(
         isRecipe: false, edited: true, inStudy: true);
     expect(all.join(' '), contains('Your edits to these passages'));
-    expect(all.join(' '), contains('its schedule for this source will restart'));
+    expect(all.join(' '), contains('its schedule there will restart'));
     final unknown = ContentFormAction.supersessionLines(
         isRecipe: true, edited: false, inStudy: null);
-    expect(unknown.join(' '), contains('We could not check'),
+    expect(unknown.join(' '), contains('We couldn’t check'),
         reason: 'a failed check is not "not in a program"');
   });
 
@@ -171,7 +171,7 @@ void main() {
     await tester.tap(find.text('Not a recipe'));
     await tester.pumpAndSettle();
     expect(find.text('Restore the full text?'), findsOneWidget);
-    expect(find.textContaining('We could not check'), findsOneWidget);
+    expect(find.textContaining('We couldn’t check'), findsOneWidget);
     await tester.tap(find.text('Keep it as it is'));
     await tester.pumpAndSettle();
   });

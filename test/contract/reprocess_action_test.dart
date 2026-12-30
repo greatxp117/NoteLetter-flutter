@@ -55,10 +55,8 @@ List<Chunk> _chunks({bool edited = false}) => [
       }),
     ];
 
-const _lead = 'This source will be read again from its original. Passages '
-    'that come out the same are kept as they are; the rest are rebuilt, '
-    'pictures included.';
-const _editedLine = 'Your edits to passages that change will be replaced.';
+const _lead = 'This source will be read again from its original. Passages that come out the same stay as they are. The rest are rebuilt, including pictures.';
+const _editedLine = 'Any edits you made to passages that change will be replaced.';
 
 void main() {
   setUp(() => ApiService.instance.tokenProvider = () async => 'test-token');
@@ -202,15 +200,13 @@ void main() {
     reply.complete((
       409,
       {
-        'error': 'This document is still processing — try again when it '
-            'finishes.',
+        'error': 'This document is still being processed. Try again when it\'s done.',
         'error_code': 'REQUEST_ERROR',
       }
     ));
     await tester.pumpAndSettle();
     expect(
-        find.text('This document is still processing — try again when it '
-            'finishes.'),
+        find.text('This document is still being processed. Try again when it\'s done.'),
         findsOneWidget,
         reason: '§18: a refusal renders in the panel, which stays open');
     expect(find.text('Re-process this source?'), findsOneWidget);

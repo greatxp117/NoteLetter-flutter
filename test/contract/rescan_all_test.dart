@@ -161,7 +161,7 @@ void main() {
     ApiService.instance.httpClientAdapter = _Server((_) => (202, {'queued': true}));
     await tester.pumpWidget(_panel());
     await tester.pumpAndSettle();
-    expect(find.text('No organized folders yet — choose folders to begin.'),
+    expect(find.text('No organized folders yet. Choose some to begin.'),
         findsOneWidget);
     expect(_linkOf(tester, 'Rescan all').onTap, isNotNull);
   });
@@ -197,7 +197,7 @@ void main() {
       'the folders on one clock, says the sentence once as calm copy, and '
       'gives both back at zero', (tester) async {
     FirestoreService.instance = _Folders(const [_papers]);
-    const sentence = 'Scan requested too recently — try again in a few minutes';
+    const sentence = 'This was scanned a moment ago. Try again in a few minutes.';
     final api = _Server((_) => (409, _envelope(sentence, 'COOLDOWN', 2)));
     ApiService.instance.httpClientAdapter = api;
     await tester.pumpWidget(_panel());
@@ -234,7 +234,7 @@ void main() {
       'server\'s words — not a toast — and the next ask clears it',
       (tester) async {
     FirestoreService.instance = _Folders(const [_papers]);
-    const sentence = 'Organization is not enabled for this provider.';
+    const sentence = 'Organization isn\'t on for this provider.';
     var refuse = true;
     ApiService.instance.httpClientAdapter = _Server((_) => refuse
         ? (409, _envelope(sentence, 'NOT_ENABLED'))

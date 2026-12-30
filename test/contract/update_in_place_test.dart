@@ -157,8 +157,7 @@ void main() {
       await tester.pump();
       expect(find.text('Update changed files automatically'), findsOneWidget);
       expect(
-          find.textContaining('updated once it has gone 30 minutes without an '
-              'edit. Off: use Update from Google Drive in the reader.'),
+          find.textContaining('once the file has gone 30 minutes without an edit. If this is off, use Update from Google Drive in the reader.'),
           findsOneWidget);
       final row = find.ancestor(
           of: find.text('Update changed files automatically'),
@@ -304,7 +303,7 @@ void main() {
       expect(reads.programReads, 0);
       expect(
           find.textContaining(
-              'Update queued — this source is being re-imported from Google Drive'),
+              'Update queued. NoteLetter is importing this source from Google Drive again'),
           findsOneWidget);
     });
 

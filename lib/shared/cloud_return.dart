@@ -13,8 +13,8 @@ import 'cloud_providers.dart';
 /// OAuthReturn.jsx, QuickAdd.jsx): the handoff cannot happen, and the reader
 /// is told what to press. [again] is a Reconnect.
 String signInLinkMissing({bool again = false}) =>
-    'The sign-in link did not come back. '
-    'Try ${again ? 'reconnecting' : 'connecting again'}.';
+    'The sign-in link didn’t come back. Try '
+    '${again ? 'reconnecting' : 'connecting again'}.';
 
 /// The cloud-connect return (5.0.0, ADR-158, INV-32; 5.1.0, ADR-159 —
 /// `api/cloud-storage.md` §Return target). Mirrors web `shared/cloudClaim.js`.
@@ -131,7 +131,7 @@ class CloudReturn {
       return null;
     } on PlatformException catch (e) {
       if (e.code == 'CANCELED') return null;
-      return e.message ?? 'The sign-in window could not be opened.';
+      return e.message ?? 'Couldn’t open the sign-in window.';
     }
   }
 

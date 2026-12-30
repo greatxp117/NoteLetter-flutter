@@ -118,7 +118,7 @@ void main() {
             title: 'Broken', url: 'u', stage: KitStage.pdf));
     await tester.pump();
     await tester.pump();
-    expect(find.text('A PDF can’t be displayed here — open or download it above.'),
+    expect(find.text('A PDF can’t be shown here. Open or download it above.'),
         findsOneWidget);
   });
 

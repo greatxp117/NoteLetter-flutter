@@ -26,7 +26,7 @@ class NotFoundPage extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'The page you\'re looking for doesn\'t exist.',
+              'This page doesn’t exist.',
               style: KitText.said(context, fontSize: 16),
             ),
             const SizedBox(height: 24),

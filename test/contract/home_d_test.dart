@@ -60,7 +60,7 @@ String _folio(WidgetTester tester) =>
 String? _stand(WidgetTester tester) =>
     tester.widget<KitMasthead>(find.byType(KitMasthead)).stand;
 
-const _quiet = 'Nothing is waiting on you. The library is quiet.';
+const _quiet = 'You’re all caught up.';
 
 final _shelves = [
   const Tag(id: 's1', userId: 'u1', title: 'Cooking', color: 'brick-500'),
@@ -98,13 +98,11 @@ void main() {
       expect(_folio(tester), endsWith(' · 0 sources · 0 passages'));
       expect(
         _stand(tester),
-        'Your library is empty for now. Bring in what you’ve read, and '
-        'NoteLetter makes it searchable and starts writing you a daily letter '
-        'from it.',
+        'Your library is empty. Add something you’ve read, and NoteLetter will make it searchable and start sending you a daily letter from it.',
       );
       expect(find.byType(KitFirstSources), findsOneWidget);
       expect(
-        find.text('Your first letter is waiting on your library'),
+        find.text('Add a source to get your first letter'),
         findsOneWidget,
       );
       expect(find.byType(KitRecentlyAdded), findsNothing);
@@ -133,8 +131,7 @@ void main() {
       expect(_folio(tester), endsWith(' · 0 sources · 0 passages'));
       expect(
         _stand(tester),
-        'Your library is being read. Tomorrow’s letter will draw from '
-        'what’s indexed so far.',
+        'NoteLetter is reading your library. Tomorrow’s letter will use what’s been read so far.',
       );
       expect(find.text('Your first letter is being written'), findsOneWidget);
       expect(find.text('One being read'), findsOneWidget);
@@ -227,8 +224,7 @@ void main() {
       expect(_folio(tester), endsWith(' · 2 sources · 1,200 passages'));
       expect(
         _stand(tester),
-        'Your latest letter, “The long view,” is from Tuesday, September 22 — '
-        'one passage from your library. Two questions wait in Deep study, and '
+        'Your latest letter, “The long view,” is from Tuesday, September 22 (one passage from your library). Two questions wait in Deep study, and '
         'one thing is set aside for your review.',
       );
       expect(find.text('2 volumes'), findsOneWidget);
@@ -259,14 +255,14 @@ void main() {
       // The shelves read alone was refused: Recently added and the shelf
       // listing name IT (kit §14.3, F-206) — the documents were read.
       expect(
-        find.textContaining('Your shelves could not be read — '),
+        find.textContaining('Couldn’t load your shelves: '),
         findsNWidgets(2),
       );
-      expect(find.textContaining('Your library could not be read'), findsNothing);
+      expect(find.textContaining('Couldn’t load your library'), findsNothing);
       expect(find.textContaining('No shelves yet'), findsNothing);
       expect(find.textContaining('Nothing has finished'), findsNothing);
       expect(
-        find.text('No letter has been built yet'),
+        find.text('No letter yet'),
         findsOneWidget,
         reason: 'with the library refused it says only that',
       );
@@ -290,7 +286,7 @@ void main() {
           inbox: homeInbox(),
         );
         expect(_folio(tester), endsWith(' · — sources · — passages'));
-        expect(find.textContaining('Your library could not be read — '),
+        expect(find.textContaining('Couldn’t load your library: '),
             findsNWidgets(2));
         expect(find.textContaining('Your shelves could not be read'),
             findsNothing);
@@ -334,14 +330,13 @@ void main() {
       expect(find.text(_quiet), findsNothing);
     });
 
-    testWidgets('an unmeasured review count is the dash, Could not be '
-        'counted — and the standfirst says nothing of it', (tester) async {
+    testWidgets('an unmeasured review count is the dash, Couldn’t be counted — and the standfirst says nothing of it', (tester) async {
       await pumpHome(
         tester,
         HomeReads(docs: [homeDoc('a')]),
         inbox: homeInbox(fail: true),
       );
-      expect(find.text('Could not be counted'), findsOneWidget);
+      expect(find.text('Couldn’t be counted'), findsOneWidget);
       expect(
         find.descendant(
           of: find.byKey(const ValueKey('ledger-review')),

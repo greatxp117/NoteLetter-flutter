@@ -589,7 +589,7 @@ class _Legend extends StatelessWidget {
           ),
         if (arranging == 'ok')
           Tooltip(
-            message: 'Shelves about nearer things sit nearer each other',
+            message: 'Shelves on similar subjects sit closer together',
             child: Text('Placed by meaning', style: note),
           ),
       ],
@@ -721,9 +721,9 @@ class _Inspector extends StatelessWidget {
               child: KitMapGesture(
                 builder: (hover) => Text(
                   hover
-                      ? 'Hover a shelf to see what is on it; select it to '
-                            'keep it.'
-                      : 'Tap a shelf to see what is on it.',
+                      ? 'Hover over a shelf to see what’s on it. Select it '
+                          'to keep it open.'
+                      : 'Tap a shelf to see what’s on it.',
                   key: const Key('relmap-help'),
                   maxLines: compact ? 2 : 1,
                   overflow: TextOverflow.ellipsis,
@@ -2342,7 +2342,7 @@ class _HoverCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-              'and ${vols.length - _cardRows} more — select the shelf to see '
+              'and ${vols.length - _cardRows} more. Select the shelf to see '
               'them all',
               style: said,
             ),

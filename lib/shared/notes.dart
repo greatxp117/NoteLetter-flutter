@@ -36,11 +36,11 @@ class NoteRecord {
 /// What a refused or empty read of a note says (web `NotesPanel` NOT_FOUND):
 /// a deleted note is not readable under the owner rule, so the read is
 /// refused rather than empty.
-const noteNotFound = 'This note was not found. It may have been deleted.';
+const noteNotFound = 'Couldn’t find this note. It may have been deleted.';
 
 /// The sentence a field over the cap says, before anything is sent.
-const noteOverSentence = 'A note holds at most 10,000 characters. '
-    'Add a longer text as a source instead.';
+const noteOverSentence = 'Notes can be up to 10,000 characters. Add a longer text as a source '
+    'instead.';
 
 String _andList(List<String> names) {
   if (names.length < 2) return names.join();
@@ -167,7 +167,7 @@ class NoteCaptureAnswer {
 
 /// A refused note capture that carries no sentence of its own (the sweep's,
 /// api/ingest.md §The capture inbox).
-const noteNotSaved = 'This note could not be saved. Save it again.';
+const noteNotSaved = 'Couldn’t save this note. Save it again.';
 
 /// Where the answer says the note went, in one sentence. `classification` is
 /// the server's statement of what the classifier did; it is read, never
@@ -193,16 +193,17 @@ String noteFiledSentence(NoteAnswer res, List<Tag> shelves) {
 
   if (on.isEmpty) {
     if (res.classification == 'classified') {
-      return 'Saved in Unshelved notes — none of your shelves fit it.';
+      return 'Saved in Unshelved notes. It didn’t fit any of your shelves.';
     }
     if (res.classification == 'no_shelves') {
-      return 'Saved in Unshelved notes. Make a shelf, and notes about it are filed there.';
+      return 'Saved in Unshelved notes. If you make a shelf, notes about it will '
+          'go there.';
     }
     return 'Saved in Unshelved notes.$why';
   }
   final kept = [for (final id in on) if (chosen.contains(id)) id];
   if (kept.isNotEmpty && added.isNotEmpty) {
-    return 'Filed on ${_andList(kept.map(title).toList())} — NoteLetter added '
+    return 'Filed on ${_andList(kept.map(title).toList())}. NoteLetter added '
         '${_andList(added.map(title).toList())}.$why';
   }
   return 'Filed on ${_andList(on.map(title).toList())}.$why';
@@ -232,22 +233,21 @@ String noteTime(int? ms, {DateTime? now}) {
 /// what is not. [names] are the shelves the last read of the note said.
 String noteDeleteBody(List<String> names) {
   final off = names.length > 1
-      ? 'It comes off all ${names.length} shelves it is filed on — '
-          '${_andList(names)} — '
+      ? 'It comes off all ${names.length} shelves it’s on '
+          '(${_andList(names)}) '
       : names.length == 1
           ? 'It comes off ${names.single}, '
           : 'It comes out of Unshelved notes, ';
-  return '${off}and out of search, Ask and your next letters.\n\n'
-      'Letters you have already received keep it, and your shelves stay as '
-      'they are.';
+  return '${off}and out of search, Ask, and your next letters.\n\nLetters you’ve '
+      'already received keep it, and your shelves don’t change.';
 }
 
 /// The line beside an entry's shelves (web `.note-entry-shelves-note`).
 String noteShelvesSentence(int on) => on > 0
-    ? 'A note on no shelf is kept in Unshelved notes.'
-    : 'On no shelf — it is in Unshelved notes.';
+    ? 'Notes that aren’t on a shelf are kept in Unshelved notes.'
+    : 'Not on a shelf. It’s in Unshelved notes.';
 
 /// The line under an entry being edited (web `.note-entry-edit-note`).
 String noteEditSentence(bool tooLong) => tooLong
-    ? 'A note holds at most 10,000 characters.'
-    : 'Saved on every shelf this note is filed on.';
+    ? 'Notes can be up to 10,000 characters.'
+    : 'Saved on every shelf this note is on.';

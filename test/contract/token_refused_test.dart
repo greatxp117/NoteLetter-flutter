@@ -31,7 +31,7 @@ class _Never implements HttpClientAdapter {
 }
 
 const _offline =
-    'Could not connect to the server. Check your internet connection.';
+    'Couldn’t connect to the server. Check your internet connection.';
 
 /// What [call] came to, or 'still waiting'.
 Future<Object?> _outcome(Future<Object?> Function() call) => call()

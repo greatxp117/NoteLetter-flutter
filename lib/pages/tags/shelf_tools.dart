@@ -139,7 +139,7 @@ class _ShelfAlsoState extends State<ShelfAlso> {
       refused = e.message;
     } catch (_) {
       // Not swallowed: no envelope came back; rendered beside the control.
-      refused = 'That request could not be completed.';
+      refused = 'That request couldn’t be completed.';
     }
     if (!mounted) return;
     setState(() {
@@ -184,8 +184,8 @@ class _ShelfAlsoState extends State<ShelfAlso> {
           ),
         if (_splitAsked)
           const KitRowNote(
-            'A split is being suggested — it will wait for you in '
-            'For your review. Nothing changes until you confirm there.',
+            'A split is being worked out. It will be in For your review, and '
+            'nothing changes until you confirm it there.',
           ),
         if (_splitError != null) KitFailureInline(_splitError!),
         KitAlsoButton(

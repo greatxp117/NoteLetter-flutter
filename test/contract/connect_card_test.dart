@@ -207,7 +207,7 @@ void main() {
           provider: 'google_drive',
           cloud: _ConnectedCloud(const CloudIntegration(
               provider: 'google_drive', tokenValid: true)));
-      const sentence = 'Nothing to sync — choose sync folders first.';
+      const sentence = 'There’s nothing to sync. Choose sync folders first.';
       expect(find.text(sentence), findsOneWidget);
       expect(_inCard(find.text(sentence)), findsNothing);
       final syncNow =
@@ -227,7 +227,7 @@ void main() {
               statusReason: 'Google revoked the token.')));
       expect(
           find.textContaining(
-              'Google Drive needs to be reconnected — its sign-in has expired.'),
+              'Your Google Drive sign-in has expired. Reconnect it to keep importing.'),
           findsOneWidget);
       expect(find.textContaining('Google revoked the token.'), findsOneWidget);
       // The kit's banner, not a shape the page draws (web `.import-reconnect`):
@@ -245,7 +245,7 @@ void main() {
       expect(box.border, isNull);
       expect(
           tester
-              .widget<Text>(find.textContaining('needs to be reconnected'))
+              .widget<Text>(find.textContaining('sign-in has expired'))
               .style!
               .color,
           t.accentChipFg);
@@ -293,7 +293,7 @@ void main() {
               provider: 'dropbox', tokenValid: true)));
       expect(find.text('Sources'), findsOneWidget);
       expect(find.text('Dropbox'), findsOneWidget);
-      expect(find.textContaining('Organizing needs permission'), findsOneWidget);
+      expect(find.textContaining('To organize, NoteLetter needs permission'), findsOneWidget);
       expect(_link('Enable organizing'), findsOneWidget);
     });
 
@@ -304,7 +304,7 @@ void main() {
               provider: 'onedrive',
               tokenValid: true,
               orgScopeLevel: 'read')));
-      expect(find.textContaining('Write access wasn’t granted'), findsOneWidget);
+      expect(find.textContaining('You didn’t give write access'), findsOneWidget);
       expect(_link('Enable organizing'), findsOneWidget);
     });
 

@@ -179,9 +179,9 @@ const List<GoTo> goToSettings = [
   ),
   GoTo(
     GoToKind.setting,
-    'Your librarian',
+    'Your letter’s purpose',
     route: '/letters/settings?at=librarian',
-    aliases: ['mission', 'purpose'],
+    aliases: ['librarian', 'mission', 'purpose'],
     icon: KitQuill.icon,
   ),
   GoTo(

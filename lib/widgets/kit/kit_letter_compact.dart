@@ -229,12 +229,12 @@ class KitLetterCompact extends StatelessWidget {
       final refused = state == KitLatestState.refused;
       final line = refused
           ? noneDeck
-          : noneDeck ?? 'It draws from what’s in your library so far.';
+          : noneDeck ?? 'It uses what’s in your library so far.';
       return [
         ...kids,
         head(
           noneTitle ??
-              (refused ? 'Your letters could not be read' : 'No letter yet'),
+              (refused ? 'Couldn’t load your letters' : 'No letter yet'),
         ),
         if (line != null && line.isNotEmpty) deck(line),
         if (failure != null)

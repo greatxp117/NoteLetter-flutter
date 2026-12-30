@@ -238,7 +238,7 @@ void main() {
       );
       expect(find.text('budget.docx'), findsOneWidget);
       expect(
-        find.textContaining('A DOCX can’t be displayed here'),
+        find.textContaining('A DOCX can’t be shown here'),
         findsOneWidget,
       );
     });
@@ -263,7 +263,7 @@ void main() {
       expect(find.text('middle.png'), findsOneWidget);
       expect(find.text('3'), findsOneWidget);
       expect(
-        find.textContaining('hasn’t finished uploading'),
+        find.textContaining('is still uploading'),
         findsOneWidget,
       );
     });
@@ -291,7 +291,7 @@ void main() {
 
     testWidgets('an empty set is a state, not an empty screen', (tester) async {
       await pumpBoth(tester, const KitSourceSetGallery(members: []));
-      expect(find.textContaining('no pages stored'), findsOneWidget);
+      expect(find.textContaining('There are no pages in this image set'), findsOneWidget);
     });
   });
 
@@ -1366,7 +1366,7 @@ void main() {
       expect(find.text('0.1000'), findsOneWidget);
       expect(find.text('×0.8'), findsOneWidget);
       expect(find.text('×0.2'), findsOneWidget);
-      expect(find.text('Measured by the server, not estimated.'),
+      expect(find.text('Measured by the server.'),
           findsOneWidget);
     });
 
@@ -1396,7 +1396,7 @@ void main() {
 
       expect(find.text('Similarity'), findsOneWidget);
       expect(find.text('Source priority'), findsNothing);
-      expect(find.text('This surface received only part of the breakdown.'),
+      expect(find.text('Only part of the breakdown came through.'),
           findsOneWidget);
     });
 

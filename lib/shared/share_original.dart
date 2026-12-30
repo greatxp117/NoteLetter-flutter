@@ -65,9 +65,9 @@ Future<String?> shareOriginal(
     ));
     return null;
   } on DioException catch (e) {
-    return 'The original file could not be downloaded to share'
-        '${e.response?.statusCode != null ? ' (HTTP ${e.response!.statusCode})' : ''}.';
+    return 'Couldn’t download the original file to '
+        'share${e.response?.statusCode != null ? ' (HTTP ${e.response!.statusCode})' : ''}.';
   } catch (e) {
-    return 'The original file could not be shared: $e';
+    return 'Couldn’t share the original file: $e';
   }
 }

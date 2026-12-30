@@ -100,8 +100,7 @@ void main() {
     expect(find.text('1 volume'), findsNWidgets(2));
     expect(find.text('Skip'), findsNWidgets(3));
     expect(
-        find.text('4 of 9 volumes move; 5 stay on “Politics”, which is kept '
-            'either way — you can delete it separately afterward. The 4 '
+        find.text('4 of 9 volumes move. 5 stay on “Politics”, which isn’t deleted. You can delete it yourself afterward. The 4 '
             'oldest volumes weren’t considered and stay where they are.'),
         findsOneWidget);
     expect(find.text('Create 3 shelves'), findsOneWidget);
@@ -113,7 +112,7 @@ void main() {
     await tester.tap(find.text('Skip').first);
     await tester.pump();
     expect(find.text('Include'), findsOneWidget);
-    expect(find.textContaining('2 of 9 volumes move; 7 stay'), findsOneWidget);
+    expect(find.textContaining('2 of 9 volumes move. 7 stay'), findsOneWidget);
     expect(find.text('Create 2 shelves'), findsOneWidget);
   });
 

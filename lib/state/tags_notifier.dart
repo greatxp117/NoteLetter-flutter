@@ -77,7 +77,7 @@ class TagsNotifier extends ChangeNotifier with AccountBound {
     } on ApiException catch (e) {
       return e.message;
     } catch (_) {
-      return 'Could not update the tag.';
+      return 'Couldn’t update the shelf.';
     }
   }
 
@@ -89,7 +89,7 @@ class TagsNotifier extends ChangeNotifier with AccountBound {
     } on ApiException catch (e) {
       return e.message;
     } catch (_) {
-      return 'Could not save the tags.';
+      return 'Couldn’t save the shelves.';
     }
   }
 

@@ -152,7 +152,7 @@ void main() {
     expect(find.text('What can I add?'), findsOneWidget);
     // The column: the drop zone in touch copy, the link row, no Just added.
     expect(find.text('Drop files, or tap to add a few'), findsOneWidget);
-    expect(find.textContaining('up to 100 MB each, 2 GB for video'),
+    expect(find.textContaining('up to 100 MB each (2 GB for video)'),
         findsOneWidget);
     expect(find.text('Add an image set (up to 20)'), findsOneWidget,
         reason: 'the device capability web lacks stays on the add surface');
@@ -223,7 +223,7 @@ void main() {
     await deliver(tester, const []);
     final linkRow = tester.getTopLeft(find.text('Add link')).dy;
     expect(tester.getTopLeft(find.text('Shelves')).dy, greaterThan(linkRow));
-    expect(find.text('Optional. NoteLetter still adds its own as it reads.'),
+    expect(find.text('Optional. NoteLetter adds others as it reads.'),
         findsOneWidget);
 
     Future<void> add(String url) async {
@@ -300,7 +300,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.byType(KitRefusedNotice), findsOneWidget);
-    expect(find.textContaining('doesn’t look like a link'), findsWidgets);
+    expect(find.textContaining('can’t read that link'), findsWidgets);
     expect(ingest.ids, isEmpty, reason: 'refused at the door: nothing sent');
     expect(find.text('not a link'), findsOneWidget,
         reason: 'keep the field, keep the text, say why (4.19.3)');

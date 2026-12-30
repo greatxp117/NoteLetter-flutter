@@ -162,7 +162,7 @@ void main() {
             MaterialApp.router(theme: AppTheme.light, routerConfig: router)));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('menu-attention-dot')), findsOneWidget);
-    expect(find.bySemanticsLabel('Menu — something is waiting for your review'),
+    expect(find.bySemanticsLabel('Menu (something is waiting for your review)'),
         findsOneWidget);
   });
 }

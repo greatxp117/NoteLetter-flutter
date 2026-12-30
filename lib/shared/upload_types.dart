@@ -117,11 +117,11 @@ String? uploadRejection({
   // the generic refusal — every route to reading one is a system binary the
   // backend runtime does not carry, so this is permanent, not a gap.
   if (ext == 'ppt' || mime == 'application/vnd.ms-powerpoint') {
-    return 'Legacy .ppt files aren’t supported — re-save as .pptx and upload '
+    return 'Old .ppt files aren’t supported. Save it as .pptx and upload it '
         'again.';
   }
   if (ext == 'doc' || mime == 'application/msword') {
-    return 'Legacy .doc files aren’t supported — re-save as .docx and upload '
+    return 'Old .doc files aren’t supported. Save it as .docx and upload it '
         'again.';
   }
   // A Google-native mime names a document with no bytes, whatever it

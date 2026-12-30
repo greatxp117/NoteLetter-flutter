@@ -1454,7 +1454,7 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
       expect(find.text('Already Connected'), findsOneWidget,
           reason: 'the Drive claim did not answer reconnected');
       if (holdState == 'oauth-already') return;
-      await tester.tap(find.text('Choose what comes across'));
+      await tester.tap(find.text('Choose what to bring in'));
       for (var i = 0; i < 30; i++) {
         await tester.pump(const Duration(milliseconds: 250));
       }
@@ -2317,7 +2317,7 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
         if (copy.evaluate().isNotEmpty) break;
         await tester.pump(const Duration(milliseconds: 200));
       }
-      final none = find.text('No letter has been built yet.');
+      final none = find.text('No letters yet.');
       final target = none.evaluate().isNotEmpty ? none : copy;
       await Scrollable.ensureVisible(tester.element(target.first),
           alignment: 0.9);
@@ -2698,8 +2698,8 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
       await settle();
       expect(
           find.text(holdState == 'letters-send-stale'
-              ? 'The letter did not start.'
-              : 'Gathering the best passages from your library…'),
+              ? 'The letter didn’t start.'
+              : 'Picking passages from your library…'),
           findsOneWidget,
           reason: 'the state this frame exists for is not on the screen');
     // 3 · letters-unpin-held: the pinned source's Unpin while its write is in

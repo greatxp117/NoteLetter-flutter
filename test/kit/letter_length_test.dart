@@ -75,8 +75,7 @@ void main() {
       expect(find.text('1 min'), findsOneWidget);
       expect(find.text('10 min'), findsOneWidget);
       expect(
-        find.text('A guide, not a rule: letters fill to about this length, '
-            'and a strong match goes in even when it runs long.'),
+        find.text('Letters fill to about this length. A strong match goes in even if it runs a little long.'),
         findsOneWidget,
       );
       expect(s.semanticFormatterCallback!(5), 'About 5 minutes');

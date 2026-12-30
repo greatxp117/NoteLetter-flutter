@@ -201,7 +201,7 @@ void main() {
     // Direction D (library.md §Composition): a refused read is none of the
     // library's states — §14.2 where Recently added and the shelf listing
     // stood, the folio's figures the dash, and never the empty state.
-    expect(find.textContaining('Your library could not be read — '),
+    expect(find.textContaining('Couldn’t load your library: '),
         findsNWidgets(2));
     expect(find.byType(KitFirstSources), findsNothing,
         reason: 'the empty state is an offer to add a first source — on an '
@@ -246,7 +246,7 @@ void main() {
     // What arrived is no longer evidence of the whole library: both lists
     // say the read failed in their place (web's libError branch), and the
     // folio stops counting.
-    expect(find.textContaining('Your library could not be read — '),
+    expect(find.textContaining('Couldn’t load your library: '),
         findsNWidgets(2));
     expect(find.byType(KitCoverItem), findsNothing);
     expect(find.byType(KitFirstSources), findsNothing);
@@ -302,7 +302,7 @@ void main() {
     // A refused read is never empty (INV-24): no standfirst, no drop zone,
     // and the failed state's one line — §14.2, where the sheet and the
     // catalogue each stood (the table's *failed* row), never a second shape.
-    expect(find.textContaining('Your sources could not be read — '),
+    expect(find.textContaining('Couldn’t load your sources: '),
         findsNWidgets(2));
     expect(find.byType(KitFailureInline), findsNWidgets(2));
     expect(find.textContaining('Nothing here yet'), findsNothing);
@@ -319,9 +319,9 @@ void main() {
     source.add(const []);
     await tester.pump();
     await tester.pump();
-    expect(find.text('Your shelves could not be read — denied'),
+    expect(find.text('Couldn’t load your shelves: denied'),
         findsNWidgets(2), reason: 'the sheet and the catalogue');
-    expect(find.textContaining('Your sources could not be read'), findsNothing);
+    expect(find.textContaining('Couldn’t load your sources'), findsNothing);
     expect(find.byType(KitDropCard), findsNothing);
   });
 
@@ -332,7 +332,7 @@ void main() {
     source.addError(StateError('permission-denied'));
     await tester.pump();
     await tester.pump();
-    expect(find.textContaining('Your sources could not be read — '),
+    expect(find.textContaining('Couldn’t load your sources: '),
         findsNWidgets(2));
     expect(find.textContaining('Your shelves could not be read'), findsNothing);
   });
@@ -358,8 +358,7 @@ void main() {
     // (F-96, web e924677) — and its catalogue is the drop zone (D's empty
     // state, which supersedes §7's "Nothing here yet." with two rows).
     expect(
-        find.text('Nothing here yet. Add a file, paste a link, or connect a '
-            'service, and each source is read and indexed as it arrives.'),
+        find.text('Nothing here yet. Add a file, paste a link, or connect a service, and NoteLetter will read it and add it here.'),
         findsOneWidget);
     expect(find.textContaining('within a minute'), findsNothing);
     expect(find.text('Drop files to begin'), findsOneWidget);

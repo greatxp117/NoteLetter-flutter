@@ -138,7 +138,7 @@ void main() {
       // The librarian is its setting, not Ask (Xavier, 2026-12-26).
       for (final q in ['librarian', 'mission']) {
         final hit = goToMatches(q, all).first;
-        expect(hit.title, 'Your librarian');
+        expect(hit.title, 'Your letter’s purpose');
         expect(hit.route, '/letters/settings?at=librarian');
       }
       expect(goToMatches('fin', all).map((g) => g.title), contains('Finance'));

@@ -156,14 +156,12 @@ void main() {
       for (final (fail, sentence) in [
         (
           403,
-          'A photo’s upload link expired before the transfer finished. '
-              'The next look starts it again.'
+          'The upload link for a photo expired before it finished. It will try again next time.'
         ),
-        (500, 'A photo could not be uploaded (HTTP 500). The next look tries again.'),
+        (500, 'A photo couldn’t be uploaded (HTTP 500). It will try again next time.'),
         (
           'The network connection was lost.',
-          'A photo could not be uploaded — The network connection was lost. '
-              'The next look tries again.'
+          'A photo couldn’t be uploaded. The network connection was lost. It will try again next time.'
         ),
       ]) {
         final (svc, ledger, _, ep, _) = await rig([asset('p1')]);
@@ -284,8 +282,7 @@ void main() {
       ));
       await svc.drainUploads();
       expect(svc.errorMessage,
-          'A photo’s upload link expired before the transfer finished. '
-          'The next look starts it again.');
+          'The upload link for a photo expired before it finished. It will try again next time.');
       expect(svc.errorStoppedSweep, isFalse, reason: 'one photo, not the sweep');
       expect(ledger.verdict('p9'), isNull);
       expect(ep.uploader.acknowledged, ['old']);

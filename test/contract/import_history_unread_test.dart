@@ -109,7 +109,7 @@ void main() {
         FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied'));
     await frames(tester);
     expect(none, findsNothing);
-    expect(find.textContaining('Import status could not be read'),
+    expect(find.textContaining('Couldn’t load your imports'),
         findsOneWidget);
   });
 

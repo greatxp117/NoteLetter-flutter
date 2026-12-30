@@ -227,7 +227,11 @@ void main() {
       final src = _read(path);
       expect(src.contains(fiction), isFalse,
           reason: '$path still promises a queue the backend never opens');
-      expect(src.contains('Narration could not be generated'), isTrue,
+      expect(
+          src.contains(path.endsWith('.swift')
+              ? 'Narration could not be generated'
+              : 'Couldn’t make the narration'),
+          isTrue,
           reason: '$path must say the 200-without-a-URL is a failure');
     }
   });

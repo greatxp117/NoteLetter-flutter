@@ -191,7 +191,7 @@ class _SyllabusReviewState extends State<_SyllabusReview> {
       err = e.message;
     } catch (_) {
       // Not swallowed: no envelope came back; rendered above the editor.
-      err = 'That plan could not be applied. Nothing was changed.';
+      err = 'Couldn’t apply that plan. Nothing changed.';
     }
     widget.onBusy(false);
     if (!mounted) return;

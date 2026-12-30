@@ -131,8 +131,8 @@ class _ReviewPageState extends State<ReviewPage> {
       folio: 'For your review\u00a0· $folio',
       title: 'For Your Review',
       stand:
-          'Everything the app is waiting on you for. Nothing here happens '
-          'until you decide.',
+          'Everything waiting for a decision from you. Nothing here happens '
+          'until you make it.',
       sections: _sec,
       sheet: KitDSheet(
         namesPage: true,
@@ -158,7 +158,7 @@ class _ReviewPageState extends State<ReviewPage> {
             // Nothing at all when a read failed: its §14.1 block is in the
             // column, and a sentence here would be about what it did not say.
             else if (!v.anyFailed)
-              const KitLedgerNone('Nothing is waiting on you.'),
+              const KitLedgerNone('Nothing needs you right now.'),
             Builder(
               builder: (context) => KitSheetAlso(
                 children: [
@@ -205,7 +205,7 @@ class _ReviewPageState extends State<ReviewPage> {
                     'sources',
                     failure(
                       'sources',
-                      'The sources that need you could not be read.',
+                      'Couldn’t load the sources that need you.',
                     ),
                   )
                 else if (v.sources.isNotEmpty)
@@ -215,7 +215,7 @@ class _ReviewPageState extends State<ReviewPage> {
                     'holds',
                     failure(
                       'holds',
-                      'The files waiting to import could not be read.',
+                      'Couldn’t load the files waiting to import.',
                     ),
                   )
                 else
@@ -243,7 +243,7 @@ class _ReviewPageState extends State<ReviewPage> {
                     'suggestions',
                     failure(
                       'suggestions',
-                      'Your organization suggestions could not be read.',
+                      'Couldn’t load your organization suggestions.',
                     ),
                   )
                 else
@@ -262,7 +262,7 @@ class _ReviewPageState extends State<ReviewPage> {
                     'tasks',
                     failure(
                       'tasks',
-                      'What is running in the background could not be read.',
+                      'Couldn’t load what’s running in the background.',
                     ),
                   )
                 else
@@ -310,8 +310,8 @@ class _SourcesNeedingYouState extends State<_SourcesNeedingYou> {
     await KitConfirm.show(
       context,
       title: 'Dismiss $n ${n == 1 ? 'source' : 'sources'} from For your review?',
-      body: 'They stay in your Library as they are, and come back here if a '
-          'retry fails again.',
+      body: 'They stay in your Library, and come back here if a retry fails '
+          'again.',
       confirmLabel: 'Dismiss all',
       cancelLabel: 'Keep them here',
       danger: false,
@@ -330,7 +330,7 @@ class _SourcesNeedingYouState extends State<_SourcesNeedingYou> {
         } catch (_) {
           // Not swallowed: no envelope came back (a socket, a parse), so this
           // sentence is the panel's §18 slot text, and it is rendered there.
-          return last = 'That request could not be completed.';
+          return last = 'That request couldn’t be completed.';
         }
       },
     );
@@ -346,8 +346,8 @@ class _SourcesNeedingYouState extends State<_SourcesNeedingYou> {
         SectionHeader('Sources that need you · $n',
             actionLabel: 'Dismiss all', onAction: _dismissAll),
         const KitDStanding(
-          'Dismissing only clears it from here. It stays in your Library as '
-          'it is, and comes back if a retry fails again.',
+          'Dismissing only clears it from this page. It stays in your '
+          'Library, and comes back here if a retry fails again.',
         ),
         if (_allError != null)
           Padding(
@@ -450,7 +450,7 @@ class _TaskReviewRowState extends State<TaskReviewRow> {
     } on ApiException catch (e) {
       err = e.message;
     } catch (_) {
-      err = 'That request could not be completed.';
+      err = 'That request couldn’t be completed.';
     }
     if (!mounted) return;
     setState(() {
@@ -553,8 +553,8 @@ class _ReviewEmpty extends StatelessWidget {
   Widget build(BuildContext context) => KitEmptyState(
         icon: Icons.inbox_outlined,
         title: 'Nothing waiting for you',
-        standfirst: 'When a source fails, a file waits for approval, or a '
-            'suggestion is ready, it lands here.',
+        standfirst: 'You’ll see something here when a source fails, a file needs '
+            'approval, or a suggestion is ready.',
         suggestions: [
           KitSuggestion(
               icon: Icons.menu_book_outlined,

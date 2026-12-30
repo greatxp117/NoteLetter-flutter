@@ -89,13 +89,13 @@ final class CarScreensTests: XCTestCase {
   }
 
   func testARefusalIsSaidAndNothingOpens() {
-    answers["play"] = "This letter could not be played."
+    answers["play"] = "Couldn’t play this letter."
     screens.arrive(stage)
     screens.show(CarState(ready))
     XCTAssertTrue(press(rows(screens.letters)[0]))
     XCTAssertTrue(stage.top === screens.letters)
     let alert = stage.presented.last as? CPAlertTemplate
-    XCTAssertEqual(alert?.titleVariants, ["This letter could not be played."])
+    XCTAssertEqual(alert?.titleVariants, ["Couldn’t play this letter."])
     XCTAssertEqual(alert?.actions.map(\.title), ["OK"])
   }
 
@@ -105,7 +105,7 @@ final class CarScreensTests: XCTestCase {
     screens.show(CarState(ready))
     XCTAssertTrue(press(rows(screens.letters)[0]))
     XCTAssertEqual(
-      (stage.presented.last as? CPAlertTemplate)?.titleVariants, ["NoteLetter could not do that."])
+      (stage.presented.last as? CPAlertTemplate)?.titleVariants, ["NoteLetter couldn’t do that."])
   }
 
   func testLessMoreAndTheSpeed() {
@@ -168,7 +168,7 @@ final class CarScreensTests: XCTestCase {
     let waited = expectation(description: "the deadline")
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { waited.fulfill() }
     wait(for: [waited], timeout: 5)
-    XCTAssertEqual(screens.letters.emptyViewTitleVariants, ["Your letters could not be opened."])
+    XCTAssertEqual(screens.letters.emptyViewTitleVariants, ["Couldn’t open your letters."])
     // An answer after that is still shown.
     screens.show(CarState(ready))
     XCTAssertEqual(rows(screens.letters).count, 2)

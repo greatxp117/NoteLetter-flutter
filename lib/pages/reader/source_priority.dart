@@ -130,8 +130,8 @@ class _SourcePriorityRowState extends State<SourcePriorityRow> {
         track,
         gapY,
         Text(
-          'How much this source weighs in search and your letters — a '
-          'nudge, not a guarantee.',
+          'How much this source counts in search and your letters. It’s only '
+          'a nudge.',
           style: KitText.note(context),
         ),
         if (_error != null) ...[

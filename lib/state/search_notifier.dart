@@ -150,7 +150,7 @@ class SearchNotifier extends ChangeNotifier {
     } catch (_) {
       if (seq != _cohesiveSeq) return;
       _reading = null;
-      _cohesiveError = 'The cohesive reading could not be built.';
+      _cohesiveError = 'Couldn’t build the cohesive reading.';
     } finally {
       if (seq == _cohesiveSeq) {
         _cohesiveLoading = false;
@@ -243,7 +243,7 @@ class SearchNotifier extends ChangeNotifier {
     } catch (_) {
       if (seq != _scriptureSeq) return true;
       _scripture = null;
-      _scriptureError = 'The citation could not be looked up.';
+      _scriptureError = 'Couldn’t look up the citation.';
       return true;
     } finally {
       if (seq == _scriptureSeq) {

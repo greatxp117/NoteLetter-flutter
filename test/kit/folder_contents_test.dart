@@ -83,7 +83,7 @@ void main() {
             });
     await open(tester);
     expect(find.text('at least 88 PDF'), findsOneWidget);
-    expect(find.text('counted 500 of more — open it to see the rest'),
+    expect(find.text('counted the first 500. Open it to see the rest'),
         findsOneWidget);
   });
 
@@ -100,7 +100,7 @@ void main() {
               'held_for_review': 0,
             });
     await open(tester);
-    expect(find.text('Nothing in here NoteLetter can read.'), findsOneWidget);
+    expect(find.text('There’s nothing in here NoteLetter can read.'), findsOneWidget);
   });
 
   testWidgets('excluded is not unreadable — no "can read" over a settings gap',

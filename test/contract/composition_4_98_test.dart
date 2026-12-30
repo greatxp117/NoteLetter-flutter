@@ -77,8 +77,7 @@ void main() {
       expect((stage(tester).label, stage(tester).tone),
           ('Stalled', KitProcTone.fail));
       expect(
-          find.text('Indexing never started. Waiting will not help — Retry '
-              'to start it.'),
+          find.text('Indexing never started. It won’t start on its own, so use Retry.'),
           findsOneWidget);
       expect(find.textContaining('stopped before it finished'), findsNothing);
       expect(find.text('Retry'), findsOneWidget);
@@ -101,8 +100,7 @@ void main() {
           {'processing_stage': 'embedding', 'processing_stalls_at': past}));
       expect(stage(tester).label, 'Stalled');
       expect(
-          find.text('Indexing stopped before it finished. Waiting will not '
-              'help — Retry to start it again.'),
+          find.text('Indexing stopped before it finished. It won’t restart on its own, so use Retry.'),
           findsOneWidget);
     });
 

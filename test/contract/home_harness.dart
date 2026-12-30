@@ -112,8 +112,7 @@ class HomeSettings extends SettingsNotifier {
 
   @override
   String? get readError => failed
-      ? 'NoteLetter could not read this. Sign out and back in, or contact '
-            'support.'
+      ? 'NoteLetter couldn’t read this. Sign out and back in, or contact support.'
       : null;
 }
 

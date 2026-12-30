@@ -36,10 +36,10 @@ class CameraRollCopy {
   static const folio = 'Correspondence · Camera roll';
 
   // The row.
-  static const rowOff = 'Pages, screenshots and notes from your photos';
+  static const rowOff = 'Pages, screenshots, and notes from your photos';
   static const rowNoAccess = 'NoteLetter can’t see your photos';
   static const rowUnreadable =
-      'This phone’s camera roll settings could not be read.';
+      'Couldn’t load this phone’s camera roll settings.';
   static String rowLooking(int n, int total) =>
       'Looking back · ${kitThousands(n)} of ${kitThousands(total)}';
   static String rowWaiting(int n) => '${kitThousands(n)} waiting for your review';
@@ -49,42 +49,41 @@ class CameraRollCopy {
   static String step(int n) => 'Camera roll · $n of 4';
   static const introTitle = 'The Pages in Your Camera Roll';
   static const introStand =
-      'Most of us photograph what we mean to read later. NoteLetter can look '
-      'through your photos, keep the ones worth reading, and file them with the '
-      'rest of your library.';
+      'Most of us take photos of things we mean to read later. NoteLetter can '
+      'look through yours, keep the ones worth reading, and file them in your '
+      'library.';
   static const introLabel = 'How it reads your photos';
   static const introRows = [
     (
       'On your phone first',
-      'Each photo is read here, on this phone. Nothing is uploaded to decide '
-          'whether to keep it.',
+      'Photos are checked on this phone. Nothing is uploaded at this stage.',
     ),
     (
-      'Only what it keeps leaves',
-      'Screenshots, and photos with enough text in them to read, are uploaded '
-          'and indexed. Photos without readable text stay where they are.',
+      'Only the keepers are uploaded',
+      'Screenshots, and photos with enough text to read, are uploaded and '
+      'indexed. The rest stay on your phone.',
     ),
     (
-      'Nothing filed behind your back',
-      'What the look back finds waits for you to file or pass over. After '
-          'that, new photos are filed on their own or wait for you, as you '
-          'choose.',
+      'You decide what’s filed',
+      'Anything found in your older photos waits for you. After that, you '
+      'choose whether new photos are filed automatically or wait for you too.',
     ),
   ];
   static const accessTitle = 'Let NoteLetter See Your Photos';
   static const accessStand =
-      'NoteLetter needs your whole photo library to look through it. With only '
-      'the photos you pick, it would quietly find almost nothing.';
+      'NoteLetter needs access to your whole photo library. If you only share '
+      'some photos, it will miss almost everything.';
   static const allowAccess = 'Allow access';
   static const openSettings = 'Open Settings';
   static const whatTitle = 'What to Take In';
   static const whatStand =
-      'Screenshots, and photos with enough text in them to read. Only a '
-      'fraction of your photos have any; the rest are never uploaded.';
+      'Screenshots, and photos with enough text to read. That’s only a small '
+      'share of your photos. The rest are never uploaded.';
   static const keptLabel = 'Kept if it has text';
   static const keptCards =
-      'A card, an ID or a receipt has text too, so it is kept like a page. To '
-      'see each photo before it is sent, choose Ask me first in the next step.';
+      'Cards, IDs, and receipts have text too, so they’re kept like any other '
+      'page. To check each photo before it’s sent, choose Ask me first in the '
+      'next step.';
   static const reachLabel = 'Start by looking back';
   static const reaches = {
     SweepReach.fromNow: 'From now on',
@@ -101,13 +100,13 @@ class CameraRollCopy {
   static const automatically = 'Automatically';
   static const askFirst = 'Ask me first';
   static const automaticNote =
-      'It files each one the next time NoteLetter opens, or when your phone '
-      'gives it a moment in the background.';
+      'It files each one the next time you open NoteLetter, or when your '
+      'phone runs it in the background.';
   static const askNote =
-      'Each one waits for you, and nothing is sent until you file it.';
+      'Each one waits for you. Nothing is sent until you file it.';
   static const lookBackNote =
-      'The look back waits for you either way: it finds everything at once, so '
-      'it’s worth a look before anything is sent.';
+      'Older photos always wait for you. They’re found all at once, so take a '
+      'look before anything is sent.';
   static const startLooking = 'Start looking back';
   static const turnItOn = 'Turn it on';
   static const continueLabel = 'Continue';
@@ -123,14 +122,14 @@ class CameraRollCopy {
     SweepReach.fromNow || null => 'Looking Back to ${kitDayMonth(start, year: true)}',
   };
   static const lookingStand =
-      'Read on this phone, a few hundred at a time. Keep using NoteLetter; if '
-      'it closes, the look back picks up where it left off.';
+      'Photos are checked on this phone, a few hundred at a time. You can '
+      'keep using NoteLetter. If it closes, this picks up where it left off.';
   static const cappedStand =
-      'Read on this phone, a few hundred at a time. The next few hundred are '
-      'read the next time NoteLetter opens.';
+      'Photos are checked on this phone, a few hundred at a time. The next '
+      'few hundred are checked the next time you open NoteLetter.';
   static const trayFullStand =
-      'Read on this phone, a few hundred at a time. The next few hundred are '
-      'read once you have reviewed these.';
+      'Photos are checked on this phone, a few hundred at a time. The next '
+      'few hundred are checked after you review these.';
   static String ofPhotos(int total) => 'of ${kitThousands(total)} photos';
   static const forReview = 'for your review';
   static const passedOver = 'passed over';
@@ -155,11 +154,11 @@ class CameraRollCopy {
   static String takenOn(DateTime d) => 'Taken on ${kitDayMonth(d)}';
   static const alreadyIn = 'Already in NoteLetter';
   static const lookBackKeeps =
-      'The look back keeps everything it finds for you to see first.';
-  static const youAsked = 'You asked to see each photo before it is sent.';
+      'You’ll see everything it finds in your older photos first.';
+  static const youAsked = 'You asked to see each photo before it’s sent.';
   static const filingLine =
-      'Once it is filed, NoteLetter reads it and shelves it as it does anything '
-      'you add.';
+      'Once you file it, NoteLetter reads it and puts it on a shelf like '
+      'anything else you add.';
   static const fileIt = 'File it';
   static String fileAll(int n) => 'File all ${kitThousands(n)}';
   static const passOver = 'Pass over';
@@ -172,13 +171,13 @@ class CameraRollCopy {
       'library and ${kitThousands(passed)} ${passed == 1 ? 'was' : 'were'} passed '
       'over.';
   static const endWalkLeft =
-      'The look back goes on from here, a few hundred photos at a time.';
+      'It carries on from here, a few hundred photos at a time.';
   static const endAutomatic =
-      'New photos are looked at the next time NoteLetter opens, or when your '
-      'phone gives it a moment, and the ones it keeps are filed.';
+      'New photos are checked when you open NoteLetter, or when your phone '
+      'runs it in the background. The ones it keeps are filed.';
   static const endAsk =
-      'New photos are looked at the next time NoteLetter opens, or when your '
-      'phone gives it a moment, and the ones it keeps wait for you in the '
+      'New photos are checked when you open NoteLetter, or when your phone '
+      'runs it in the background. The ones it keeps wait for you in the '
       'library.';
 
   // The panel.
@@ -189,11 +188,11 @@ class CameraRollCopy {
       'Looking through your photos… ${kitThousands(n)} so far';
   static const takesInLabel = 'Takes in';
   static const takesIn =
-      'Screenshots, and photos with enough text in them to read. Everything '
-      'else stays on this phone.';
+      'Screenshots, and photos with enough text to read. Everything else '
+      'stays on this phone.';
   static const takesInCards =
-      'A card, an ID or a receipt has text too, so it is kept like a page. Ask '
-      'me first shows you each one before it is sent.';
+      'Cards, IDs, and receipts have text too, so they’re kept like any other '
+      'page. With Ask me first, you see each one before it’s sent.';
   static const lookingBackLabel = 'Looking back';
   static String since(DateTime d) => 'Since ${kitDayMonth(d, year: true)}';
   static const reachDone = ' · done';
@@ -201,19 +200,19 @@ class CameraRollCopy {
   static const startOver = 'Start over';
   static const startOverTitle = 'Start the camera roll over?';
   static const startOverBody =
-      'This phone forgets which photos it has already looked at, so the next '
-      'look back reads every photo from your start date again, and any you '
-      'passed over will be offered again.';
+      'This phone forgets which photos it has already checked. It will go '
+      'through them again from your start date, and photos you passed over '
+      'will come up again.';
   static const startOverBody2 =
-      'Nothing already in your library is removed or added twice: NoteLetter '
-      'recognizes a photo it already has.';
+      'Nothing in your library is removed or added twice. NoteLetter '
+      'recognizes photos it already has.';
   static const keepProgress = 'Keep my progress';
   static const lookNow = 'Look now';
   static const turnOff = 'Turn off the camera roll';
   static const turnOffTitle = 'Turn off the camera roll?';
   static const turnOffBody =
-      'NoteLetter stops looking at your photos. What it has already filed '
-      'stays in your library.';
+      'NoteLetter stops looking at your photos. Anything already filed stays '
+      'in your library.';
   static const turnOffConfirm = 'Turn off';
   static const keepItOn = 'Keep it on';
   static const checkAgain = 'Check again';

@@ -233,7 +233,9 @@ class _SpeedReadPanelState extends State<SpeedReadPanel> {
       // The reference's note, without its last sentence: that one names the
       // keys, and this client binds none.
       ui.intro('Speed read · one word at a time',
-          'The source, served a word at a time and pinned to a fixed point so your eye holds still. Set a pace that suits you, hold to rest, and let the text beside you keep your place.'),
+          'One word at a time, in one place, so your eyes don’t have to move. '
+          'Set a speed, hold to pause, and follow along in the text beside '
+          'you.'),
       // `.rsvp-layout` — the text beside the reader above 720, and under it
       // below (`order: 2`), 26 apart.
       LayoutBuilder(builder: (context, box) {
@@ -276,7 +278,7 @@ class _SpeedReadPanelState extends State<SpeedReadPanel> {
     final stamp = _done
         ? 'Done'
         : (_held
-            ? 'Paused — release to resume'
+            ? 'Paused. Release to resume'
             : (_playing ? 'Reading' : 'Hold or tap to read'));
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

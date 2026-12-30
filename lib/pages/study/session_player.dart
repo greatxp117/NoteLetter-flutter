@@ -209,7 +209,7 @@ class _SessionPlayerPageState extends State<SessionPlayerPage> {
       if (mounted) {
         setState(
           () => _gradeErr[qid] =
-              'The grade could not be saved — nothing was recorded.',
+              'Couldn’t save the grade. Nothing was recorded.',
         );
       }
     } finally {
@@ -259,8 +259,8 @@ class _SessionPlayerPageState extends State<SessionPlayerPage> {
     if (_subErr != null) {
       return _frame(
         'This Session Couldn’t Be Loaded',
-        'The connection to your session dropped, so nothing here is up to '
-            'date. Reload to try again — nothing you graded has been lost.',
+        'The connection dropped, so this page may be out of date. Reload to '
+        'try again. Your grades are safe.',
         Align(
           alignment: Alignment.centerLeft,
           child: KitButton.primary('Reload', onPressed: _reload),
@@ -272,7 +272,7 @@ class _SessionPlayerPageState extends State<SessionPlayerPage> {
       return _frame(
         'This Session Isn’t Here',
         'The link may be old, or the session may belong to another account. '
-            'Your programs and history are on the study page.',
+        'Your programs and history are on the Study page.',
         Align(
           alignment: Alignment.centerLeft,
           child: KitButton.ghost(
@@ -373,14 +373,14 @@ class _SessionPlayerPageState extends State<SessionPlayerPage> {
     final column = <Widget>[
       if (s.status == 'email_failed')
         KitStudyQuiet(
-          'The email didn’t send. The session itself is here, unchanged.',
+          'The email didn’t send, but the session is here.',
           icon: Icons.mail_outline,
           top: top(20),
         ),
       if (ramp > 0)
         KitStudyQuiet(
-          ' — $ramp extra ${ramp == 1 ? 'review' : 'reviews'} pulled forward '
-          'ahead of a test. Grading them works exactly like any review.',
+          ' ($ramp extra ${ramp == 1 ? 'review' : 'reviews'} before a test). '
+          'Grade them as usual.',
           lead: 'Exam prep',
           top: top(20),
         ),
@@ -389,8 +389,8 @@ class _SessionPlayerPageState extends State<SessionPlayerPage> {
           top: top(28),
           title: 'This session is still being made',
           paragraphs: const [
-            'The questions are being drawn from your sources. It usually '
-                'takes under a minute; this page updates on its own.',
+            'NoteLetter is writing questions from your sources. It usually '
+                'takes less than a minute, and this page updates on its own.',
           ],
           building: true,
           actions: [
@@ -404,7 +404,7 @@ class _SessionPlayerPageState extends State<SessionPlayerPage> {
           eyebrowCritical: true,
           title: 'This session couldn’t be made',
           paragraphs: const [
-            'Nothing was sent, and nothing was marked as reviewed.',
+            'Nothing was sent or marked as reviewed.',
           ],
           actions: [
             KitButton.ghost('Back to study programs', onPressed: _back),
@@ -417,7 +417,7 @@ class _SessionPlayerPageState extends State<SessionPlayerPage> {
           title: 'You’re caught up',
           paragraphs: [
             s.errorMessage ??
-                'Nothing new to introduce, and nothing due today.',
+                'Nothing new, and nothing due today.',
           ],
           actions: [
             KitButton.ghost('Back to study programs', onPressed: _back),
@@ -428,7 +428,7 @@ class _SessionPlayerPageState extends State<SessionPlayerPage> {
         // information, never a failure.
         KitStudyPanel(
           top: top(28),
-          title: 'This session is not ready',
+          title: 'This session isn’t ready',
           paragraphs: const ['Check back shortly.'],
           actions: [
             KitButton.ghost('Back to study programs', onPressed: _back),
@@ -462,9 +462,9 @@ class _SessionPlayerPageState extends State<SessionPlayerPage> {
                   '${s.reviewCount == 1 ? 'review' : 'reviews'}.',
               if (s.dueRemaining > 0)
                 '${s.dueRemaining} more '
-                    '${s.dueRemaining == 1 ? 'was' : 'were'} due than the cap '
-                    'allows. ${s.dueRemaining == 1 ? 'It comes' : 'They come'} '
-                    'first in the next session.',
+                '${s.dueRemaining == 1 ? 'was' : 'were'} due than the limit '
+                'allows. ${s.dueRemaining == 1 ? 'It comes' : 'They come'} '
+                'first in the next session.',
             ],
             actions: [
               KitButton.primary('Back to study programs', onPressed: _back),
@@ -542,10 +542,10 @@ class _SessionPlayerPageState extends State<SessionPlayerPage> {
   /// The standfirst per status (open vocabulary — unknown says nothing
   /// alarming, and nothing at all).
   static String? _stand(StudySession s) => switch (s.status) {
-    'empty' => 'Nothing was due — you’re caught up.',
+    'empty' => 'Nothing was due. You’re all caught up.',
     'error' =>
-      'This session couldn’t be made, and nothing was marked as reviewed.',
-    'generating' => 'Its questions are still being assembled.',
+      'Couldn’t make this session. Nothing was marked as reviewed.',
+    'generating' => 'Its questions are still being written.',
     'sent' || 'email_failed' =>
       '${s.newCount} new, ${s.reviewCount} for review.',
     _ => null,
@@ -631,10 +631,10 @@ class _SessionPlayerPageState extends State<SessionPlayerPage> {
       notes: [
         if (extra?.back != null) extra!.back!,
         if (extra?.alreadyGraded == true)
-          'recorded — this passage was already graded this session',
+          'recorded. You’d already graded this passage in this session',
         if (extra?.itemRetired == true)
-          'recorded — this passage has since been edited away, so nothing '
-              'was rescheduled',
+          'recorded. This passage has since been edited away, so nothing was '
+          'rescheduled',
       ],
       onReveal: () => setState(() => _revealed.add(qid)),
       saving: busy != null,

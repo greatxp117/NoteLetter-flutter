@@ -101,7 +101,7 @@ class KitFailureBlock extends StatelessWidget {
                   text: requestId,
                   style: AppTheme.mono(fontSize: 11.5, color: t.fgMuted),
                 ),
-                const TextSpan(text: ' — quote it to support.'),
+                const TextSpan(text: ' (include this if you contact support)'),
               ]),
               style: TextStyle(
                 fontFamily: AppTheme.fontSans,

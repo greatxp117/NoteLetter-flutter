@@ -104,7 +104,7 @@ Future<void> _pump(
 /// The §7 offer — the thing the hole replaced. *Add a source* ends the same
 /// line.
 final _offer =
-    find.textContaining('Nothing on your shelves answers this reading yet.');
+    find.textContaining('Nothing on your shelves matches this reading yet.');
 
 String _bannerText(WidgetTester tester) {
   // The banner is the one place the counts are stated; read every Text under
@@ -132,7 +132,7 @@ void main() {
 
       expect(find.byType(KitFailureBlock), findsOneWidget);
       final block = tester.widget<KitFailureBlock>(find.byType(KitFailureBlock));
-      expect(block.sentence, 'This reading could not be searched.');
+      expect(block.sentence, 'Couldn’t search this reading.');
       // Verbatim — the screen does not write this sentence or summarise it.
       expect(block.detail, _refused);
       // The part §14.2 cannot draw, and the part this sentence asks for.
@@ -157,10 +157,10 @@ void main() {
       // 3 sent; the two readings that answered give 3.
       await _pump(tester, answers());
       final banner = _bannerText(tester);
-      expect(banner, contains('One reading could not be searched just now'));
-      expect(banner, contains('the readings that did answer give 3'));
+      expect(banner, contains('One reading couldn’t be searched just now'));
+      expect(banner, contains('The readings that did load give 3'));
       // The false decline the zero used to produce.
-      expect(banner, isNot(contains('now answers with')));
+      expect(banner, isNot(contains('now has')));
     });
 
     testWidgets('retries ONE reading, not the day', (tester) async {
@@ -183,7 +183,7 @@ void main() {
       // The row rejoins the tally, so the day is comparable again: 2 + 1 + 1
       // against the 3 the letter counted — a drift claim the screen was
       // correctly refusing to make while the hole was there.
-      expect(_bannerText(tester), contains('now answers with 4'));
+      expect(_bannerText(tester), contains('now has 4'));
     });
   });
 
@@ -202,13 +202,13 @@ void main() {
       expect(find.byType(KitFailureBlock), findsNothing);
       expect(_offer, findsOneWidget);
       expect(find.text('0 passages'), findsOneWidget);
-      expect(_bannerText(tester), contains('now answers with 2'));
+      expect(_bannerText(tester), contains('now has 2'));
       // F-80 (1): the figures are the reference's `<b>` — --fg at 600 — and
       // the reading's reference is `.sc-day-ref` serif 21/600, not h3's 28.
       final banner = tester
           .widgetList<Text>(find.byType(Text))
           .firstWhere((w) =>
-              (w.textSpan?.toPlainText() ?? '').contains('now answers with'));
+              (w.textSpan?.toPlainText() ?? '').contains('now has'));
       final figures = <String>[];
       banner.textSpan!.visitChildren((span) {
         if (span is TextSpan && span.style?.fontWeight == FontWeight.w600) {
@@ -231,7 +231,7 @@ void main() {
       expect(find.byType(KitFailureBlock), findsNWidgets(3));
       expect(_offer, findsNothing);
       expect(_bannerText(tester),
-          contains('Your library could not be searched just now'));
+          contains('Couldn’t search your library just now'));
     });
 
     testWidgets('a day where every reading answers exactly what was sent',
@@ -292,7 +292,7 @@ void main() {
       expect(ground(), Tokens.light.surfaceSunken);
       await tester.pumpWidget(const SizedBox());
       await _pump(tester, _Answers({...same, _john: <SearchResult>[]}));
-      expect(_bannerText(tester), contains('now answers with 2'));
+      expect(_bannerText(tester), contains('now has 2'));
       expect(ground(), Tokens.light.surfaceSunken);
     });
 

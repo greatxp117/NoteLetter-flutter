@@ -85,19 +85,18 @@ void main() {
       });
       expect(res.volumeDocumentIds, ['notes_a', 'notes_b']);
       expect(noteFiledSentence(res, shelves),
-          'Filed on Attention — NoteLetter added Birds.');
+          'Filed on Attention. NoteLetter added Birds.');
     });
 
     test('no fit, no shelves, and an unavailable classifier say so', () {
       expect(
           noteFiledSentence(
               NoteAnswer.fromJson({'classification': 'classified'}), shelves),
-          'Saved in Unshelved notes — none of your shelves fit it.');
+          'Saved in Unshelved notes. It didn’t fit any of your shelves.');
       expect(
           noteFiledSentence(
               NoteAnswer.fromJson({'classification': 'no_shelves'}), shelves),
-          'Saved in Unshelved notes. Make a shelf, and notes about it are '
-          'filed there.');
+          'Saved in Unshelved notes. If you make a shelf, notes about it will go there.');
       expect(
           noteFiledSentence(
               NoteAnswer.fromJson({
@@ -121,10 +120,8 @@ void main() {
     test('Delete\'s §18 body names what is lost and what is not', () {
       expect(
           noteDeleteBody(['Attention', 'Birds', 'Cooking']),
-          'It comes off all 3 shelves it is filed on — Attention, Birds and '
-          'Cooking — and out of search, Ask and your next letters.\n\n'
-          'Letters you have already received keep it, and your shelves stay '
-          'as they are.');
+          'It comes off all 3 shelves it’s on (Attention, Birds and Cooking) and out of search, Ask, and your next letters.\n\n'
+          'Letters you’ve already received keep it, and your shelves don’t change.');
       expect(noteDeleteBody(['Birds']),
           startsWith('It comes off Birds, and out of search'));
       expect(noteDeleteBody([]),
@@ -133,11 +130,11 @@ void main() {
 
     test('Shelves and Edit say where the note is kept', () {
       expect(noteShelvesSentence(2),
-          'A note on no shelf is kept in Unshelved notes.');
-      expect(noteShelvesSentence(0), 'On no shelf — it is in Unshelved notes.');
+          'Notes that aren’t on a shelf are kept in Unshelved notes.');
+      expect(noteShelvesSentence(0), 'Not on a shelf. It’s in Unshelved notes.');
       expect(noteEditSentence(false),
-          'Saved on every shelf this note is filed on.');
-      expect(noteEditSentence(true), 'A note holds at most 10,000 characters.');
+          'Saved on every shelf this note is on.');
+      expect(noteEditSentence(true), 'Notes can be up to 10,000 characters.');
     });
   });
 
@@ -178,8 +175,7 @@ void main() {
       expect(notesVolumeShelfSentence(_volume(tagId: 'b'), shelves),
           'Birds. A note moves from its own Shelves, in Notes.');
       expect(notesVolumeShelfSentence(_volume(), shelves),
-          'None — these notes are on no shelf. A note moves from its own '
-          'Shelves, in Notes.');
+          'None. These notes aren’t on a shelf. To move one, use its own Shelves menu in Notes.');
       expect(notesVolumeShelfSentence(_volume(tagId: 'gone'), shelves),
           'Its shelf. A note moves from its own Shelves, in Notes.');
     });

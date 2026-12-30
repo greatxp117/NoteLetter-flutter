@@ -34,8 +34,8 @@ String studyStatusLabel(String status) {
 /// What turning a program ON does, said BEFORE the switch is touched
 /// (ADR-031's copy obligation, applied per ADR-033 §6).
 const studyActivationHint =
-    'Turning this on sends the first session right away — unless one is '
-    'already coming today — and then keeps to its schedule.';
+    'This sends the first session right away, unless one is already coming '
+    'today. After that, it follows its schedule.';
 
 /// The outcome, read from the response's `activationSend`, never assumed.
 /// `reason` is an open vocabulary; anything unrecognised takes the neutral
@@ -44,21 +44,20 @@ String? studyActivationMessage(Map<String, dynamic>? response) {
   final send = response?['activationSend'];
   if (send is! Map) return null;
   if (send['queued'] == true) {
-    return 'The first session is on its way — it shows up here, and in your '
-        'inbox, in a minute or two.';
+    return 'The first session is on its way. It’ll be here and in your inbox in '
+        'a minute or two.';
   }
   switch (send['reason']) {
     case 'scheduled_today':
-      return 'On. Today’s session was already scheduled for later today, so '
-          'nothing extra was sent.';
+      return 'On. Today’s session was already scheduled for later today.';
     case 'already_sent_today':
-      return 'On. A session for this program already went out today — the '
-          'next one follows its schedule.';
+      return 'On. A session for this program already went out today, so the next '
+          'one follows its schedule.';
     case 'empty_program':
-      return 'On. This program’s documents hold nothing to study right now, '
-          'so no session was sent.';
+      return 'On, but there’s nothing to study in this program’s documents right '
+          'now, so no session was sent.';
     default:
-      return 'On. Nothing was sent just now; the next session follows its '
+      return 'On. Nothing was sent just now. The next session follows its '
           'schedule.';
   }
 }
@@ -137,8 +136,8 @@ RunwayNotice? runwayNotice(StudyProgram p) {
   switch (p.lowMaterialReason) {
     case 'awaiting_position':
       return RunwayNotice(
-          '$left — the rest of your reading is waiting behind the position '
-          'you set.',
+          '$left. The rest of your reading is waiting until you move your '
+          'position forward.',
           'Set your position',
           'edit');
     case 'exhausted':

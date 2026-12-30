@@ -15,8 +15,8 @@ library;
 /// Shown BEFORE the switch is touched. Unannounced mail seconds after a
 /// settings change reads as a bug, so the reader is told first.
 const activationHint =
-    'Turning this on sends a letter right away — unless one already went out '
-    'today, or one is due later today — and then keeps to your schedule.';
+    'This sends a letter right away, unless one already went out today or one '
+    'is due later today. After that, it follows your schedule.';
 
 /// Renders the outcome from the response's `activationSend`, never from an
 /// assumption about what the backend decided.
@@ -31,22 +31,21 @@ String? activationMessage(Map<String, dynamic>? response) {
     // Same rule as the manual send: this screen may promise what it can see
     // (the letter arriving on the live subscription) and not what it cannot
     // (a receiver's inbox). INV-23.
-    return 'A letter is on its way — it shows up here in a few minutes. The '
-        'email leaves with it; the letter’s row shows what happened to it.';
+    return 'A letter is on its way. It’ll be here and in your inbox in a few '
+        'minutes. Its row shows what happened to the email.';
   }
 
   switch (send['reason']) {
     case 'scheduled_today':
-      return 'Scheduled. Today’s letter is already due later today, so nothing '
-          'was sent now.';
+      return 'Scheduled. Today’s letter goes out later today.';
     case 'already_sent_today':
-      return 'Scheduled. Today’s letter has already gone out — the next one '
+      return 'Scheduled. Today’s letter already went out, so the next one '
           'follows your schedule.';
     case 'empty_library':
-      return 'Scheduled. There is nothing to put in a letter yet — add a '
-          'source, and the next one follows your schedule.';
+      return 'Scheduled, but there’s nothing to put in a letter yet. Add a '
+          'source, and the next one will follow your schedule.';
     default:
-      return 'Scheduled. Nothing was sent just now; the next letter follows '
-          'your schedule.';
+      return 'Scheduled. Nothing was sent just now. The next letter follows your '
+          'schedule.';
   }
 }

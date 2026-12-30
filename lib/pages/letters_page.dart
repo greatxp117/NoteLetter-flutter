@@ -33,7 +33,7 @@ const int lettersArchiveLimit = 30;
 /// What a letter being built says about itself (4.76.0, ADR-110) — the
 /// `generating` record's row.
 const String lettersBuildingLede =
-    'Gathering the best passages from your library…';
+    'Picking passages from your library…';
 
 /// The folio's and the Delivery figures' word for a schedule (direction D).
 const Map<String, String> _cadence = {
@@ -339,8 +339,8 @@ class _LettersPageState extends State<LettersPage> {
     // the receiver's decision (INV-23), and the row's badge says it.
     setState(
       () => _sendMessage =
-          'On its way — it shows up here in a few minutes. The email leaves '
-          'with it; the letter’s row shows what happened to it.',
+          'On its way. It’ll be here and in your inbox in a few minutes. Its '
+          'row shows what happened to the email.',
     );
     // The build is asynchronous and always writes a record (2.2.0, ADR-011),
     // written BEFORE it is queued (4.76.0), and the live archive brings it
@@ -505,7 +505,7 @@ class _LettersPageState extends State<LettersPage> {
     // INV-24).
     final scheduleError = cfg == null && settings.readError != null
         ? KitDFailureNote(
-            'The schedule could not be read — ${settings.readError}',
+            'Couldn’t load the schedule: ${settings.readError}',
             top: phone ? 10 : 24,
           )
         : null;
@@ -526,8 +526,7 @@ class _LettersPageState extends State<LettersPage> {
       ),
       title: 'Letters',
       stand:
-          'Every letter your library has written you, and the one arriving '
-          'next.',
+          'Every letter you’ve received, and the next one.',
       action: action,
       under: line,
       sections: _sec,
@@ -603,8 +602,7 @@ class _LettersPageState extends State<LettersPage> {
           // refused read is §14.2 in its place (INV-24).
           if (rl.error != null)
             KitDFailureNote(
-              'Your readings-letter settings could not be read — '
-              '${rl.error}',
+              'Couldn’t load your readings-letter settings: ${rl.error}',
               top: 24,
             ),
           if (rlShown) ...[
@@ -654,7 +652,7 @@ class _LettersPageState extends State<LettersPage> {
     if (letters.error != null) {
       return [
         KitFailureBlock(
-          sentence: 'Your letters could not be read.',
+          sentence: 'Couldn’t load your letters.',
           detail: letters.error!,
           onRetry: () => context.read<NewsletterNotifier>().load(
             limit: lettersArchiveLimit,
@@ -676,9 +674,9 @@ class _LettersPageState extends State<LettersPage> {
           key: ValueKey('d-lstale-${p.id}'),
           // No server sentence to quote: the 202 was the last thing anyone
           // said, and the failure IS the silence after it (web, verbatim).
-          sentence: 'The letter did not start.',
-          detail: 'Nothing arrived in five minutes. The build was accepted, '
-              'but no letter was ever recorded.',
+          sentence: 'The letter didn’t start.',
+          detail: 'Nothing arrived after five minutes. The request went through, '
+              'but no letter was made.',
           retryLabel: 'Try again',
           onRetry: () => _retrySend(p.id),
         ),

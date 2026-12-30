@@ -11,7 +11,7 @@ narration the player can PLAY: twelve seconds of silence at the letter's
 cache path, stamped with the key the backend computes for that script, so
 `fn_letter_audio` answers `cached: true` with it. The harness's TTS fake
 returns one MP3 frame header, which no player loads — a frame of that would
-photograph *This recording could not be loaded.* Narration is the paid plan's
+photograph *Couldn’t load this recording.* Narration is the paid plan's
 (`audio_narration`), so the reader is put on `paid` too — on `free`,
 `fn_letter_audio` answers its 403, correctly. `--off` removes all three (an
 absent `plan` is `free`, as the canonical seed has it).

@@ -47,9 +47,9 @@ class SupersessionBody extends StatelessWidget {
   /// What a paragraph says in bold; the rest of it follows plain.
   static const _bold = [
     'Your edits to these passages will be replaced',
-    'We could not check whether these passages were edited.',
+    'We couldn’t check whether you edited these passages.',
     'This source is in a study program',
-    'We could not check whether this source is in a study program.',
+    'We couldn’t check whether this source is in a study program.',
     SupersessionConfirm.reprocessEditedLine,
   ];
 
@@ -152,14 +152,14 @@ class SupersessionConfirm {
           editedLine ??
               'Your edits to these passages will be replaced by $editedBy.',
         if (edited == null)
-          'We could not check whether these passages were edited. If they '
-              'were, your edits will be replaced by $editedBy.',
+          'We couldn’t check whether you edited these passages. If you did, '
+          'your edits will be replaced by $editedBy.',
         if (inStudy == true)
-          'This source is in a study program — its schedule for this source '
-              'will restart.',
+          'This source is in a study program, and its schedule there will '
+          'restart.',
         if (inStudy == null)
-          'We could not check whether this source is in a study program. If '
-              'it is, its schedule for this source will restart.',
+          'We couldn’t check whether this source is in a study program. If it '
+          'is, its schedule there will restart.',
       ];
 
   /// Run [action] — through the §18 confirm when it is owed, directly when
@@ -235,7 +235,7 @@ class SupersessionConfirm {
   static String updateLead(String? provider) =>
       'This source will be updated from '
       '${_providerName[provider] ?? 'its original'}. Passages that changed '
-      'there are replaced; the rest are kept as they are.';
+      'there are replaced, and the rest stay the same.';
   static String updateEditedBy(String? provider) =>
       'the version in ${_providerName[provider] ?? 'the original'}';
   static String providerName(String? provider) =>
@@ -250,10 +250,10 @@ class SupersessionConfirm {
   static const reprocessTitle = 'Re-process this source?';
   static const reprocessLead =
       'This source will be read again from its original. Passages that come '
-      'out the same are kept as they are; the rest are rebuilt, pictures '
-      'included.';
+      'out the same stay as they are. The rest are rebuilt, including '
+      'pictures.';
   static const reprocessEditedLine =
-      'Your edits to passages that change will be replaced.';
+      'Any edits you made to passages that change will be replaced.';
   static const reprocessConfirmLabel = 'Re-process';
   static const reprocessCancelLabel = 'Keep it as it is';
   static const reprocessBusyLabel = 'Queuing';

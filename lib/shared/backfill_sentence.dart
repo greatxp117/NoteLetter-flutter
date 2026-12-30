@@ -47,7 +47,8 @@ String backfillSentence(int n, Map<String, dynamic>? result, String title) {
   }
   return n > 0
       ? '$n of the ${kitCounted(c.asked, 'source')} most like $title look '
-          'like they belong on it; ${uncheckedTail(c.rest)}'
-      : 'Nothing among the ${kitCounted(c.asked, 'source')} most like $title '
-          'looks like it belongs on it yet; ${uncheckedTail(c.rest)}';
+          'like they belong on it, and ${uncheckedTail(c.rest)}'
+      : 'Nothing among the ${kitCounted(c.asked, 'source')} most like '
+          '$title looks like it belongs on it yet, and '
+          '${uncheckedTail(c.rest)}';
 }

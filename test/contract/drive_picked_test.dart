@@ -304,9 +304,7 @@ void main() {
 
     testWidgets('nothing queued with a sentence is Not Brought In: the '
         'server’s sentence verbatim, and Add files again', (tester) async {
-      const sentence = 'Your library holds 100 of the Free plan’s 100 sources, '
-          'so 2 more will not fit. Remove some to add others, or ask about '
-          'upgrading.';
+      const sentence = 'Your library holds 100 of the Free plan\'s 100 sources, so 2 more won\'t fit. Remove some to add others, or ask about upgrading.';
       final backend = _Backend(
           answer: _answer({'queued_files': 0, 'import_error': sentence}));
       ApiService.instance.httpClientAdapter = backend;
@@ -317,8 +315,7 @@ void main() {
       expect(routerPath(router), '/connect/google_drive');
       expect(find.text('Not Brought In'), findsOneWidget);
       expect(
-          find.text('Google Drive is connected, but the files you picked were '
-              'not brought in.'),
+          find.text('Google Drive is connected, but the files you picked didn’t come in.'),
           findsOneWidget);
       // The folio is the Connected/Already views', with D's no-break space
       // before each dot.
@@ -329,7 +326,7 @@ void main() {
       expect(
           find.descendant(
               of: block,
-              matching: find.text('The picked files were not brought in.')),
+              matching: find.text('The files you picked didn’t come in.')),
           findsOneWidget);
       expect(find.descendant(of: block, matching: find.textContaining(sentence)),
           findsOneWidget);
@@ -338,8 +335,7 @@ void main() {
         {'provider': 'google_drive', 'return': 'app'}
       ], reason: 'the one connect entry point, the in-app auth session');
       expect(
-          find.text('The sign-in link did not come back. Try connecting '
-              'again.'),
+          find.text('The sign-in link didn’t come back. Try connecting again.'),
           findsOneWidget);
       expect(backend.listed, 0);
     });
@@ -355,12 +351,10 @@ void main() {
       await _settle(tester);
       expect(find.text('Nothing Picked'), findsOneWidget);
       expect(
-          find.text('Google Drive is connected, but no files came back from '
-              'its picker.'),
+          find.text('Google Drive is connected, but its picker didn’t send back any files.'),
           findsOneWidget);
       expect(
-          find.text('Use Add files to open Google Drive’s picker again. The '
-              'connection stays live in the meantime.'),
+          find.text('Use Add files to open Google Drive’s picker again. You’re still connected.'),
           findsOneWidget);
       expect(find.text('0 files picked'), findsOneWidget);
       expect(find.widgetWithText(KitButton, 'Add files'), findsOneWidget);
@@ -402,8 +396,7 @@ void main() {
       expect(find.textContaining('Sync now'), findsNothing);
       expect(find.text('Organization settings'), findsNothing);
       expect(
-          find.text('Pick files in Google Drive’s own window. NoteLetter reads '
-              'only the files you pick there — nothing else in your Drive.'),
+          find.text('Pick files in Google Drive’s own window. Those are the only files NoteLetter can see.'),
           findsOneWidget);
       final figures = tester.widget<KitFigures>(find.byType(KitFigures));
       expect(figures.rows, [
@@ -415,7 +408,7 @@ void main() {
     testWidgets('Add files is the one connect entry point; a refusal is the '
         'server’s sentence under it', (tester) async {
       final backend = _Backend(
-          connect: (502, {'error': 'Could not reach Google Drive.'}));
+          connect: (502, {'error': 'Couldn\'t reach Google Drive.'}));
       ApiService.instance.httpClientAdapter = backend;
       await pumpServicePage(tester, SourcesStubService(),
           provider: 'google_drive', cloud: _Cloud(const [_picked]));
@@ -426,7 +419,7 @@ void main() {
       expect(
           find.descendant(
               of: find.byType(KitFailureInline),
-              matching: find.textContaining('Could not reach Google Drive.')),
+              matching: find.textContaining('Couldn\'t reach Google Drive.')),
           findsOneWidget);
       expect(find.widgetWithText(KitSettingLink, 'Add files…'), findsOneWidget,
           reason: 'not busy once it answered');
@@ -440,8 +433,7 @@ void main() {
           provider: 'google_drive', cloud: _Cloud(const [_picked]));
       await _tap(tester, find.widgetWithText(KitSettingLink, 'Add files…'));
       expect(
-          find.text('The sign-in link did not come back. Try connecting '
-              'again.'),
+          find.text('The sign-in link didn’t come back. Try connecting again.'),
           findsOneWidget);
     });
 
@@ -455,8 +447,7 @@ void main() {
           findsOneWidget);
       expect(_heads(), ['Bring in', 'Import history', 'Connection']);
       expect(
-          find.text('Google Drive was connected for the files you pick only. '
-              'Connect it again to let NoteLetter open its folders.'),
+          find.text('Google Drive is connected only for the files you pick. Connect it again to let NoteLetter open its folders.'),
           findsOneWidget);
       expect(find.text('Add files…'), findsNothing);
       await _tap(
@@ -504,7 +495,7 @@ void main() {
                 'its suggestions expire.'),
             organized ? findsOneWidget : findsNothing);
         expect(
-            find.textContaining('Reconnecting starts a fresh pick of $fresh.'),
+            find.textContaining('If you reconnect, you’ll pick $fresh again.'),
             findsOneWidget);
         await tester.tap(find.widgetWithText(KitButton, 'Stay connected'));
         await tester.pumpAndSettle();
@@ -515,8 +506,7 @@ void main() {
         'Drive only', () {
       expect(
           disconnectConsequences('Google Drive', picked: true),
-          'Imports from Google Drive that are waiting for your review or not '
-          'yet downloaded stop; files already downloaded finish importing.');
+          'This stops any imports from Google Drive that are waiting for review or haven’t downloaded yet. Files that have already downloaded will finish.');
       expect(disconnectConsequences('Google Drive'),
           endsWith(' The folders it organized are archived, and its '
               'suggestions expire.'));

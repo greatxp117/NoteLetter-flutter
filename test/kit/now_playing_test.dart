@@ -165,7 +165,7 @@ void main() {
       ApiService.instance.httpClientAdapter = api;
       await pumpPanel(tester, _reel());
       expect(find.text('Generate audio'), findsNothing);
-      expect(find.textContaining('The recording itself'), findsOneWidget);
+      expect(find.textContaining('The original recording'), findsOneWidget);
       expect(api.sent, isEmpty, reason: 'nothing signed by opening Listen');
 
       await tester.tap(playIn(ListenPanel));

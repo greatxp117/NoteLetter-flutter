@@ -162,7 +162,7 @@ class OrgNotifier extends ChangeNotifier with AccountBound {
     } on ApiException catch (e) {
       return e.message;
     } catch (_) {
-      return 'Could not update. Please try again.';
+      return 'Couldn’t update. Please try again.';
     } finally {
       _resolving.removeAll(ids);
       notifyListeners();
@@ -178,8 +178,8 @@ class OrgNotifier extends ChangeNotifier with AccountBound {
   /// be trusted to remember; the writer can.
   Future<String?> updateSettings(Map<String, dynamic> partial) async {
     if (!_settingsLoaded) {
-      return 'These settings have not been read yet, so saving would write '
-          'defaults over what is stored. Reload and try again.';
+      return 'These settings haven’t loaded yet, so saving now would overwrite '
+          'them with defaults. Reload and try again.';
     }
     try {
       final data = await Api.instance.updateOrganizationSettings(partial);
@@ -189,7 +189,7 @@ class OrgNotifier extends ChangeNotifier with AccountBound {
     } on ApiException catch (e) {
       return e.message; // 400 validation copy is user-facing
     } catch (_) {
-      return 'Could not update organization settings.';
+      return 'Couldn’t update organization settings.';
     }
   }
 
@@ -207,14 +207,14 @@ class OrgNotifier extends ChangeNotifier with AccountBound {
       if (app) return await CloudReturn.runSession(authUrl, provider: provider);
       final ok = await launchUrl(Uri.parse(authUrl),
           mode: LaunchMode.externalApplication);
-      return ok ? null : 'Could not open the browser for authorization.';
+      return ok ? null : 'Couldn’t open the browser for authorization.';
     } on UnauthorizedException {
       await AuthService.instance.signOut();
       return 'Session expired.';
     } on ApiException catch (e) {
       return e.message;
     } catch (_) {
-      return 'Could not start the upgrade.';
+      return 'Couldn’t start the upgrade.';
     }
   }
 
@@ -226,7 +226,7 @@ class OrgNotifier extends ChangeNotifier with AccountBound {
     } on ApiException catch (e) {
       return e.message;
     } catch (_) {
-      return 'Could not set organized folders.';
+      return 'Couldn’t set organized folders.';
     }
   }
 
@@ -259,11 +259,11 @@ class OrgNotifier extends ChangeNotifier with AccountBound {
     } on ApiException catch (e) {
       if (e.errorCode != 'COOLDOWN') return e.message;
       final said =
-          cooldownSentence(e, 'Scanned recently — try again in a few minutes.');
+          cooldownSentence(e, 'Scanned recently. Try again in a few minutes.');
       if (e.retryAfterS == null) _scanWaitNote[provider] = said;
       return said;
     } catch (_) {
-      return 'Could not start a rescan.';
+      return 'Couldn’t start a rescan.';
     } finally {
       _scanning.remove(provider);
       notifyListeners();
@@ -298,7 +298,7 @@ class OrgNotifier extends ChangeNotifier with AccountBound {
     } on ApiException catch (e) {
       return e.message;
     } catch (_) {
-      return 'Could not update the charter.';
+      return 'Couldn’t update the charter.';
     }
   }
 
@@ -311,7 +311,7 @@ class OrgNotifier extends ChangeNotifier with AccountBound {
     } on ApiException catch (e) {
       return e.message;
     } catch (_) {
-      return 'Could not execute the plan.';
+      return 'Couldn’t run the plan.';
     }
   }
 

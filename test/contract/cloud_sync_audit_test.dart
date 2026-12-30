@@ -377,7 +377,7 @@ void main() {
           provider: 'google_drive',
           cloud: _ConnectedCloud(const CloudIntegration(
               provider: 'google_drive', tokenValid: true)));
-      expect(find.text('Nothing to sync — choose sync folders first.'),
+      expect(find.text('There’s nothing to sync. Choose sync folders first.'),
           findsOneWidget);
     });
 
@@ -428,7 +428,7 @@ void main() {
       ]);
       await tester.pump();
       await tester.pump();
-      expect(find.textContaining('PDF · 42 MB — over your 5 MB review size'),
+      expect(find.textContaining('PDF · 42 MB (over your 5 MB review size)'),
           findsOneWidget);
       expect(find.textContaining('NOTE ·'), findsNothing);
       await jobs.close();

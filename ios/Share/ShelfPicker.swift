@@ -154,7 +154,7 @@ struct ShelfPicker: View {
                             .padding(.vertical, 8)
                             .accessibilityLabel("Reading your shelves")
                     case .failed:
-                        sentence("Your shelves couldn’t be read.")
+                        sentence("Couldn’t load your shelves.")
                     case .loaded:
                         if let empty = state.empty { sentence(empty) }
                     }

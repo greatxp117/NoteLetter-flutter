@@ -243,16 +243,14 @@ void main() {
           expect(_txt('Ask · Grounded in your library'), findsOneWidget);
           expect(find.text('Ask Your Library'), findsOneWidget);
           expect(
-              find.text('Ask about what you’ve read — answers quote the '
-                  'passages they draw on.'),
+              find.text('Ask about anything you’ve read. Answers quote the passages they use.'),
               findsOneWidget);
           expect(KitPageTools.instance.action, isNull,
               reason: 'New conversation only while one is open');
           // §37: the feather, its title and standfirst, the four offers.
           expect(find.text('Ask your library a question'), findsOneWidget);
           expect(
-              find.text('Ask a question and NoteLetter will answer from your '
-                  'notes, quoting the passages it draws on.'),
+              find.text('Ask a question and NoteLetter will answer from your notes and quote the passages it used.'),
               findsOneWidget);
           expect(find.byType(KitSuggestion), findsNWidgets(4));
           // The title is set smaller than §26's: 32 on a phone, else
@@ -282,8 +280,7 @@ void main() {
           findsOneWidget);
       expect(find.text('Ask Recipes'), findsOneWidget);
       expect(
-          find.text('Only passages on this shelf are read — every answer '
-              'quotes the passages it draws on.'),
+          find.text('Answers come only from this shelf, and quote the passages they use.'),
           findsOneWidget);
       expect(find.text('Ask Recipes a question'), findsOneWidget);
       expect(find.byType(KitSuggestion), findsNothing);
@@ -369,7 +366,7 @@ void main() {
           service: _Ask(
               threadsError: FirebaseException(
                   plugin: 'cloud_firestore', code: 'permission-denied')));
-      expect(find.text('Your conversations could not be loaded.'),
+      expect(find.text('Couldn’t load your conversations.'),
           findsOneWidget);
       expect(find.byType(KitAskConvo), findsNothing);
       expect(find.text('New conversation'), findsOneWidget,
@@ -542,7 +539,7 @@ void main() {
               threads: _threads,
               messagesError: FirebaseException(
                   plugin: 'cloud_firestore', code: 'permission-denied')));
-      expect(find.text('This conversation could not be loaded.'),
+      expect(find.text('Couldn’t load this conversation.'),
           findsOneWidget);
       expect(find.byType(KitEmptyState), findsNothing);
       expect(find.text('Try again'), findsOneWidget,
@@ -574,8 +571,7 @@ void main() {
       expect(find.text('No passages on Recipes relate to that.'),
           findsOneWidget);
       expect(
-          find.text('No passages on Recipes came up among the closest '
-              'matches in your library. A narrower question may reach them.'),
+          find.text('No passages on Recipes came up among the closest matches in your library. Try a narrower question.'),
           findsOneWidget);
       await _unmount(tester);
     });

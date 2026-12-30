@@ -333,7 +333,7 @@ class ApiService {
   /// `api/endpoints.md` §A body that is NOT this envelope (ADR-112). The words
   /// are the contract's, the same in all four clients, gated by NON-ENVELOPE.
   static String _noEnvelope(int status) =>
-      'The server did not answer as expected (HTTP $status).';
+      'The server didn’t respond as expected (HTTP $status).';
 
   void _trackFailure(String path, String? errorCode, int status) {
     Analytics.track('request_failed', {
@@ -501,7 +501,7 @@ class ApiService {
         e.type == DioExceptionType.sendTimeout) {
       message = 'Request timed out. Check your connection and try again.';
     } else if (e.type == DioExceptionType.connectionError) {
-      message = 'Could not connect to the server. Check your internet connection.';
+      message = 'Couldn’t connect to the server. Check your internet connection.';
     } else if (e.response != null) {
       // ADR-112: the server answered, and what it sent is not our envelope — a
       // load-balancer's HTML 504, a proxy's error page. This was "Something

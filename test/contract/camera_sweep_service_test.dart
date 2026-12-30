@@ -483,8 +483,7 @@ void main() {
       expect(ledger.verdict('p1'), LedgerVerdict.waiting,
           reason: 'not in: the next pass re-requests a link');
       expect(svc.candidateErrors['p1'],
-          'A photo’s upload link expired before the transfer finished. '
-          'The next look starts it again.');
+          'The upload link for a photo expired before it finished. It will try again next time.');
       expect(svc.ingestedThisSession, 0, reason: 'only an upload that landed counts');
     });
 
@@ -508,8 +507,7 @@ void main() {
       await svc.approveAll();
       expect(ledger.verdict('p1'), LedgerVerdict.deferredNotLocal);
       expect(svc.candidateErrors['p1'],
-          'This photo couldn’t be opened on this phone. '
-          'It stays here and the next look will try again.');
+          'This photo couldn’t be opened on this phone. NoteLetter will try it again next time.');
       expect(ep.sessions, isEmpty);
     });
 
@@ -556,7 +554,7 @@ void main() {
       expect(svc.failureTitle, 'A photo couldn’t be added',
           reason: 'one photo\'s refusal is not the sweep ending');
       expect(svc.errorMessage,
-          'A photo could not be uploaded (HTTP 500). The next look tries again.');
+          'A photo couldn’t be uploaded (HTTP 500). It will try again next time.');
       ep.putFailsWith = null;
       final again = await svc.sweep();
       expect(again.ingested, 2);
@@ -1229,7 +1227,7 @@ void main() {
       await pumpEventQueue();
       expect(ledger.verdict('p1'), LedgerVerdict.waiting);
       expect(svc.errorMessage,
-          'A photo could not be uploaded (HTTP 500). The next look tries again.');
+          'A photo couldn’t be uploaded (HTTP 500). It will try again next time.');
     });
 
     test('Add anyway whose read fails asks for no session', () async {
@@ -1255,8 +1253,7 @@ void main() {
       expect(
           CameraSweepService.uploadFailureSentence(
               transportError: 'The network connection was lost.', statusCode: 0),
-          'A photo could not be uploaded — The network connection was lost. '
-          'The next look tries again.');
+          'A photo couldn’t be uploaded. The network connection was lost. It will try again next time.');
       final expired = CameraSweepService.uploadFailureSentence(statusCode: 403);
       expect(expired, contains('expired'));
       expect(expired, isNot(contains('403')),
@@ -1266,8 +1263,7 @@ void main() {
 
     test('the iCloud and dedupe sentences', () {
       expect(CameraSweepService.iCloudSentence,
-          'This photo hasn’t finished downloading from iCloud. '
-          'It stays here and the next look will try again.');
+          'This photo hasn’t finished downloading from iCloud. NoteLetter will try it again next time.');
       expect(DedupeUnsupported.message,
           "This version of NoteLetter's server doesn't recognize camera-roll "
           'photos yet, so looking through them would add the same photos again. '

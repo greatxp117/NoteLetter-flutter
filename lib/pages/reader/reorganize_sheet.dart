@@ -134,7 +134,7 @@ class _ReorganizeSheetState extends State<ReorganizeSheet> {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
       // Not swallowed: no envelope came back; the sentence is rendered above.
-      if (mounted) setState(() => _error = 'That request could not be completed.');
+      if (mounted) setState(() => _error = 'That request couldn’t be completed.');
     } finally {
       if (mounted) setState(() => _rerunning = false);
     }
@@ -226,7 +226,7 @@ class _ReorganizeSheetState extends State<ReorganizeSheet> {
         // that ever moves `_live` off the execute response.
         if (!mounted) return;
         setState(() => _error =
-            e is ApiException ? e.message : 'The plan could not be followed.');
+            e is ApiException ? e.message : 'Couldn’t follow the plan.');
       });
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -320,11 +320,11 @@ class _ReorganizeSheetState extends State<ReorganizeSheet> {
     final status = _live?['status'];
     final failed = status == 'failed';
     final msg = status == 'executing'
-        ? 'Reorganizing… sections are being routed to their destinations.'
+        ? 'Reorganizing… moving sections to their new places.'
         // "New documents are in your library" was a claim about every
         // operation; each one's own outcome is listed below instead.
         : status == 'done'
-            ? 'Done. A snapshot of the original was kept.'
+            ? 'Done. A snapshot of the original was saved.'
             : 'Nothing below the snapshot point was lost.';
     // A failed plan's sentence is the worker's, verbatim, as §14's failure
     // line under the note (web ReorganizeSheet). It was spliced into
@@ -333,7 +333,7 @@ class _ReorganizeSheetState extends State<ReorganizeSheet> {
     final error = _live?['error'];
     final failure = error is String && error.isNotEmpty
         ? error
-        : 'The reorganization did not complete.';
+        : 'The reorganization didn’t finish.';
     // Per operation, what LANDED (4.92.0, ADR-126 §6/§10):
     // `executed_operations` is written in the batch that performs each one and
     // kept on failure, and `created_without_artifact` says a document was made
@@ -376,8 +376,8 @@ class _ReorganizeSheetState extends State<ReorganizeSheet> {
       // `.proc-note`, `margin: 6px 0 14px`; the list's own 12 collapses
       // into the 14 above it.
       const KitProcNoteMarked(
-          'Each section can be *split* (moved out of this document — a '
-          'snapshot is kept) or *copied* (this document stays intact).',
+          'Each section can be *split* (moved out of this document, with a '
+          'snapshot kept) or *copied* (this document stays as it is).',
           padding: EdgeInsets.only(bottom: 14)),
       for (var i = 0; i < sections.length; i++) ...[
         if (i > 0) const SizedBox(height: 10),
@@ -399,7 +399,8 @@ class _ReorganizeSheetState extends State<ReorganizeSheet> {
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
-              'Split removes those sections from this document. A snapshot of the original is kept, but the document itself will change. Continue?',
+              'Splitting removes those sections from this document. A '
+              'snapshot of the original is kept. Continue?',
               style: SupersessionBody.type(context),
             ),
             const SizedBox(height: 12),

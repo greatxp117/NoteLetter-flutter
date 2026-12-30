@@ -226,7 +226,7 @@ class SettingsNotifier extends ChangeNotifier {
       final uri = Uri.parse(authUrl);
       final launched =
           await launchUrl(uri, mode: LaunchMode.externalApplication);
-      if (!launched) return 'Could not open the browser for authorization.';
+      if (!launched) return 'Couldn’t open the browser for authorization.';
       return null;
     } on UnauthorizedException {
       await AuthService.instance.signOut();

@@ -276,11 +276,11 @@ void main() {
         kitStudyBandLine(
           const KitStudyDue(3, 'x', total: 3, fresh: 2, review: 1),
         ),
-        ('3', ' questions waiting — 2 new, 1 due for review'),
+        ('3', ' questions waiting: 2 new, 1 due for review'),
       );
       expect(kitStudyBandLine(const KitStudyDue(1, 'x', total: 1, fresh: 1)), (
         '1',
-        ' question waiting — 1 new, 0 due for review',
+        ' question waiting: 1 new, 0 due for review',
       ));
     });
 
@@ -289,7 +289,7 @@ void main() {
         kitStudyBandLine(
           const KitStudyDue(2, 'x', total: 5, answered: 3, fresh: 2, review: 3),
         ),
-        ('2', ' of 5 questions left — 3 answered already'),
+        ('2', ' of 5 questions left, 3 already answered'),
       );
     });
   });
@@ -350,7 +350,7 @@ void main() {
         find.descendant(
           of: band,
           matching: find.text(
-            '3 questions waiting — 2 new, 1 due for review',
+            '3 questions waiting: 2 new, 1 due for review',
             findRichText: true,
           ),
         ),
@@ -403,7 +403,7 @@ void main() {
         find.descendant(
           of: band,
           matching: find.text(
-            '2 of 3 questions left — 1 answered already',
+            '2 of 3 questions left, 1 already answered',
             findRichText: true,
           ),
         ),

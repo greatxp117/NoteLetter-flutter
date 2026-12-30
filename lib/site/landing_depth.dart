@@ -209,7 +209,7 @@ _Measure _measure(DepthScore score, _Type ty) {
   final qx0 = _L.qx + 1 + _L.qPad + _L.qIcon + 10;
   final q = (x0: qx0, w: qt.width, y: _L.qy + _L.qh / 2 + _L.qFs * 0.3);
   score.q = (qx0 + qt.width + 6 * g.u, _L.qy + _L.qh / 2);
-  final mmLine = _tp(TextSpan(text: 'NoteLetter matches by ', style: ty.mm));
+  final mmLine = _tp(TextSpan(text: 'NoteLetter searches by ', style: ty.mm));
   final mean = _tp(TextSpan(text: 'meaning', style: ty.mmB));
   final mbase = _L.mmy + _base(mmLine);
   final ux0 = _L.mmx + mmLine.width - 2, ux1 = _L.mmx + mmLine.width + mean.width + 3;
@@ -1029,9 +1029,9 @@ class _Cast extends StatelessWidget {
         },
         child: Text.rich(
           TextSpan(style: ty.mm, children: [
-            const TextSpan(text: 'NoteLetter matches by '),
+            const TextSpan(text: 'NoteLetter searches by '),
             TextSpan(text: 'meaning', style: ty.mmB),
-            const TextSpan(text: ', not by words,\nso it finds them even when the words are different.'),
+            const TextSpan(text: ',\nso it finds them even when the words are different.'),
           ]),
           softWrap: false,
         ),
@@ -1226,7 +1226,7 @@ class _Cast extends StatelessWidget {
             seg(tt, a, a + 0.4) * (1 - _gone(tt)),
           );
         },
-        child: Text(ep ? 'Read aloud, as a podcast —' : 'In your inbox at 6:30 —', style: ty.inc, softWrap: false),
+        child: Text(ep ? 'Or read aloud to you' : 'In your inbox at 6:30', style: ty.inc, softWrap: false),
       ));
 
   Widget _inbox() {
@@ -1371,7 +1371,7 @@ class _Cast extends StatelessWidget {
                     ),
                     const SizedBox(width: 10),
                     Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Text('Read aloud · Podcast', style: ty.ek),
+                      Text('Read aloud', style: ty.ek),
                       const SizedBox(height: 6),
                       Text('№ 31 · Little and Often', style: ty.en),
                     ]),

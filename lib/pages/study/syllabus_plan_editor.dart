@@ -133,14 +133,14 @@ class _SyllabusPlanEditorState extends State<SyllabusPlanEditor> {
         children: [
           // `.st-sec-p`, `margin: 0 0 10px`.
           KitFormLede(
-              'Here’s what the syllabus says. Nothing takes effect until you '
-              'apply it — edit anything that was read wrong.'
-              '${notes.isEmpty ? '' : ' The reader’s note: “$notes”.'}',
+              'Here’s what the syllabus says. Fix anything that was read '
+              'wrong. Nothing takes effect until you apply '
+              'it.${notes.isEmpty ? '' : ' The reader’s note: “$notes”.'}',
               tight: true),
           const SizedBox(height: 2),
           if (_units.isEmpty)
             const KitFineNote(
-                'Nothing usable could be read from this document — add topics '
+                'Couldn’t find anything usable in this document. Add topics '
                 'by hand, or pick another document.'),
           for (var i = 0; i < _units.length; i++)
             KitStudyPlanRow(
@@ -178,9 +178,9 @@ class _SyllabusPlanEditorState extends State<SyllabusPlanEditor> {
           ]),
           if (_tests.isEmpty)
             const KitFineNote(
-                'No dated assessments were read from this syllabus. If it has '
-                'any, add them — a test is what marks the end of a unit and '
-                'pulls its material forward in the week before.',
+                'Couldn’t find any dated tests in this syllabus. If there are '
+                'some, add them. A test marks the end of a unit and brings '
+                'its material forward the week before.',
                 top: 2),
           for (var i = 0; i < _tests.length; i++)
             KitStudyPlanRow(
@@ -201,7 +201,7 @@ class _SyllabusPlanEditorState extends State<SyllabusPlanEditor> {
                   value: _tests[i].kind,
                   groups: const [(null, ['exam', 'paper'])],
                   label: (k) =>
-                      k == 'paper' ? 'A paper I hand in' : 'A test I sit',
+                      k == 'paper' ? 'A paper I hand in' : 'A test I take',
                   onChanged: busy
                       ? null
                       : (k) => setState(() => _tests[i].kind = k),
@@ -222,17 +222,15 @@ class _SyllabusPlanEditorState extends State<SyllabusPlanEditor> {
                       : () => setState(() => _tests.removeAt(i).title.dispose())),
             ),
           const KitFineNote(
-              'Only a test you sit ends a unit — handing in a paper doesn’t '
-              'mean you’ve moved past the material, so papers are kept for '
-              'reference and do nothing else.',
+              'Only a test you take ends a unit. Handing in a paper doesn’t '
+              'mean you’ve moved on, so papers are only listed for reference.',
               top: 8),
           // skipped[] reports rows understood and deliberately NOT used —
           // never collapsed away, and worded as a decision the reader may
           // reverse.
           if (_skipped.isNotEmpty) ...[
             const KitFineNote(
-                'Left out of the plan — add anything back that shouldn’t '
-                'have been:',
+                'Left out of the plan. Add back anything that belongs:',
                 top: 10,
                 bottom: 4),
             for (final s in _skipped)
@@ -245,7 +243,7 @@ class _SyllabusPlanEditorState extends State<SyllabusPlanEditor> {
             const KitFineNote('Applying now would leave this out:',
                 top: 10, bottom: 4),
             for (final l in pending.leftOut)
-              KitFineEntry(l, ' — it needs both a name and a date.'),
+              KitFineEntry(l, ' (it needs both a name and a date).'),
           ],
           // `.st-form-foot`, `borderTop: 0, paddingTop: 8` under its own 32.
           KitFormFoot(bare: true, top: 40, leading: [
@@ -272,15 +270,15 @@ class _SyllabusPlanEditorState extends State<SyllabusPlanEditor> {
 /// teaching week" where `screens/study.md` quotes "a week that teaches
 /// nothing"), and `assessment` (ADR-149) fell to the generic line.
 String skipReasonCopy(String? reason) => switch (reason) {
-      'non_teaching' => 'a week that teaches nothing',
+      'non_teaching' => 'a week with no material',
       'exam_unit_unmatched' =>
         'this exam named a topic that isn’t in the plan',
-      'exam_no_units' => 'none of the topics this exam covers matched the plan',
-      'over_cap' => 'the plan was already full — add it by hand if you need it',
+      'exam_no_units' => 'none of this exam’s topics are in the plan',
+      'over_cap' => 'the plan was already full (add it by hand if you need it)',
       // 4.112.0 (ADR-149): a unit whose topic names a sitting is dropped from
       // the units; the assessment itself is kept, which is where the reader
       // finds it.
-      'assessment' => 'an exam or quiz, not a week of material — it is with '
-          'the assessments when the syllabus dates it',
+      'assessment' => 'an exam or quiz, so it’s listed with the assessments if the '
+          'syllabus gives a date',
       _ => 'left out',
     };

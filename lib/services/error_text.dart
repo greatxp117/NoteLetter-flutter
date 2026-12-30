@@ -50,13 +50,13 @@ String describeSdkError(Object e) {
   if (e is FirebaseException) {
     switch (e.code) {
       case 'permission-denied':
-        return 'NoteLetter could not read this. Sign out and back in, or '
-            'contact support.';
+        return 'NoteLetter couldn’t read this. Sign out and back in, or contact '
+            'support.';
       case 'unavailable':
         return 'You appear to be offline.';
       case 'failed-precondition':
-        return 'This view is not ready on the server yet. Contact support.';
+        return 'This page isn’t ready on the server yet. Contact support.';
     }
   }
-  return 'This could not be read right now. Please try again.';
+  return 'Couldn’t load this right now. Please try again.';
 }

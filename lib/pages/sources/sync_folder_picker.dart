@@ -138,7 +138,7 @@ class _SyncFolderPickerState extends State<SyncFolderPicker> {
     } on ApiException catch (e) {
       if (mounted && seq == _seq) _fail(e.message, append);
     } catch (_) {
-      if (mounted && seq == _seq) _fail('Could not list this folder.', append);
+      if (mounted && seq == _seq) _fail('Couldn’t list this folder.', append);
     } finally {
       if (mounted && seq == _seq) setState(() => _loading = false);
     }
@@ -170,8 +170,8 @@ class _SyncFolderPickerState extends State<SyncFolderPicker> {
         // chooser imports nothing, so its way on is to give a slot back (web
         // f050fe2's sentence, verbatim).
         _capNote =
-            '${widget.cap}-folder limit reached — untick one to choose '
-            'another.';
+            'You’ve reached the ${widget.cap}-folder limit. Untick one to '
+            'choose another.';
         return;
       }
       _capNote = null;
@@ -196,7 +196,7 @@ class _SyncFolderPickerState extends State<SyncFolderPicker> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = 'Could not save these folders.';
+          _error = 'Couldn’t save these folders.';
         });
       }
       return;
@@ -240,8 +240,8 @@ class _SyncFolderPickerState extends State<SyncFolderPicker> {
         // as a finding about THIS connection.
         if (widget.provider == 'notion' && _error == null && !_loading)
           const KitCloudNote(
-            'Notion passes along only the pages you ticked — to bring '
-            'more in, grant access in Notion and return.',
+            'Notion only shares the pages you ticked. To bring in more, give '
+            'access in Notion and come back.',
             padding: EdgeInsets.only(bottom: 8),
           ),
         for (final f in _items)

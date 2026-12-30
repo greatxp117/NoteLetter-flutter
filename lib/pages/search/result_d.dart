@@ -315,8 +315,7 @@ class SearchResultD extends StatelessWidget {
                 Padding(
                   padding: EdgeInsets.only(top: 10, left: indent),
                   child: KitFailureInline(
-                      'The surrounding passages could not be loaded — '
-                      '$contextError'),
+                      'Couldn’t load the surrounding passages: $contextError'),
                 ),
               Padding(
                 padding: EdgeInsets.only(top: 12, left: indent),

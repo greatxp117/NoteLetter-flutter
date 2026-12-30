@@ -24,7 +24,7 @@ struct ShelfRow: View {
                 }
                 ShelfAddControl(disabled: disabled || full, action: onAdd)
             }
-            Text(full ? "Ten is the most one add can carry." : "Optional. NoteLetter still adds its own as it reads.")
+            Text(full ? "You can choose up to ten." : "Optional. NoteLetter adds others as it reads.")
                 .font(.sans(12))
                 .foregroundStyle(Theme.fgMuted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -76,7 +76,7 @@ struct AddPriorityRow: View {
             .kitHeld(disabled)
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Priority")
-            Text("How much it weighs in search and your letters — a nudge, not a guarantee.")
+            Text("How much it counts in search and your letters. It’s only a nudge.")
                 .font(.sans(12))
                 .foregroundStyle(Theme.fgMuted)
                 .fixedSize(horizontal: false, vertical: true)

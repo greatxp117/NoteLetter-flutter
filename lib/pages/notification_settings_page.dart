@@ -72,10 +72,10 @@ const _draftLevels = {'error', 'warning'};
 /// sentence shape as the web's `PUSH_ERR_COPY.unsupported`: the channel is
 /// saved, and the reader is told it will not reach this device.
 const _pushUnreachable =
-    'This app can’t receive push notifications yet; the channel is saved but '
-    'won’t reach this device.';
+    'This app can’t receive push notifications yet. The channel is saved, but '
+    'it won’t reach this device.';
 const _pushRegisterFailed =
-    'Saved, but this device couldn’t be registered for push right now.';
+    'Saved, but this device couldn’t be set up for push right now.';
 
 class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
   final KitSections _sec = KitSections(const ['channels', 'add']);
@@ -255,11 +255,9 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
       // "Delete the Push channel channel?".
       title: 'Delete “$name”?',
       body:
-          '$lost Your letters keep being built and sent, and nothing in your '
-          'library changes.'
-          '${lastPush ? '\n\nThis is your only push channel — this device will '
-                    'also stop being registered, so no notification of any level will '
-                    'reach it until you add one again.' : ''}',
+          '$lost You’ll still get your letters, and nothing in your library '
+          'changes.${lastPush ? '\n\nThis is your only push channel. This device won’t get any '
+              'notifications until you add another one.' : ''}',
       confirmLabel: 'Delete channel',
       cancelLabel: 'Keep it',
       onConfirm: () => _remove(c, all),
@@ -295,7 +293,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
     } on ApiException catch (e) {
       return e.message;
     } catch (_) {
-      return 'Could not reach your library. Check your connection.';
+      return 'Couldn’t reach your library. Check your connection.';
     }
   }
 
@@ -321,8 +319,8 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
           '${read ? kitCounted(n, 'channel') : '— channels'}',
       title: 'Notifications',
       stand:
-          'Choose how you hear about what NoteLetter does — and at what '
-          'severity. Add as many channels as you like.',
+          'Choose how NoteLetter notifies you, and about what. Add as many '
+          'channels as you like.',
       sections: _sec,
       sheet: KitDSheet(
         label: 'Notifications',
@@ -399,7 +397,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
         rows: [
           KitRowSlot(
             child: KitFailureInline(
-              'Your channels could not be read — $_subError',
+              'Couldn’t load your channels: $_subError',
             ),
           ),
         ],
@@ -413,8 +411,8 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
             icon: Icons.notifications_none,
             title: 'No channels yet',
             description:
-                'Add one below. An on-screen channel powers the Activity toasts '
-                'and unread badge; email reaches you when you’re away.',
+                'Add one below. On-screen channels show toasts and the unread '
+                'badge. Email reaches you when you’re away.',
           ),
         ],
       );

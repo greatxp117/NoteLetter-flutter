@@ -171,7 +171,7 @@ void main() {
       // In web's words, the detail after the dash (F-186; CloudImportPanel).
       expect(
           find.textContaining(
-              'Import status could not be read — You appear to be offline'),
+              'Couldn’t load your imports: You appear to be offline'),
           findsOneWidget);
       // Unread is not zero (§8, ADR-109) — the label stays, the count goes.
       expect(textLike('Cloud imports · '), findsNothing);
@@ -202,7 +202,7 @@ void main() {
       await tester.pump();
 
       expect(textLike('Suggestions'), findsOneWidget);
-      expect(find.textContaining('not ready on the server yet'), findsOneWidget);
+      expect(find.textContaining('isn’t ready on the server yet'), findsOneWidget);
       expect(textLike('Suggestions · '), findsNothing);
     });
   });

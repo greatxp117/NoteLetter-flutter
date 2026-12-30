@@ -217,9 +217,9 @@ class KitSetupChecklist extends StatelessWidget {
               Expanded(
                 child: Text(
                   done <= 1
-                      ? 'Your library is already underway — the account was '
-                          'the first step.'
-                      : 'Your library is taking shape.',
+                      ? 'You’ve already done the first step by creating '
+                          'your account.'
+                      : 'You’re partway there.',
                   style: KitText.ui(context, color: t.fgMuted)
                       .copyWith(fontSize: 14),
                 ),

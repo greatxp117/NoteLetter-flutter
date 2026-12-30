@@ -22,7 +22,7 @@ import 'package:flutter_app/widgets/kit/kit.dart';
 /// to CORRECT something.
 ///
 /// The sharpest was `summary_panel`, which pattern-matched a **429** into
-/// "give it a minute before trying again". The cooldown sentence is the
+/// "Give it a minute before trying again". The cooldown sentence is the
 /// server's, because the endpoint knows how long is left; a constant here is
 /// a guess that goes stale invisibly the day the window changes. ADR-070:
 /// quote what was sent, never translate a status into copy of ours.
@@ -99,9 +99,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('4 minutes 12 seconds'), findsOneWidget,
-        reason: 'the endpoint knows how long is left; a constant "give it a '
-            'minute" is a guess that goes stale invisibly');
-    expect(find.textContaining('give it a minute'), findsNothing);
+        reason: 'the endpoint knows how long is left; a constant "Give it a minute" is a guess that goes stale invisibly');
+    expect(find.textContaining('Give it a minute'), findsNothing);
   });
 
   testWidgets('a non-429 refusal is quoted too', (tester) async {

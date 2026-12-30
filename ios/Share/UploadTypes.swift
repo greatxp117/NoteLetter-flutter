@@ -138,10 +138,10 @@ enum UploadTypes {
         // Legacy binary Office formats name their own remedy: every route to
         // reading one is a system binary the backend does not carry.
         if e == "ppt" || mime == "application/vnd.ms-powerpoint" {
-            return "Legacy .ppt files aren’t supported — re-save as .pptx and upload again."
+            return "Old .ppt files aren’t supported. Save it as .pptx and upload it again."
         }
         if e == "doc" || mime == "application/msword" {
-            return "Legacy .doc files aren’t supported — re-save as .docx and upload again."
+            return "Old .doc files aren’t supported. Save it as .docx and upload it again."
         }
         if mime.hasPrefix("application/vnd.google-apps.") {
             return "“\(name)” isn’t a supported file type. \(acceptHelp)."

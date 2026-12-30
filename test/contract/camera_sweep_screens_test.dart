@@ -688,7 +688,7 @@ void main() {
         await _settle();
       });
       await frames(tester);
-      expect(find.text('A photo could not be uploaded (HTTP 500). The next look tries again.'),
+      expect(find.text('A photo couldn’t be uploaded (HTTP 500). It will try again next time.'),
           findsOneWidget);
       expect(find.text(CameraRollCopy.lookBackKeeps), findsNothing);
       expect(r.host.service!.candidates, hasLength(1), reason: 'it stays');

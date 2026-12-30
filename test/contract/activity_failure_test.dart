@@ -114,7 +114,7 @@ void main() {
         reason: 'the failure has to be said');
     expect(find.byType(KitEmptyState), findsNothing,
         reason: '§7 is an offer; drawn here it asserts an empty account');
-    expect(find.text('Nothing of that kind yet.'), findsNothing,
+    expect(find.text('Nothing like that yet.'), findsNothing,
         reason: 'nor does a refused feed claim there is nothing of a kind');
     expect(find.text('No activity yet.'), findsNothing);
     expect(find.text('Activity\u00a0· — events'), findsOneWidget,

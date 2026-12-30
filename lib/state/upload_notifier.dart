@@ -278,8 +278,8 @@ class UploadNotifier extends ChangeNotifier {
     final type = url == null ? null : detectUrlType(url);
     if (url == null || type == null) {
       const rejection =
-          'That doesn’t look like a link NoteLetter can read. Paste a full '
-          'web address, or a YouTube, Instagram, TikTok or podcast link.';
+          'NoteLetter can’t read that link. Paste a full web address, or a '
+          'YouTube, Instagram, TikTok, or podcast link.';
       refuse(_linkName(rawUrl.trim()), rejection);
       return (rejection: rejection, note: null);
     }

@@ -31,8 +31,7 @@ void main() {
           plugin: 'cloud_firestore',
           code: 'permission-denied',
           message: 'The caller does not have permission.'));
-      expect(s, 'NoteLetter could not read this. Sign out and back in, or '
-          'contact support.');
+      expect(s, 'NoteLetter couldn’t read this. Sign out and back in, or contact support.');
       expect(s, isNot(contains('cloud_firestore')));
     });
 
@@ -49,7 +48,7 @@ void main() {
           plugin: 'cloud_firestore',
           code: 'failed-precondition',
           message: 'The query requires an index.'));
-      expect(s, 'This view is not ready on the server yet. Contact support.');
+      expect(s, 'This page isn’t ready on the server yet. Contact support.');
       expect(s, isNot(contains('index')));
     });
 
@@ -57,12 +56,12 @@ void main() {
       expect(
           describeSdkError(FirebaseException(
               plugin: 'cloud_firestore', code: 'aborted')),
-          'This could not be read right now. Please try again.');
+          'Couldn’t load this right now. Please try again.');
     });
 
     test('a plain error falls back too — no `Instance of`', () {
       final s = describeSdkError(StateError('bad state'));
-      expect(s, 'This could not be read right now. Please try again.');
+      expect(s, 'Couldn’t load this right now. Please try again.');
       expect(s, isNot(contains('bad state')));
     });
 

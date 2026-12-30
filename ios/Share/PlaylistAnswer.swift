@@ -27,16 +27,16 @@ enum PlaylistAnswer {
               let enqueued = count(answer["enqueued"]) else { return nil }
         var parts = ["Added \(grouped(enqueued)) \(enqueued == 1 ? "video" : "videos") from this playlist."]
         if let failed = answer["failed"] as? [Any], !failed.isEmpty {
-            parts.append("One could not be started — retry it from your library.")
+            parts.append("One couldn’t be started. Retry it from your library.")
         }
         if let notStarted = count(answer["notStarted"]), notStarted > 0 {
             parts.append(notStarted == 1
-                ? "The 1 after it was not added."
-                : "The \(grouped(notStarted)) after it were not added.")
+                ? "The 1 after it wasn’t added."
+                : "The \(grouped(notStarted)) after it weren’t added.")
         }
         if isTrue(answer["capped"]), let cap = count(answer["cap"]) {
             let c = grouped(cap)
-            parts.append("The playlist has more than \(c) videos; only the first \(c) were read.")
+            parts.append("The playlist has more than \(c) videos, so only the first \(c) were read.")
         }
         return parts.joined(separator: " ")
     }

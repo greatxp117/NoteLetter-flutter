@@ -204,8 +204,7 @@ Future<void> _ask(WidgetTester tester, String q) async {
 /// The folio as the masthead draws it: the separator's no-break space.
 String _folio(String s) => kitFolioText(s);
 
-const _idle = 'Ask in plain language. Your library is searched by meaning, so '
-    'the words do not have to match.';
+const _idle = 'Ask in plain language. Search goes by meaning, so you don’t need the exact words.';
 
 /// The bundled faces, so a width is a real width: the test font draws every
 /// glyph as a full em box, and the sheet's switches would overflow a sheet
@@ -280,7 +279,7 @@ void main() {
       expect(searchStand(asked: true, cohesive: true, reading: reading),
           '9 of 20 passages, arranged as one reading · broader.');
       expect(searchStand(asked: true, cohesive: true, cohesiveFailed: true),
-          'The cohesive reading could not be built.');
+          'Couldn’t build the cohesive reading.');
       expect(
           searchStand(asked: true, count: 3, cohesive: true),
           'Three passages, ranked by meaning.',
@@ -293,7 +292,7 @@ void main() {
       expect(searchStand(asked: true, citationRef: 'John 3:16',
           scriptureReference: 'John 3:16'), 'John 3:16, verse by verse.');
       expect(searchStand(asked: true, citationRef: 'John 3:16',
-          scriptureFailed: true), 'John 3:16 could not be looked up.');
+          scriptureFailed: true), 'Couldn’t look up John 3:16.');
       expect(searchStand(asked: true, citationRef: 'John 3:16'),
           'Not a citation.');
     });
@@ -452,8 +451,7 @@ void main() {
       for (final l in ['Tighter', 'Normal', 'Broader']) {
         expect(find.text(l), findsOneWidget);
       }
-      expect(find.text('The passages arranged into sections, each one '
-          'verbatim.'), findsOneWidget);
+      expect(find.text('The passages arranged into sections, word for word.'), findsOneWidget);
     });
 
     testWidgets('choosing a kind re-runs the search with its types, the fold '
@@ -577,7 +575,7 @@ void main() {
       await _frames(tester);
       expect(find.byType(KitFailureInline), findsOneWidget);
       expect(
-          find.textContaining('The surrounding passages could not be loaded — '),
+          find.textContaining('Couldn’t load the surrounding passages: '),
           findsOneWidget);
       expect(find.text('Kept.', findRichText: true), findsOneWidget);
     });

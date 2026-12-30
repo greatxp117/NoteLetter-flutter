@@ -56,8 +56,8 @@ class ScriptureResults extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Verse text is $edition — your own notes and books are '
-                  'what’s matched against it.',
+                  'Verse text is $edition. Your own notes and books are '
+                  'matched against it.',
                   style: KitText.small(context, color: t.fgSubtle, height: 18),
                 ),
               ),
@@ -99,9 +99,9 @@ class ScriptureResults extends StatelessWidget {
           const SizedBox(height: 20),
           Text(
             data.parallels.isNotEmpty
-                ? 'Nothing on your shelves answers this passage yet, or the '
-                      'places it’s told again.'
-                : 'Nothing on your shelves answers this passage yet.',
+                ? 'Nothing on your shelves matches this passage yet, or its '
+                    'parallel passages.'
+                : 'Nothing on your shelves matches this passage yet.',
             style: KitText.ui(context, color: t.fgSubtle, height: 20),
           ),
         ],
@@ -265,8 +265,7 @@ class _Verse extends StatelessWidget {
               style: style,
               child: Text(
                 verse.text ??
-                    'This verse isn’t in the edition NoteLetter '
-                        'carries.',
+                    'This verse isn’t in the edition NoteLetter uses.',
                 style: style,
               ),
             ),

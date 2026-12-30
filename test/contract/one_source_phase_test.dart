@@ -159,11 +159,11 @@ void main() {
       expect([
         for (final r in planPinnedRows([_stalled, _ready], 1)) r.note
       ], [
-        'stalled — it keeps its place',
+        'stalled, so it keeps its place',
         null
       ]);
       expect(planPinnedRows([_moving], 1).single.note,
-          'still being read — it keeps its place');
+          'still being read, so it keeps its place');
       expect(pinnedSentence([_stalled], 2),
           'It has stalled, so the next letter goes without it.');
       // No cap is needed to say it.
@@ -174,12 +174,12 @@ void main() {
           'stalled.');
       expect(
           pinnedSentence([_stalled, _ready], 2),
-          'One source will be carried, ahead of everything else. One has '
+          'One source will go in, ahead of everything else. One has '
           'stalled.');
       expect(
           pinnedSentence(
               [_stalled, _ready, _stalled, _src('f', 'error'), _ready], 2),
-          '2 sources will be carried, ahead of everything else. One couldn’t '
+          '2 sources will go in, ahead of everything else. One couldn’t '
           'be read. 2 have stalled.');
     });
   });

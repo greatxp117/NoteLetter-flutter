@@ -201,7 +201,7 @@ class _LetterReaderViewState extends State<LetterReaderView> {
       if (!mounted) return;
       setState(
         () => _copyError =
-            'The letter could not be copied — ${describeSdkError(e)}',
+            'Couldn’t copy the letter: ${describeSdkError(e)}',
       );
     }
   }
@@ -220,8 +220,8 @@ class _LetterReaderViewState extends State<LetterReaderView> {
     // exactly like one that worked.
     setState(
       () => _mailError =
-          'No mail app could be opened on this device. '
-          'Copy the letter and paste it into one.',
+          'Couldn’t open a mail app on this device. Copy the letter and paste '
+          'it into one.',
     );
   }
 

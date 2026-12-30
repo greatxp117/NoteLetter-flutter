@@ -147,7 +147,7 @@ void main() {
     }
     expect(find.text('Inspector'), findsOneWidget);
     // No mouse in a test: the sentence names the tap.
-    expect(_help(tester), 'Tap a shelf to see what is on it.');
+    expect(_help(tester), 'Tap a shelf to see what’s on it.');
     // The legend: shelves, volumes, shared — Links is retired.
     expect(find.textContaining('shared'), findsOneWidget);
     expect(find.textContaining('link'), findsNothing);
@@ -321,7 +321,7 @@ void main() {
     // A mouse is connected now: the sentence names the hover.
     expect(
       _help(tester),
-      'Hover a shelf to see what is on it; select it to keep it.',
+      'Hover over a shelf to see what’s on it. Select it to keep it open.',
     );
     // Leaving closes it.
     await mouse.moveTo(
@@ -441,7 +441,7 @@ void main() {
     // A tall room stretches the field the other way.
     final v = _fitted(tester);
     expect(v.f.ky, greaterThanOrEqualTo(v.f.kx));
-    expect(_help(tester), 'Tap a shelf to see what is on it.');
+    expect(_help(tester), 'Tap a shelf to see what’s on it.');
     // A canvas under 600 draws its labels at 0.85: the title at 12, not 14.
     double title(String text) => tester
         .widget<Text>(

@@ -126,7 +126,7 @@ Document _before(String assetKey) {
     'skip_reason': 'already_in_library_not_uploaded',
     'duplicate_of': pre['duplicateOf'],
     'error_message':
-        'This photo is already in your library as “IMG_0420.HEIC”, so it was not uploaded.',
+        'This photo is already in your library as “IMG_0420.HEIC”, so it wasn\'t uploaded.',
     'source_capture': {'source': 'camera_roll', 'asset_key': assetKey, 'captured_at': null},
   });
 }
@@ -453,7 +453,7 @@ void main() {
     expect(find.text('Add “cap-dedupe-b.png” anyway?'), findsOneWidget);
     expect(find.text(sourceCopyLead), findsOneWidget);
     expect(sourceCopyLead,
-        'This picture will be read as a source of its own, beside the one already in your library.');
+        'This picture will be read as a separate source, next to the one already in your library.');
     expect(find.descendant(of: find.byType(KitConfirm), matching: find.text('Add anyway')),
         findsOneWidget);
     expect(rec.to('fn_retry_document'), isEmpty, reason: 'nothing leaves before the confirm');

@@ -227,11 +227,11 @@ void main() {
       await tester.tap(find.text('Reading'));
       await tester.pumpAndSettle();
       expect(find.text('Indexed into your library'), findsNothing);
-      expect(find.text('Nothing of this kind yet.'), findsOneWidget);
+      expect(find.text('Nothing like this yet.'), findsOneWidget);
       await tester.tap(find.text('Activity').first);
       await tester.pumpAndSettle();
       expect(find.text('Indexed into your library'), findsOneWidget);
-      expect(find.text('Nothing of this kind yet.'), findsNothing);
+      expect(find.text('Nothing like this yet.'), findsNothing);
     });
 
     testWidgets('labels a half at its limit as a window, under its filters only',
@@ -242,7 +242,7 @@ void main() {
       ];
       await _pump(tester,
           _Reads(reads: full, activity: [_ev('a1', 'doc_indexed', 0)]));
-      const note = 'Only your most recent 50 reading events are shown.';
+      const note = 'Showing only your most recent 50 reading events.';
       expect(find.text(note), findsOneWidget);
       await tester.tap(find.text('Activity').first);
       await tester.pumpAndSettle();
@@ -255,22 +255,22 @@ void main() {
           _Reads(readError: _denied(), activity: [_ev('a1', 'doc_indexed', 20)]));
       expect(
           find.text(
-              'Your reading history could not be loaded. Activity for this source is below.'),
+              'Couldn’t load your reading history. Activity for this source is below.'),
           findsOneWidget);
       expect(find.byType(KitFailureBlock), findsOneWidget);
       expect(find.text('Indexed into your library'), findsOneWidget);
       expect(find.text('No history yet.'), findsNothing);
       await tester.tap(find.text('Reading'));
       await tester.pumpAndSettle();
-      expect(find.text('Your reading history could not be loaded.'), findsOneWidget);
-      expect(find.text('Nothing of this kind yet.'), findsNothing);
+      expect(find.text('Couldn’t load your reading history.'), findsOneWidget);
+      expect(find.text('Nothing like this yet.'), findsNothing);
     });
 
     testWidgets('reading failed with no Activity: the block alone, retrying only it',
         (tester) async {
       final r = _Reads(readError: _denied());
       await _pump(tester, r);
-      expect(find.text('Your reading history could not be loaded.'), findsOneWidget);
+      expect(find.text('Couldn’t load your reading history.'), findsOneWidget);
       expect(find.byType(KitSlideSwitch<String>), findsNothing);
       r.readError = null;
       await tester.tap(find.text('Try again'));
@@ -285,7 +285,7 @@ void main() {
           _Reads(reads: [_read('r1', 'doc_opened', 10)], activityError: _denied()));
       expect(
           find.text(
-              'Activity for this source could not be loaded. Your reading history is below.'),
+              'Couldn’t load activity for this source. Your reading history is below.'),
           findsOneWidget);
       expect(find.text('Opened the source'), findsOneWidget);
     });
@@ -294,7 +294,7 @@ void main() {
         (tester) async {
       final r = _Reads(activityError: _denied());
       await _pump(tester, r);
-      expect(find.text('Activity for this source could not be loaded.'),
+      expect(find.text('Couldn’t load activity for this source.'),
           findsOneWidget);
       expect(find.text('No history yet.'), findsNothing);
       r.activityError = null;
@@ -306,7 +306,7 @@ void main() {
 
     testWidgets('both failed is one block that retries both', (tester) async {
       await _pump(tester, _Reads(readError: _denied(), activityError: _denied()));
-      expect(find.text('This source’s history could not be loaded.'),
+      expect(find.text('Couldn’t load this source’s history.'),
           findsOneWidget);
       expect(find.byType(KitFailureBlock), findsOneWidget);
     });

@@ -177,7 +177,7 @@ class _ProgramEditorPageState extends State<ProgramEditorPage> {
         }
       });
     }, onError: (Object e) {
-      if (mounted) setState(() => _error = 'This program could not be read.');
+      if (mounted) setState(() => _error = 'Couldn’t load this program.');
     });
   }
 
@@ -237,8 +237,7 @@ class _ProgramEditorPageState extends State<ProgramEditorPage> {
     } catch (_) {
       if (mounted) {
         setState(() => _error =
-            'The program could not be saved. Please check your connection '
-            'and try again.');
+            'Couldn’t save the program. Check your connection and try again.');
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -254,10 +253,9 @@ class _ProgramEditorPageState extends State<ProgramEditorPage> {
     final done = await KitConfirm.show(
       context,
       title: 'Delete “${p.title}”?',
-      body: 'Its sessions stay in your history, with the grades you gave them. '
-          'The schedule does not: every interval and due date goes, and the '
-          '${_counted(n, 'passage')} it has introduced '
-          '${n == 1 ? 'stops' : 'stop'} being tracked. A new program over the '
+      body: 'Your past sessions and grades stay in your history. The schedule '
+          'is deleted, and the ${_counted(n, 'passage')} you’ve started '
+          '${n == 1 ? 'stops' : 'stop'} being tracked. A new program with the '
           'same documents starts from the beginning.',
       confirmLabel: 'Delete program',
       cancelLabel: 'Keep it',
@@ -268,7 +266,7 @@ class _ProgramEditorPageState extends State<ProgramEditorPage> {
         } on ApiException catch (e) {
           return e.message;
         } catch (_) {
-          return 'The program could not be deleted. Nothing has changed.';
+          return 'Couldn’t delete the program. Nothing changed.';
         }
       },
     );
@@ -308,12 +306,11 @@ class _ProgramEditorPageState extends State<ProgramEditorPage> {
           : 'Deep study\u00a0· New program',
       title: existing ? 'Program Settings' : 'A New Program',
       stand: existing
-          ? 'What arrives, and when. The documents underneath it are '
-                'settled.'
+          ? 'What arrives, and when. The documents are already set.'
           : _from != null
           ? studyStartedFrom
-          : 'Choose what you want to keep, and when you want to be '
-                'asked about it.',
+          : 'Choose what you want to learn, and when you want to be asked '
+              'about it.',
       sheet: KitDSheet(
         namesPage: true,
         label: 'This program',
@@ -377,8 +374,7 @@ class _ProgramEditorPageState extends State<ProgramEditorPage> {
           KitFormSection(
             first: true,
             eyebrow: 'Name',
-            lede: 'Yours to recognize in a list of programs and at the '
-                'top of an email.',
+            lede: 'So you can recognize it in your list and in emails.',
             children: [
               KitTextField(
                 controller: _title,
@@ -446,9 +442,9 @@ class _ProgramEditorPageState extends State<ProgramEditorPage> {
         ]),
       ),
       const KitFixedNote(
-          'Sources are fixed once a program starts, because every interval it '
-          'holds is counted against them. Create a new program for a '
-          'different set.'),
+          'You can’t change the sources once a program starts, because its '
+          'schedule is built on them. Create a new program for a different '
+          'set.'),
     ];
   }
 
@@ -477,10 +473,10 @@ class _ProgramEditorPageState extends State<ProgramEditorPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const KitFormLede(
-            'A program teaches *one subject.* Choose the documents that '
-            'belong to it — up to ten — in the order you want them taught; '
-            'sessions introduce passages from the first before moving on. For '
-            'a second subject, create a second program.'),
+            'A program covers *one subject.* Choose up to ten documents, in '
+            'the order you want to learn them. Sessions work through the '
+            'first before moving on. For another subject, create another '
+            'program.'),
         if (chosen.isNotEmpty)
           KitRowList(rows: [
             for (var i = 0; i < chosen.length; i++)
@@ -542,7 +538,7 @@ class _ProgramEditorPageState extends State<ProgramEditorPage> {
 
   Widget _delivery() => KitFormSection(
         eyebrow: 'Delivery',
-        lede: 'A session is made and sent at this hour, in this zone.',
+        lede: 'Sessions are made and sent at this time, in this time zone.',
         children: [
           KitFormGrid(
             wide: const {3},
@@ -595,8 +591,8 @@ class _ProgramEditorPageState extends State<ProgramEditorPage> {
                   KitFormRow(
                     title: 'Send each session by email',
                     plain: true,
-                    subtitle: 'The email carries the questions only. '
-                        'Answering happens here.',
+                    subtitle: 'The email has only the questions. You answer them '
+                        'here.',
                     trailing: [
                       KitSwitch(
                         value: _emailOn,
@@ -625,8 +621,8 @@ class _ProgramEditorPageState extends State<ProgramEditorPage> {
 
   Widget _sessionLength() => KitFormSection(
         eyebrow: 'Session length',
-        lede: 'How much a single session may carry. Anything due beyond that '
-            'waits its turn and comes first next time.',
+        lede: 'The most a single session can include. Anything left over comes '
+            'first next time.',
         children: [
           KitFormGrid(
             rowGap: 20,
@@ -634,7 +630,7 @@ class _ProgramEditorPageState extends State<ProgramEditorPage> {
               KitCapCard(
                 title: 'New passages',
                 description:
-                    'Introduced for the first time, in curriculum order.',
+                    'Passages you haven’t seen yet, in order.',
                 child: KitStepper(
                   value: _newPer,
                   min: 1,
@@ -645,7 +641,7 @@ class _ProgramEditorPageState extends State<ProgramEditorPage> {
               ),
               KitCapCard(
                 title: 'Reviews',
-                description: 'Passages you have seen and are due again.',
+                description: 'Passages you’ve seen that are due again.',
                 child: KitStepper(
                   value: _maxReviews,
                   min: 1,
@@ -712,7 +708,7 @@ class _SourceKindPanelState extends State<SourceKindPanel> {
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'That could not be saved.');
+      if (mounted) setState(() => _error = 'Couldn’t save that.');
     } finally {
       if (mounted) setState(() => _busy = null);
     }
@@ -731,10 +727,8 @@ class _SourceKindPanelState extends State<SourceKindPanel> {
     final unset = ids.where((id) => p.storedKindFor(id) == null).length;
     return KitFormSection(
       eyebrow: 'What each source is',
-      lede: 'Your own notes are always available — sessions can draw on any '
-          'of them from day one. A reading you’re working through is '
-          'different: it’s served only as far as you’ve actually read, '
-          'because a book taken out of order teaches nothing.',
+      lede: 'Sessions can use any of your own notes from day one. Readings work '
+          'differently. You’re only asked about what you’ve read so far.',
       children: [
         if (_error != null)
           Padding(
@@ -743,9 +737,10 @@ class _SourceKindPanelState extends State<SourceKindPanel> {
           ),
         if (unset > 0)
           KitFineNote(
-            '${unset == 1 ? 'One source still needs' : '$unset sources still need'}'
-            ' an answer. Until then ${unset == 1 ? 'it is treated' : 'they are treated'}'
-            ' as notes — nothing is held back.',
+            '${unset == 1 ? 'One source still needs' : '$unset sources still need'} '
+            'an answer. Until then '
+            '${unset == 1 ? 'it’s treated' : 'they are treated'} as notes, so '
+            'all of it can come up.',
             top: 0,
             bottom: 8,
           ),
@@ -766,11 +761,11 @@ class _SourceKindPanelState extends State<SourceKindPanel> {
                 wrap: true,
                 subtitle: kind == 'reading'
                     ? (pos == null
-                        ? 'A reading — no position set yet, so none of it is '
-                            'served'
-                        : 'A reading — served through passage ${pos + 1}')
+                        ? 'A reading. You haven’t set your position, so '
+                            'none of it comes up yet'
+                        : 'A reading, up to passage ${pos + 1}')
                     : kind == 'notes'
-                        ? 'Your notes — always available'
+                        ? 'Your notes, always available'
                         : 'Not answered yet',
                 trailing: [
                   KitChoiceChip('My notes',
@@ -892,7 +887,7 @@ class _UnitPanelState extends State<UnitPanel> {
       // not be left to guess and press it again.
       if (mounted) {
         setState(() =>
-            _error = 'The unit could not be started. Nothing has changed.');
+            _error = 'Couldn’t start the unit. Nothing changed.');
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -914,7 +909,7 @@ class _UnitPanelState extends State<UnitPanel> {
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'That could not be saved.');
+      if (mounted) setState(() => _error = 'Couldn’t save that.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -930,10 +925,9 @@ class _UnitPanelState extends State<UnitPanel> {
     return KitFormSection(
       eyebrow: 'Where you are',
       count: 'Unit $unitNo',
-      lede: 'A unit is the stretch of material between one test and the next. '
-          'When you’ve had a test, start a new unit — sessions then treat '
-          'what came before as covered and bring in what’s next. Nothing here '
-          'happens on its own.',
+      lede: 'A unit is the material between one test and the next. After a '
+          'test, start a new unit, and sessions will treat everything before '
+          'it as covered. This never happens on its own.',
       children: [
         if (_error != null)
           Padding(
@@ -948,8 +942,8 @@ class _UnitPanelState extends State<UnitPanel> {
                 children: [
                   KitFormLede(
                     '${suggestion['title']} was on ${suggestion['on']}. If '
-                    'you’ve sat it, starting a new unit moves the program '
-                    'past that material.',
+                    'you’ve taken it, start a new unit to move on from that '
+                    'material.',
                     tight: true,
                   ),
                   Wrap(spacing: 8, runSpacing: 8, children: [
@@ -981,16 +975,15 @@ class _UnitPanelState extends State<UnitPanel> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   KitFormLede(
-                    'Everything available now becomes covered material, and '
-                    'unit ${unitNo + 1} starts from here. Nothing is deleted '
-                    'and nothing you’ve already learned is rescheduled — '
-                    'passages you’ve graded keep coming back exactly as they '
-                    'would have.',
+                    'Everything you have now becomes covered material, and '
+                    'unit ${unitNo + 1} starts here. Nothing is deleted or '
+                    'rescheduled, and passages you’ve graded keep coming back '
+                    'as before.',
                     tight: true,
                   ),
                   if (readings.isNotEmpty) ...[
                     const KitFineNote(
-                      'How far have you got in each reading? This is the one '
+                      'How far have you read in each one? This is the only '
                       'thing the program can’t work out for itself.',
                       top: 0,
                       bottom: 6,
@@ -1103,7 +1096,7 @@ class _SyllabusPanelState extends State<_SyllabusPanel> {
     } catch (_) {
       if (mounted) {
         setState(() =>
-            _error = 'That syllabus could not be read. Nothing was changed.');
+            _error = 'Couldn’t read that syllabus. Nothing changed.');
       }
     } finally {
       if (mounted) setState(() => _busy = null);
@@ -1120,7 +1113,7 @@ class _SyllabusPanelState extends State<_SyllabusPanel> {
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Could not detach the syllabus.');
+      if (mounted) setState(() => _error = 'Couldn’t detach the syllabus.');
     } finally {
       if (mounted) setState(() => _busy = null);
     }
@@ -1140,11 +1133,10 @@ class _SyllabusPanelState extends State<_SyllabusPanel> {
           ? null
           : '${_counted(syl.units.length, 'topic')} · '
               '${_counted(syl.assessments.length, 'assessment')}',
-      lede: 'A syllabus is optional, and it never paces anything: dates on a '
-          'syllabus drift, and only you know where the class actually is. '
-          'What it gives this program is the course’s own list of topics, '
-          'and a reminder after a test has passed — which you accept or '
-          'ignore.',
+      lede: 'A syllabus is optional. It doesn’t set the pace, because dates '
+          'slip and only you know where the class really is. It gives this '
+          'program the course’s list of topics, and a reminder after each '
+          'test that you can accept or ignore.',
       children: [
         if (_error != null)
           Padding(
@@ -1153,8 +1145,8 @@ class _SyllabusPanelState extends State<_SyllabusPanel> {
           ),
         if (_requested)
           const KitFineNote(
-            'The syllabus is being read — its plan will wait for you in For '
-            'your review. Nothing changes here until you apply it there.',
+            'NoteLetter is reading the syllabus. The plan will be in For your '
+            'review, and nothing changes until you apply it there.',
             top: 0,
             bottom: 14,
           ),
@@ -1179,7 +1171,7 @@ class _SyllabusPanelState extends State<_SyllabusPanel> {
                   title: (e['title'] as String?) ?? '',
                   plain: true,
                   subtitle: '$on · '
-                      '${kind == 'paper' ? 'a paper — no effect on units' : e['cumulative'] == true ? 'an exam, covering everything so far' : 'an exam'}'
+                      '${kind == 'paper' ? 'a paper (doesn’t affect units)' : e['cumulative'] == true ? 'an exam, covering everything so far' : 'an exam'}'
                       '${on.isNotEmpty && on.compareTo(today) < 0 && kind == 'exam' ? ' · already passed' : ''}',
                 );
               }(),
@@ -1196,9 +1188,9 @@ class _SyllabusPanelState extends State<_SyllabusPanel> {
             ],
           ),
           const KitFineNote(
-              'Detaching removes the topic list and the after-a-test '
-              'reminders. It changes nothing about what sessions serve you — '
-              'that follows the unit you’re in, not the syllabus.'),
+              'Detaching removes the topic list and the reminders after '
+              'tests. Your sessions don’t change, because they follow your '
+              'unit and not the syllabus.'),
         ],
         if (syl == null || _attaching)
           Padding(
@@ -1209,9 +1201,9 @@ class _SyllabusPanelState extends State<_SyllabusPanel> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const KitFormLede(
-                      'Pick the syllabus itself — upload it like any document '
-                      'first if it isn’t in your library yet. A program '
-                      'source can’t be its own syllabus.',
+                      'Pick the syllabus itself. If it isn’t in your library '
+                      'yet, upload it first. A program source can’t be its '
+                      'own syllabus.',
                       tight: true,
                     ),
                     KitSelect<String?>(

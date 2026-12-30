@@ -444,7 +444,7 @@ void main() {
         ..chunks = _new
         ..refuse = true;
       await show(tester, [_doc({'processed_at': 2000})]);
-      expect(find.text('This source could not be loaded.'), findsOneWidget);
+      expect(find.text('Couldn’t load this source.'), findsOneWidget);
       reads.refuse = false;
       await tester.tap(find.text('Try again'));
       await settle(tester);
@@ -459,7 +459,7 @@ void main() {
       reads.refuse = true;
       await reprocess(tester); // no row, so the page reads
       expect(text(tester), contains('My own words.'));
-      expect(find.textContaining('This source could not be loaded.'),
+      expect(find.textContaining('Couldn’t load this source.'),
           findsOneWidget);
     });
 
@@ -626,7 +626,7 @@ void main() {
       save.complete((200, {'ok': true}));
       await settle(tester);
       expect(find.text('Failed to save.'), findsNothing);
-      expect(find.text('This source could not be loaded.'), findsOneWidget);
+      expect(find.text('Couldn’t load this source.'), findsOneWidget);
     });
   });
 }

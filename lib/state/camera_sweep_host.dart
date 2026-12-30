@@ -113,7 +113,7 @@ class CameraSweepHost extends ChangeNotifier with WidgetsBindingObserver {
   /// A write to this device's store that did not land — turning it on or
   /// off, the mode, the reach, a pass-over, Start over. The control stays
   /// where the store is (screens/sources.md §Camera roll).
-  static const notSaved = 'This phone could not save that. Please try again.';
+  static const notSaved = 'Couldn’t save that on this phone. Please try again.';
 
   /// How long the library must be quiet before a change starts a pass.
   final Duration debounce;

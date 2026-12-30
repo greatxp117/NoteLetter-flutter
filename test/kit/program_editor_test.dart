@@ -219,7 +219,7 @@ void main() {
     expect(find.text('What each source is'), findsOneWidget);
     expect(find.text('Where you are'), findsOneWidget);
     expect(find.text('Syllabus'), findsOneWidget);
-    expect(find.text('Your notes — always available'), findsOneWidget);
+    expect(find.text('Your notes, always available'), findsOneWidget);
     expect(find.text('Not answered yet'), findsOneWidget);
     expect(find.textContaining('One source still needs an answer'),
         findsOneWidget);
@@ -262,7 +262,7 @@ void main() {
     // With no syllabus yet the picker stays (web `!syl || attaching`); its
     // choice is spent, and the note says where the plan will wait.
     expect(find.text('Choose a document…'), findsOneWidget);
-    expect(find.textContaining('its plan will wait for you in For your review'),
+    expect(find.textContaining('The plan will be in For your review'),
         findsOneWidget);
   });
 

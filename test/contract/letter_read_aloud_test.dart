@@ -236,7 +236,7 @@ void main() {
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(milliseconds: 10));
       }
-      expect(find.text('This recording could not be loaded.'), findsOneWidget);
+      expect(find.text('Couldn’t load this recording.'), findsOneWidget);
     });
   });
 

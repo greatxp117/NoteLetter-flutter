@@ -61,7 +61,7 @@ void main() {
   testWidgets('a failed read is a failure, not a deleted shelf', (tester) async {
     await _open(tester, 'Missing or insufficient permissions.');
     expect(find.byType(KitFailureBlock), findsOneWidget);
-    expect(find.text('This shelf could not be read.'), findsOneWidget);
+    expect(find.text('Couldn’t load this shelf.'), findsOneWidget);
     expect(find.text('Shelf Not Found'), findsNothing);
     expect(find.text('This shelf may have been deleted.'), findsNothing);
     // Direction D: the frame's title is *Shelf*, as its folio is, over the

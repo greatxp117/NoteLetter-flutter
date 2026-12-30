@@ -274,7 +274,7 @@ class _ProcessingRowState extends State<ProcessingRow> {
     } on ApiException catch (e) {
       err = e.message;
     } catch (_) {
-      err = 'That request could not be completed.';
+      err = 'That request couldn’t be completed.';
     }
     if (!mounted) return;
     setState(() {
@@ -811,9 +811,8 @@ Future<void> confirmCancel(BuildContext context, Document doc) async {
   final done = await KitConfirm.show(
     context,
     title: 'Stop processing “${_nameOf(doc)}”?',
-    body: 'This deletes the document; nothing indexed so far is kept. '
-        'Your original file is not affected — you can add it again any '
-        'time.',
+    body: 'This deletes the document and anything indexed so far. Your original '
+        'file isn’t affected, and you can add it again any time.',
     confirmLabel: 'Stop & remove',
     cancelLabel: 'Keep processing',
     onConfirm: () => activity.cancelDocument(doc.id),
@@ -828,9 +827,9 @@ Future<void> confirmRemove(BuildContext context, Document doc) async {
   final done = await KitConfirm.show(
     context,
     title: 'Remove “${_nameOf(doc)}”?',
-    body: 'This removes the document and any passages indexed from it '
-        'from your library and future letters. The original file on your '
-        'device or cloud service is untouched.',
+    body: 'This removes the document and its passages from your library and '
+        'future letters. The original on your device or cloud service isn’t '
+        'touched.',
     confirmLabel: 'Remove',
     cancelLabel: 'Keep it',
     onConfirm: () => activity.deleteDocument(doc.id),
@@ -842,14 +841,14 @@ Future<void> confirmRemove(BuildContext context, Document doc) async {
 /// The confirm's lead sentences, verbatim from the reference (web 71987f6;
 /// Add anyway's, 5.50.0, web `useDocActions`).
 const sourceCopyLead =
-    'This picture will be read as a source of its own, beside the one '
-    'already in your library.';
+    'This picture will be read as a separate source, next to the one already '
+    'in your library.';
 const sourceRetryLead =
-    'This source will be processed again from its original, and any '
-    'passages it has are replaced with a fresh extraction.';
+    'This source will be read again from its original. Any passages it has '
+    'will be replaced.';
 const sourceForceLead =
-    'This source will be read again as text, and any passages it has are '
-    'replaced with a fresh extraction.';
+    'This source will be read again as text. Any passages it has will be '
+    'replaced.';
 
 /// **The Sources row's primary**, in one place, so every surface that offers
 /// it offers THE same action (activity.md §Where a row leads, ruled

@@ -160,7 +160,8 @@ class _SourceFreshnessState extends State<SourceFreshness> {
     if (f['missing_at_provider'] == true) {
       // `.proc-note` — a remark about the document, `--fg-subtle`.
       return KitProcNote(
-        'The original file is no longer at $provider — this imported copy is the surviving record.',
+        'The original file is no longer in $provider. This imported copy is '
+        'the only one left.',
         padding: EdgeInsets.only(top: widget.top),
       );
     }
@@ -184,7 +185,8 @@ class _SourceFreshnessState extends State<SourceFreshness> {
         Expanded(
           child: _queued
               ? Text(
-                  'Update queued — this source is being re-imported from $provider. Its content will refresh when processing finishes.',
+                  'Update queued. NoteLetter is importing this source from '
+                  '$provider again, and the text will refresh when it’s done.',
                   style: words)
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

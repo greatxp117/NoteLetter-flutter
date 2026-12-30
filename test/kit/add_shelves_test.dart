@@ -183,7 +183,7 @@ void main() {
       final label = tester.getTopLeft(find.text('Shelves'));
       final row = tester.getTopLeft(find.byType(KitShelfChipEditor));
       final said = tester.getTopLeft(find.text(
-          'Optional. NoteLetter still adds its own as it reads.'));
+          'Optional. NoteLetter adds others as it reads.'));
       expect(label.dy, lessThan(row.dy), reason: 'the label sits above the row');
       expect(row.dy, lessThan(said.dy));
       expect(find.text('Shelf'), findsOneWidget, reason: 'the add control');
@@ -299,7 +299,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       expect(chosen.ids.length, 10);
 
-      expect(find.text('Ten is the most one add can carry.'), findsOneWidget);
+      expect(find.text('You can choose up to ten.'), findsOneWidget);
       expect(find.text(KitAddShelves.sentence), findsNothing);
       await tester.tap(find.bySemanticsLabel('Add a shelf'), warnIfMissed: false);
       await tester.pump();

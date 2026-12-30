@@ -125,7 +125,7 @@ void main() {
       expect(deliveryNote(state: 'bounced', detail: '550 no such user'),
           '550 no such user');
       expect(deliveryNote(state: 'dropped'),
-          'The receiving mail server refused this message.');
+          'The receiving mail server refused this email.');
     });
   });
 

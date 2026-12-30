@@ -145,7 +145,7 @@ class CloudImportActivity extends StatelessWidget {
 /// A job list that could not be read, in web's words (F-186;
 /// CloudImportPanel.jsx): the sentence, then the SDK's detail after the dash.
 String importStatusUnread(String detail) =>
-    'Import status could not be read — $detail';
+    'Couldn’t load your imports: $detail';
 
 /// The progress summary (`screens/sources.md` §Cloud import): "{N} of {M}
 /// imported" where M is the rows on screen — **never a determinate
@@ -159,7 +159,7 @@ String? cloudProgressSummary(CloudNotifier cloud, List<ImportJob> visible,
   if (visible.isEmpty && (cloud.kickoff == null || !kickoffHere)) return null;
   final done = visible.where((j) => j.status == 'complete').length;
   return '$done of ${visible.length} imported'
-      '${kickoffHere && cloud.discovering ? ' so far — still discovering files' : ''}';
+      '${kickoffHere && cloud.discovering ? ' so far, and still finding files' : ''}';
 }
 
 /// `.proc-list` of import job cards: 12 under its header, 10 apart.
@@ -496,7 +496,7 @@ class _ImportJobRowState extends State<ImportJobRow> {
         j.isDuplicate
             ? 'Already imported'
             : j.isDismissed
-                ? 'Dismissed — not imported'
+                ? 'Dismissed, not imported'
                 : 'Skipped',
         KitProcTone.wait
       );

@@ -89,7 +89,7 @@ void main() {
     final head = find.text('In your library');
     expect(head, findsOneWidget);
     expect(find.text('1 indexed · 2 total'), findsOneWidget);
-    final sub = find.text('added — indexing continues in the background');
+    final sub = find.text('added, and now indexing in the background');
     expect(sub, findsOneWidget);
     expect(tester.getTopLeft(head).dy < tester.getTopLeft(sub).dy, isTrue,
         reason: 'the count stands over the uploads it counts');
@@ -97,7 +97,7 @@ void main() {
     expect(find.text('Queued for processing'), findsNothing);
     expect(find.byTooltip('Remove'), findsNothing,
         reason: 'web\'s onboarding row has no remove');
-    final note = find.textContaining('Indexing runs in the background');
+    final note = find.textContaining('This runs in the background');
     expect(tester.getTopLeft(sub).dy < tester.getTopLeft(note).dy, isTrue);
   });
 }

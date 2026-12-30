@@ -106,7 +106,7 @@ void main() {
     expect(find.text('Generate audio'), findsNothing);
     expect(find.text('No narration yet.'), findsNothing);
     expect(engine.loaded, isEmpty, reason: 'nothing loads until Play');
-    expect(find.text('This recording could not be loaded.'), findsNothing);
+    expect(find.text('Couldn’t load this recording.'), findsNothing);
 
     await tester.tap(play());
     await settle(tester);
@@ -114,13 +114,13 @@ void main() {
     expect(api.sent, ['fn_generate_audio'],
         reason: 'the narration\'s endpoint, asked again once (§45 rule 2)');
     // …and a source that cannot be loaded says so in the player.
-    expect(find.text('This recording could not be loaded.'), findsOneWidget);
+    expect(find.text('Couldn’t load this recording.'), findsOneWidget);
   });
 
   testWidgets('with no narration, generation is still offered', (tester) async {
     await pump(tester, doc({}));
     expect(find.text('Generate audio'), findsOneWidget);
-    expect(find.text('This recording could not be loaded.'), findsNothing);
+    expect(find.text('Couldn’t load this recording.'), findsNothing);
   });
 
   // F-184 (reader.md §Listen: "never offer TTS for a document that has its own
@@ -187,7 +187,7 @@ void main() {
     await pump(tester, doc({'type': 'audio'}));
     await tester.tap(play());
     await settle(tester);
-    expect(find.text('This recording could not be loaded.'), findsOneWidget);
+    expect(find.text('Couldn’t load this recording.'), findsOneWidget);
     expect(find.text('Generate audio'), findsNothing);
     expect(engine.loaded, isEmpty);
   });
@@ -198,12 +198,9 @@ void main() {
   // design (web ListenPanel read "Listen · 3:12 narration" over "Hear the
   // source read aloud" for the reader's own recording, and F-184 mirrored it).
   group('whose audio it is', () {
-    const recording = 'The recording itself, at your pace. The transcript '
-        'follows along — tap any line to jump there.';
-    const episode = 'The original episode, at your pace. The transcript '
-        'follows along — tap any line to jump there.';
-    const narration = 'Hear the source read aloud, at your pace. The '
-        'transcript follows along — tap any line to jump there.';
+    const recording = 'The original recording. Tap any line of the transcript to jump to it.';
+    const episode = 'The original episode. Tap any line of the transcript to jump to it.';
+    const narration = 'Listen to the source read aloud. Tap any line of the transcript to jump to it.';
 
     for (final type in ['audio', 'video']) {
       testWidgets('an uploaded $type: the recording itself, never narration',

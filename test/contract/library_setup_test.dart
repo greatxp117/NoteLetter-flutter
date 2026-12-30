@@ -115,7 +115,7 @@ void main() {
         settings: const NewsletterSettings(enabled: false),
       );
       expect(find.text('2 of 5 set up'), findsOneWidget);
-      expect(find.text('File a volume onto a shelf'), findsOneWidget);
+      expect(find.text('Put something on a shelf'), findsOneWidget);
       expect(find.text('Set up your daily letter'), findsOneWidget);
     });
 

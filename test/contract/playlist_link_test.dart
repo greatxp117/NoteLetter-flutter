@@ -110,8 +110,7 @@ void main() {
             'failed': ['c'],
             'notStarted': 4,
           })),
-          'Added 2 videos from this playlist. One could not be started — '
-          'retry it from your library. The 4 after it were not added.');
+          'Added 2 videos from this playlist. One couldn’t be started. Retry it from your library. The 4 after it weren’t added.');
       expect(
           playlistAdded(_answerOf({
             'docIds': ['a'],
@@ -119,13 +118,12 @@ void main() {
             'failed': ['b'],
             'notStarted': 1,
           })),
-          'Added 1 video from this playlist. One could not be started — '
-          'retry it from your library. The 1 after it was not added.');
+          'Added 1 video from this playlist. One couldn’t be started. Retry it from your library. The 1 after it wasn’t added.');
     });
 
     test('groups thousands as the reference’s toLocaleString does', () {
       expect(playlistAdded(_answerOf({'enqueued': 1200, 'notStarted': 1500})),
-          'Added 1,200 videos from this playlist. The 1,500 after it were not added.');
+          'Added 1,200 videos from this playlist. The 1,500 after it weren’t added.');
     });
 
     // 5.2.0 (ADR-160): a playlist cut at the server's cap says where, LAST,
@@ -145,10 +143,9 @@ void main() {
       final said = playlistAdded(capped)!;
       expect(said, startsWith('Added ${capped['enqueued']} videos'));
       expect(said,
-          endsWith('The playlist has more than 100 videos; only the first 100 '
-              'were read.'));
+          endsWith('The playlist has more than 100 videos, so only the first 100 were read.'));
       expect(playlistAdded({...capped, 'cap': 250}),
-          endsWith('more than 250 videos; only the first 250 were read.'),
+          endsWith('more than 250 videos, so only the first 250 were read.'),
           reason: 'the cap is the answer\'s, never a constant');
       expect(playlistAdded(captured('ingest:youtube-playlist')),
           isNot(contains('only the first')),
@@ -187,7 +184,7 @@ void main() {
       await _paste(tester, _playlist);
       await tester.pump();
       // web's onboarding row (steps.jsx `.ob-usub`, F-190).
-      expect(find.text('YouTube playlist — uploading…'), findsOneWidget);
+      expect(find.text('YouTube playlist: uploading…'), findsOneWidget);
       expect(
           find.byWidgetPredicate(
               (w) => w is KitCoverLead && w.type == 'youtube'),
@@ -217,7 +214,7 @@ void main() {
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(milliseconds: 10));
       }
-      expect(find.text('added — indexing continues in the background'),
+      expect(find.text('added, and now indexing in the background'),
           findsOneWidget);
       expect(find.textContaining('from this playlist'), findsNothing);
       expect(adapter.sent.single['type'], 'youtube');

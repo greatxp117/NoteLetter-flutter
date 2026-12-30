@@ -238,7 +238,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(find.byType(KitFailureBlock), findsOneWidget);
-      expect(find.text('Shelves could not be suggested.'), findsOneWidget);
+      expect(find.text('Couldn’t suggest any shelves.'), findsOneWidget);
       expect(find.textContaining('no shelves to suggest'), findsNothing);
     });
   });

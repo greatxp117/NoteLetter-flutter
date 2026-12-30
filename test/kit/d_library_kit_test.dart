@@ -199,12 +199,10 @@ void main() {
     test('the standfirst, in each of its cases', () {
       expect(
           librarySentence(volumes: 0, passages: 0, unread: 0, incoming: 0),
-          'Nothing here yet. Add a file, paste a link, or connect a service, '
-          'and each source is read and indexed as it arrives.');
+          'Nothing here yet. Add a file, paste a link, or connect a service, and NoteLetter will read it and add it here.');
       expect(
           librarySentence(volumes: 0, passages: 0, unread: 0, incoming: 2),
-          'Two volumes are being read now. Each joins the catalog as soon as '
-          'its passages are indexed.');
+          'Two volumes are being read now. Each one joins the catalog once its passages are indexed.');
       expect(
           librarySentence(volumes: 7, passages: 15, unread: 6, incoming: 2),
           '15 passages from seven volumes, indexed and searchable. Six are '
@@ -537,8 +535,7 @@ void main() {
             KitDropCard(
               icon: Icons.upload,
               title: 'Drop files to begin',
-              sub: 'or tap to browse — PDF, EPUB, Word, slides, Markdown, '
-                  'images, audio, video',
+              sub: 'or tap to browse: PDF, EPUB, Word, slides, Markdown, images, audio, video',
               onTap: () {},
             ),
             KitLibLinkField(

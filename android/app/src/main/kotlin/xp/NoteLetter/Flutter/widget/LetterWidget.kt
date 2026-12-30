@@ -308,9 +308,9 @@ class LetterWidget : AppWidgetProvider() {
             when (state) {
                 is State.SignedOut -> message("NoteLetter", "Sign in to see your letter.", null, false)
                 is State.Refused -> message("NoteLetter", "Open the app on the emulator to see your letter.", null, false)
-                is State.Unread -> message("The letter", "Your letters could not be read", null, true)
+                is State.Unread -> message("The letter", "Couldn’t load your letters", null, true)
                 is State.None -> message("The letter", "No letter yet",
-                    "It draws from what’s in your library so far.", true)
+                    "It uses what’s in your library so far.", true)
                 is State.Letter -> {
                     val l = state.letter
                     val no = if (l.isNull("no")) null else l.optInt("no")

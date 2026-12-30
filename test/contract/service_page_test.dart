@@ -168,7 +168,7 @@ void main() {
   });
 
   group('the page stands only for a connected service', () {
-    testWidgets('opens the Library when the service is not connected',
+    testWidgets('opens the Library when the service isn\'t connected',
         (tester) async {
       final router = await pumpServicePage(tester, SourcesStubService(),
           provider: 'notion', cloud: _Read(const []));
@@ -189,9 +189,9 @@ void main() {
         (tester) async {
       final router = await pumpServicePage(tester, SourcesStubService(),
           provider: 'notion',
-          cloud: UnreadCloud('The request did not complete.'));
+          cloud: UnreadCloud('The request didn’t go through.'));
       await tester.pump();
-      expect(find.text('Your connected accounts could not be read.'),
+      expect(find.text('Couldn’t load your connected accounts.'),
           findsOneWidget);
       expect(routerPath(router), '/sources/notion');
     });
@@ -214,9 +214,7 @@ void main() {
         'is where it is turned on', (tester) async {
       final router = await pumpServicePage(tester, SourcesStubService(),
           provider: 'notion', cloud: _Read());
-      expect(find.text('NoteLetter files what comes in from Notion on your '
-              'shelves as it reads it. Organizing the folders in Notion itself '
-              'is off.'),
+      expect(find.text('As NoteLetter reads what comes in from Notion, it files it on your shelves. Organizing the folders in Notion itself is off.'),
           findsOneWidget);
       final door = find.widgetWithText(KitSettingLink, 'Organization settings');
       await tester.ensureVisible(door);
@@ -610,7 +608,7 @@ void main() {
       expect(find.text('File types a sync brings in'), findsOneWidget);
       expect(
           find.textContaining(
-              'Files you pick with Browse files… come in either way.'),
+              'Files you pick with Browse files… always come in.'),
           findsOneWidget);
       expect(choices(tester), [
         ('PDF', true),
@@ -684,8 +682,7 @@ void main() {
           const CloudIntegration(
               provider: 'dropbox', tokenValid: true, includeTypes: []));
       expect(
-          find.text('Nothing is ticked, so a sync brings in nothing. Files you '
-              'pick with Browse files… still come in.'),
+          find.text('Nothing is ticked, so a sync won’t bring anything in. Files you pick with Browse files… still come in.'),
           findsOneWidget);
     });
   });

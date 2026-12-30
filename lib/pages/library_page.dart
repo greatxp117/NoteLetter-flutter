@@ -250,7 +250,7 @@ class _LibraryPageState extends State<LibraryPage> {
           id: 'review',
           n: null,
           line: 'set aside for your review',
-          sub: 'Could not be counted',
+          sub: 'Couldn’t be counted',
           onTap: () => go('/review'),
         ),
       if (incoming.isNotEmpty)
@@ -299,9 +299,9 @@ class _LibraryPageState extends State<LibraryPage> {
       ),
     ].whereType<String>().join(' ');
     final stand = empty
-        ? 'Your library is empty for now. Bring in what you’ve read, and '
-              'NoteLetter makes it searchable and starts writing you a daily '
-              'letter from it.'
+        ? 'Your library is empty. Add something you’ve read, and NoteLetter '
+            'will make it searchable and start sending you a daily letter '
+            'from it.'
         : (standParts.isEmpty ? null : standParts);
 
     // The sheet leads with Home's contents — only the sections the page has.
@@ -580,7 +580,7 @@ class _SetupChecklist extends StatelessWidget {
         onTap: () => QuickAdd.show(context),
       ),
       'shelf': KitSetupStep(
-        'File a volume onto a shelf',
+        'Put something on a shelf',
         done: documents.any((d) => d.tagIds.isNotEmpty),
         onTap: () => go('/shelves'),
       ),

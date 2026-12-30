@@ -69,7 +69,7 @@ class ContentFormAction extends StatelessWidget {
         } on ApiException catch (e) {
           return e.message;
         } catch (_) {
-          return 'Could not update this source.';
+          return 'Couldn’t update this source.';
         }
       },
     );
@@ -84,12 +84,11 @@ class ContentFormAction extends StatelessWidget {
   }) =>
       SupersessionConfirm.lines(
         lead: isRecipe
-            ? 'This source will be re-read from the original and its passages '
-                'replaced with the full text.'
-            : 'This source will be re-read and its passages replaced with just '
-                'the recipe — ingredients, steps and pictures. The full '
-                'original text is kept, and stays available in the Original '
-                'panel.',
+            ? 'This source will be read again from the original, and its '
+                'passages replaced with the full text.'
+            : 'This source will be read again and cut down to the recipe: '
+                'ingredients, steps, and pictures. The full original text is '
+                'kept in the Original panel.',
         edited: edited,
         inStudy: inStudy,
       );

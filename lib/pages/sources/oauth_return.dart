@@ -187,15 +187,16 @@ NoticeCopy noticeCopy(
     case ReturnView.denied:
       return (
         title: 'Nothing Was Shared',
-        stand: 'You declined access${name != null ? ' in the $name window' : ''}, '
-            'so nothing came across. Your library is exactly as you left it.',
+        stand: 'You declined '
+            'access${name != null ? ' in the $name window' : ''}, so nothing '
+            'was connected. Your library hasn’t changed.',
         log: 'error: ${reason == null || reason.isEmpty ? 'access_denied' : reason}',
         body: notion
-            ? 'NoteLetter asks for read access to the pages you pick, and '
-                'nothing else. If you’d rather not connect Notion, you can '
-                'always drop files in by hand.'
-            : 'NoteLetter asks $n for read access, and nothing else. If you’d '
-                'rather not connect $n, you can always drop files in by hand.',
+            ? 'NoteLetter only asks to read the pages you pick. If you’d '
+                'rather not connect Notion, you can always upload files '
+                'yourself.'
+            : 'NoteLetter only asks $n for read access. If you’d rather not '
+                'connect $n, you can always upload files yourself.',
         primary: name != null ? 'Try $name again' : null,
         secondary: 'Add files instead',
         toAdd: true,
@@ -203,11 +204,11 @@ NoticeCopy noticeCopy(
     case ReturnView.expired:
       return (
         title: 'The Link Expired',
-        stand: 'That authorization sat open longer than ten minutes, so the '
-            'link is no longer good. Nothing was connected.',
+        stand: 'That sign-in page was open for more than ten minutes, so the '
+            'link expired. Nothing was connected.',
         log: 'error: invalid_state',
-        body: 'This is a security measure, not a fault on your side. Starting '
-            'again takes a few seconds.',
+        body: 'This is a security measure. You didn’t do anything wrong, and '
+            'starting again takes a few seconds.',
         primary: name != null ? 'Start again' : null,
         secondary: 'Back to library',
         toAdd: false,
@@ -216,22 +217,22 @@ NoticeCopy noticeCopy(
       final k = integration?.folderIds.length ?? 0;
       return (
         title: 'Already Connected',
-        stand: 'This $n account was connected already. Your sign-in was '
+        stand: 'This $n account was already connected. Your sign-in was '
             'refreshed, and nothing else changed.',
         log: integration == null
             ? null
             : '${k > 0 ? kitCounted(k, 'sync $folder', 'sync $folders') : 'no sync $folders'}'
                 ' · auto-sync ${integration.autoSyncEnabled ? 'on' : 'off'}',
-        body: 'You can choose more of what $n offers, or change which $folders '
-            'stay in sync from the Library.',
-        primary: 'Choose what comes across',
+        body: 'You can add more from $n, or change which $folders stay in sync, '
+            'from the Library.',
+        primary: 'Choose what to bring in',
         secondary: 'Back to library',
         toAdd: false,
       );
     case ReturnView.pickedRefused:
       return (
         title: 'Not Brought In',
-        stand: '$n is connected, but the files you picked were not brought in.',
+        stand: '$n is connected, but the files you picked didn’t come in.',
         log: null,
         body: null,
         primary: 'Add files',
@@ -241,10 +242,9 @@ NoticeCopy noticeCopy(
     case ReturnView.pickedEmpty:
       return (
         title: 'Nothing Picked',
-        stand: '$n is connected, but no files came back from its picker.',
+        stand: '$n is connected, but its picker didn’t send back any files.',
         log: '0 files picked',
-        body: 'Use Add files to open $n’s picker again. The connection stays '
-            'live in the meantime.',
+        body: 'Use Add files to open $n’s picker again. You’re still connected.',
         primary: 'Add files',
         secondary: 'Back to library',
         toAdd: false,
@@ -269,7 +269,7 @@ NoticeCopy noticeCopy(
         title: 'Not Connected',
         stand: connectReasonCopy(provider, reason),
         log: 'error: ${reason == null || reason.isEmpty ? 'unknown' : reason}',
-        body: 'Nothing was stored, and your library is exactly as you left it.',
+        body: 'Nothing was saved, and your library hasn’t changed.',
         primary: name != null ? 'Try $name again' : null,
         secondary: 'Back to library',
         toAdd: false,
@@ -324,9 +324,9 @@ List<String> capLines(
   final many = provider == 'notion' ? 'databases' : 'folders';
   return [
     if (nd >= kMaxImportFolders && folders.length > nd)
-      'The first $kMaxImportFolders $many are ticked — one import takes '
-          '$kMaxImportFolders at a time. Bring these in, then choose the rest '
-          'from the Library.',
+      'The first $kMaxImportFolders $many are ticked, because one import '
+      'takes $kMaxImportFolders at a time. Bring these in, then choose the '
+      'rest from the Library.',
   ];
 }
 
@@ -421,17 +421,17 @@ class _OAuthReturnPageState extends State<OAuthReturnPage> {
           folio: connectedFolio,
           title: 'Nothing to Bring In',
           stand: notion
-              ? 'Notion is connected, but it shared no pages or databases '
-                  'NoteLetter can list.'
-              : '$name is connected, but it shared nothing NoteLetter can '
-                  'list — no files or folders came across.',
+              ? 'Notion is connected, but it didn’t share any pages or '
+                  'databases.'
+              : '$name is connected, but it didn’t share any files or '
+                  'folders.',
           child: _NoticeColumn(
             body: notion
-                ? 'Share a page with writing in it from the Notion permission '
-                    'screen and connect again. The connection stays live in '
-                    'the meantime.'
-                : 'Add files to your $name, then browse it from the Library. '
-                    'The connection stays live in the meantime.',
+                ? 'From Notion’s permission screen, share a page with some '
+                    'writing in it, then connect again. You’re still '
+                    'connected.'
+                : 'Add files to your $name, then browse it from the '
+                    'Library. You’re still connected.',
             log: '0 items listed',
             primary: notion ? 'Choose different pages' : null,
             onPrimary: notion ? _again(provider) : null,
@@ -460,8 +460,8 @@ class _OAuthReturnPageState extends State<OAuthReturnPage> {
           child: _NoticeColumn(
             failure: _view == ReturnView.refused
                 ? KitFailureBlock(
-                    sentence: 'The connection was not finished.',
-                    detail: ret.refusal ?? 'The request did not complete.',
+                    sentence: 'The connection didn’t finish.',
+                    detail: ret.refusal ?? 'The request didn’t go through.',
                     requestId: ret.refusalRequestId,
                   )
                 // The claim's own sentence, verbatim (§14): the plan, a cap,
@@ -469,9 +469,9 @@ class _OAuthReturnPageState extends State<OAuthReturnPage> {
                 // queued (ADR-275).
                 : _view == ReturnView.pickedRefused
                     ? KitFailureBlock(
-                        sentence: 'The picked files were not brought in.',
+                        sentence: 'The files you picked didn’t come in.',
                         detail: pickedClaim(ret.answer)?.importError ??
-                            'The request did not complete.',
+                            'The request didn’t go through.',
                       )
                     : null,
             body: copy.body,
@@ -1119,7 +1119,7 @@ class _ManifestState extends State<_Manifest> {
                   noun: widget.provider == 'notion' ? 'pages' : 'files',
                   folderNoun: widget.provider == 'notion' ? 'database' : 'folder') +
               (res.syncRefusal != null
-                  ? ' Keep in sync was not turned on — ${res.syncRefusal}'
+                  ? ' Keep in sync didn’t turn on: ${res.syncRefusal}'
                   : '');
         } else {
           _err = res.error;
@@ -1132,7 +1132,7 @@ class _ManifestState extends State<_Manifest> {
         res.folders,
         res.files,
         res.syncRefusal != null
-            ? ' Keep in sync was not turned on — ${res.syncRefusal}'
+            ? ' Keep in sync didn’t turn on: ${res.syncRefusal}'
             : '');
   }
 
@@ -1214,9 +1214,9 @@ class _ManifestState extends State<_Manifest> {
         if (notion)
           Padding(
             padding: const EdgeInsets.only(bottom: 16),
-            child: guide('Notion passes along only the pages you ticked on '
-                'its permission screen — to bring more in, grant access in '
-                'Notion and return.'),
+            child: guide('Notion only shares the pages you ticked on its permission '
+                'screen. To bring in more, give access in Notion and come '
+                'back.'),
           ),
         if (_listErr != null)
           Padding(
@@ -1227,7 +1227,7 @@ class _ManifestState extends State<_Manifest> {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 KitFailureInline(
-                    'What $name offers could not be listed — $_listErr'),
+                    'Couldn’t list what’s in $name: $_listErr'),
                 // A later page that failed keeps its token: Try again
                 // continues from it, and keeps what the reader unticked.
                 KitHxLink('Try again',
@@ -1277,8 +1277,9 @@ class _ManifestState extends State<_Manifest> {
                   ? 6
                   : 22),
           child: guide('Read-only. NoteLetter reads the text of '
-              '${notion ? 'these pages' : 'these files'} and never writes '
-              'back to $name. Disconnect any time under Manage in the Library.'),
+              '${notion ? 'these pages' : 'these files'} and never changes '
+              'anything in $name. You can disconnect any time under Manage in '
+              'the Library.'),
         ),
       ],
     );
@@ -1304,7 +1305,7 @@ class _ManifestState extends State<_Manifest> {
           sub: folderSel > 0
               ? 'New files in ${folderSel == 1 ? 'this ${nouns[0]}' : 'these ${nouns[1]}'} '
                   'come in $cadence.'
-              : 'Only ${nouns[1]} stay in sync — tick one to keep it.',
+              : 'Only ${nouns[1]} can stay in sync. Tick one to keep it.',
           // Held until a folder is ticked: only folders stay in sync.
           onChanged: folderSel == 0 || _busy
               ? null
@@ -1318,10 +1319,10 @@ class _ManifestState extends State<_Manifest> {
             padding: const EdgeInsets.only(top: 18),
             child: Text(
               types.isNotEmpty
-                  ? 'From folders, NoteLetter takes these kinds: '
-                      '${_joinAnd(types)}. Change which in Sync settings.'
-                  : 'From folders, nothing is taken — no file type is ticked '
-                      'in Sync settings.',
+                  ? 'From folders, NoteLetter brings in ${_joinAnd(types)}. '
+                      'You can change this in Sync settings.'
+                  : 'No file types are ticked in Sync settings, so nothing '
+                      'will come in from folders.',
               style: KitText.small(context, color: t.fgSubtle, height: 17),
             ),
           ),
@@ -1364,7 +1365,7 @@ class _ManifestState extends State<_Manifest> {
           ),
         const SizedBox(height: 18),
         Text(
-          'Each document’s passages appear under Being cataloged as it is '
+          'You’ll see each document’s passages under Being cataloged as it’s '
           'read. You can leave this page.',
           style: KitText.said(context, fontSize: 12.5, height: 1.5, color: t.fgSubtle),
         ),
@@ -1374,8 +1375,8 @@ class _ManifestState extends State<_Manifest> {
     return KitDPage(
       folio: widget.folio,
       title: '$name, Connected',
-      stand: 'Read-only access, granted. Choose what belongs in your library '
-          '— nothing is copied until you say so.',
+      stand: 'You’ve given read-only access. Choose what to add to your library. '
+          'Nothing is copied until you do.',
       sheet: KitDSheet(
         label: 'Manifest',
         peek: KitLibPeek(
@@ -1471,7 +1472,7 @@ class _OfferCard extends StatelessWidget {
 
   String _meta() {
     if (item.isFolder) {
-      return notion ? 'Database' : 'Folder — and everything inside it';
+      return notion ? 'Database' : 'Folder and everything inside it';
     }
     final at = DateTime.tryParse(item.modifiedAt)?.toLocal();
     final bits = [

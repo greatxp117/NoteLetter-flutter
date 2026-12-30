@@ -124,8 +124,7 @@ void main() {
   test('the sentences: the lead, then each consequence or "could not check"',
       () {
     final lead = SupersessionConfirm.updateLead('google_drive');
-    expect(lead, 'This source will be updated from Google Drive. Passages that '
-        'changed there are replaced; the rest are kept as they are.');
+    expect(lead, 'This source will be updated from Google Drive. Passages that changed there are replaced, and the rest stay the same.');
     expect(SupersessionConfirm.updateStudy, isFalse);
     expect(
         SupersessionConfirm.lines(
@@ -141,11 +140,11 @@ void main() {
     final all = SupersessionConfirm.lines(
         lead: lead, edited: true, inStudy: true).join(' ');
     expect(all, contains('Your edits to these passages'));
-    expect(all, contains('its schedule for this source will restart'));
+    expect(all, contains('its schedule there will restart'));
     final unknown = SupersessionConfirm.lines(
         lead: lead, edited: null, inStudy: null).join(' ');
-    expect(unknown, contains('could not check whether these passages'));
-    expect(unknown, contains('could not check whether this source is in'));
+    expect(unknown, contains('couldn’t check whether you edited these passages'));
+    expect(unknown, contains('couldn’t check whether this source is in'));
   });
 
   testWidgets('the banner, nothing edited and no program: no confirm, queued',
@@ -246,7 +245,7 @@ void main() {
     await _pumpBanner(tester);
     await tester.tap(find.text('Update from source'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('could not check whether these passages'),
+    expect(find.textContaining('couldn’t check whether you edited these passages'),
         findsOneWidget);
     await tester.tap(find.text('Keep it as it is'));
     await tester.pumpAndSettle();

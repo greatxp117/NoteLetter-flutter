@@ -132,9 +132,9 @@ class _Step {
 const List<_Step> _steps = [
   _Step('welcome', 'Welcome', 'What this is'),
   _Step('sources', 'Bring in your reading', 'Upload & connect', number: '01'),
-  _Step('librarian', 'Teach your librarian', 'Set its mission', number: '02'),
+  _Step('librarian', 'Set your focus', 'What you’re reading for', number: '02'),
   // Suggest shelves as a step (ruled 2026-10-08, onboarding.md; F-89).
-  _Step('shelves', 'Choose your shelves', 'Where it is filed', number: '03'),
+  _Step('shelves', 'Choose your shelves', 'Where things go', number: '03'),
   _Step('letter', 'Tune your letter', 'When & how much', number: '04'),
   _Step('done', 'You’re set', 'Open your library'),
 ];
@@ -142,8 +142,8 @@ const List<_Step> _steps = [
 /// The rail's footer quote, one per step, cycled.
 const List<(String, String)> _quotes = [
   (
-    'Try to love the questions themselves, like locked rooms and like books '
-        'written in a very foreign tongue.',
+    'Try to love the questions themselves like locked rooms and like books '
+    'that are written in a very foreign tongue.',
     'Rilke · Letters to a Young Poet',
   ),
   (
@@ -152,8 +152,8 @@ const List<(String, String)> _quotes = [
     'Samuel Johnson · Boswell’s Life',
   ),
   (
-    'The universe (which others call the Library) is composed of an indefinite '
-        'number of hexagonal galleries.',
+    'The universe (which others call the Library) is composed of an '
+    'indefinite and perhaps infinite number of hexagonal galleries.',
     'Borges · The Library of Babel',
   ),
 ];
@@ -349,8 +349,8 @@ class _OnboardingWizardState extends State<OnboardingWizard> {
         _shelvesMade = true;
       } catch (e) {
         shelvesFailed =
-            'Your shelves could not be created: '
-            '${e is ApiException ? e.message : 'that request could not be completed.'}';
+            'Couldn’t create your shelves: '
+            '${e is ApiException ? e.message : 'that request couldn’t be completed.'}';
       }
     }
 
@@ -364,8 +364,8 @@ class _OnboardingWizardState extends State<OnboardingWizard> {
         _aiSaved = true;
       } catch (e) {
         aiFailed =
-            'Your AI choice could not be saved: '
-            '${e is ApiException ? e.message : 'that request could not be completed.'}';
+            'Couldn’t save your AI choice: '
+            '${e is ApiException ? e.message : 'that request couldn’t be completed.'}';
       }
     }
 
@@ -559,8 +559,7 @@ class _Rail extends StatelessWidget {
                   KitLabel('Setting up your library', color: t.chromeSubtle),
                   const SizedBox(height: 9),
                   Text(
-                    'Your library, distilled — a daily letter from what '
-                    'you’ve read.',
+                    'A daily letter from what you’ve read.',
                     style: KitText.title(context, role: SerifRole.heading, fontSize: 25, height: 1.18, color: t.chromeFg),
                   ),
                   const SizedBox(height: 30),

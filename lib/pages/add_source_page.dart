@@ -30,9 +30,9 @@ class AddSourcePage extends StatefulWidget {
   const AddSourcePage({super.key});
 
   /// The standfirst, verbatim from the reference.
-  static const stand = 'Upload anything you’ve read, paste a link, or connect '
-      'a service. NoteLetter parses the text, splits it into passages, and '
-      'embeds each one for search.';
+  static const stand = 'Upload something you’ve read, paste a link, or connect a service. '
+      'NoteLetter reads it, splits it into passages, and makes them '
+      'searchable.';
 
   @override
   State<AddSourcePage> createState() => _AddSourcePageState();

@@ -50,20 +50,18 @@ String lastSyncedLine(int? ms) {
   if (provider == 'notion') {
     return (
       label: 'What a sync brings in',
-      note: 'A sync looks through the databases you chose and brings in their '
-          'pages while this is ticked. Pages you pick with Browse pages… come '
-          'in either way.',
-      none: 'Nothing is ticked, so a sync brings in nothing. Pages you pick '
-          'with Browse pages… still come in.',
+      note: 'While this is ticked, a sync brings in pages from the databases '
+          'you chose. Pages you pick with Browse pages… always come in.',
+      none: 'Nothing is ticked, so a sync won’t bring anything in. Pages you '
+          'pick with Browse pages… still come in.',
     );
   }
   final name = cloudProviders[provider]?.name ?? provider;
   return (
     label: 'File types a sync brings in',
-    note: 'A sync looks through your sync folders and brings in only the '
-        'ticked types. Every other file stays in $name, untouched. Files you '
-        'pick with Browse files… come in either way.',
-    none: 'Nothing is ticked, so a sync brings in nothing. Files you pick '
+    note: 'A sync brings in only the file types you tick. Everything else stays '
+        'in $name. Files you pick with Browse files… always come in.',
+    none: 'Nothing is ticked, so a sync won’t bring anything in. Files you pick '
         'with Browse files… still come in.',
   );
 }
@@ -362,8 +360,8 @@ class _SyncSettingsPanelState extends State<SyncSettingsPanel> {
                     // exactly like working.
                     if (inert)
                       const KitCloudNote(
-                        'Auto-sync is on but no folders are chosen — nothing '
-                        'will sync until you pick sync folders below.',
+                        'Auto-sync is on, but you haven’t chosen any folders. '
+                        'Nothing will sync until you pick some below.',
                         padding: EdgeInsets.only(top: 6),
                       ),
                     // sources.md §Sync settings panel (5.12.0, ADR-172).
@@ -397,10 +395,10 @@ class _SyncSettingsPanelState extends State<SyncSettingsPanel> {
                       ),
                     ),
                     KitCloudNote(
-                      'When a file changes in ${_providerLabel()}, its source '
-                      'here is updated once it has gone 30 minutes without an '
-                      'edit. Off: use Update from ${_providerLabel()} in the '
-                      'reader.',
+                      'When a file changes in ${_providerLabel()}, NoteLetter '
+                      'updates its source here once the file has gone 30 '
+                      'minutes without an edit. If this is off, use Update '
+                      'from ${_providerLabel()} in the reader.',
                       padding: const EdgeInsets.only(top: 6),
                     ),
 
@@ -587,7 +585,7 @@ class _SyncSettingsPanelState extends State<SyncSettingsPanel> {
                     // reviewed, so a rule on it would be a control that cannot
                     // fire.
                     _Label('Ask before importing',
-                        note: 'held for review, nothing downloaded'),
+                        note: 'held for review, not downloaded'),
                     for (final type in _types.where(i.includeTypes.contains))
                       _RuleRow(
                         type: type,

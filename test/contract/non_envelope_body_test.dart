@@ -69,7 +69,7 @@ class _TimeoutAdapter implements HttpClientAdapter {
 }
 
 String sentence(int status) =>
-    'The server did not answer as expected (HTTP $status).';
+    'The server didn’t respond as expected (HTTP $status).';
 
 void main() {
   setUp(() => ApiService.instance.tokenProvider = () async => 'test-token');

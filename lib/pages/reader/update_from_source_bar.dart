@@ -119,7 +119,8 @@ class _UpdateFromSourceBarState extends State<UpdateFromSourceBar> {
             children: [
               if (_queued)
                 ReaderNote(
-                  'Update queued — this source is being re-imported from $name. Its content will refresh when processing finishes.',
+                  'Update queued. NoteLetter is importing this source from '
+                  '$name again, and the text will refresh when it’s done.',
                 )
               else
                 KitPanelBar(

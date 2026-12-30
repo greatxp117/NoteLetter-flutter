@@ -50,7 +50,7 @@ struct ShelfForm: View {
                     }
                     labelled("What belongs here?") {
                         TextField(
-                            "Optional — a sentence helps NoteLetter recognize what to file here.",
+                            "Optional. A sentence helps NoteLetter know what to file here.",
                             text: Binding(
                                 get: { description },
                                 set: { description = String($0.prefix(Self.descriptionMax)) }
@@ -202,7 +202,7 @@ struct ShelfForm: View {
             let answer = try await APIClient.call("fn_create_tag", method: .post, body: body)
             guard let id = answer["tagId"] as? String, !id.isEmpty else {
                 // A 2xx with no id is not a shelf that can go on anything.
-                error = "The shelf was not created."
+                error = "The shelf wasn’t created."
                 return
             }
             onCreated(Shelf(

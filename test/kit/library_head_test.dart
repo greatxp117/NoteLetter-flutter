@@ -32,7 +32,7 @@ Future<void> _loadFonts() async {
 const _steps = [
   KitSetupStep('Create your account', done: true),
   KitSetupStep('Add your first source', done: true),
-  KitSetupStep('File a volume onto a shelf', done: true),
+  KitSetupStep('Put something on a shelf', done: true),
   KitSetupStep('Set up your daily letter', done: true),
   KitSetupStep('Ask your library a question', done: false),
 ];
@@ -120,8 +120,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('1 of 2'), findsOneWidget);
     expect(
-        find.text('Your library is already underway — the account was the '
-            'first step.'),
+        find.text('You’ve already done the first step by creating your account.'),
         findsOneWidget);
   });
 }

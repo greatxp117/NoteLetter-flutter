@@ -230,15 +230,15 @@ class _AuthModalState extends State<AuthModal> {
               _Tabs(mode: _mode, onChanged: _setMode),
               const SizedBox(height: 26),
               Text(
-                _signup ? 'Begin your subscription.' : 'Welcome back, reader.',
+                _signup ? 'Create your account.' : 'Welcome back.',
                 style: type.title,
               ),
               const SizedBox(height: 8),
               Text(
                 _signup
                     ? 'Set up your library and choose when your letter '
-                          'arrives. No card required.'
-                    : 'A letter is waiting in your library.',
+                        'arrives. No card needed.'
+                    : 'Sign in to get back to your library.',
                 style: type.sub,
               ),
               const SizedBox(height: 24),
@@ -431,7 +431,7 @@ class _Editorial extends StatelessWidget {
           Container(height: 1, color: t.rule),
           const SizedBox(height: 22),
           for (final line in const [
-            'A daily letter from your own archive.',
+            'A daily letter made from what you’ve saved.',
             'Answers that quote your sources, word for word.',
             'A library that’s private to you.',
           ])

@@ -706,7 +706,7 @@ class CameraSweepService extends ChangeNotifier {
   /// over, a reinstall): the control is not drawn there, so this is only
   /// ever a race with one of those.
   static const notHeldSentence =
-      'This phone no longer holds that photo, so it cannot add it.';
+      'That photo is no longer on this phone, so it can’t be added.';
 
   // ── Ingest ─────────────────────────────────────────────────────────────────
 
@@ -1100,15 +1100,15 @@ class CameraSweepService extends ChangeNotifier {
   /// retry, because there is one: a failure leaves the photo `waiting`.
   static String uploadFailureSentence({String? transportError, required int statusCode}) {
     if (transportError != null) {
-      return 'A photo could not be uploaded — $transportError '
-          'The next look tries again.';
+      return 'A photo couldn’t be uploaded. $transportError It will try again '
+          'next time.';
     }
     if (statusCode == 403) {
-      return 'A photo’s upload link expired before the transfer finished. '
-          'The next look starts it again.';
+      return 'The upload link for a photo expired before it finished. It will '
+          'try again next time.';
     }
-    return 'A photo could not be uploaded (HTTP $statusCode). '
-        'The next look tries again.';
+    return 'A photo couldn’t be uploaded (HTTP $statusCode). It will try again '
+        'next time.';
   }
 }
 
@@ -1214,14 +1214,14 @@ class CaptureSession {
     if (docId is! String || duplicate is! bool) throw const DedupeUnsupported();
     final url = r['uploadUrl'];
     if (url != null && url is! String) {
-      throw const FormatException('The capture session’s upload link could not be read.');
+      throw const FormatException('Couldn’t read the upload link.');
     }
     if (!duplicate && url == null && !precheck) {
       throw const FormatException('The capture session came back without an upload link.');
     }
     final of = r['duplicateOf'];
     if (of != null && (of is! String || of.isEmpty)) {
-      throw const FormatException('The capture session named an original that could not be read.');
+      throw const FormatException('The server named a photo that couldn’t be read.');
     }
     final status = r['status'];
     return CaptureSession(

@@ -65,7 +65,7 @@ class DeleteSourceAction extends StatelessWidget {
         } on ApiException catch (e) {
           return e.message;
         } catch (_) {
-          return 'That request could not be completed.';
+          return 'That request couldn’t be completed.';
         }
       },
     );

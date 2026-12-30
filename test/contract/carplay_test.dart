@@ -242,14 +242,14 @@ void main() {
     session.become('u3');
     await settle();
     await ready();
-    expect(message(), 'Your letters could not be read.');
+    expect(message(), 'Couldn’t load your letters.');
   });
 
   test('a letters read that is refused says so; one refused later keeps what '
       'was read', () async {
     reads.letters.addError(StateError('permission-denied'));
     await settle();
-    expect(message(), 'Your letters could not be read.');
+    expect(message(), 'Couldn’t load your letters.');
     await ready();
     expect(rows().length, 2);
     reads.letters.addError(StateError('unavailable'));
@@ -263,7 +263,7 @@ void main() {
     session.become('u4');
     await settle();
     await ready();
-    expect(message(), 'Your letters could not be read.');
+    expect(message(), 'Couldn’t load your letters.');
     reads.settings = NewsletterSettings.fromJson({'readAloud': true});
     await Future<void>.delayed(const Duration(milliseconds: 120));
     expect(told.last.containsKey('message'), isFalse);
@@ -314,9 +314,9 @@ void main() {
   test('a letter that cannot be played is said, never opened', () async {
     await ready();
     api.status = 502;
-    expect(await press('play', 'n2'), 'This letter could not be played.');
+    expect(await press('play', 'n2'), 'Couldn’t play this letter.');
     expect(np.item, isNull);
-    expect(await press('play', 'nobody'), 'This letter could not be played.');
+    expect(await press('play', 'nobody'), 'Couldn’t play this letter.');
   });
 
   test('a second press while the first is narrated wins', () async {
@@ -353,7 +353,7 @@ void main() {
     expect(SourceWeights.instance.chosen('rilke'), 'high');
 
     api.status = 500;
-    expect(await press('choose', 'low'), 'That could not be saved.');
+    expect(await press('choose', 'low'), 'Couldn’t save that.');
     await settle();
     expect(now()['choice'], 'high');
   });

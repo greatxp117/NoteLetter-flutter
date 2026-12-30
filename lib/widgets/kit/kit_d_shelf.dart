@@ -478,11 +478,11 @@ class KitShelfLetter extends StatelessWidget {
     final on = mode != 'muted';
     final sentence =
         (on
-            ? 'Passages from this shelf are eligible for your daily letter.'
+            ? 'Passages from this shelf can appear in your daily letter.'
             // A passage also on a shelf that is not muted is carried
             // (5.115.0, ADR-310): muting keeps out what is only about it.
-            : 'This shelf is muted — passages only on muted shelves stay '
-                'out of your letter.') +
+            : 'This shelf is muted. Passages that are only on muted shelves '
+                'stay out of your letter.') +
         (inheritedFrom != null ? ' ${labelOf(mode)} by $inheritedFrom.' : '');
     final weight = mode == 'lead' ? 'lead' : 'mixed';
     return Column(

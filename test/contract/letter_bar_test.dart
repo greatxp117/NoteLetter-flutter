@@ -279,7 +279,7 @@ void main() {
     );
     await tester.tap(find.text('Copy the letter'));
     await tester.pump();
-    final line = find.textContaining('The letter could not be copied — ');
+    final line = find.textContaining('Couldn’t copy the letter: ');
     expect(line, findsOneWidget);
     expect(
       find.ancestor(of: line, matching: find.byType(KitFailureInline)),
@@ -309,7 +309,7 @@ void main() {
     await tester.tap(find.byType(KitActionButton));
     await tester.pump();
     expect(asked, letterMailto(letter));
-    final line = find.textContaining('No mail app could be opened');
+    final line = find.textContaining('Couldn’t open a mail app');
     expect(line, findsOneWidget);
     expect(
       find.ancestor(of: line, matching: find.byType(KitSendLine)),

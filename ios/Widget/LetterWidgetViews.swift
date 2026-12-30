@@ -43,9 +43,9 @@ struct LetterWidgetView: View {
                 .redacted(reason: .placeholder)
         case .none:
             message(kicker: "The letter", head: "No letter yet",
-                    deck: "It draws from what’s in your library so far.", search: true)
+                    deck: "It uses what’s in your library so far.", search: true)
         case .unread:
-            message(kicker: "The letter", head: "Your letters could not be read",
+            message(kicker: "The letter", head: "Couldn’t load your letters",
                     deck: nil, search: true)
         case .signedOut:
             message(kicker: "NoteLetter", head: "Sign in to see your letter.", deck: nil, search: false)

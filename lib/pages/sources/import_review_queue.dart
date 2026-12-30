@@ -54,11 +54,11 @@ class ReviewOutcomeNotes extends StatelessWidget {
             Padding(
               padding: EdgeInsets.only(top: skipped > 0 ? 6 : 0),
               child: KitFailureInline(
-                'Could not start ${failed.join(', ')} — the import queue did '
-                'not accept ${failed.length == 1 ? 'it' : 'them'}. Retry from '
-                'the list below.'
-                '${rest > 0 ? ' $rest other ${rest == 1 ? 'file is' : 'files are'} '
-                    'still waiting for review — nothing was started for '
+                'Couldn’t start ${failed.join(', ')}, because the import '
+                'queue didn’t accept ${failed.length == 1 ? 'it' : 'them'}. '
+                'Retry from the list '
+                'below.${rest > 0 ? ' $rest other ${rest == 1 ? 'file is' : 'files are'} '
+                    'still waiting for review. Nothing was started for '
                     '${rest == 1 ? 'it' : 'them'}.' : ''}',
               ),
             ),
@@ -152,9 +152,9 @@ class _ImportReviewQueueState extends State<ImportReviewQueue> {
           ]),
         ),
         const KitCloudNote(
-          'Dismissing a file means it will not be offered again, even if it '
-          'changes at the provider. Import again on the dismissed row undoes '
-          'it.',
+          'If you dismiss a file, it won’t be offered again, even if it '
+          'changes. To undo that, use Import again on its row in your import '
+          'history.',
           padding: EdgeInsets.only(bottom: 8),
         ),
         if (_error != null) ...[
@@ -182,10 +182,9 @@ class _ImportReviewQueueState extends State<ImportReviewQueue> {
       context,
       title: 'Dismiss ${held.length} '
           '${held.length == 1 ? 'file' : 'files'}?',
-      body: 'They will not be offered again, even if they '
-          'change at the provider. Nothing is deleted where it '
-          'lives. You can undo this with Import again on the '
-          'dismissed row in your import history.',
+      body: 'These won’t be offered again, even if they change in the original '
+          'service. The originals aren’t deleted. To undo this, use Import '
+          'again in your import history.',
       confirmLabel: 'Dismiss them',
       cancelLabel: 'Keep waiting',
       onConfirm: () => context.read<CloudNotifier>().reviewJobs(
@@ -229,10 +228,10 @@ class _HeldRow extends StatelessWidget {
     final kind = key == null ? 'File' : _typeLabel(key);
     final size = fmtFileSize(job.fileSize);
     final head = size.isEmpty ? kind : '$kind · $size';
-    if (job.reviewReason == 'type') return '$head — you asked about every one';
+    if (job.reviewReason == 'type') return '$head (you asked to check every one)';
     final rule = key == null ? null : rules[key];
     return rule != null && !rule.isAlways && rule.overMb != null
-        ? '$head — over your ${rule.overMb} MB review size'
+        ? '$head (over your ${rule.overMb} MB review size)'
         : head;
   }
 

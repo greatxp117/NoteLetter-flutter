@@ -135,7 +135,7 @@ class _NotesPanelState extends State<NotesPanel> {
         : widget.shelves.where((s) => s.id == tagId).firstOrNull;
     return KitNotesPanel(
       entries: entries.isEmpty
-          ? [ReaderUi(context).note('No notes are filed here any more.')]
+          ? [ReaderUi(context).note('There are no notes here anymore.')]
           : [
               for (var i = 0; i < entries.length; i++)
                 _NoteEntry(
@@ -155,7 +155,7 @@ class _NotesPanelState extends State<NotesPanel> {
         shelves: widget.shelves,
         placeholder: shelf != null
             ? 'Write a note on ${shelf.title}…'
-            : 'Write a note — NoteLetter files it on the shelves it is about…',
+            : 'Write a note. NoteLetter files it on the shelves it’s about…',
         onSaved: (_) => widget.onChanged(),
       ),
     );
@@ -411,7 +411,7 @@ class _NoteEntryState extends State<_NoteEntry> {
                 land: null,
                 initialName: name,
                 createSubtitle:
-                    'This note goes on it as soon as it is created.',
+                    'This note will go on it once it’s created.',
                 onCreated: (id) {
                   final read = _on;
                   if (!read.contains(id)) _refile([...read, id]);

@@ -160,7 +160,7 @@ class _ScriptureDayViewState extends State<ScriptureDayView> {
       crumbStacks: true,
       folio: 'Readings · ${longDate(n.generatedAt)}',
       title: n.liturgicalDay?.title ?? 'Today',
-      stand: 'Everything on your shelves that answers this day, searched now.',
+      stand: 'Everything on your shelves that matches this day, as of now.',
       byline: cycle.isEmpty ? null : KitDayCycle(cycle),
       child: Align(
         alignment: Alignment.topLeft,
@@ -194,10 +194,10 @@ class _ScriptureDayViewState extends State<ScriptureDayView> {
                   padding: const EdgeInsets.only(
                       top: 10 - _LiveBanner.under, bottom: 11.5),
                   child: Text(
-                    'Your letter matched against the verse text '
-                    '${n.verseSource == 'user' ? 'from the bible on your shelves' : 'of ${n.verseEdition ?? 'a public-domain edition'}'}'
-                    '; this page searches by the citation, so the two '
-                    'counts are not measured the same way.',
+                    'Your letter matched passages against the verse '
+                    'text${n.verseSource == 'user' ? 'from the bible on your shelves' : 'of ${n.verseEdition ?? 'a public-domain edition'}'}. '
+                    'This page searches by citation, so the two counts may '
+                    'differ.',
                     style: KitText.count(context,
                         fontSize: 11.5, height: 17 / 11.5),
                   ),
@@ -297,8 +297,7 @@ class _LiveBanner extends StatelessWidget {
     if (failed) {
       return [
         const TextSpan(
-            text: 'Your library could not be searched just now. The letter '
-                'counted '),
+            text: 'Couldn’t search your library just now. The letter counted '),
         n(sentTotal),
         TextSpan(text: ' ${noun(sentTotal)} for this day when it was sent.'),
       ];
@@ -306,12 +305,12 @@ class _LiveBanner extends StatelessWidget {
     if (partial) {
       final subject = unanswered == 1 ? 'One reading' : '$unanswered readings';
       final verb = busy
-          ? (unanswered == 1 ? 'has not answered yet' : 'have not answered yet')
-          : 'could not be searched just now';
+          ? (unanswered == 1 ? 'hasn’t loaded yet' : 'haven’t loaded yet')
+          : 'couldn’t be searched just now';
       return [
         TextSpan(
-            text: '$subject $verb, so this count is incomplete: the readings '
-                'that did answer give '),
+            text: '$subject $verb, so this count isn’t complete. The readings '
+                'that did load give '),
         n(liveTotal),
         const TextSpan(text: '. Your letter counted '),
         n(sentTotal),
@@ -324,7 +323,7 @@ class _LiveBanner extends StatelessWidget {
         n(sentTotal),
         TextSpan(
             text: ' ${noun(sentTotal)} for this day when it was sent. Your '
-                'library now answers with '),
+                'library now has '),
         n(liveTotal),
         const TextSpan(text: '.'),
       ];
@@ -332,8 +331,8 @@ class _LiveBanner extends StatelessWidget {
     return [
       n(liveTotal),
       TextSpan(
-          text: ' ${noun(liveTotal ?? 0)} — the same number your letter '
-              'counted when it was sent.'),
+          text: ' ${noun(liveTotal ?? 0)}, the same number your letter counted '
+              'when it was sent.'),
     ];
   }
 }
@@ -382,13 +381,12 @@ class _ReadingSection extends StatelessWidget {
             count: _count(),
           ),
           if (!r.parsed)
-            const _DayLine('This citation could not be read, so nothing was '
-                'matched against it.'),
+            const _DayLine('Couldn’t read this citation, so nothing was matched to it.'),
           if (err != null)
             Padding(
               padding: const EdgeInsets.only(top: 14, bottom: 8),
               child: KitFailureBlock(
-                sentence: 'This reading could not be searched.',
+                sentence: 'Couldn’t search this reading.',
                 detail: err.message,
                 requestId: err.requestId,
                 onRetry: onRetry,
@@ -414,7 +412,7 @@ class _ReadingSection extends StatelessWidget {
             )
           else if (row != null && r.parsed)
             _DayLine(
-              'Nothing on your shelves answers this reading yet.',
+              'Nothing on your shelves matches this reading yet.',
               link: 'Add a source',
               onLink: onLibrary,
             ),

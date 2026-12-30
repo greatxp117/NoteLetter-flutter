@@ -25,8 +25,7 @@ import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 import 'package:flutter_app/widgets/shelves_read_scope.dart';
 
-const _denied = 'NoteLetter could not read this. Sign out and back in, or '
-    'contact support.';
+const _denied = 'NoteLetter couldn’t read this. Sign out and back in, or contact support.';
 
 /// The tags read as the test says it is: [failure] a refusal (§14.3's
 /// sentence, as TagsNotifier stores it).

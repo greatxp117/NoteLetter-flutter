@@ -253,7 +253,8 @@ class _SplitShelfSheetState extends State<SplitShelfSheet> {
       // A proposal with no parts is "this shelf already looks coherent",
       // not a failure — so there is nothing to confirm.
       return column([
-        Text(_rationale ?? 'This shelf already looks coherent — nothing to split.',
+        Text(_rationale ?? 'This shelf is already about one thing, so there’s nothing to '
+            'split.',
             style: _hint(context)),
         _actions([
           KitButton.ghost('Close', onPressed: () => Navigator.pop(context)),
@@ -285,10 +286,10 @@ class _SplitShelfSheetState extends State<SplitShelfSheet> {
       // parts, because that is what the reader is deciding about.
       Text(
         '$moving of $_documentCount '
-        '${_documentCount == 1 ? 'volume moves' : 'volumes move'}; '
-        '$stay stay${stay == 1 ? 's' : ''} on “$title”, which is kept either '
-        'way — you can delete it separately afterward.'
-        '${unconsidered <= 0 ? '' : unconsidered == 1 ? ' The oldest volume wasn’t considered and stays where it is.' : ' The $unconsidered oldest volumes weren’t considered and stay where they are.'}',
+        '${_documentCount == 1 ? 'volume moves' : 'volumes move'}. $stay '
+        'stay${stay == 1 ? 's' : ''} on “$title”, which isn’t deleted. You '
+        'can delete it yourself '
+        'afterward.${unconsidered <= 0 ? '' : unconsidered == 1 ? ' The oldest volume wasn’t considered and stays where it is.' : ' The $unconsidered oldest volumes weren’t considered and stay where they are.'}',
         style: _hint(context),
       ),
       if (_error != null) KitFailureInline(_error!),
@@ -409,7 +410,7 @@ class _Drop extends StatelessWidget {
 /// substituted for it, and never a Dart `Exception: …` prefix shown to a
 /// reader.
 String _message(Object e) =>
-    e is ApiException ? e.message : 'That request could not be completed.';
+    e is ApiException ? e.message : 'That request couldn’t be completed.';
 
 class _Part {
   _Part({

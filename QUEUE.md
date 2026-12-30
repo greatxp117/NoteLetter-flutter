@@ -4011,3 +4011,16 @@ a new obligation on a finished screen is a new item.
 - shots: none
 - extra_gates: none
 - notes: Both forms call fn_request_password_reset, signed out, with no token. The link opens /reset in the browser: the app claims /reader/* alone. The endpoint is live before the build that calls it.
+
+## F-278 · The app speaks plainly (5.129.0, ADR-322)
+- status: done 2026-12-29
+- screen: none
+- route: every page
+- spec: spec/overview.md
+- web: src
+- flutter: lib; ios/Share; ios/Widget; ios/Runner/CarPlay; android/app/src/main/kotlin
+- folds: 5.129.0
+- device_test: none
+- shots: none
+- extra_gates: none
+- notes: Xavier 2026-12-29: "Put the rewritten copy in all the apps. I'll review them later as I use the apps." The words are web's wherever the two say the same thing. A test that quotes a sentence quotes the new one.

@@ -39,7 +39,7 @@ class SupportPage extends StatefulWidget {
 /// it per message or in the composer placeholder: a promise written in three
 /// places is a promise that changes in one.
 const String _answerWindow =
-    'A human reads every message and answers within 24–48 hours.';
+    'A person reads every message and replies within 24–48 hours.';
 
 class _SupportPageState extends State<SupportPage> {
   final _controller = TextEditingController();
@@ -167,8 +167,7 @@ class _SupportPageState extends State<SupportPage> {
               ],
             ),
             const KitDNote(
-              'Replies reach you through your notification '
-              'channels.',
+              'You’ll be notified when there’s a reply.',
             ),
             KitSheetAlso(
               children: [
@@ -219,7 +218,7 @@ class _SupportPageState extends State<SupportPage> {
     // reader to write. A thread we failed to READ is not an invitation.
     if (support.subError != null) {
       return KitFailureBlock(
-        sentence: 'Your support thread could not be read.',
+        sentence: 'Couldn’t load your support thread.',
         detail: support.subError!,
         onRetry: support.retry,
       );
@@ -232,9 +231,8 @@ class _SupportPageState extends State<SupportPage> {
         icon: Icons.chat_bubble_outline,
         title: 'Nothing sent yet',
         standfirst:
-            'Describe what happened, or what you wish it did. Screens, steps '
-            'and what you expected all help — there is no wrong way to write '
-            'it.',
+            'Tell us what happened, or what you wish it did. Screens, steps, '
+            'and what you expected all help.',
       );
     }
     // The correspondence, oldest first, as a ruled register.
@@ -254,8 +252,7 @@ class _SupportPageState extends State<SupportPage> {
         // Derived from `last_sender`, never a stored status field.
         if (support.awaitingAnswer)
           const KitThreadNote(
-            'Received. $_answerWindow You’ll be told through your '
-            'notification channels when there’s a reply.',
+            'Got it. $_answerWindow You’ll be notified when there’s a reply.',
           ),
       ],
     );

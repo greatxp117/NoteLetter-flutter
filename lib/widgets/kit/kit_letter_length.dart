@@ -42,8 +42,8 @@ const int kitLengthMax = 10;
 
 /// §48's note, word for word (web `LENGTH_NOTE`).
 const String kitLengthNote =
-    'A guide, not a rule: letters fill to about this length, and a strong '
-    'match goes in even when it runs long.';
+    'Letters fill to about this length. A strong match goes in even if it '
+    'runs a little long.';
 
 /// The track's end for a value: 10, or the stored value when above it (web
 /// `lengthMax`).

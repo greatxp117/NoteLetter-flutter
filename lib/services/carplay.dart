@@ -44,7 +44,7 @@ class CarPlay {
   // things stand and none asks for the phone (Apple's CarPlay guide).
   static const signedOut = ('NoteLetter is signed out.', '');
   static const opening = ('Opening your letters…', '');
-  static const unread = ('Your letters could not be read.', '');
+  static const unread = ('Couldn’t load your letters.', '');
   static const readAloudOff = (
     'Read aloud is off.',
     'Letters play here when it is on in Letter settings.',
@@ -53,8 +53,8 @@ class CarPlay {
     'No letters to play yet.',
     'Each one is here once it has been written.',
   );
-  static const notPlayed = 'This letter could not be played.';
-  static const notSaved = 'That could not be saved.';
+  static const notPlayed = 'Couldn’t play this letter.';
+  static const notSaved = 'Couldn’t save that.';
 
   /// The reader's session, and who it is: null is signed out.
   final Listenable _session;

@@ -57,7 +57,7 @@ bool correctable(Object e) =>
     e is ApiException && e.statusCode >= 400 && e.statusCode < 500;
 
 String _detail(Object e) =>
-    e is ApiException ? e.message : 'That request could not be completed.';
+    e is ApiException ? e.message : 'That request couldn’t be completed.';
 
 String _counted(int n, String one, String many) => '$n ${n == 1 ? one : many}';
 
@@ -210,8 +210,8 @@ class SuggestAsk extends StatelessWidget {
           autofocus: autofocus,
           enabled: !busy,
           onChanged: (_) => s.typed(),
-          placeholder: 'The subjects, projects and questions you keep coming '
-              'back to — a sentence or two is enough.',
+          placeholder: 'Subjects, projects, or questions you keep coming back to. A '
+              'sentence or two is enough.',
         ),
         if (s.askError != null) ...[
           const SizedBox(height: 10),
@@ -241,7 +241,7 @@ class SuggestFailure extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 14),
       child: KitFailureBlock(
-        sentence: 'Shelves could not be suggested.',
+        sentence: 'Couldn’t suggest any shelves.',
         detail: _detail(e),
         requestId: e is ApiException ? e.requestId : null,
         onRetry: s.ask,
@@ -275,8 +275,8 @@ class SuggestReview extends StatelessWidget {
         children: [
           Text(
               already
-                  ? 'Every shelf NoteLetter would suggest for that is one you '
-                      'already have.'
+                  ? 'You already have every shelf NoteLetter would suggest '
+                      'for that.'
                   : 'NoteLetter had no shelves to suggest for that.',
               style: lede),
           const SizedBox(height: 8),
@@ -381,7 +381,7 @@ Future<void> _announce(BuildContext host, List<String> titles, List<String> ids,
   if (refusals.isNotEmpty) {
     AppToast.show(
         host,
-        'Sources could not be looked for on '
+        'Couldn’t look for sources for '
         '${_counted(refusals.length, 'shelf', 'shelves')}. ${refusals.first}',
         type: ToastType.error);
   } else if (asked > 0) {
@@ -482,7 +482,7 @@ class _SuggestShelvesBodyState extends State<SuggestShelvesBody> {
             KitCheckRow(
               value: _backfill,
               title: 'Find sources that belong on them',
-              subtitle: 'NoteLetter reads your library and suggests sources '
+              subtitle: 'NoteLetter looks through your library and suggests sources '
                   'for each new shelf. Nothing is filed until you choose.',
               onChanged: _creating ? null : (v) => setState(() => _backfill = v),
             ),

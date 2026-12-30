@@ -25,7 +25,7 @@ const _sentences = <String, String>{
   'popup-blocked':
       'The browser blocked the sign-in popup. Allow popups for this site and try again.',
   'invalid-credential': 'Incorrect email or password.',
-  'network-request-failed': 'The network dropped before sign-in finished.',
+  'network-request-failed': 'The connection dropped before sign-in finished.',
   'missing-email': 'Enter your email address first.',
 };
 

@@ -116,7 +116,7 @@ void main() {
         'perform', () {
       for (final (id, name) in [('onedrive', 'OneDrive'), ('notion', 'Notion')]) {
         final copy = disconnectRevokeCopy(id, name)!;
-        expect(copy, contains('does not let an app revoke its own access'));
+        expect(copy, contains('doesn’t let apps remove their own access'));
         expect(copy, contains('until you remove it'));
       }
       for (final (id, name) in [
@@ -132,15 +132,15 @@ void main() {
 
     test('the confirm says downloaded files finish', () {
       final c = disconnectConsequences('Dropbox');
-      expect(c, contains('not yet downloaded stop'));
-      expect(c, contains('files already downloaded finish importing'));
+      expect(c, contains('haven’t downloaded yet'));
+      expect(c, contains('Files that have already downloaded will finish'));
     });
 
     test('revoked true · false · null · absent are four sentences', () {
       expect(disconnectOutcome('google_drive', 'Google Drive', true),
           contains('confirmed NoteLetter’s access is revoked'));
       expect(disconnectOutcome('dropbox', 'Dropbox', false),
-          contains('did not confirm'));
+          contains('didn’t confirm'));
       expect(disconnectOutcome('notion', 'Notion', null),
           contains('keeps NoteLetter listed until you remove it'));
       expect(disconnectOutcome('notion', 'Notion', revokedAbsent),
@@ -181,7 +181,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Disconnect Google Drive?'), findsOneWidget);
       expect(find.textContaining('asks Google Drive to revoke'), findsOneWidget);
-      expect(find.textContaining('files already downloaded finish'),
+      expect(find.textContaining('Files that have already downloaded will finish'),
           findsOneWidget);
       await tester.tap(find.widgetWithText(KitButton, 'Disconnect').last);
       await tester.pumpAndSettle();
@@ -196,7 +196,7 @@ void main() {
       expect(
           find.descendant(
               of: find.byType(KitLibNote),
-              matching: find.textContaining('did not confirm')),
+              matching: find.textContaining('didn’t confirm')),
           findsOneWidget);
     });
   });
@@ -214,7 +214,7 @@ void main() {
       expect(cloudFileRefusal('google_drive', f('Budget.xlsx', _xlsx)),
           contains('isn’t a supported file type'));
       expect(cloudFileRefusal('google_drive', f('Old.doc', 'application/msword')),
-          contains('re-save as .docx'));
+          contains('Save it as .docx'));
       expect(
           cloudFileRefusal(
               'onedrive', f('Essay.docx', 'application/octet-stream')),
@@ -265,7 +265,7 @@ void main() {
       await pumpServicePage(tester, SourcesStubService(),
           provider: 'notion', cloud: cloud);
       await openPicker(tester, cloud, 'notion');
-      expect(find.textContaining('Notion passes along only the pages you ticked'),
+      expect(find.textContaining('Notion only shares the pages you ticked'),
           findsOneWidget,
           reason: 'ADR-026 §3, as the sync picker has it');
       expect(find.textContaining('isn’t a supported file type'), findsNothing,
@@ -401,7 +401,7 @@ void main() {
     testWidgets('a duplicate row draws its sentence under Already imported',
         (tester) async {
       const sentence =
-          'Already in your library — updating it to the version in Notion.';
+          'Already in your library. Updating it to the version in Notion.';
       final jobs = [
         ImportJob(
             id: 'j-dup',
@@ -458,8 +458,7 @@ void main() {
             status: 'skipped',
             skipReason: 'document_unchanged',
             documentId: 'doc-7',
-            errorMessage: 'Google refused the request for this file. This '
-                'document is unchanged — use Update from source to try again.',
+            errorMessage: 'Google refused the request for this file. This document hasn\'t changed. Use Update from source to try again.',
             providerFileName: 'Notes.pdf',
             mimeType: 'application/pdf',
             createdAt: DateTime(2026, 9, 20).millisecondsSinceEpoch),
@@ -470,7 +469,7 @@ void main() {
               provider: 'google_drive', tokenValid: true)));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('use Update from source'), findsOneWidget,
+      expect(find.textContaining('Use Update from source'), findsOneWidget,
           reason: 'the row reads the server sentence');
       expect(find.text('Retry'), findsNothing);
       expect(find.text('Import again'), findsNothing);
@@ -623,7 +622,7 @@ void main() {
             ));
         expect(find.text('Update from the source?'), findsOneWidget,
             reason: 'an unread fact is not a "no"');
-        expect(find.textContaining('could not check whether these passages'),
+        expect(find.textContaining('couldn’t check whether you edited these passages'),
             findsOneWidget);
         expect(find.textContaining('could not check whether this source is in'),
             findsNothing,
@@ -638,9 +637,9 @@ void main() {
 
     test('a skipped approve names both causes', () {
       final one = reviewSkippedNote(1);
-      expect(one, contains('another tab or device'));
+      expect(one, contains('another tab or on another device'));
       expect(one, contains('its service is no longer connected'));
-      expect(reviewSkippedNote(3), startsWith('3 files were left alone'));
+      expect(reviewSkippedNote(3), startsWith('3 files were skipped'));
     });
   });
 
@@ -765,7 +764,7 @@ void main() {
           });
         }
         return (409, {
-          'error': 'This document changed after the plan was made — analyze it again.',
+          'error': 'This document changed after the plan was made. Analyze it again.',
           'error_code': 'CONFLICT',
         });
       });
@@ -928,7 +927,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Adopt README edits'), findsOneWidget);
       expect(find.text('“Tax papers”'), findsOneWidget);
-      expect(find.textContaining('nothing in Dropbox is changed'),
+      expect(find.textContaining('Nothing in Dropbox changes'),
           findsOneWidget);
 
       await tester.ensureVisible(find.text('Approve'));
@@ -937,7 +936,7 @@ void main() {
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      expect(find.text('Adopt README edits as the charter'), findsOneWidget);
+      expect(find.text('Use your README edits as the charter'), findsOneWidget);
 
       one.add(card.withStatus('failed',
           resolutionError: 'interrupted — check the file\'s location'));

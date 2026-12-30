@@ -198,7 +198,7 @@ class _ApprovalOutcome extends StatelessWidget {
           ? Padding(
               padding: const EdgeInsets.only(top: 4),
               child: KitFailureInline(
-                  s.resolutionError ?? 'This change could not be made.',
+                  s.resolutionError ?? 'Couldn’t make this change.',
                   dense: true),
             )
           : null,

@@ -555,8 +555,7 @@ void main() {
           }),
       ]);
       const sentence =
-          'You just started a session — give it a minute before requesting '
-          'another.';
+          'You just started a session. Give it a minute before asking for another.';
       ApiService.instance.httpClientAdapter =
           _Canned((_) => (429, _envelope(sentence, 'RATE_LIMITED', 58)));
       await tester.pumpWidget(_app(StudyPage()));
@@ -599,7 +598,7 @@ void main() {
             name: 'Letters',
             organized: true),
       ]);
-      const sentence = 'Scan requested too recently — try again in a few minutes';
+      const sentence = 'This was scanned a moment ago. Try again in a few minutes.';
       final api =
           _Canned((_) => (409, _envelope(sentence, 'COOLDOWN', 298)));
       ApiService.instance.httpClientAdapter = api;
@@ -637,7 +636,7 @@ void main() {
             name: 'Papers',
             organized: true),
       ]);
-      const sentence = 'Scan requested too recently — try again in a few minutes';
+      const sentence = 'This was scanned a moment ago. Try again in a few minutes.';
       var cooldown = true;
       ApiService.instance.httpClientAdapter = _Canned((_) => cooldown
           ? (409, _envelope(sentence, 'COOLDOWN'))
@@ -681,7 +680,7 @@ void main() {
             name: 'Papers',
             organized: true),
       ]);
-      const sentence = 'Organization is not enabled for this provider.';
+      const sentence = 'Organization isn\'t on for this provider.';
       ApiService.instance.httpClientAdapter =
           _Canned((_) => (400, _envelope(sentence, 'VALIDATION_ERROR')));
       await tester.pumpWidget(ChangeNotifierProvider<OrgNotifier>(
@@ -931,7 +930,7 @@ void main() {
     testWidgets('one refusal holds both, with the sentence in each send slot',
         (tester) async {
       const sentence =
-          'A letter was requested a moment ago — give it a minute.';
+          'A letter was requested a moment ago — Give it a minute.';
       ApiService.instance.httpClientAdapter =
           _Canned((_) => (429, _envelope(sentence, 'RATE_LIMITED', 58)));
       await tester.runAsync(() => Api.instance
@@ -989,7 +988,7 @@ void main() {
     testWidgets('send is held, its title says the time, the sentence shows',
         (tester) async {
       const sentence =
-          'You just sent that — give it a moment before sending again.';
+          'You just sent that. Give it a moment before sending again.';
       final api = _Canned((_) => (429, _envelope(sentence, 'RATE_LIMITED', 9)));
       ApiService.instance.httpClientAdapter = api;
       final support = SupportNotifier();

@@ -65,7 +65,7 @@ void main() {
     await frames(tester);
     expect(find.text('ASK ITSELF'), findsNothing);
     expect(find.byKey(const ValueKey('ask-off-loading')), findsNothing);
-    expect(find.textContaining('Ask is off.'), findsOneWidget);
+    expect(find.textContaining('Ask is off because'), findsOneWidget);
     expect(find.text('Open Settings'), findsOneWidget);
   });
 
@@ -77,7 +77,7 @@ void main() {
     await frames(tester);
     expect(find.text('ASK ITSELF'), findsNothing);
     expect(find.byType(KitFailureBlock), findsOneWidget);
-    expect(find.textContaining('Ask is off.'), findsNothing);
+    expect(find.textContaining('Ask is off because'), findsNothing);
   });
 
   testWidgets('on (absent is on): Ask itself', (tester) async {

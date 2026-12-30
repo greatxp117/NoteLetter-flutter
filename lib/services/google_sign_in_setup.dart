@@ -43,7 +43,7 @@ class GoogleSignInSetup {
   /// generated from.
   static String? get iosClientId => DefaultFirebaseOptions.ios.iosClientId;
 
-  static const String notSetUp = 'Google sign-in is not set up on this build.';
+  static const String notSetUp = 'Google sign-in isn’t set up on this build.';
 
   /// Web signs in through Firebase's own popup and needs nothing native.
   static bool get available {

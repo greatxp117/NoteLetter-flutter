@@ -23,27 +23,27 @@ import '../../widgets/kit/kit.dart';
 const studyHowSteps = <(String, String)>[
   (
     'You choose the documents',
-    'Up to ten finished documents, one subject, in the order you want them '
-        'taught. Sessions introduce passages from the first document before '
-        'moving on, and from a reading only as far as you’ve read.',
+    'Up to ten finished documents on one subject, in the order you want to '
+    'learn them. Sessions work through the first before moving on, and only '
+    'cover a reading as far as you’ve read.',
   ),
   (
     'A session comes on the days you choose',
-    'Daily, on weekdays or once a week: a few new passages, plus the ones '
-        'that have come due. A day with nothing new and nothing due brings '
-        'none. You set how much a session may carry; anything due beyond '
-        'that waits and comes first next time.',
+    'Daily, on weekdays, or once a week. Each one has a few new passages plus '
+    'the ones that are due. If there’s nothing new and nothing due, you don’t '
+    'get one. You set the limit, and anything left over comes first next '
+    'time.',
   ),
   (
     'It arrives as its own session',
-    'Separate from your daily letter, at its own hour: here, and by email '
-        'unless you turn that off. The email carries the questions only — '
-        'answering happens here, so the grade can be written down.',
+    'It’s separate from your daily letter and has its own delivery time. '
+    'You’ll find it here, and in your inbox unless you turn that off. The '
+    'email has only the questions, because you grade your answers here.',
   ),
   (
     'Your grade sets the next date',
-    'Again, Hard, Good or Easy. The next date comes back from the schedule '
-        'as you answer, and the session shows it.',
+    'Again, Hard, Good, or Easy. You’ll see the next date as soon as you '
+    'answer.',
   ),
 ];
 
@@ -56,8 +56,8 @@ const studyHowRefs = <KitStudyRef>[
         'quantitative synthesis',
     where: 'Psychological Bulletin',
     href: 'https://doi.org/10.1037/0033-2909.132.3.354',
-    note: 'A synthesis of spacing studies: the same study time spread out '
-        'beats the same time in one sitting.',
+    note: 'A review of spacing studies. The same study time works better spread '
+        'out than in one sitting.',
   ),
   KitStudyRef(
     authors: 'Roediger & Karpicke',
@@ -75,9 +75,8 @@ const studyHowRefs = <KitStudyRef>[
     title: 'Improving students’ learning with effective learning techniques',
     where: 'Psychological Science in the Public Interest',
     href: 'https://doi.org/10.1177/1529100612453266',
-    note: 'A survey of ten study techniques. Practice testing and distributed '
-        'practice are the two rated most useful; rereading and highlighting '
-        'are not.',
+    note: 'A survey of ten study techniques. Practice testing and spacing were '
+        'rated the two most useful. Rereading and highlighting were not.',
   ),
 ];
 
@@ -103,9 +102,9 @@ class StudyHowPage extends StatelessWidget {
       folio: 'Deep study · How it works',
       title: 'How Deep Study Works',
       stand:
-          'Your letter keeps your whole library in view. A study program is '
-          'the other direction: one subject, asked back to you until you '
-          'have it.',
+          'Your letter covers your whole library. A study program does the '
+          'opposite: it sticks to one subject and keeps asking until you know '
+          'it.',
       child: Align(
         alignment: Alignment.topLeft,
         child: ConstrainedBox(
@@ -114,12 +113,12 @@ class StudyHowPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const KitStudyProse([
-                'Reading something once puts it in the library, not in your '
-                    'head. Two habits change that, and both are old, dull and '
-                    'well evidenced: being *asked* instead of re-reading, and '
-                    'being asked *again later* rather than twice in one sitting.',
-                'A study program is those two habits, run for you over '
-                    'documents from your library.',
+                'Reading something once doesn’t mean you’ll remember it. Two '
+                    'habits help, and there’s decades of evidence for both: '
+                    'being *asked* instead of rereading, and being asked '
+                    '*again later* instead of twice in one sitting.',
+                'A study program does both for you, using documents from your '
+                'library.',
               ]),
               const KitFormSection(
                 eyebrow: 'The two techniques',
@@ -128,26 +127,25 @@ class StudyHowPage extends StatelessWidget {
                     KitStudyMove(
                       'I',
                       'Retrieval practice',
-                      'You answer before the answer shows. The effort of '
-                          'pulling something back is what makes it easier to '
-                          'pull back next time — which is why the player hides '
-                          'the answer behind a reveal, and why review items '
-                          'keep their excerpt behind a disclosure.',
+                      'You answer before you see the answer. The effort of '
+                      'remembering is what makes it easier next time, so the '
+                      'answer stays hidden until you ask for it. On reviews, '
+                      'so does the excerpt.',
                       icon: Icons.chat_bubble_outline,
                     ),
                     KitStudyMove(
                       'II',
                       'Spaced repetition',
-                      'A passage you answered well comes back further away; '
-                          'one you missed comes back sooner. The gap widens '
-                          'each time you succeed, so a long list of things '
-                          'stays affordable to keep.',
+                      'If you answered well, you’ll see a passage again '
+                      'later. If you missed it, you’ll see it sooner. The gap '
+                      'grows each time you get it right, so a long list stays '
+                      'manageable.',
                       icon: Icons.calendar_today_outlined,
                     ),
                   ]),
                   KitFineNote(
-                    'Neither technique is ours. The reading below is where '
-                    'they come from.',
+                    'These ideas aren’t ours. Here’s the research behind '
+                    'them.',
                     top: 0,
                   ),
                 ],
@@ -170,13 +168,11 @@ class StudyHowPage extends StatelessWidget {
               const KitFormSection(
                 eyebrow: 'What it doesn’t do',
                 lede:
-                    'There is no score, no retention percentage, no streak and '
-                    'no timer. Nothing is counted except what is actually '
-                    'stored, such as how many passages a program has '
-                    'introduced, when each one is next due, and how many were '
-                    'due beyond a session’s length. A day you miss records '
-                    'nothing against you: what you did not grade stays due and '
-                    'comes back.',
+                    'There’s no score, retention percentage, streak, or '
+                    'timer. The only numbers are real counts: how many '
+                    'passages you’ve started, when each is due, and how many '
+                    'were left over from a session. Missing a day doesn’t '
+                    'count against you. Anything you didn’t grade stays due.',
               ),
               KitFormSection(
                 eyebrow: 'Further reading',

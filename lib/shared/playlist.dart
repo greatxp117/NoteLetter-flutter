@@ -36,19 +36,19 @@ String? playlistAdded(Map<String, dynamic>? res) {
   ];
   final failed = res['failed'];
   if (failed is List && failed.isNotEmpty) {
-    parts.add('One could not be started — retry it from your library.');
+    parts.add('One couldn’t be started. Retry it from your library.');
   }
   final notStarted = res['notStarted'];
   if (notStarted is num && notStarted.isFinite && notStarted > 0) {
     final k = notStarted.toInt();
     parts.add(k == 1
-        ? 'The 1 after it was not added.'
-        : 'The ${_grouped(k)} after it were not added.');
+        ? 'The 1 after it wasn’t added.'
+        : 'The ${_grouped(k)} after it weren’t added.');
   }
   final cap = res['cap'];
   if (res['capped'] == true && cap is num && cap.isFinite) {
     final c = _grouped(cap.toInt());
-    parts.add('The playlist has more than $c videos; only the first $c were '
+    parts.add('The playlist has more than $c videos, so only the first $c were '
         'read.');
   }
   return parts.join(' ');

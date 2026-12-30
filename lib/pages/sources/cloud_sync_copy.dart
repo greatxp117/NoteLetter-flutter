@@ -25,14 +25,14 @@ String? disconnectRevokeCopy(String provider, String name) {
   switch (provider) {
     case 'google_drive':
     case 'dropbox':
-      return 'NoteLetter also asks $name to revoke its access, and tells you '
-          'if $name does not confirm it.';
+      return 'NoteLetter also asks $name to revoke its access, and tells you if '
+          '$name doesn’t confirm it.';
     case 'onedrive':
-      return 'Microsoft does not let an app revoke its own access, so '
-          'NoteLetter stays listed on your Microsoft account until you remove '
-          'it ${_revokeWhere['onedrive']}.';
+      return 'Microsoft doesn’t let apps remove their own access, so NoteLetter '
+          'stays listed on your Microsoft account until you remove it '
+          '${_revokeWhere['onedrive']}.';
     case 'notion':
-      return 'Notion does not let an app revoke its own access, so NoteLetter '
+      return 'Notion doesn’t let apps remove their own access, so NoteLetter '
           'stays listed until you remove it ${_revokeWhere['notion']}.';
   }
   return null;
@@ -47,9 +47,9 @@ String? disconnectRevokeCopy(String provider, String name) {
 /// organizes nothing, so the organized folders' sentence is not said (web
 /// `ServicePage`).
 String disconnectConsequences(String name, {bool picked = false}) =>
-    'Imports from $name that are waiting for your review or not yet '
-    'downloaded stop; files already downloaded finish importing.'
-    '${picked ? '' : ' The folders it organized are archived, and its '
+    'This stops any imports from $name that are waiting for review or haven’t '
+    'downloaded yet. Files that have already downloaded will '
+    'finish.${picked ? '' : ' The folders it organized are archived, and its '
         'suggestions expire.'}';
 
 /// The disconnect's answer, said once it has happened. `revoked` is
@@ -65,8 +65,9 @@ String disconnectOutcome(String provider, String name, Object? revoked) {
         'revoked.';
   }
   if (revoked == false) {
-    return '$name is disconnected, but $name did not confirm that NoteLetter’s '
-        'access was revoked${where != null ? ' — you can remove it $where' : ''}.';
+    return '$name is disconnected, but $name didn’t confirm that NoteLetter’s '
+        'access was '
+        'revoked${where != null ? ' (you can remove it $where)' : ''}.';
   }
   if (revoked == null) {
     return '$name is disconnected. $name keeps NoteLetter listed until you '
@@ -123,9 +124,9 @@ String? cloudExportLabel(CloudFile file) {
 /// longer connected lands there too, and the response does not say which. Both
 /// are named, so neither is asserted.
 String reviewSkippedNote(int n) =>
-    '$n ${n == 1 ? 'file was' : 'files were'} left alone — already handled in '
-    'another tab or device, or ${n == 1 ? 'its service is' : 'their service is'} '
-    'no longer connected.';
+    '$n ${n == 1 ? 'file was' : 'files were'} skipped: already handled in '
+    'another tab or on another device, or '
+    '${n == 1 ? 'its service is' : 'their service is'} no longer connected.';
 
 /// What one executed reorganization operation came to (4.92.0, ADR-126 §10 —
 /// organization.md §fn_execute_reorganization). `created_without_artifact` is
@@ -177,14 +178,12 @@ String connectReasonCopy(String? provider, String? reason) {
   final cap = cloudProviders[provider]?.name ?? 'The service';
   switch (reason) {
     case 'invalid_state':
-      return 'That sign-in link expired before it could finish. Connect '
-          '$name again.';
+      return 'That sign-in link expired. Connect $name again.';
     case 'missing_params':
-      return 'The connection didn’t complete. Connect $name again.';
+      return 'The connection didn’t finish. Connect $name again.';
     case 'insufficient_scope':
-      return '$cap is connected, but didn’t grant the permissions '
-          'needed for auto-organization. Reconnect and allow all requested '
-          'access to enable it.';
+      return '$cap is connected, but it didn’t give the permissions needed for '
+          'auto-organization. Reconnect and allow everything it asks for.';
     case 'access_denied':
       return 'Access to $name was declined. Connect again and approve to '
           'import your files.';

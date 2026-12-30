@@ -88,10 +88,11 @@ class _RegenerateControlState extends State<_RegenerateControl> {
           // without one the sentence stays as it always has (ADR-140).
           if (e.retryAfterS == null) {
             _note = cooldownSentence(
-                e, 'Just regenerated — give it a minute before trying again.');
+                e, 'This was just regenerated. Give it a minute before '
+                    'trying again.');
           }
         } else {
-          _failure = 'The summary could not be regenerated — ${e.message}';
+          _failure = 'Couldn’t regenerate the summary: ${e.message}';
           // The reassurance goes in the caption, not after the sentence: the
           // server's half is often a fragment with no full stop and §14.2
           // renders it verbatim, so nothing may follow it on the line.
@@ -103,7 +104,8 @@ class _RegenerateControlState extends State<_RegenerateControl> {
       // this arm keeps its constant and is right to.
       if (!mounted) return;
       setState(() => _note =
-          'The summary could not be regenerated just now; the existing one is unchanged.');
+          'Couldn’t regenerate the summary right now. The current one hasn’t '
+          'changed.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -172,8 +174,8 @@ class _RegenerateControlState extends State<_RegenerateControl> {
                     maxWidth: 56 * KitText.ch(context, style)),
                 child: Text(
                   _note ??
-                      'Rewrites the summary, key points and themes under your '
-                          'summary style. The title and passages don’t change.',
+                      'Rewrites the summary, key points, and themes in your '
+                      'summary style. The title and passages don’t change.',
                   textAlign:
                       widget.centered ? TextAlign.center : TextAlign.start,
                   style: style,

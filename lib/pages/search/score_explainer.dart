@@ -32,16 +32,15 @@ const double _wCosine = 0.8;
 const double _wSourcePriority = 0.2;
 
 const String _hintCosine =
-    'How close this passage is to your query, by meaning rather than by words.';
+    'How close this passage is to your search in meaning.';
 const String _hintSourcePriority =
-    'The weight you gave this source. Defaults to 0.50 when you have not set '
-    'one.';
+    'The weight you gave this source. It’s 0.50 unless you change it.';
 
 /// The Source-priority row's hint once the server says whether the reader
 /// weighted the source (4.118.0, ADR-155; web `PRIORITY_HINT`).
 const String _hintPrioritySet = 'The weight you gave this source.';
 const String _hintPriorityDefault =
-    'You have not weighted this source, so it counts at the default.';
+    'You haven’t set a weight for this source, so it uses the default.';
 
 /// A favorite passage (5.110.0, ADR-303) weighs at least as High, whatever its
 /// source's weight, so its row draws a bar and says why — never *default*,
@@ -123,8 +122,8 @@ class SearchScoreAnchor extends StatelessWidget {
           'Relevance ${score.toStringAsFixed(2)}. How this score was reached.',
       body: rows,
       foot: rows.length == 2
-          ? 'Measured by the server, not estimated.'
-          : 'This surface received only part of the breakdown.',
+          ? 'Measured by the server.'
+          : 'Only part of the breakdown came through.',
       leading: leading,
       child: child,
     );

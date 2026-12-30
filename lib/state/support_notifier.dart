@@ -157,7 +157,7 @@ class SupportNotifier extends ChangeNotifier with AccountBound {
       _error = e.retryAfterS != null ? null : e.message;
       return false;
     } catch (_) {
-      _error = 'Could not send that message.';
+      _error = 'Couldn’t send that message.';
       return false;
     } finally {
       _sending = false;

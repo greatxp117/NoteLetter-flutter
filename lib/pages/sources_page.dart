@@ -49,9 +49,9 @@ String librarySentence({
     return incoming > 0
         ? '${kitCap(kitSay(incoming))} '
             '${incoming == 1 ? 'volume is' : 'volumes are'} being read now. '
-            'Each joins the catalog as soon as its passages are indexed.'
-        : 'Nothing here yet. Add a file, paste a link, or connect a service, '
-            'and each source is read and indexed as it arrives.';
+            'Each one joins the catalog once its passages are indexed.'
+        : 'Nothing here yet. Add a file, paste a link, or connect a '
+            'service, and NoteLetter will read it and add it here.';
   }
   final first = '${kitCounted(passages, 'passage')} from ${kitSay(volumes)} '
       '${volumes == 1 ? 'volume' : 'volumes'}, indexed and searchable.';
@@ -365,8 +365,8 @@ class _SourcesPageState extends State<SourcesPage> {
     // Named for the read that was refused (kit §14.3, F-206): the shelves
     // read's own line when it alone was — the sources were then read.
     final failedLine = libraryReadLine(
-            docs.error, tags.error, 'Your sources could not be read') ??
-        'Your sources could not be read — the subscription failed.';
+            docs.error, tags.error, 'Couldn’t load your sources') ??
+        'Couldn’t load your sources.';
 
     final kinds = [
       for (final k in kSourceFacets)
@@ -583,8 +583,8 @@ class _SourcesPageState extends State<SourcesPage> {
               ]);
             case LibraryState.reading:
               catalogue = const KitDNone(
-                  'Nothing has finished reading yet. Each volume joins the '
-                  'catalog as soon as its passages are indexed.',
+                  'Nothing is ready yet. Each volume shows up here once its '
+                  'passages are indexed.',
                   top: 24,
                   bottom: 24);
             case LibraryState.empty:
@@ -699,7 +699,7 @@ class _SourcesPageState extends State<SourcesPage> {
           Padding(
             padding: const EdgeInsets.only(top: 20),
             child: KitFailureBlock(
-              sentence: 'Your connected services could not be read.',
+              sentence: 'Couldn’t load your connected services.',
               detail: cloud.integrationsError!,
               onRetry: () => context.read<CloudNotifier>().loadIntegrations(),
             ),

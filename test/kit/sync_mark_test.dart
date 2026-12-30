@@ -105,18 +105,18 @@ void main() {
 
     test('the mark’s label', () {
       expect(syncLabel(synced), 'Kept in sync with Google Drive');
-      expect(syncLabel(paused), 'Sync with Google Drive is paused — reconnect it');
+      expect(syncLabel(paused), 'Sync with Google Drive is paused. Reconnect it');
       expect(syncLabel(manual), 'From Google Drive');
       expect(syncLabel(unread), 'From Google Drive');
       expect(syncLabel(null), isNull);
     });
 
     test('the Original bar’s sentence', () {
-      expect(syncSentence(synced), 'Kept in sync with Google Drive: when the file changes there, it updates here.');
+      expect(syncSentence(synced), 'Kept in sync with Google Drive. When the file changes there, it updates here.');
       expect(syncSentence(synced, edited: true),
-          'In a folder kept in sync with Google Drive, but your edits hold it — a sync never replaces them.');
+          'In a folder kept in sync with Google Drive. You’ve edited this source, so a sync won’t replace it.');
       expect(syncSentence(paused), 'Sync with Google Drive is paused until you reconnect it.');
-      expect(syncSentence(manual), 'Imported from Google Drive. It changes here only when you update it.');
+      expect(syncSentence(manual), 'Imported from Google Drive. It only changes here when you update it.');
       expect(syncSentence(gone), 'Imported from Google Drive, which is no longer connected.');
       expect(syncSentence(unread), 'Imported from Google Drive');
     });

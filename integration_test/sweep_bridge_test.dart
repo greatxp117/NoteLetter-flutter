@@ -63,14 +63,11 @@ void main() {
   const refusals = {
     'limited': (
       SweepAccess.limited,
-      'NoteLetter can see only the photos you picked, not your library. '
-          'Looking through your camera roll needs all of it, or it would quietly '
-          'find nothing.',
+      'NoteLetter can only see the photos you picked. It needs your whole library to look through your camera roll, or it will miss almost everything.',
     ),
     'denied': (
       SweepAccess.denied,
-      'NoteLetter can’t see your photos, so nothing new is looked at. '
-          'Allow Photos for NoteLetter in your phone’s settings.',
+      'NoteLetter can’t see your photos, so it isn’t checking new ones. Allow Photos for NoteLetter in your phone’s settings.',
     ),
   };
   if (refusals.containsKey(_phase)) {

@@ -231,7 +231,7 @@ void main() {
         'partial', () async {
       final e = _Endpoint(replies: {
         0: (_) => _refused(409,
-            'Reconnect Google Drive first — its sign-in has expired.', 'REQUEST_ERROR'),
+            'Your Google Drive sign-in has expired. Reconnect it first.', 'REQUEST_ERROR'),
       });
       ApiService.instance.httpClientAdapter = e;
       Object? err;
@@ -263,7 +263,7 @@ void main() {
       final e = _Endpoint(
         listing: [for (final id in _ids(60)) _pdf(id)],
         replies: {
-          1: (_) => _refused(500, 'Could not start the import. Try again.', 'INTERNAL'),
+          1: (_) => _refused(500, 'Couldn\'t start the import. Try again.', 'INTERNAL'),
         },
       );
       ApiService.instance.httpClientAdapter = e;
@@ -277,8 +277,7 @@ void main() {
       final (msg, isErr) = await cloud.importSelection();
       expect(isErr, isTrue);
       expect(msg,
-          'Queued 50 of 60 files. The other 10 were not sent — Could not start '
-          'the import. Try again.');
+          'Queued 50 of 60 files. The other 10 were not sent: Couldn\'t start the import. Try again.');
       expect(cloud.importError, msg);
       expect(cloud.selectedFiles.toList(), _ids(10, 50));
       expect(cloud.kickoff!.partial, isTrue);
@@ -310,7 +309,7 @@ void main() {
         expect(cloud.toggleFolder('d$i'), isNull);
       }
       expect(cloud.toggleFolder('d20'),
-          '20-folder limit reached — import these first, then pick more.');
+          'You’ve reached the 20-folder limit. Import these first, then pick more.');
       cloud.dispose();
     });
   });
@@ -359,8 +358,7 @@ void main() {
       release.complete();
       await settle(tester);
       expect(
-          find.text('Queued 50 of 60 files. The other 10 were not sent — '
-              'Refused for the plan.'),
+          find.text('Queued 50 of 60 files. The other 10 were not sent: Refused for the plan.'),
           findsOneWidget);
       expect(find.text('0/20 folders · 10 files'), findsOneWidget);
       expect(find.text('Import 10 items'), findsOneWidget);

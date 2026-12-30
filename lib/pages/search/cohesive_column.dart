@@ -66,7 +66,7 @@ class CohesiveColumn extends StatelessWidget {
 
     if (error != null) {
       return column(KitFailureBlock(
-        sentence: 'The cohesive reading could not be built.',
+        sentence: 'Couldn’t build the cohesive reading.',
         detail: error!,
         requestId: requestId,
         onRetry: onRetry,
@@ -100,7 +100,7 @@ class CohesiveColumn extends StatelessWidget {
         // cannot act on the difference. A notice, never the failure block.
         if (r.note != null) ...[
           Text(
-            'The arrangement needed adjusting; every passage is here.',
+            'The sections needed adjusting. Every passage is here.',
             // `.cohesive-note`
             style: KitText.said(context,
                 fontSize: 13.5, height: 1.45, color: t.fgSubtle),

@@ -42,16 +42,16 @@ class AskOffPage extends StatelessWidget {
           if (ai.genAI == GenAI.off)
             KitNotice(
               text:
-                  'Ask is off. Generative AI is switched off in Settings, so '
-                  'NoteLetter isn’t showing Ask.',
+                  'Ask is off because generative AI is turned off in '
+                  'Settings.',
               actionLabel: 'Open Settings',
               onAction: () => context.go('/settings'),
             ),
           if (ai.genAI == GenAI.failed)
             KitFailureBlock(
               sentence:
-                  'Your generative-AI setting could not be read, so Ask is '
-                  'not shown.',
+                  'Couldn’t load your generative AI setting, so Ask isn’t '
+                  'shown.',
               detail: ai.error ?? '',
               onRetry: ai.start,
             ),

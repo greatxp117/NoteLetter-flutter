@@ -74,7 +74,7 @@ void main() {
       expect(humanizeAuthError(FirebaseAuthException(code: 'wrong-password')),
           'Incorrect password.');
       expect(humanizeAuthError(const GoogleSignInNotSetUp()),
-          'Google sign-in is not set up on this build.');
+          'Google sign-in isn’t set up on this build.');
       expect(humanizeAuthError(StateError('x')),
           'Something went wrong. Please try again.');
     });

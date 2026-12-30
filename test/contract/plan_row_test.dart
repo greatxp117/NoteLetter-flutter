@@ -43,7 +43,7 @@ void main() {
       final s = planSummary(bodyOf('plans:status-free-at-cap'));
       expect(s.description, '2 of 2 sources · 2 of 40 added this month · resets 1 October');
       expect(s.notice,
-          "Your library is at the free plan's 2 sources — new sources are held until one is removed.");
+          "Your library is at the free plan's 2 sources. New ones are held until you remove one.");
     });
 
     test('at the month cap: the notice names the reset the endpoint reported', () {
@@ -57,7 +57,7 @@ void main() {
         },
       });
       expect(s.notice,
-          "You've added the free plan's 2 sources this month — new sources are held until 1 October.");
+          "You’ve added the free plan's 2 sources this month. New ones are held until 1 October.");
     });
 
     test('a paid account: unlimited reads as words, Listen is named, no notice', () {

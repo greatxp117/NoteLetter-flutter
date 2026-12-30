@@ -62,14 +62,14 @@ class _SourcesSectionState extends State<SourcesSection> {
     (
       'readmes_enabled',
       'Folder READMEs',
-      'A README.noteletter.md in each organized folder saying what belongs '
-          'there. Your edits always win.',
+      'A README.noteletter.md in each organized folder that says what belongs '
+      'there. Your edits always win.',
     ),
     (
       'out_of_place_enabled',
       'Out-of-place detection',
-      'Files that don’t match their folder get moved when NoteLetter is '
-          'confident, suggested when not.',
+      'Files in the wrong folder are moved when NoteLetter is confident, and '
+      'suggested when it isn’t.',
     ),
     (
       'auto_placement_enabled',
@@ -165,7 +165,7 @@ class _SourcesSectionState extends State<SourcesSection> {
         // would save them.
         if (org?.settingsError != null)
           KitFailureBlock(
-            sentence: 'Your organization settings could not be read.',
+            sentence: 'Couldn’t load your organization settings.',
             detail: org!.settingsError!,
             onRetry: () => org.loadSettings(),
           ),
@@ -177,9 +177,9 @@ class _SourcesSectionState extends State<SourcesSection> {
                 icon: Icons.tune,
                 title: 'Confidence threshold',
                 description:
-                    'At or above ${(threshold * 100).round()}% '
-                    'NoteLetter acts automatically; below it, it asks first. '
-                    'Every automatic action stays reviewable in Sources.',
+                    'At ${(threshold * 100).round()}% or higher, NoteLetter '
+                    'acts on its own. Below that, it asks first. You can '
+                    'review everything it did in Sources.',
                 below: Slider(
                   value: threshold.clamp(0.5, 0.95),
                   min: 0.5,
@@ -207,10 +207,11 @@ class _SourcesSectionState extends State<SourcesSection> {
                 icon: Icons.call_split,
                 title: 'Default reorganize mode',
                 description:
-                    'Where a reorganization plan starts for each '
-                    'section. Split moves the section out of its document '
-                    'once it is copied (you confirm first); Copy leaves the '
-                    'document whole. You can change either one in the plan.',
+                    'What a reorganization plan suggests for each section by '
+                    'default. Split moves the section out of its document '
+                    'after it’s copied (you confirm first). Copy leaves the '
+                    'document as it is. You can change either one in the '
+                    'plan.',
                 wideControl: true,
                 trailing: [
                   // §34: the STORED mode, held while any write here is out;
@@ -244,11 +245,11 @@ class _SourcesSectionState extends State<SourcesSection> {
                 description: i.orgWriteReady
                     ? null
                     : (!i.orgEnabled && i.orgScopeLevel == 'read'
-                          ? 'Write access wasn’t granted — reconnect and approve '
-                                'all permissions to turn organization on.'
-                          : 'Organizing needs permission to move files and '
-                                'write READMEs in your storage. You’ll approve '
-                                'this with the provider.'),
+                          ? 'You didn’t give write access. Reconnect and '
+                              'approve all permissions to turn this on.'
+                          : 'To organize, NoteLetter needs permission to '
+                              'move files and write READMEs in your storage. '
+                              'You’ll approve this with the service itself.'),
                 below: i.orgWriteReady && loaded
                     ? _Capabilities(
                         provider: p,
@@ -343,8 +344,8 @@ class _Capabilities extends StatelessWidget {
                       Text(label, style: KitText.body(context)),
                       Text(
                         provider == 'notion' && flag == 'out_of_place_enabled'
-                            ? '$desc Notion pages can’t be moved by its API — '
-                                  'NoteLetter copies and links back instead.'
+                            ? '$desc Notion doesn’t let apps move pages, so '
+                                'NoteLetter makes a copy and links back.'
                             : desc,
                         style: KitText.meta(context),
                       ),

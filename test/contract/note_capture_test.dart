@@ -384,7 +384,7 @@ void main() {
       expect(a.answer!.chosenTagIds, ['t1']);
       expect(a.answer!.classifiedTagIds, ['t2']);
       expect(noteFiledSentence(a.answer!, _shelves),
-          'Filed on Cooking — NoteLetter added Budget.');
+          'Filed on Cooking. NoteLetter added Budget.');
     });
 
     test('a note gone by then, or refused, is still Saved: the answer is null',
@@ -424,7 +424,7 @@ void main() {
       expect(a.text, 'Lentils.');
       expect(fs.noteReads, isEmpty);
       expect(NoteCaptureAnswer.fromRefused(const {'status': 'refused'}).message,
-          'This note could not be saved. Save it again.');
+          'Couldn’t save this note. Save it again.');
     });
 
     test('a failed watch hands its error on', () async {
@@ -561,7 +561,7 @@ void main() {
       fs.streams[id]!.add({'status': 'filed', 'note_id': id});
       await tester.pump();
       await tester.pump();
-      expect(find.text('Filed on Cooking — NoteLetter added Budget.'),
+      expect(find.text('Filed on Cooking. NoteLetter added Budget.'),
           findsOneWidget);
       expect(saved.single!.tagIds, ['t1', 't2']);
     });
@@ -588,13 +588,13 @@ void main() {
       await tester.pump();
       fs.streams[id]!.add({
         'status': 'refused',
-        'error_message': 'This note could not be saved. Save it again.',
+        'error_message': 'Couldn\'t save this note. Save it again.',
         'text': 'Lentils.',
       });
       await tester.pump();
       expect(fieldW(tester).controller!.text, 'Beans\nLentils.');
       expect(find.widgetWithText(KitFailureInline,
-              'This note could not be saved. Save it again.'),
+              'Couldn\'t save this note. Save it again.'),
           findsOneWidget);
       expect(find.text('Saved.'), findsNothing);
     });

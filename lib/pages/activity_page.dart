@@ -155,7 +155,7 @@ class _ActivityPageState extends State<ActivityPage> {
           folio: 'Activity\u00a0· $folioN',
           title: 'Activity',
           stand:
-              'Everything that has happened on your account — sources added, '
+              'Everything that has happened in your account: sources added, '
               'passages processed, letters sent, and more.',
           sections: _sec,
           sheet: KitDSheet(
@@ -221,7 +221,7 @@ class _ActivityPageState extends State<ActivityPage> {
               // exact day counts under a folio that says `— events`.
               if (failed)
                 KitFailureBlock(
-                  sentence: 'Your activity could not be loaded.',
+                  sentence: 'Couldn’t load your activity.',
                   detail: activity.error!,
                   onRetry: () => context.read<ActivityNotifier>().refresh(),
                 )
@@ -244,7 +244,7 @@ class _ActivityPageState extends State<ActivityPage> {
                 KitDNone(
                   _filter == 'all'
                       ? 'No activity yet.'
-                      : 'Nothing of that kind yet.',
+                      : 'Nothing like that yet.',
                 )
               else
                 for (var i = 0; i < buckets.length; i++) ...[

@@ -92,7 +92,7 @@ class _FolderContentsState extends State<FolderContents> {
       // complete is the one thing this surface is against (kit §14.2).
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Could not read this folder.');
+      if (mounted) setState(() => _error = 'Couldn’t open this folder.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -147,7 +147,7 @@ class _FolderContentsState extends State<FolderContents> {
           child: Text(
             readable.isNotEmpty
                 ? '$floor$readable'
-                : 'Nothing in here NoteLetter can read.',
+                : 'There’s nothing in here NoteLetter can read.',
             style: KitText.ui(context, height: 24),
           ),
         ));
@@ -184,7 +184,7 @@ class _FolderContentsState extends State<FolderContents> {
       if (!complete) {
         children.add(Padding(
           padding: const EdgeInsets.only(top: 4),
-          child: Text('counted $files of more — open it to see the rest',
+          child: Text('counted the first $files. Open it to see the rest',
               style: note(11)),
         ));
       }

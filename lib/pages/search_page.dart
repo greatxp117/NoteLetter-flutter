@@ -574,7 +574,7 @@ class _SearchPageState extends State<SearchPage> {
       // never reaches here.
       if (search.scriptureError != null) {
         return KitFailureBlock(
-          sentence: '${citation.ref} could not be looked up.',
+          sentence: 'Couldn’t look up ${citation.ref}.',
           detail: search.scriptureError!,
           requestId: search.scriptureRequestId,
           onRetry: () => _submit(_submitted),
@@ -668,12 +668,12 @@ String searchStand({
   int count = 0,
 }) {
   if (!asked) {
-    return 'Ask in plain language. Your library is searched by meaning, so '
-        'the words do not have to match.';
+    return 'Ask in plain language. Search goes by meaning, so you don’t need the '
+        'exact words.';
   }
   if (citationRef != null) {
     if (scriptureLoading) return 'Reading $citationRef…';
-    if (scriptureFailed) return '$citationRef could not be looked up.';
+    if (scriptureFailed) return 'Couldn’t look up $citationRef.';
     if (scriptureReference != null) {
       return '$scriptureReference, verse by verse.';
     }
@@ -681,7 +681,7 @@ String searchStand({
   }
   if (cohesive && (cohesiveLoading || cohesiveFailed || reading != null)) {
     if (cohesiveLoading) return 'Arranging the passages into one reading…';
-    if (cohesiveFailed) return 'The cohesive reading could not be built.';
+    if (cohesiveFailed) return 'Couldn’t build the cohesive reading.';
     final r = reading!;
     return '${r.kept} of ${kitCounted(r.pool, 'passage')}, arranged as one '
         'reading · ${_breadthLabel(r.breadth)}.';
@@ -806,7 +806,7 @@ class _FiltersSheet extends StatelessWidget {
             ),
           ),
           KitDNote(cohesive
-              ? 'The passages arranged into sections, each one verbatim.'
+              ? 'The passages arranged into sections, word for word.'
               : 'Each passage on its own, the closest first.'),
           if (cohesive) ...[
             const KitDLabel('Breadth'),
@@ -852,8 +852,8 @@ class _ScriptureSheet extends StatelessWidget {
       children: [
         const KitDLabel('Scripture', first: true),
         const KitDNote(
-            'A citation is read verse by verse, beside the passages on your '
-            'shelves that answer it.',
+            'Citations are read verse by verse, next to matching passages '
+            'from your shelves.',
             top: KitDNote.underLabel),
         KitReach(
           child: Row(

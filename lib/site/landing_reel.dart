@@ -913,7 +913,8 @@ class _Cast {
         const SizedBox(width: 10),
         Expanded(
           child: Text(
-            'The essay shares no word with the question. It was found by meaning.',
+            'The essay doesn’t use any of the words in the question. It came '
+            'up because it means the same thing.',
             style: _serif(SerifRole.aside, t, 14, 20 / 14, color: t.fgMuted, italic: true),
           ),
         ),
@@ -1249,7 +1250,7 @@ class _Cast {
               ),
               const SizedBox(height: 1),
               Text(
-                'Your private podcast feed',
+                'Your letter, read aloud',
                 style: _sans(11, t.fgMuted),
                 softWrap: false,
                 overflow: TextOverflow.visible,

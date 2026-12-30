@@ -4,7 +4,7 @@
 ///
 /// The read is the REAL [SettingsNotifier] over a Firestore double that
 /// refuses with `permission-denied`, as the rules do in prod. Letters says
-/// `The schedule could not be read — ` + failureDetail(e) under its Delivery
+/// `Couldn’t load the schedule: ` + failureDetail(e) under its Delivery
 /// figures, which would otherwise be two dashes that read as still loading;
 /// failureDetail of an SDK error is §14.3's table; Letter settings' §14.1
 /// block carries the same sentence as its detail. The save path's own refusal
@@ -26,9 +26,8 @@ import 'package:flutter_app/widgets/kit/kit.dart';
 
 import 'letters_harness.dart';
 
-const _denied = 'NoteLetter could not read this. Sign out and back in, or '
-    'contact support.';
-const _line = 'The schedule could not be read — $_denied';
+const _denied = 'NoteLetter couldn’t read this. Sign out and back in, or contact support.';
+const _line = 'Couldn’t load the schedule: $_denied';
 
 FirebaseException _refusal() =>
     FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied');
@@ -124,7 +123,7 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       await pumpLetters(tester, _RefusedLetters(), settings: SettingsNotifier());
       expect(find.widgetWithText(KitFailureInline, _line), findsOneWidget);
-      expect(find.text('Could not load newsletter settings.'), findsNothing);
+      expect(find.text('Couldn’t load your letter settings.'), findsNothing);
     });
   });
 }

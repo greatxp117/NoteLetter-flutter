@@ -114,22 +114,22 @@ void main() {
     test('quotes the envelope', () {
       const e = ApiException(429, 'Please wait 43 seconds before regenerating.',
           errorCode: 'COOLDOWN', serverSentence: true);
-      expect(cooldownSentence(e, 'give it a minute'),
+      expect(cooldownSentence(e, 'Give it a minute'),
           'Please wait 43 seconds before regenerating.');
     });
 
     test('falls back where the refusal carried no sentence', () {
       // `_handle`'s own words arrive in the SAME field. Rendering them would
-      // put "The server did not answer as expected (HTTP 429)." where a wait
+      // put "The server didn’t respond as expected (HTTP 429)." where a wait
       // belongs — which is why the flag exists and a non-empty check does not
       // suffice.
       const e = ApiException(429, 'The server did not answer as expected.');
-      expect(cooldownSentence(e, 'give it a minute'), 'give it a minute');
+      expect(cooldownSentence(e, 'Give it a minute'), 'Give it a minute');
     });
 
     test('an empty envelope sentence is not a sentence', () {
       const e = ApiException(429, '   ', serverSentence: true);
-      expect(cooldownSentence(e, 'give it a minute'), 'give it a minute');
+      expect(cooldownSentence(e, 'Give it a minute'), 'Give it a minute');
     });
   });
 
@@ -146,7 +146,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.textContaining('43 seconds'), findsOneWidget);
-      expect(find.textContaining('give it a minute'), findsNothing);
+      expect(find.textContaining('Give it a minute'), findsNothing);
       expect(find.byType(KitFailureInline), findsNothing,
           reason: 'a wait is not a failure — the summary on screen is still '
               'correct and nothing was blanked');
@@ -161,7 +161,7 @@ void main() {
       await tester.tap(find.textContaining('Regenerate'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('give it a minute'), findsOneWidget);
+      expect(find.textContaining('Give it a minute'), findsOneWidget);
       expect(find.textContaining('did not answer as expected'), findsNothing,
           reason: 'a transport sentence in the calm-copy slot says nothing '
               'about the wait');
@@ -262,7 +262,7 @@ void main() {
           _CannedAdapter(409, {'error_code': 'COOLDOWN'});
 
       final msg = await OrgNotifier().scan('google_drive', folderId: 'f1');
-      expect(msg, 'Scanned recently — try again in a few minutes.');
+      expect(msg, 'Scanned recently. Try again in a few minutes.');
     });
   });
 }

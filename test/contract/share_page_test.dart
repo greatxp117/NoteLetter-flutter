@@ -194,7 +194,7 @@ void main() {
               )
               as SharedImages;
       expect(c.items, hasLength(1));
-      expect(c.unreadable, 'It couldn’t be read — Permission denied');
+      expect(c.unreadable, 'Couldn’t read it: Permission denied');
     });
 
     test('a file outside the closed set is refused in the server words', () {
@@ -263,7 +263,7 @@ void main() {
         expect(c, isA<SharedUnreadable>());
         expect(
           (c as SharedUnreadable).reason,
-          'It couldn’t be read — No content provider: content://gone',
+          'Couldn’t read it: No content provider: content://gone',
         );
       },
     );
@@ -350,7 +350,7 @@ void main() {
         const SharedLink('https://example.com', 'article'),
         SharedImages([_s('a.jpg', 'image/jpeg')]),
         SharedFile(_s('a.pdf', 'application/pdf')),
-        const SharedUnreadable('It couldn’t be read — x'),
+        const SharedUnreadable('Couldn’t read it: x'),
         const SharedRefused(
           'a.py',
           'Source code files aren’t supported (.py).',
@@ -445,12 +445,12 @@ void main() {
         tester,
         SharedImages([
           _s('a.jpg', 'image/jpeg'),
-        ], unreadable: 'It couldn’t be read — Permission denied'),
+        ], unreadable: 'Couldn’t read it: Permission denied'),
       );
       expect(
         find.widgetWithText(
           KitFailureInline,
-          'It couldn’t be read — Permission denied',
+          'Couldn’t read it: Permission denied',
         ),
         findsOneWidget,
       );
@@ -471,7 +471,7 @@ void main() {
         tester,
         const SharedRefused(
           'a.ppt',
-          'Legacy .ppt files aren’t supported — re-save as .pptx and upload again.',
+          'Old .ppt files aren’t supported. Save it as .pptx and upload it again.',
         ),
       );
       expect(find.text('Can’t add this file'), findsOneWidget);
@@ -479,7 +479,7 @@ void main() {
       expect(
         find.widgetWithText(
           KitFailureInline,
-          'Legacy .ppt files aren’t supported — re-save as .pptx and upload again.',
+          'Old .ppt files aren’t supported. Save it as .pptx and upload it again.',
         ),
         findsOneWidget,
       );
@@ -487,10 +487,10 @@ void main() {
     });
 
     testWidgets('unreadable is not unsupported', (tester) async {
-      await pump(tester, const SharedUnreadable('It couldn’t be read — gone'));
+      await pump(tester, const SharedUnreadable('Couldn’t read it: gone'));
       expect(find.text('Couldn’t read what you shared'), findsOneWidget);
       expect(
-        find.widgetWithText(KitFailureInline, 'It couldn’t be read — gone'),
+        find.widgetWithText(KitFailureInline, 'Couldn’t read it: gone'),
         findsOneWidget,
       );
       expect(find.text('Nothing to share'), findsNothing);
@@ -533,7 +533,7 @@ void main() {
         await letItLeave(tester);
       }
 
-      const sentence = 'Optional. NoteLetter still adds its own as it reads.';
+      const sentence = 'Optional. NoteLetter adds others as it reads.';
 
       testWidgets('every accepted card, between its lines and its button', (
         tester,
@@ -586,7 +586,7 @@ void main() {
 
       testWidgets('the states with nothing to add draw no row', (tester) async {
         for (final c in <SharedContent>[
-          const SharedUnreadable('It couldn’t be read — gone'),
+          const SharedUnreadable('Couldn’t read it: gone'),
           const SharedRefused('a.ppt', 'No.'),
           const SharedNothing(),
         ]) {
@@ -784,7 +784,7 @@ void main() {
           'the second\'s card', (tester) async {
         wire.hold = Completer<void>();
         wire.status = 400;
-        wire.answer = const {'error': 'That page could not be added.'};
+        wire.answer = const {'error': 'That page couldn’t be added.'};
         await pump(tester, const SharedLink('https://example.com', 'article'));
         await tester.tap(find.widgetWithText(KitButton, 'Add to NoteLetter'));
         await tester.pump();
@@ -796,7 +796,7 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
         expect(find.byType(KitFailureInline), findsNothing);
-        expect(find.text('That page could not be added.'), findsOneWidget);
+        expect(find.text('That page couldn’t be added.'), findsOneWidget);
         await tester.pump(const Duration(seconds: 5));
         await tester.pump(const Duration(seconds: 1));
       });
@@ -960,7 +960,7 @@ void main() {
           'error': {'code': 403, 'status': 'PERMISSION_DENIED'},
         });
         wire.answers['/fn_ingest_url'] =
-            (400, {'error': 'That page could not be added.'});
+            (400, {'error': 'That page couldn’t be added.'});
         await add(tester, const SharedLink('https://example.com/essay', 'article'));
         // The read between them asks whether the capture had landed.
         expect([
@@ -969,7 +969,7 @@ void main() {
         ], ['documents:commit', 'fn_ingest_url']);
         expect(wire.requests.last.body,
             {'url': 'https://example.com/essay', 'type': 'article'});
-        expect(find.text('That page could not be added.'), findsOneWidget);
+        expect(find.text('That page couldn’t be added.'), findsOneWidget);
         expect(find.text('Added link for processing.'), findsNothing);
       });
 
@@ -1045,7 +1045,7 @@ void main() {
         });
         await add(tester, const SharedLink('https://example.com/essay', 'article'));
         expect(wire.requests, hasLength(1));
-        expect(find.text('The server did not answer as expected (HTTP 503).'),
+        expect(find.text('The server didn’t respond as expected (HTTP 503).'),
             findsOneWidget);
         expect(find.text('Added link for processing.'), findsNothing);
       });

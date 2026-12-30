@@ -81,7 +81,7 @@ String scheduleSentence({
   required String timezone,
   required String frequency,
 }) {
-  if (!enabled) return 'Scheduled delivery is off — “Send now” still works.';
+  if (!enabled) return 'Scheduled delivery is off. “Send now” still works.';
   final when = cadenceLabels[frequency] ?? 'every day';
   final at = deliveryTime.isEmpty ? '07:00' : deliveryTime;
   final zone = zoneCity(timezone);
@@ -94,7 +94,9 @@ String scheduleSentence({
 /// again".
 String restDaysLabel(int days) {
   if (days == 0) {
-    return 'days — a used passage can return at once, weighted back up over a month';
+    return 'days (a passage can come back right away, but it’s less likely to '
+        'for a month)';
   }
-  return '${days == 1 ? 'day' : 'days'} before a used passage can return, then back gradually';
+  return '${days == 1 ? 'day' : 'days'} before a passage can come back, and then '
+      'gradually';
 }

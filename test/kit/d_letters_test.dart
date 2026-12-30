@@ -261,7 +261,7 @@ void main() {
       );
       expect(_folio('Letters · — letters · Daily at 8:00 AM'), findsOneWidget);
       expect(find.byType(KitFailureBlock), findsOneWidget);
-      expect(find.text('Your letters could not be read'), findsOneWidget);
+      expect(find.text('Couldn’t load your letters'), findsOneWidget);
       expect(find.text('No letters sent yet.'), findsNothing);
     });
 
@@ -358,7 +358,7 @@ void main() {
           settings: LettersSettings(_on),
           size: wide ? const Size(1280, 2400) : const Size(390, 3200),
         );
-        final para = find.textContaining('Each morning the day’s Mass readings');
+        final para = find.textContaining('Every morning, the day’s Mass readings');
         final on = find.text('Turn on the readings letter');
         final cap = find.text('What it carries');
         final rows = [
@@ -502,7 +502,7 @@ void main() {
     testWidgets('a cooldown holds the action with its seconds, its sentence '
         'the calm line', (tester) async {
       const sentence =
-          'A letter was requested a moment ago — give it a minute.';
+          'A letter was requested a moment ago — Give it a minute.';
       final now = DateTime.utc(2026, 10, 6, 12);
       Cooldowns.instance.clock = () => now;
       Cooldowns.instance.arm(

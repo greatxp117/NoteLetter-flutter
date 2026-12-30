@@ -86,7 +86,7 @@ class KitQaLinkRow extends StatelessWidget {
     this.autofocus = false,
   });
 
-  static const placeholder = 'Paste a link — article, video, or podcast…';
+  static const placeholder = 'Paste a link to an article, video, or podcast…';
 
   @override
   Widget build(BuildContext context) {
@@ -218,7 +218,7 @@ class KitQaNoteRow extends StatelessWidget {
   });
 
   static const placeholder =
-      'Or write a note — it is filed on the shelves it is about…';
+      'Or write a note. It’s filed on the shelves it’s about…';
 
   @override
   Widget build(BuildContext context) {

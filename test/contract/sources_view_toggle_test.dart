@@ -248,8 +248,7 @@ void main() {
     expect(find.textContaining('— volumes'), findsNothing,
         reason: 'measured: the folio draws its figures');
     expect(find.textContaining('0 volumes\u00a0· 0 shelves'), findsOneWidget);
-    expect(find.text('One volume is being read now. Each joins the catalog '
-        'as soon as its passages are indexed.'), findsOneWidget);
+    expect(find.text('One volume is being read now. Each one joins the catalog once its passages are indexed.'), findsOneWidget);
     expect(find.text('What you can add'), findsNothing,
         reason: 'a wide page has no sheet; a phone\'s says it (below)');
     expect(find.text('Being cataloged'), findsOneWidget);
@@ -263,8 +262,7 @@ void main() {
     expect(find.widgetWithText(KitLibAct, 'Open the link'), findsOneWidget);
     expect(find.widgetWithText(KitLibAct, 'Cancel'), findsOneWidget);
     expect(find.text('Embedding passages'), findsOneWidget);
-    expect(find.text('Nothing has finished reading yet. Each volume joins the '
-        'catalog as soon as its passages are indexed.'), findsOneWidget);
+    expect(find.text('Nothing is ready yet. Each volume shows up here once its passages are indexed.'), findsOneWidget);
     expect(find.byType(KitViewToggle), findsNothing,
         reason: 'no toggle over an empty listing');
     expect(find.text('Drop files to begin'), findsNothing);

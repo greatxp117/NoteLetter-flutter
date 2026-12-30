@@ -388,7 +388,7 @@ class KitReadingBreakdown extends StatelessWidget {
             const KitLabel('How these passages reached you'),
             const SizedBox(height: 4),
             Text(
-              'Ways overlap — a passage can arrive more than one way.',
+              'These can overlap. A passage can reach you more than one way.',
               style: TextStyle(
                 fontFamily: AppTheme.fontSans,
                 fontSize: 12,
@@ -404,7 +404,7 @@ class KitReadingBreakdown extends StatelessWidget {
                 fig(read, 'read in the reader'),
                 fig(searched, 'opened from a search'),
                 fig(lettered, 'arrived in a letter'),
-                fig(untouched, 'not yet reached you', none: true),
+                fig(untouched, 'you haven’t seen yet', none: true),
               ],
             ),
           ],

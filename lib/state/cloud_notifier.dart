@@ -34,7 +34,7 @@ String partialImportSentence(ImportPartial partial, int total, String sentence,
   final rest = partial.unsent.length;
   final folders = qf > 0 ? '$qf $folderNoun${qf == 1 ? '' : 's'} and ' : '';
   return 'Queued $folders$q of $total $noun. The other $rest '
-      '${rest == 1 ? 'was' : 'were'} not sent — $sentence';
+      '${rest == 1 ? 'was' : 'were'} not sent: $sentence';
 }
 
 /// Sentinel for "the disconnect response carried no `revoked` key" — distinct
@@ -168,8 +168,8 @@ class CloudNotifier extends ChangeNotifier with AccountBound {
       // sentence is the only true thing that can be said, and it is still
       // rendered rather than swallowed.
       return action == 'approve'
-          ? 'Those files could not be imported.'
-          : 'Those files could not be dismissed.';
+          ? 'Couldn’t import those files.'
+          : 'Couldn’t dismiss those files.';
     }
   }
 
@@ -515,7 +515,7 @@ class CloudNotifier extends ChangeNotifier with AccountBound {
       if (app) return await CloudReturn.runSession(authUrl, provider: provider);
       final ok = await launchUrl(Uri.parse(authUrl),
           mode: LaunchMode.externalApplication);
-      return ok ? null : 'Could not open the browser for authorization.';
+      return ok ? null : 'Couldn’t open the browser for authorization.';
     } on UnauthorizedException {
       await AuthService.instance.signOut();
       return 'Session expired.';
@@ -673,7 +673,7 @@ class CloudNotifier extends ChangeNotifier with AccountBound {
     } on ApiException catch (e) {
       if (seq == _listingSeq) _browseError = e.message;
     } catch (_) {
-      if (seq == _listingSeq) _browseError = 'Could not list files.';
+      if (seq == _listingSeq) _browseError = 'Couldn’t list files.';
     } finally {
       if (seq == _listingSeq) {
         _browsing = false;
@@ -704,7 +704,7 @@ class CloudNotifier extends ChangeNotifier with AccountBound {
     } on ApiException catch (e) {
       if (seq == _listingSeq) _browseError = e.message;
     } catch (_) {
-      if (seq == _listingSeq) _browseError = 'Could not load more files.';
+      if (seq == _listingSeq) _browseError = 'Couldn’t load more files.';
     } finally {
       if (seq == _listingSeq) {
         _loadingMore = false;
@@ -720,8 +720,8 @@ class CloudNotifier extends ChangeNotifier with AccountBound {
       _selectedFolderNames.remove(id);
     } else {
       if (_selectedFolders.length >= kMaxImportFolders) {
-        return '$kMaxImportFolders-folder limit reached — import these first, '
-            'then pick more.';
+        return 'You’ve reached the $kMaxImportFolders-folder limit. Import these '
+            'first, then pick more.';
       }
       _selectedFolders.add(id);
       final name = _listing?.items
@@ -862,7 +862,7 @@ class CloudNotifier extends ChangeNotifier with AccountBound {
     } on ApiException catch (e) {
       return (listing: null, error: e.message);
     } catch (_) {
-      return (listing: null, error: 'Could not list files.');
+      return (listing: null, error: 'Couldn’t list files.');
     }
   }
 
@@ -1042,7 +1042,7 @@ class CloudNotifier extends ChangeNotifier with AccountBound {
     } on ApiException catch (e) {
       return e.message; // 400 validation copy is user-facing
     } catch (_) {
-      return 'Could not update sync settings.';
+      return 'Couldn’t update sync settings.';
     }
   }
 

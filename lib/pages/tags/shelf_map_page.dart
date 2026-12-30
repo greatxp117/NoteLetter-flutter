@@ -147,7 +147,7 @@ class _ShelfMapPageState extends State<ShelfMapPage> {
         sentence: libraryReadSentence(
           docs.error,
           tags.error,
-          'Your sources could not be read.',
+          'Couldn’t load your sources.',
         )!,
         detail: error,
         // Retry re-subscribes the documents; the tags subscription has
@@ -184,11 +184,11 @@ class _ShelfMapPageState extends State<ShelfMapPage> {
           if (meaningError != null) ...[
             KitFailureBlock(
               sentence:
-                  'The shelves are drawn by size — their meaning could not '
-                  'be read.',
+                  'The shelves are arranged by size, because NoteLetter '
+                  'couldn’t load what they’re about.',
               detail: meaningError is ApiException
                   ? meaningError.message
-                  : 'That request could not be completed.',
+                  : 'That request couldn’t be completed.',
               requestId: meaningError is ApiException
                   ? meaningError.requestId
                   : null,
@@ -296,9 +296,9 @@ class _ShelfMapPageState extends State<ShelfMapPage> {
             '${known ? kitCounted(shelves.length, 'shelf', 'shelves') : '— shelves'}',
         title: 'The Shelf Map',
         stand:
-            'Every shelf as a place, its volumes the dots inside it. A volume '
-            'on two shelves sits between them. '
-            '${hover ? 'Hover' : 'Tap'} a shelf to see what is on it.',
+            'Every shelf on a map, with its volumes as dots. A volume on two '
+            'shelves sits between them. ${hover ? 'Hover' : 'Tap'} a shelf to '
+            'see what’s on it.',
         search: true,
         sheet: KitDSheet(
           label: 'The shelf map',

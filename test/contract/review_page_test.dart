@@ -113,7 +113,7 @@ void main() {
     expect(find.text('For Your Review'), findsOneWidget);
     expect(find.text('Nothing waiting for you'), findsOneWidget);
     expect(find.text('Add to your library'), findsOneWidget);
-    expect(find.text('Nothing is waiting on you.'), findsOneWidget);
+    expect(find.text('Nothing needs you right now.'), findsOneWidget);
     expect(find.text('Go to the library'), findsOneWidget);
     expect(find.text('See what happened recently'), findsNWidgets(2),
         reason: 'the empty state offers it, and the sheet\'s Also');
@@ -125,12 +125,12 @@ void main() {
     await _pump(tester,
         holds: Stream.error(Exception('denied')),
         docs: Stream.value([_doc('a', 'error')]));
-    expect(find.text('The files waiting to import could not be read.'), findsOneWidget);
+    expect(find.text('Couldn’t load the files waiting to import.'), findsOneWidget);
     expect(find.text('For your review\u00a0· — waiting'), findsOneWidget);
     expect(find.text('Sources that need you · 1'), findsOneWidget);
     expect(find.text('Nothing waiting for you'), findsNothing,
         reason: 'a failure is never an empty state');
-    expect(find.text('Nothing is waiting on you.'), findsNothing,
+    expect(find.text('Nothing needs you right now.'), findsNothing,
         reason: 'the sheet says nothing about a read that failed');
     await _done(tester);
   });
@@ -317,11 +317,11 @@ void main() {
               {'document_title': 'Syllabus.pdf'})),
           '1 topic and 0 assessments read from Syllabus.pdf.');
       expect(proposalLine(k('syllabus_plan', {'units': [], 'assessments': []})),
-          'Nothing usable was read from the syllabus.');
+          'Couldn’t find anything usable in the syllabus.');
       expect(proposalLine(k('reorg_plan', {'sections': [1, 2, 3]})),
           'Basketball could be divided into 3 sections.');
       expect(proposalLine(k('shelf_delete', {'scanned': 5, 'proposals': []})),
-          'None of your shelves looked like a clear fit for the sources from Basketball.');
+          'None of your shelves were a clear fit for the sources from Basketball.');
     });
 
     test('the detail line is measured values only', () {
