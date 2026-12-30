@@ -624,7 +624,7 @@ void main() {
             reason: 'an unread fact is not a "no"');
         expect(find.textContaining('couldn’t check whether you edited these passages'),
             findsOneWidget);
-        expect(find.textContaining('could not check whether this source is in'),
+        expect(find.textContaining('couldn’t check whether this source is in'),
             findsNothing,
             reason: 'Update from source does not ask about the schedule');
         await tester.tap(find.text('Keep it as it is'));

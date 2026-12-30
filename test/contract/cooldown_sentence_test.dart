@@ -123,7 +123,7 @@ void main() {
       // put "The server didn’t respond as expected (HTTP 429)." where a wait
       // belongs — which is why the flag exists and a non-empty check does not
       // suffice.
-      const e = ApiException(429, 'The server did not answer as expected.');
+      const e = ApiException(429, 'The server didn’t respond as expected.');
       expect(cooldownSentence(e, 'Give it a minute'), 'Give it a minute');
     });
 
@@ -162,7 +162,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.textContaining('Give it a minute'), findsOneWidget);
-      expect(find.textContaining('did not answer as expected'), findsNothing,
+      expect(find.textContaining('didn’t respond as expected'), findsNothing,
           reason: 'a transport sentence in the calm-copy slot says nothing '
               'about the wait');
     });
@@ -236,7 +236,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.textContaining('less than a minute ago'), findsOneWidget);
-      expect(find.textContaining('did not answer as expected'), findsNothing);
+      expect(find.textContaining('didn’t respond as expected'), findsNothing);
     });
   });
 

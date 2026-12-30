@@ -288,7 +288,7 @@ void main() {
         expect(_folio(tester), endsWith(' · — sources · — passages'));
         expect(find.textContaining('Couldn’t load your library: '),
             findsNWidgets(2));
-        expect(find.textContaining('Your shelves could not be read'),
+        expect(find.textContaining('Couldn’t load your shelves'),
             findsNothing);
       });
     }

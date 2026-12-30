@@ -858,7 +858,7 @@ void main() {
       await next(tester, 'Try again');
       expect(http.to('/fn_ai_settings'), hasLength(2));
       expect(
-        find.textContaining('Your AI choice could not be saved'),
+        find.textContaining('Couldn’t save your AI choice'),
         findsNothing,
       );
     });

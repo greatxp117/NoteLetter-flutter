@@ -12,7 +12,7 @@ void main() {
   test('the manuscript says it’s with web’s curly apostrophe', () {
     final src = File('lib/pages/reader/manuscript_panel.dart').readAsStringSync();
     expect(src, contains('change how it’s split into passages'));
-    expect(src, isNot(contains("adjust how it's split")),
+    expect(src, isNot(contains("change how it's split")),
         reason: 'a straight apostrophe in copy web sets curly');
   });
 }

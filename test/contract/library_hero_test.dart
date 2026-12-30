@@ -295,7 +295,7 @@ void main() {
         preloadLetters: false,
       );
       expect(_inCard(find.byType(KitSkeletonLines)), findsOneWidget);
-      expect(find.textContaining('Your library is being read'), findsNothing);
+      expect(find.textContaining('NoteLetter is reading your library'), findsNothing);
       expect(_stand(tester), isNot(contains('letter')));
     });
 

@@ -117,7 +117,7 @@ void main() {
               'held_for_review': 0,
             });
     await open(tester);
-    expect(find.textContaining('Nothing in here'), findsNothing);
+    expect(find.textContaining('nothing in here NoteLetter can read'), findsNothing);
     expect(find.text('4 PDF · 2 PowerPoint · 1 Word excluded by your settings'),
         findsOneWidget);
     expect(find.text('1 NoteLetter can’t read'), findsOneWidget);
@@ -139,7 +139,7 @@ void main() {
     });
     await open(tester);
     expect(find.text('The provider did not answer.'), findsOneWidget);
-    expect(find.textContaining('Nothing in here'), findsNothing);
+    expect(find.textContaining('nothing in here NoteLetter can read'), findsNothing);
     fail = false;
     await tester.tap(find.text('Try again'));
     await tester.pump();

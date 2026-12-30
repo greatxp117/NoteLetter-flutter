@@ -845,7 +845,7 @@ void main() {
           reads: _Reads(docsError: StateError(denied)));
       expect(find.textContaining('Couldn’t load your library: '),
           findsOneWidget);
-      expect(find.textContaining('Your shelves could not be read'),
+      expect(find.textContaining('Couldn’t load your shelves'),
           findsNothing);
     });
 

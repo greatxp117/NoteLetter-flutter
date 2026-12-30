@@ -430,7 +430,7 @@ void main() {
       expect(find.text('File under'), findsNothing);
       expect(find.text('NoteLetter chooses'), findsNothing);
       expect(find.byType(DropdownButton<String>), findsNothing);
-      expect(find.textContaining('are ticked — one import takes'), findsNothing);
+      expect(find.textContaining('are ticked, because one import'), findsNothing);
     });
 
     testWidgets('an offered item is ticked by a screen reader too', (tester) async {

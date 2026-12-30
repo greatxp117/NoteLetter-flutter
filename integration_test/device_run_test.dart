@@ -698,7 +698,7 @@ void main() {
       if (drawn.evaluate().isNotEmpty) break;
       await tester.pump(const Duration(milliseconds: 250));
     }
-    expect(find.textContaining('can’t be displayed here'), findsNothing,
+    expect(find.textContaining('can’t be shown here'), findsNothing,
         reason: 'the PDF fell back to rule 1 — the platform could not open it');
     expect(page1, findsOneWidget, reason: 'no first page on the stage');
     expect(find.descendant(of: page1, matching: find.byType(Image)),
@@ -1735,7 +1735,7 @@ void main() {
     for (var i = 0; i < 12; i++) {
       await tester.pump(const Duration(milliseconds: 250));
     }
-    expect(find.textContaining('Nothing leaves your library'), findsOneWidget,
+    expect(find.textContaining('Your library doesn’t change'), findsOneWidget,
         reason: 'a destructive action names what is NOT lost too (§9.1)');
     await tester.tap(find.text('Delete conversation'));
     for (var i = 0; i < 80; i++) {
@@ -5550,7 +5550,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 60));
       }
       expect(find.text('0/20 folders · 51 files'), findsOneWidget);
-      expect(find.textContaining('limit reached'), findsNothing);
+      expect(find.textContaining('You’ve reached the'), findsNothing);
       final send = find.text('Import 51 items');
       await tester.ensureVisible(send);
       await tester.pump(const Duration(milliseconds: 200));
@@ -6218,7 +6218,7 @@ void main() {
       expect(
           find.textContaining('The original recording'),
           findsOneWidget);
-      expect(find.textContaining('Hear the source read aloud'), findsNothing);
+      expect(find.textContaining('Listen to the source read aloud'), findsNothing);
       const said = '-0:03 left, Play';
 
       // It plays: Play signs it, loads it, and the clock moves.

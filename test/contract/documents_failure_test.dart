@@ -334,7 +334,7 @@ void main() {
     await tester.pump();
     expect(find.textContaining('Couldn’t load your sources: '),
         findsNWidgets(2));
-    expect(find.textContaining('Your shelves could not be read'), findsNothing);
+    expect(find.textContaining('Couldn’t load your shelves'), findsNothing);
   });
 
   testWidgets('Sources — 0 volumes stays drawable when it is MEASURED',

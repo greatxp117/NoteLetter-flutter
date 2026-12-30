@@ -507,7 +507,7 @@ void main() {
     expect(find.text('Notion did not answer.'), findsOneWidget);
     expect(find.text('No subfolders here.'), findsNothing);
     expect(
-      find.textContaining('Notion passes along'),
+      find.textContaining('Notion only shares the pages'),
       findsNothing,
       reason: 'the advisory rides a listing that answered',
     );
