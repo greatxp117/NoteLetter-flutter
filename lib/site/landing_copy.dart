@@ -2,7 +2,8 @@
 // be reworked (Xavier 2026-12-22). The words are web's own, and web's are all
 // here: `test/contract/landing_test.dart` looks each up in the other, both ways,
 // so a line changed on one client and not the other fails. The sample library,
-// the answers and the letter are `landing_library.dart`.
+// the answers and the letter are `landing_library.dart`. What ends in `More` is
+// said where a part's one window has room for it, which a phone's has not.
 import 'bands.dart';
 
 /// A part of the page with a name in the menu, and its band.
@@ -38,17 +39,17 @@ abstract final class LandingCopy {
 
   // ── what it reads ──
   static const reads = 'It reads everything you give it.';
-  static const readsLede =
-      'Paste a link, drop in a file, or connect Google Drive, Dropbox, OneDrive or Notion. Each kind of thing gets its own kind of reading, and then a shelf.';
+  static const readsLede = 'Paste a link, drop in a file, or connect Google Drive, Dropbox, OneDrive or Notion.';
+  static const readsMore = 'Each kind of thing gets its own kind of reading, and then a shelf.';
 
   // ── asking ──
   static const ask = 'Ask the way you’d ask a friend.';
-  static const askLede =
-      'You don’t need the title, the author or the exact words. NoteLetter goes by meaning. Try one on this sample library.';
+  static const askMore = 'You don’t need the title, the author or the exact words.';
+  static const askLede = 'NoteLetter goes by meaning. Try one on this sample library.';
   static const askSamples = 'Sample questions';
   static const askSaid = 'You said “';
-  static const askWhy =
-      '.” None of these do. NoteLetter went by what they mean. If you’d like a written answer, Ask gives you one, and checks every quotation in it word for word against your sources.';
+  static const askWhy = '.” None of these do. NoteLetter went by what they mean.';
+  static const askWhyMore = 'If you’d like a written answer, Ask gives you one, and checks every quotation in it word for word against your sources.';
 
   // ── the letter ──
   static const letter = 'Then it writes to you.';

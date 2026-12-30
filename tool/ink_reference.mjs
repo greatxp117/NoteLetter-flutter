@@ -24,13 +24,13 @@ const pages = SIZES.map(([W, H]) => {
   };
   return {
     page: {
-      W, H, gut: m.gut, end: m.end, menu: m.menu, say: [m.say.y, m.say.h], h1: m.h1.y, shelf: [m.shelf.y, m.shelf.b], stands: m.stands,
+      W, H, gut: m.gut, end: m.end, menu: m.menu, bands: m.bands.map((b) => [b.y, b.h]), say: [m.say.y, m.say.h], h1: m.h1.y, shelf: [m.shelf.b, m.shelf.clear], stands: m.stands,
       row: m.row.map((c) => [c.x, c.b]), keys: m.keys.map((k) => [k.y, k.h, k.words]), band: m.band.y, foot: m.page.b, words: m.words.map((b) => [b.x, b.y, b.r, b.h]),
-      hops: [m.hops.x, m.hops.y, m.hops.h, m.hops.b, m.hops.lab], faq: m.faq.y, faqHead: [m.faqHead.x, m.faqHead.b, m.faqHead.r], close: [m.close.y, m.close.h, m.close.b],
+      hops: [m.hops.x, m.hops.h, m.hops.b, m.hops.lab], faqHead: [m.faqHead.x, m.faqHead.b, m.faqHead.r], close: [m.close.y, m.close.h, m.close.b, m.close.lede],
     },
     n, every, x: all(every.map((i) => L.x[i])), y: all(every.map((i) => L.y[i])), w: all(every.map((i) => L.w[i])), q: all(every.map((i) => L.q[i])), at: all(every.map((i) => L.at[i])),
     marks: all([L.bend, L.start, L.turn, L.over, L.s0, ...L.gap, ...L.read, L.home, L.askFrom, L.askTo, L.total, L.left, L.right, L.askLeft, L.biggest]),
-    knots: L.knots.map(all), passes: L.passes.map(([s, what, i]) => [r(s), what, i]), hops: hopPlaces(m).map((p) => [r(p.left), r(p.top)]),
+    knots: L.knots.map(all), passes: L.passes.map(([s, what, i]) => [r(s), what, i]), hops: hopPlaces(m).map((p) => r(p.left)),
     along: all(along), pose: along.map((s) => { const p = pose(L, s); return [...all([p.x, p.y, p.q]), find(L, s), inLane(L, s, p) ? 1 : 0]; }), scrolls: all(scrolls), reach: all(scrolls.map((y) => reach(L, y))),
     unseen: all(scrolls.slice(0, 30).map((y) => unseen(L, L.start, reach(L, y), [y + 64, y + H]))),
     comes: follows(() => 0, L.bend, 3), flick: follows(flick(1500), L.start, 4), thrown: follows(flick(9000), L.start, 4),

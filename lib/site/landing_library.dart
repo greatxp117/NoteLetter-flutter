@@ -50,16 +50,16 @@ abstract final class LandingLibrary {
 
   /// The source, its kind, how a thing of that kind is read.
   static const reads = <(LandingSource, String, String)>[
-    (garden, 'Books', 'Chapters, headings and pictures stay where they were.'),
-    (sleep, 'PDFs', 'Tables stay tables. Scanned pages are read too.'),
-    (streets, 'Articles', 'The full text, with its pictures. A screenshot of the headline is usually enough to find it.'),
+    (garden, 'Books', 'Chapters and pictures stay where they were.'),
+    (sleep, 'PDFs', 'Tables stay tables. Scans are read too.'),
+    (streets, 'Articles', 'The full text, even from a screenshot of the headline.'),
     (forget, 'Slides', 'Every slide, with its speaker notes.'),
-    (kitchen, 'Handwriting', 'Bullets stay nested, and a word it isn’t sure of is marked for you to check.'),
-    (way, 'Podcasts and voice memos', 'Every word written down and timed, line by line.'),
-    (bread, 'YouTube', 'The transcript, timed. Paste a playlist and each video is its own source.'),
-    (room, 'TikTok', 'What was said, what was on the screen, and the caption.'),
-    (chickpeas, 'Recipes', 'Ingredients, times and steps come first. The long story stays with the original.'),
-    (grandma, 'Your own notes', 'Type a thought. It’s filed, with its date, on every shelf it’s about.'),
+    (kitchen, 'Handwriting', 'A word it isn’t sure of is marked for you to check.'),
+    (way, 'Podcasts and voice memos', 'Every word written down and timed.'),
+    (bread, 'YouTube', 'The transcript, timed. Playlists too.'),
+    (room, 'TikTok', 'What was said and shown, and the caption.'),
+    (chickpeas, 'Recipes', 'Ingredients, times and steps come first.'),
+    (grandma, 'Your own notes', 'Filed, with the date, on every shelf they’re about.'),
   ];
 
   /// `word`: the one the question turns on. The page says no answer has it.

@@ -26,7 +26,7 @@ import 'ink_line.dart';
 import 'ink_pace.dart';
 
 /// Samples in one path down a margin (about 350px of line), and the most in any.
-const int _piece = 60, _long = 900;
+const int _piece = 60, _long = 1600;
 
 /// A new question's answers are marked again in this many milliseconds; the
 /// quill sways this long once nothing moves.

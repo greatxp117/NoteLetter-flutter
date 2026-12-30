@@ -1,18 +1,19 @@
 // The landing's menu (ADR-317), pinned to the top of the window: web's
 // `pages/landing/Parts.jsx` `Menu` and `Down`, and landing-page.css.
 //
-// One bar of the opening's paper, with the page's parts on it as the tabs of a
-// file, each in its part's own color. The tab of the part you are in stands taller
-// and runs into its page (Xavier 2026-12-30: "The header needs to be changed to
-// look better. I don't just like the simple fade").
+// The mark, the names of the page's parts and the two ways in, on the part's own
+// ground, over the page's own line: it runs under them as a rule, thickens under
+// the name of the part you are in, and has the quill at the end of that, as in the
+// app's own menu (Xavier 2026-12-30, of the tabs before it: "I don't like the tabs
+// at the top, I want one of the other designs").
 //
-// Every band has one, with its own tab up, all in the same place and each cut off
-// where its band is. So as the page goes by, the menu changes where the page does,
-// at the very edge, as the line does. Only the ones in the window's top are built:
-// the band there, and the next one as it comes up.
+// Every band has one, with its own name marked, all in the same place and each cut
+// off where its band is. So as the page goes by, the menu changes where the page
+// does, at the very edge, as the line does. Only the ones in the window's top are
+// built: the band there, and the next one as it comes up.
 //
-// In a window with no room for five names the tab of the part you are in stands by
-// the mark and, pressed, lets the names down, each a strip of its part's color.
+// In a window with no room for five names the one you are in stands by the mark
+// and, pressed, lets the rest down, each a strip of its part's color.
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -22,7 +23,7 @@ import '../theme/app_motion.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_shadows.dart';
 import '../theme/tokens.dart';
-import '../widgets/kit/kit_shell.dart' show KitLogo, KitLogoPart;
+import '../widgets/kit/kit_shell.dart' show KitLogo, KitLogoPart, KitQuill;
 import 'bands.dart';
 import 'ink_page.dart' show InkBand;
 import 'landing_bits.dart' show svgPath;
@@ -39,13 +40,10 @@ const landingNamed = 2;
 /// and say the app's.
 String? _nameOf(int at) => at >= landingNamed && at < landingNamed + LandingCopy.parts.length ? LandingCopy.parts[at - landingNamed].name : null;
 
-/// Over the film, whose ground is the menu's own, the page's rule stays under the
-/// menu, this thick, as the page moves. Every other part's color is edge enough.
+/// The page's line under the menu, this thick; and what of the menu is below its
+/// ground, the line where it is thickest.
 const double landingRule = 4;
-
-/// A tab goes on this far below the menu's edge, where it is cut off, so that it
-/// can rise and still stand on it.
-const double _under = 8;
+const double _under = 6;
 
 /// Where the page is, as far as the menu goes: the band at the window's top and
 /// whether the next one is coming in under it; whether the page is at its top,
@@ -150,11 +148,11 @@ class LandingMenuState extends State<LandingMenu> with SingleTickerProviderState
           left: 0,
           right: 0,
           top: 0,
-          height: lp.head + landingRule,
+          height: lp.head + _under,
           child: ClipRect(
             clipper: _Within(i, last, widget.scroll, widget.bands, widget.moved),
             child: TokenScope.over(
-              BandTokens.of(landingBands.first, dark: widget.dark),
+              BandTokens.of(landingBands[i], dark: widget.dark),
               child: ExcludeSemantics(
                 excluding: i != at.band,
                 child: ExcludeFocus(
@@ -299,10 +297,10 @@ class _Head extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context), lp = menu.lp, gap = lp.named ? 26.0 : 8.0;
     // At the top of the page the button beside the mark is the name: the logo in its two halves, which meet.
-    final whole = !lp.named && _nameOf(band) == null;
-    return Stack(children: [
-      // at the page's top the line itself begins here
-      if (band == 0 && !menu.at.top)
+    final whole = !lp.named && _nameOf(band) == null, stand = whole ? Alignment.centerLeft : Alignment.bottomLeft;
+    return Stack(clipBehavior: Clip.none, children: [
+      // from the words' margin to where the line comes down the other one; at the page's top it is the line itself
+      if (!menu.at.top)
         Positioned(
           left: lp.gut,
           right: lp.gut * .5 - 5,
@@ -315,8 +313,7 @@ class _Head extends StatelessWidget {
         right: 0,
         top: 0,
         height: lp.head,
-        child: ClipRect(
-          child: ColoredBox(
+        child: ColoredBox(
           color: t.bg,
           child: Padding(
             padding: EdgeInsets.only(top: lp.safe.top, right: lp.gut),
@@ -336,16 +333,15 @@ class _Head extends StatelessWidget {
               SizedBox(width: whole ? 0 : gap),
               Expanded(
                 child: Align(
-                  // tabs stand on the menu's edge
-                  alignment: whole ? Alignment.centerLeft : Alignment.bottomLeft,
+                  // a name stands on the line
+                  alignment: stand,
                   // a reader's larger text is drawn smaller again rather than cut
-                  child: FittedBox(fit: BoxFit.scaleDown, alignment: whole ? Alignment.centerLeft : Alignment.bottomLeft, child: lp.named ? _names() : _here(t)),
+                  child: FittedBox(fit: BoxFit.scaleDown, alignment: stand, child: lp.named ? _names(t) : _here(t)),
                 ),
               ),
               SizedBox(width: gap),
               _acts(t),
             ]),
-          ),
           ),
         ),
       ),
@@ -355,29 +351,23 @@ class _Head extends StatelessWidget {
   /// The logo's size, as the name's: web's `--lp-logo`.
   double get _logo => menu.lp.small ? (menu.lp.w <= 380 ? 14.5 : 16.5) : 19;
 
-  /// The colors of the part in band [i].
-  BandTokens _of(int i) => BandTokens.of(landingBands[i], dark: menu.dark);
-
-  Widget _names() => Padding(
+  Widget _names(Tokens t) => Padding(
         padding: EdgeInsets.only(left: menu.lp.vw(4, 1.2, 22)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           for (final (i, part) in LandingCopy.parts.indexed) ...[
-            if (i > 0) const SizedBox(width: 5),
+            if (i > 0) SizedBox(width: menu.lp.vw(24, 2.7, 48)),
             () {
-              final at = i + landingNamed, up = at == band, t = _of(at);
-              return Semantics(
-                selected: up,
-                child: LandingTap(
-                  link: true,
-                  level: true,
-                  radius: _tabRound,
-                  onTap: () => menu.onBand(at),
-                  child: _Tab(
-                    high: menu.lp.tab,
-                    shows: up ? menu.lp.tab : menu.lp.tab - 14,
-                    color: up ? t.bg : t.tab,
-                    padding: const EdgeInsets.symmetric(horizontal: 17),
-                    child: Text(part.name, softWrap: false, style: menu.lp.heading(t, up ? 18.5 : 17, height: 1.2)),
+              final at = i + landingNamed, here = at == band;
+              return _Marked(
+                high: menu.lp.bar,
+                line: here ? t.accent : null,
+                quill: true,
+                child: Semantics(
+                  selected: here,
+                  child: LandingTap(
+                    link: true,
+                    onTap: () => menu.onBand(at),
+                    child: SizedBox(height: 44, child: Center(widthFactor: 1, child: Text(part.name, softWrap: false, style: menu.lp.heading(t, 18, height: 1.2).copyWith(color: here ? t.fg : t.fgMuted)))),
                   ),
                 ),
               );
@@ -386,38 +376,30 @@ class _Head extends StatelessWidget {
         ]),
       );
 
-  /// The button that lets the names down: the tab of the part you are in, or at either end of the page the app's own name.
-  Widget _here(Tokens paper) {
-    final lp = menu.lp, name = _nameOf(band), t = name == null ? paper : _of(band), tight = lp.w <= 359;
-    final row = Row(mainAxisSize: MainAxisSize.min, children: [
-      name == null ? KitLogo(size: _logo, color: t.fg, part: KitLogoPart.name) : Text(name, softWrap: false, style: lp.heading(t, 18, height: 1.2)),
-      const SizedBox(width: 5),
-      AnimatedRotation(
-        turns: down ? .5 : 0,
-        duration: menu.calm ? Duration.zero : AppMotion.durBase,
-        curve: AppMotion.easeOut,
-        child: SizedBox.square(dimension: 16, child: CustomPaint(painter: _Chevron(t.fg))),
-      ),
-    ]);
-    return TapRegion(
+  /// The button that lets the names down: the name of the part you are in, or at either end of the page the app's own.
+  Widget _here(Tokens t) {
+    final lp = menu.lp, name = _nameOf(band);
+    final button = TapRegion(
       groupId: group,
       child: Semantics(
         expanded: down,
-        child: Padding(
-          padding: EdgeInsets.only(left: name == null ? 0 : (tight ? 2 : 8)),
-          child: LandingTap(
-            label: '${name ?? 'NoteLetter'}${LandingCopy.partsMore}',
-            node: node,
-            onTap: onPress,
-            level: name != null,
-            radius: name == null ? BorderRadius.zero : _tabRound,
-            child: name == null
-                ? SizedBox(height: 44, child: row)
-                : _Tab(high: lp.tab, shows: lp.tab, color: t.bg, padding: tight ? const EdgeInsets.only(left: 9, right: 7) : const EdgeInsets.only(left: 15, right: 12), child: row),
+        child: LandingTap(
+          label: '${name ?? 'NoteLetter'}${LandingCopy.partsMore}',
+          node: node,
+          onTap: onPress,
+          child: SizedBox(
+            height: 44,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              name == null ? KitLogo(size: _logo, color: t.fg, part: KitLogoPart.name) : Text(name, softWrap: false, style: lp.heading(t, 18, height: 1.2)),
+              const SizedBox(width: 5),
+              LandingChevron(down: down, size: 16, color: t.fg),
+            ]),
           ),
         ),
       ),
     );
+    if (name == null) return button;
+    return Padding(padding: EdgeInsets.only(left: lp.w <= 359 ? 2 : 8), child: _Marked(high: lp.bar, line: t.accent, child: button));
   }
 
   Widget _acts(Tokens t) {
@@ -440,39 +422,39 @@ class _Head extends StatelessWidget {
 
 // ─── a name ──────────────────────────────────────────────────────────────────
 
-final _tabRound = BorderRadius.vertical(top: Radius.circular(AppRadius.control(44)));
-
-/// A tab, [shows] tall at the foot of its press target, which is [high].
-class _Tab extends StatelessWidget {
-  final double high, shows;
-  final Color color;
-  final EdgeInsets padding;
+/// A name of the menu, [high] as the menu is; with a [line], the page's own is
+/// thick under it, and has the [quill] at its end where there is room for one.
+class _Marked extends StatelessWidget {
+  final double high;
+  final Color? line;
+  final bool quill;
   final Widget child;
-  const _Tab({required this.high, required this.shows, required this.color, required this.padding, required this.child});
+  const _Marked({required this.high, required this.line, this.quill = false, required this.child});
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-        height: high,
-        child: Align(
-          alignment: Alignment.bottomCenter,
-          widthFactor: 1,
-          child: CustomPaint(
-            painter: _TabGround(color),
-            child: SizedBox(height: shows, child: Padding(padding: padding, child: Center(widthFactor: 1, child: child))),
-          ),
-        ),
+  Widget build(BuildContext context) => CustomPaint(
+        painter: line == null ? null : _Mark(line!, quill),
+        child: SizedBox(height: high, child: Center(widthFactor: 1, child: child)),
       );
 }
 
-class _TabGround extends CustomPainter {
+class _Mark extends CustomPainter {
   final Color color;
-  const _TabGround(this.color);
+  final bool quill;
+  const _Mark(this.color, this.quill);
 
   @override
-  void paint(Canvas canvas, Size size) => canvas.drawRRect(_tabRound.toRRect(Offset.zero & Size(size.width, size.height + _under)), Paint()..color = color);
+  void paint(Canvas canvas, Size size) {
+    final ink = Paint()..color = color;
+    canvas.drawRRect(RRect.fromLTRBR(-3, size.height + _under - 8, size.width + 3, size.height + _under, const Radius.circular(4)), ink);
+    if (!quill) return;
+    canvas.translate(size.width - 1, size.height + _under - 1 - 27);
+    canvas.scale(27 / 512);
+    canvas.drawPath(KitQuill.path, ink);
+  }
 
   @override
-  bool shouldRepaint(_TabGround oldDelegate) => oldDelegate.color != color;
+  bool shouldRepaint(_Mark oldDelegate) => oldDelegate.color != color || oldDelegate.quill != quill;
 }
 
 /// A strip of a part's own color, with its name.
@@ -552,28 +534,4 @@ class _Swash extends CustomPainter {
 
   @override
   bool shouldRepaint(_Swash oldDelegate) => oldDelegate.color != color || oldDelegate.face != face;
-}
-
-class _Chevron extends CustomPainter {
-  final Color color;
-  const _Chevron(this.color);
-
-  static final _path = svgPath('M6 9L12 15L18 9');
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / 24);
-    canvas.drawPath(
-      _path,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.75
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_Chevron oldDelegate) => oldDelegate.color != color;
 }

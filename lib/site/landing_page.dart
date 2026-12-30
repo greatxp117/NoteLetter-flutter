@@ -9,6 +9,8 @@
 // words are in landing_copy.dart, the sample library in landing_library.dart. The
 // line is laid by where things stand (`ink_line.dart`, `ink_page.dart`), so
 // nothing about the layout is written twice, and the menu is landing_menu.dart.
+// Each part is one window tall, so all of it is in front of you when you stop at
+// it (Xavier 2026-12-30).
 //
 // Not here, each because a phone has no such thing: the cursor's trail; the line
 // waiting for type that arrives late; a part's own address (`#ask`).
@@ -47,7 +49,9 @@ class LandingPageState extends State<LandingPage> with TickerProviderStateMixin 
   final _moved = _Moved();
   final _place = ValueNotifier<LandingPlace>((band: 0, next: false, top: true, past: false));
 
-  /// Whether the page is nearer its foot than its top.
+  /// The band behind the phone's own clock, and whether the page is nearer its
+  /// foot than its top.
+  final _clock = ValueNotifier(0);
   final _low = ValueNotifier(false);
 
   /// Where the headline's own button is out of sight, under the menu.
@@ -78,7 +82,7 @@ class LandingPageState extends State<LandingPage> with TickerProviderStateMixin 
     FocusManager.instance.removeListener(_reached);
     scroll.dispose();
     _ink?.dispose();
-    for (final n in [_moved, _place, _low]) {
+    for (final n in [_moved, _place, _clock, _low]) {
       n.dispose();
     }
     super.dispose();
@@ -101,9 +105,10 @@ class LandingPageState extends State<LandingPage> with TickerProviderStateMixin 
         gut: lp.gut,
         end: page.size.height - lp.h,
         menu: lp.head,
+        bands: [for (final b in bands) (y: b.top, h: b.foot - b.top)],
         say: (y: say.top, h: say.height),
         h1: at(marks.title).top,
-        shelf: (y: shelf.top, b: shelf.bottom),
+        shelf: (b: shelf.bottom, clear: at(marks.from).bottom),
         stands: [for (final k in marks.stands) if (k.currentContext != null) at(k).center.dx],
         row: [for (final k in marks.things) () { final b = at(k); return (x: b.center.dx, b: b.bottom); }()],
         keys: [
@@ -116,14 +121,13 @@ class LandingPageState extends State<LandingPage> with TickerProviderStateMixin 
         band: at(marks.letters).top,
         page: sheet.bottom,
         words: [for (final (i, text) in LandingMarks.letter.indexed) ...inkWordsAt(marks.written[i], text, page)],
-        hops: (x: hops.left, y: hops.top, h: hops.height, b: hops.bottom, lab: at(marks.day).height),
-        faq: at(marks.faqs).top,
+        hops: (x: hops.left, h: hops.height, b: hops.bottom, lab: at(marks.day).height),
         faqHead: (
           x: faq.left,
           b: faq.bottom,
           r: faq.left + heading.getBoxesForSelection(const TextSelection(baseOffset: 0, extentOffset: LandingCopy.questions.length)).map((b) => b.right).reduce(math.max),
         ),
-        close: (y: close.top, h: close.height, b: close.bottom),
+        close: (y: close.top, h: close.height, b: close.bottom, lede: at(marks.lede).bottom),
       ),
       bands,
       y,
@@ -167,7 +171,8 @@ class LandingPageState extends State<LandingPage> with TickerProviderStateMixin 
     final bands = ink.bands;
     if (bands.isEmpty || !scroll.hasClients) return;
     final y = scroll.offset, i = _at(bands, y);
-    _place.value = (band: i, next: bands[i].foot < y + _lp.head, top: y < 2, past: y > _past);
+    _place.value = (band: i, next: bands[i].foot < y + _lp.head + landingRule, top: y < 2, past: y > _past);
+    _clock.value = _at(bands, y + _lp.safe.top / 2);
     _low.value = y > scroll.position.maxScrollExtent / 2;
   }
 
@@ -180,7 +185,7 @@ class LandingPageState extends State<LandingPage> with TickerProviderStateMixin 
 
   void _clear() {
     final node = FocusManager.instance.primaryFocus, on = node?.context;
-    if (!mounted || on == null || !scroll.hasClients || Scrollable.maybeOf(on)?.position != scroll.position) return;
+    if (!mounted || on == null || !scroll.hasClients || Scrollable.maybeOf(on, axis: Axis.vertical)?.position != scroll.position) return;
     const clear = 12.0;
     final at = node!.rect, over = at.top - (_lp.head + landingRule + clear), under = at.bottom - (_lp.h - _lp.safe.bottom - clear);
     final by = over < 0 ? over : math.max(0.0, under);
@@ -228,9 +233,12 @@ class LandingPageState extends State<LandingPage> with TickerProviderStateMixin 
       ]),
     );
     Color ground(int i) => BandTokens.of(landingBands[i], dark: dark).bg;
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      // the phone's own clock stands on the menu's paper, whatever part is under it
-      value: KitD.statusBarOnGround(dark ? Brightness.dark : Brightness.light),
+    return ValueListenableBuilder(
+      valueListenable: _clock,
+      builder: (context, i, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: KitD.statusBarOnGround(BandTokens.of(landingBands[i], dark: dark).deep ? Brightness.dark : Brightness.light),
+        child: child!,
+      ),
       // a tap on the phone's clock goes to the top of what is primary
       child: PrimaryScrollController(
         controller: scroll,

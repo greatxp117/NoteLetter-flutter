@@ -167,7 +167,7 @@ void main() {
   final menu = find.byKey(const ValueKey('menu')), next = find.byKey(const ValueKey('menu-next'));
   Finder inMenu(String s) => find.descendant(of: menu, matching: find.text(s));
   LandingMenuState menuOf(WidgetTester tester) => tester.state<LandingMenuState>(find.byType(LandingMenu));
-  Color drawn(Color c) => Color(c.toARGB32());
+  Color line(int i, {bool dark = false}) => BandTokens.of(landingBands[i], dark: dark).accent;
   Color ground(int i, {bool dark = false}) => BandTokens.of(landingBands[i], dark: dark).bg;
   Finder heading(String s) => find.byWidgetPredicate((w) => w is LandingHeading && w.text == s);
 
@@ -217,8 +217,11 @@ void main() {
         p.jumpTo(math.min(b.top, p.maxScrollExtent));
         await run(tester, .3);
         final at = await pixels(tester), why = landingBands[i].name;
-        expect(at(1, 20), ground(0, dark: dark), reason: '$why, behind the phone\'s clock');
-        expect(at(1, head - 4), ground(0, dark: dark), reason: '$why, the menu is the opening\'s paper');
+        expect(at(1, 20), ground(i, dark: dark), reason: '$why, behind the phone\'s clock');
+        expect(at(1, head - 4), ground(i, dark: dark), reason: '$why, the menu');
+        for (final x in [40.0, 380.0]) {
+          expect(at(x, head + 1.5), line(i, dark: dark), reason: '$why, the page\'s line under it, at $x');
+        }
         // the line is at one side of the page or the other
         expect([at(1, head + 40), at(400, head + 40)], contains(ground(i, dark: dark)), reason: '$why, under it');
         // and it has the band's name
@@ -227,29 +230,63 @@ void main() {
           expect(find.descendant(of: menu, matching: find.byWidgetPredicate((w) => w is KitLogo && w.part == KitLogoPart.name)), findsOneWidget, reason: why);
         } else {
           expect(inMenu(name), findsOneWidget, reason: why);
-          // on a tab of the part's own color, which runs into its page
-          final x = tester.getRect(inMenu(name)).center.dx;
-          for (final y in [head - 40, head - 4, head - 1]) {
-            expect(at(x, y), ground(i, dark: dark), reason: '$why, its tab at $y');
+          final b = tester.getRect(inMenu(name));
+          for (final x in [b.left - 1, b.center.dx, b.right + 1]) {
+            expect(at(x, head + 4.8), line(i, dark: dark), reason: '$why, thicker under its name, at $x');
           }
+          expect(at(b.left - 5, head + 4.8), isNot(line(i, dark: dark)), reason: '$why, and only there');
         }
       }
       await done(tester);
     });
 
-    testWidgets('five tabs on an iPad, the one you are in taller and run into its page, ${dark ? 'dark' : 'light'}', (tester) async {
+    testWidgets('five names on an iPad, the line thick under the one you are in and the quill at its end, ${dark ? 'dark' : 'light'}', (tester) async {
       final page = await pump(tester, _tablet, dark: dark);
       final head = Lp.of(tester.element(menu)).head;
-      for (final here in [0, 1, 2, 4, 6, 7]) {
+      for (final here in [1, 2, 4, 6, 7]) {
         page.scroll.jumpTo(math.min(page.ink.bands[here].top, page.scroll.position.maxScrollExtent));
         await run(tester, .3);
         final at = await pixels(tester);
         for (final (i, part) in LandingCopy.parts.indexed) {
-          final band = i + landingNamed, x = tester.getRect(inMenu(part.name)).center.dx, t = BandTokens.of(landingBands[band], dark: dark), why = '${part.name}, from band $here';
-          expect(at(x, head - 2), drawn(band == here ? t.bg : t.tab), reason: '$why, at its foot');
-          expect(at(x, head - 49), band == here ? t.bg : ground(0, dark: dark), reason: '$why, its height');
+          final up = i + landingNamed == here, b = tester.getRect(inMenu(part.name)), why = '${part.name}, from band $here';
+          expect(at(b.center.dx, head + 1.5), line(here, dark: dark), reason: '$why, the line under it');
+          expect(at(b.center.dx, head + 4.8) == line(here, dark: dark), up, reason: '$why, thick');
+          expect(at(b.right + 16, head - 12) == line(here, dark: dark), up, reason: '$why, the quill');
         }
       }
+      await done(tester);
+    });
+  }
+
+  // Xavier 2026-12-30: "We might need to shrink each page so that you can view the whole thing on one screen."
+  for (final (size, inset) in [
+    (_phone, _phoneInset), (const Size(375, 667), const EdgeInsets.only(top: 20)), (const Size(375, 812), const EdgeInsets.only(top: 50, bottom: 34)), (const Size(360, 800), const EdgeInsets.only(top: 24, bottom: 24)), (const Size(390, 844), const EdgeInsets.only(top: 47, bottom: 34)), (const Size(440, 956), _phoneInset), //
+    (const Size(744, 1133), const EdgeInsets.only(top: 24, bottom: 20)), (const Size(820, 1180), const EdgeInsets.only(top: 24, bottom: 20)), (const Size(1180, 820), const EdgeInsets.only(top: 24, bottom: 20)),
+    (const Size(1024, 1366), const EdgeInsets.only(top: 24, bottom: 20)), (_tablet, const EdgeInsets.only(top: 24, bottom: 20)),
+  ]) {
+    testWidgets('a part is one window, and written by the time it stands there, at ${size.width.round()} x ${size.height.round()}', (tester) async {
+      final page = await pump(tester, size, inset: inset), bands = page.ink.bands, end = page.scroll.position.maxScrollExtent;
+      for (var i = 1; i < 7; i++) {
+        expect(bands[i].foot - bands[i].top, closeTo(size.height, .01), reason: landingBands[i].name);
+      }
+      expect(bands.last.foot - bands.last.top, closeTo(size.height + 8, .01), reason: 'the last, with its edge just out of the window');
+      for (final (what, band) in [(InkPass.stand, 1), (InkPass.read, 2), (InkPass.key0, 3), (InkPass.key2, 3), (InkPass.word, 4), (InkPass.hop, 5)]) {
+        page.scroll.jumpTo(bands[band].top);
+        await run(tester, 5);
+        final lights = page.ink.lights[what]!.take(what == InkPass.stand ? LandingMarks.stood(Lp.of(tester.element(menu))) : 999);
+        expect([for (final (n, l) in lights.indexed) if (!l.on) n], isEmpty, reason: '$what, with its part in the window');
+      }
+      // nothing of a part is under the phone's home bar
+      for (final (i, part) in [LandingSay, LandingReads, LandingAsk, LandingLetter, LandingStudy, LandingQuestions].indexed) {
+        page.scroll.jumpTo(math.min(bands[i + 1].top, end));
+        await tester.pump();
+        for (final e in find.descendant(of: find.byType(part), matching: find.byType(RichText)).evaluate()) {
+          final p = e.renderObject! as RenderBox, b = p.localToGlobal(Offset.zero) & p.size;
+          expect(b.bottom, lessThanOrEqualTo(size.height - inset.bottom), reason: '$part');
+          expect(b.top, greaterThanOrEqualTo(Lp.of(tester.element(menu)).head), reason: '$part');
+        }
+      }
+      expect(tester.takeException(), isNull);
       await done(tester);
     });
   }
@@ -257,34 +294,31 @@ void main() {
   testWidgets('the line crosses from the film to the headline in one piece, between pixels too', (tester) async {
     for (final dark in [false, true]) {
       final page = await pump(tester, _phone, dark: dark, inset: _phoneInset);
-      final edge = page.ink.bands[1].top, line = BandTokens.of(Band.paper, dark: dark).accent;
-      expect(BandTokens.of(Band.pink, dark: dark).accent, line, reason: 'one color, so a seam would show');
+      final edge = page.ink.bands[1].top, ink = line(0, dark: dark);
+      expect(line(1, dark: dark), ink, reason: 'one color, so a seam would show');
       for (final part in [.25, .5, .75]) {
         page.scroll.jumpTo((edge - 400).floorToDouble() + part);
         await run(tester, 1.5);
         final y = (edge - page.scroll.offset).floor(), at = await pixels(tester);
-        final x = [for (var x = 401; x > 300; x--) if (at(x + .5, y - 3.0) == line && at(x - .5, y - 3.0) == line) x].first;
+        final x = [for (var x = 401; x > 300; x--) if (at(x + .5, y - 3.0) == ink && at(x - .5, y - 3.0) == ink) x].first;
         for (var d = -3; d <= 3; d++) {
-          expect(at(x - .5, y + d + .0), line, reason: 'at $part, $d from the edge');
+          expect(at(x - .5, y + d + .0), ink, reason: 'at $part, $d from the edge');
         }
       }
       await done(tester);
     }
   });
 
-  testWidgets('a rule stays under the menu over the film, once the line it begins has gone by', (tester) async {
-    final page = await pump(tester, _phone, inset: _phoneInset);
-    final head = Lp.of(tester.element(menu)).head, line = BandTokens.of(Band.paper, dark: false).accent;
+  testWidgets('at the page\'s top the rule under the menu is the line itself', (tester) async {
+    final page = await pump(tester, _phone, inset: _phoneInset), head = Lp.of(tester.element(menu)).head;
+    await run(tester, 1);
+    final rule = find.descendant(of: menu, matching: find.byWidgetPredicate((w) => w is Positioned && w.height == landingRule));
+    expect(rule, findsNothing);
+    expect((await pixels(tester))(200, head + 1.5), line(0));
     page.scroll.jumpTo(120);
     await run(tester, .3);
-    var at = await pixels(tester);
-    for (final x in [40.0, 200.0, 360.0]) {
-      expect(at(x, head + 1.5), line, reason: 'at $x');
-    }
-    page.scroll.jumpTo(page.ink.bands[1].top + 10);
-    await run(tester, .3);
-    at = await pixels(tester);
-    expect(at(40, head + 1.5), ground(1), reason: 'the next part\'s color is edge enough');
+    expect(rule, findsOneWidget);
+    expect((await pixels(tester))(200, head + 1.5), line(0));
     await done(tester);
   });
 
@@ -296,14 +330,10 @@ void main() {
       await run(tester, .2);
       expect(next, findsOneWidget);
       final at = await pixels(tester);
-      expect(at(1, head - 34), ground(0), reason: 'one paper, over the edge');
-      expect(at(1, head - 26), ground(0), reason: 'and under it');
-      if (i < landingNamed) continue;
-      final name = find.descendant(of: next, matching: find.text(LandingCopy.parts[i - landingNamed].name));
-      expect(name, findsOneWidget);
-      final x = tester.getRect(name).left - 6;
-      expect(at(x, head - 26), ground(i), reason: 'the tab coming, under the edge');
-      expect(at(x, head - 34), i == landingNamed ? isNot(ground(i)) : ground(i - 1), reason: 'the one going, over it');
+      expect(at(1, head - 34), ground(i - 1), reason: 'over the edge, the band going');
+      expect(at(1, head - 26), ground(i), reason: 'under it, the band coming');
+      expect(at(200, head + 1.5), line(i), reason: 'and its line');
+      if (i >= landingNamed) expect(find.descendant(of: next, matching: find.text(LandingCopy.parts[i - landingNamed].name)), findsOneWidget);
     }
     // off the edge there is one again
     page.scroll.jumpTo(page.ink.bands[2].top + 200);
@@ -312,13 +342,14 @@ void main() {
     await done(tester);
   });
 
-  testWidgets('the phone\'s own clock reads on the menu\'s paper, whatever part is under it', (tester) async {
+  testWidgets('the phone\'s own clock reads on the band behind it', (tester) async {
     for (final dark in [false, true]) {
       final page = await pump(tester, _phone, dark: dark, inset: _phoneInset);
       for (final (i, b) in page.ink.bands.indexed.take(7)) {
         page.scroll.jumpTo(b.top);
         await run(tester, .1);
-        expect(SystemChrome.latestStyle!.statusBarBrightness, dark ? Brightness.dark : Brightness.light, reason: landingBands[i].name);
+        final deep = dark || {Band.cobalt, Band.plum}.contains(landingBands[i]);
+        expect(SystemChrome.latestStyle!.statusBarBrightness, deep ? Brightness.dark : Brightness.light, reason: landingBands[i].name);
       }
       await done(tester);
     }
@@ -565,8 +596,8 @@ void main() {
     testWidgets('each kind it reads, its answers and its days as it comes to them', (tester) async {
       final page = await pump(tester, _phone, inset: _phoneInset);
       for (final (what, band) in [(InkPass.stand, 1), (InkPass.read, 2), (InkPass.key0, 3), (InkPass.key2, 3), (InkPass.hop, 5)]) {
-        // a phone's shelf holds four
-        final lights = page.ink.lights[what]!.take(what == InkPass.stand ? 4 : 99), b = page.ink.bands[band];
+        // a phone's shelf holds three
+        final lights = page.ink.lights[what]!.take(what == InkPass.stand ? 3 : 99), b = page.ink.bands[band];
         for (var y = math.max(page.scroll.offset, b.top - 500); y < b.foot; y += 200) {
           page.scroll.jumpTo(y);
           await run(tester, .8);
@@ -578,11 +609,16 @@ void main() {
 
     testWidgets('a new question\'s answers, from the first', (tester) async {
       final page = await pump(tester, _phone, inset: _phoneInset);
-      page.scroll.jumpTo(page.ink.bands[3].top + 300);
+      page.scroll.jumpTo(page.ink.bands[3].top + 40);
       await run(tester, 4);
       expect(page.ink.lights[InkPass.key0]!.every((l) => l.on), isTrue);
       final (was, now) = (LandingLibrary.asks[0], LandingLibrary.asks[1]);
       expect(find.text(was.found[0].key, findRichText: true), findsOneWidget);
+      // the questions are one row, that a finger moves
+      expect(tester.getRect(find.byKey(const ValueKey('ask-1'))).right, greaterThan(402));
+      await tester.drag(find.byKey(const ValueKey('ask-0')), const Offset(-260, 0));
+      await run(tester, 1);
+      expect(page.scroll.offset, page.ink.bands[3].top + 40, reason: 'and the page stays where it is');
       await tester.tap(find.byKey(const ValueKey('ask-1')));
       await tester.pump(const Duration(milliseconds: 20));
       expect(find.text(was.found[0].key, findRichText: true), findsNothing);
@@ -723,7 +759,7 @@ void main() {
     expect(read.first, LandingCopy.toTop);
     final order = [
       'NoteLetter${LandingCopy.partsMore}', LandingCopy.signIn, LandingCopy.play, LandingCopy.position, LandingCopy.headline, LandingCopy.headlineLede, LandingCopy.from, LandingCopy.reads, 'Books',
-      LandingCopy.ask, LandingLibrary.asks[0].q, LandingLibrary.asks[0].found[0].key, LandingLibrary.letterTitle, LandingCopy.letter, LandingCopy.study,
+      LandingCopy.ask, LandingLibrary.asks[0].q, LandingLibrary.asks[0].found[0].key, LandingCopy.letter, LandingLibrary.letterTitle, LandingCopy.study,
       LandingCopy.questions, 'Give it something to read.', LandingCopy.backToTop, LandingCopy.privacy, 'Dark', //
     ];
     for (final (i, s) in order.indexed) {
@@ -738,7 +774,7 @@ void main() {
   });
 
   // LANDING_FRAMES=<dir> flutter test test/contract/landing_test.dart --plain-name 'review frames'
-  // LANDING_SIZES=phone,small,side,upright,tablet   LANDING_DARK=1 for the dark too
+  // LANDING_SIZES=phone,small,android,se,side,upright,tablet   LANDING_DARK=1 for the dark too
   final out = Platform.environment['LANDING_FRAMES'];
   testWidgets('writes the review frames', (tester) async {
     Directory(out!).createSync(recursive: true);
@@ -750,6 +786,8 @@ void main() {
     const sizes = {
       'phone': (_phone, _phoneInset),
       'small': (Size(320, 568), EdgeInsets.only(top: 20)),
+      'android': (Size(360, 800), EdgeInsets.only(top: 24, bottom: 24)),
+      'se': (Size(375, 667), EdgeInsets.only(top: 20)),
       'side': (Size(874, 402), EdgeInsets.only(left: 62, right: 62, bottom: 20)),
       'upright': (Size(820, 1180), EdgeInsets.only(top: 24, bottom: 20)),
       'tablet': (_tablet, EdgeInsets.only(top: 24, bottom: 20)),

@@ -14,6 +14,7 @@ import '../widgets/kit/kit_d_covers.dart' show KitCover;
 import '../widgets/kit/kit_lift.dart';
 import 'bands.dart';
 import 'ink_page.dart';
+import 'landing_bits.dart' show svgPath;
 import 'landing_library.dart';
 
 /// The page's measures in a window, and its type.
@@ -43,21 +44,28 @@ class Lp {
   /// margin.
   double get clear => small ? 18 : (w * .01).clamp(10, 18);
 
-  /// The menu's own height, how much of it the tab of the part you are in takes, and all of the window's top that it covers: the
+  /// The menu's own height, and all of the window's top that it covers: the
   /// phone's clock stands on its ground too.
-  double get bar => h <= 480 ? 52 : (small ? 60 : 74);
-  double get tab => h <= 480 ? 44 : (small ? 46 : 54);
+  double get bar => h <= 480 ? 52 : (small ? 60 : 72);
   double get head => safe.top + bar;
 
-  /// A band's padding at its top, never less than keeps its heading out from
-  /// under the menu when the menu brought you to it.
-  double top(double by) => math.max(by, head + 20);
+  /// The window's height as far as the page takes sizes from it: what is between
+  /// the phone's clock and its home bar. [sv] of it are CSS's `svh`.
+  double get high => h - safe.top - safe.bottom;
+  double sv(double pct) => high * pct / 100;
+
+  /// Between the menu and a part's heading.
+  double get air => small ? sv(3.2).clamp(14, 34) : sv(4.4).clamp(16, 60);
 
   /// The foot's own height: on two rows where one does not hold it.
   double get foot => (w < 744 ? 134 : 88) + safe.bottom;
 
   double vw(double lo, double pct, double hi) => (w * pct / 100).clamp(lo, hi);
-  double get text => small ? 17.5 : 18;
+
+  /// A size from the window's height, and from whichever of its width and its
+  /// height gives less: `clamp(lo, min(Xvw, Ysvh), hi)`.
+  double svh(double lo, double pct, double hi) => sv(pct).clamp(lo, hi);
+  double fit(double lo, double ofW, double ofH, double hi) => math.min(w * ofW / 100, sv(ofH)).clamp(lo, hi);
 
   // ── type ──
 
@@ -74,8 +82,8 @@ class Lp {
   TextStyle heading(Tokens t, double size, {double height = 1.1}) => serif(SerifRole.heading, t, size, height: height);
 
   /// `.lac h2`, and `.lp-lede`.
-  TextStyle h2(Tokens t) => display(t, vw(44, 6.4, 101));
-  TextStyle lede(Tokens t) => sans(t, vw(18, 1.45, 21), height: 1.5);
+  TextStyle h2(Tokens t) => display(t, small ? fit(30, 9.6, 5.8, 46) : (narrow ? fit(38, 7.6, 9, 76) : fit(38, 5.6, 9, 112)));
+  TextStyle lede(Tokens t) => small ? sans(t, svh(16, 2.5, 18), height: 1.42) : sans(t, fit(17, 1.45, 2.5, 24), height: 1.45);
 
   /// [n] of the face's figures: CSS's `ch`.
   double ch(double n, TextStyle style) => n * textWidth('0', style, scaler);
@@ -373,10 +381,7 @@ class LandingKeys extends StatefulWidget {
   final VoidCallback? onTap;
   final BorderRadius radius;
   final FocusNode? node;
-
-  /// How far out from it the ring runs: inside it, where what is round it is cut off.
-  final double ring;
-  const LandingKeys({super.key, required this.child, required this.onTap, this.radius = BorderRadius.zero, this.node, this.ring = 5.5});
+  const LandingKeys({super.key, required this.child, required this.onTap, this.radius = BorderRadius.zero, this.node});
 
   @override
   State<LandingKeys> createState() => _LandingKeysState();
@@ -392,7 +397,7 @@ class _LandingKeysState extends State<LandingKeys> {
         onShowFocusHighlight: (here) => setState(() => _here = here),
         actions: {ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) => widget.onTap?.call())},
         child: CustomPaint(
-          foregroundPainter: _here ? LandingRing(Tokens.of(context).fg, widget.radius, widget.ring) : null,
+          foregroundPainter: _here ? LandingRing(Tokens.of(context).fg, widget.radius) : null,
           child: GestureDetector(onTap: widget.onTap, behavior: HitTestBehavior.opaque, child: widget.child),
         ),
       );
@@ -402,12 +407,11 @@ class _LandingKeysState extends State<LandingKeys> {
 class LandingRing extends CustomPainter {
   final Color color;
   final BorderRadius radius;
-  final double out;
-  const LandingRing(this.color, [this.radius = BorderRadius.zero, this.out = 5.5]);
+  const LandingRing(this.color, [this.radius = BorderRadius.zero]);
 
   @override
   void paint(Canvas canvas, Size size) => canvas.drawRRect(
-        radius.toRRect(Offset.zero & size).inflate(out),
+        radius.toRRect(Offset.zero & size).inflate(5.5),
         Paint()
           ..color = color
           ..style = PaintingStyle.stroke
@@ -415,7 +419,7 @@ class LandingRing extends CustomPainter {
       );
 
   @override
-  bool shouldRepaint(LandingRing oldDelegate) => oldDelegate.color != color || oldDelegate.radius != radius || oldDelegate.out != out;
+  bool shouldRepaint(LandingRing oldDelegate) => oldDelegate.color != color || oldDelegate.radius != radius;
 }
 
 /// A press target of the page's own: §49's answer to a hand, and a button's
@@ -428,10 +432,7 @@ class LandingTap extends StatelessWidget {
   final BorderRadius radius;
   final bool link;
   final FocusNode? node;
-
-  /// A tab of the menu: it rises, but does not turn, and has nothing under it to cast on.
-  final bool level;
-  const LandingTap({super.key, required this.child, required this.onTap, this.label, this.face = KitLiftFace.type, this.radius = BorderRadius.zero, this.link = false, this.node, this.level = false});
+  const LandingTap({super.key, required this.child, required this.onTap, this.label, this.face = KitLiftFace.type, this.radius = BorderRadius.zero, this.link = false, this.node});
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -440,20 +441,53 @@ class LandingTap extends StatelessWidget {
         label: label,
         excludeSemantics: label != null,
         onTap: label != null ? onTap : null,
-        child: level
-            ? KitLift.builder(
-                moves: false,
-                enabled: onTap != null,
-                builder: (context, v, child) => Transform.translate(offset: Offset(0, MediaQuery.disableAnimationsOf(context) ? 0 : -AppMotion.liftRise * v), child: child),
-                child: LandingKeys(onTap: onTap, radius: radius, node: node, ring: -6.5, child: child),
-              )
-            : KitLift(
-                face: face,
-                radius: radius,
-                enabled: onTap != null,
-                child: LandingKeys(onTap: onTap, radius: radius, node: node, child: child),
-              ),
+        child: KitLift(
+          face: face,
+          radius: radius,
+          enabled: onTap != null,
+          child: LandingKeys(onTap: onTap, radius: radius, node: node, child: child),
+        ),
       );
+}
+
+/// The arrow beside what lets something down: turned over while it is down.
+class LandingChevron extends StatelessWidget {
+  final bool down;
+  final double size;
+  final Color color;
+  const LandingChevron({super.key, required this.down, required this.size, required this.color});
+
+  @override
+  Widget build(BuildContext context) => AnimatedRotation(
+        turns: down ? .5 : 0,
+        duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : AppMotion.durBase,
+        curve: AppMotion.easeOut,
+        child: SizedBox.square(dimension: size, child: CustomPaint(painter: _Chevron(color))),
+      );
+}
+
+class _Chevron extends CustomPainter {
+  final Color color;
+  const _Chevron(this.color);
+
+  static final _path = svgPath('M6 9L12 15L18 9');
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 24);
+    canvas.drawPath(
+      _path,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.75
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_Chevron oldDelegate) => oldDelegate.color != color;
 }
 
 /// The page's one button: its words, in its ground's color. [small] is the
@@ -464,9 +498,10 @@ class LandingButton extends StatelessWidget {
   final Lp lp;
   final bool small;
 
-  /// How large its words are, where that is not the page's own 17.5.
-  final double? size;
-  const LandingButton(this.text, {super.key, required this.lp, required this.onTap, this.small = false, this.size});
+  /// How large its words are, and how tall it is, where those are not the
+  /// page's own 17.5 and 54.
+  final double? size, tall;
+  const LandingButton(this.text, {super.key, required this.lp, required this.onTap, this.small = false, this.size, this.tall});
 
   @override
   Widget build(BuildContext context) {
@@ -478,7 +513,7 @@ class LandingButton extends StatelessWidget {
       face: KitLiftFace.ground,
       radius: r,
       child: Container(
-        constraints: BoxConstraints(minHeight: high),
+        constraints: BoxConstraints(minHeight: tall ?? high),
         padding: EdgeInsets.symmetric(horizontal: pad, vertical: 6),
         decoration: BoxDecoration(color: t.fg, borderRadius: r),
         child: Center(widthFactor: 1, heightFactor: 1, child: Text(text, softWrap: false, style: lp.sans(t, this.size ?? size, height: 1.1, weight: FontWeight.w600, color: t.bg))),

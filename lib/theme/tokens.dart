@@ -299,10 +299,6 @@ class Tokens {
   double get siteLeaf => _p(0.34, 0.94);
   double get siteLeafRaised => _p(0.60, 0.89);
 
-  /// The same of a part's tab in the landing's menu, while another part is up
-  /// (`--site-tab`).
-  double get siteTab => _p(1.0, 0.88);
-
   // ── Chrome — identical in both themes (§1.2) ─────────────────────────────
   Color get chrome => AppColors.chrome;
   Color get chromeFg => AppColors.chromeForeground;

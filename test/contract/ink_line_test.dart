@@ -22,13 +22,13 @@ InkPlaces _page(Map<String, dynamic> p) {
   final say = _ds(p['say']), shelf = _ds(p['shelf']), hops = _ds(p['hops']), head = _ds(p['faqHead']), close = _ds(p['close']);
   return InkPlaces(
     w: _d(p['W']), h: _d(p['H']), gut: _d(p['gut']), end: _d(p['end']), menu: _d(p['menu']),
-    say: (y: say[0], h: say[1]), h1: _d(p['h1']), shelf: (y: shelf[0], b: shelf[1]), stands: _ds(p['stands']),
+    say: (y: say[0], h: say[1]), bands: [for (final b in p['bands'] as List) (y: _ds(b)[0], h: _ds(b)[1])], h1: _d(p['h1']), shelf: (b: shelf[0], clear: shelf[1]), stands: _ds(p['stands']),
     row: [for (final c in p['row'] as List) (x: _ds(c)[0], b: _ds(c)[1])],
     keys: [for (final k in p['keys'] as List) (y: _d((k as List)[0]), h: _d(k[1]), words: _ds(k[2]))],
     band: _d(p['band']), page: _d(p['foot']),
     words: [for (final b in p['words'] as List) (x: _ds(b)[0], y: _ds(b)[1], r: _ds(b)[2], h: _ds(b)[3])],
-    hops: (x: hops[0], y: hops[1], h: hops[2], b: hops[3], lab: hops[4]),
-    faq: _d(p['faq']), faqHead: (x: head[0], b: head[1], r: head[2]), close: (y: close[0], h: close[1], b: close[2]),
+    hops: (x: hops[0], h: hops[1], b: hops[2], lab: hops[3]),
+    faqHead: (x: head[0], b: head[1], r: head[2]), close: (y: close[0], h: close[1], b: close[2], lede: close[3]),
   );
 }
 
@@ -97,10 +97,7 @@ void main() {
         expect([for (final (_, what, n) in l.passes) [what.name, n]], [for (final w in passes) (w as List).sublist(1)]);
         near([for (final (s, _, _) in l.passes) s], [for (final w in passes) (w as List)[0]], 'passes');
         near([for (final y in _ds(p['scrolls'])) l.reach(y)], p['reach'], 'reach', 0.05);
-        final hops = hopPlaces(w: m.w, gut: m.gut, x: m.hops.x, h: m.hops.h);
-        near([for (final h in hops) h.left], [for (final h in p['hops'] as List) (h as List)[0]], 'hops, across');
-        expect([for (final h in hops) h.top == null], [for (final h in p['hops'] as List) (h as List)[1] == null]);
-        if (hops.first.top != null) near([for (final h in hops) h.top!], [for (final h in p['hops'] as List) (h as List)[1]], 'hops, down');
+        near(hopPlaces(w: m.w, gut: m.gut, x: m.hops.x), p['hops'], 'hops');
       });
 
       test('is found, posed and stood upright where web does', () {

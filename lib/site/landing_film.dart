@@ -217,7 +217,7 @@ class LandingFilmState extends State<LandingFilm> with TickerProviderStateMixin 
     // The menu, the film and its bar share one window. In one too short for the film at the page's whole width, its own margin
     // stands on the page's: the mark, the film's words, its bar and the headline have one left edge, and what is left over is at
     // the right, where the quill comes down.
-    final (margin, ratio, least) = _tall ? (LandingDepth.margin, LandingDepth.ratio, 480.0) : (LandingReel.margin, LandingReel.ratio, 760.0);
+    final (margin, ratio, least) = _tall ? (LandingDepth.margin, LandingDepth.ratio, 340.0) : (LandingReel.margin, LandingReel.ratio, 760.0);
     final wide = math.min(lp.w, math.max(least, high * ratio));
     final film = _tall
         ? LandingDepth(clock: clock, cta: LandingButton(LandingCopy.start, lp: lp, onTap: widget.onSignUp))

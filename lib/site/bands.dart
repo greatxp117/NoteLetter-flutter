@@ -18,9 +18,6 @@ class BandTokens extends Tokens {
   @override
   final Color surface, surfaceRaised, surfaceSunken, border, rule;
 
-  /// Its part's tab in the menu, while another part is up.
-  final Color tab;
-
   BandTokens._(Tokens app, Color ground, Color words, Color line)
       : bg = ground,
         fg = words,
@@ -34,7 +31,6 @@ class BandTokens extends Tokens {
         seal = line,
         surface = mixOklab(ground, Colors.white, app.siteLeaf),
         surfaceRaised = mixOklab(ground, Colors.white, app.siteLeafRaised),
-        tab = mixOklab(ground, Colors.white, app.siteTab),
         surfaceSunken = mixOklab(ground, words, .92),
         border = words.withValues(alpha: .13),
         rule = words.withValues(alpha: .10),
