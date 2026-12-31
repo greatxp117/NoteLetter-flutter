@@ -39,7 +39,6 @@ void main() {
   const hosts = <String, String>{
     // row 30
     'lib/widgets/kit/kit_quick_add.dart': 'row',
-    'lib/widgets/file_uploader.dart': 'row',
     'lib/pages/sources/source_sheet.dart': 'row',
     'lib/widgets/kit/kit_ask_answer.dart': 'row',
     'lib/pages/study/program_editor.dart': 'row',

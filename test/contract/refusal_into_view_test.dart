@@ -316,51 +316,6 @@ void main() {
     expect(_inView(tester, find.byType(KitRefusedNotices)), isTrue);
   });
 
-  testWidgets('onboarding\'s panel: the door\'s own refusal comes into view',
-      (tester) async {
-    final upload = UploadNotifier();
-    tester.view.physicalSize = _phone;
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      ChangeNotifierProvider<UploadNotifier>.value(
-        value: upload,
-        child: MaterialApp(
-          theme: AppTheme.light,
-          home: const Scaffold(
-            body: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(height: 560),
-                  FileUploader(),
-                  SizedBox(height: 600),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    await _frames(tester);
-    final button = find.widgetWithText(KitButton, 'Add link');
-    await _toFoot(tester, button);
-    await _frames(tester);
-    await tester.enterText(find.byType(TextField).first, 'not a link');
-    // The caret's own scroll settles first: a scroller mid-animation takes
-    // no tap.
-    await _frames(tester);
-    final before = _position(tester, button).pixels;
-    expect(_inView(tester, button), isTrue);
-    await tester.tap(button);
-    await _frames(tester);
-    final line = find.byType(KitFailureInline);
-    expect(line, findsOneWidget);
-    expect(_position(tester, line).pixels, greaterThan(before));
-    expect(_inView(tester, line), isTrue,
-        reason: 'the line under the link row was below the scroller\'s edge');
-  });
-
   testWidgets('the reader: Update from Google Drive\'s refusal, under a bar '
       'at the scroller\'s foot, comes into view', (tester) async {
     final api = _Refuse();

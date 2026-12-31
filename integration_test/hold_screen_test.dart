@@ -54,7 +54,9 @@ import 'package:flutter_app/pages/tags/shelf_sheet.dart';
 import 'package:flutter_app/state/auth_notifier.dart';
 import 'package:flutter_app/state/chat_notifier.dart';
 import 'package:flutter_app/state/newsletter_notifier.dart';
+import 'package:flutter_app/pages/onboarding/steps.dart' show FocusStep, LetterStep;
 import 'package:flutter_app/pages/onboarding/wizard.dart';
+import 'package:flutter_app/site/site_controls.dart' show SiteFailure;
 import 'package:flutter_app/pages/reader/history_panel.dart';
 import 'package:flutter_app/pages/reader/listen_panel.dart';
 import 'package:flutter_app/pages/reader/manuscript_panel.dart';
@@ -917,7 +919,7 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
       await settle();
       await tester.tap(find.text('Forgot it?'));
       await settle();
-      expect(find.byType(KitFailureInline), findsOneWidget,
+      expect(find.byType(SiteFailure), findsOneWidget,
           reason: 'no refusal rendered — this frame would be the page at rest');
       return;
     // letters.md — the letter itself is a state of the Letters screen, opened
@@ -968,20 +970,18 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
     case 'ai-off':
       await settle();
       return;
-    // The wizard's Librarian step with its *Use generative AI* check row
-    // (5.29.0): Run setup, Begin, Continue — web's `onboarding-librarian`.
+    // Setup's second step with its *Use generative AI* check row (5.29.0): Run
+    // setup, Continue — web's `onboarding-librarian`.
     case 'onboarding-librarian':
       // Settings' *Run setup again* row (the native list, 2026-12-21).
       await tester.ensureVisible(find.byKey(const ValueKey('set-row-setup')));
       await settle();
       await tester.tap(find.byKey(const ValueKey('set-row-setup')));
       await settle();
-      await tester.tap(find.text('Begin'));
-      await settle();
       await tester.tap(find.text('Continue'));
       await settle();
-      expect(find.byKey(const ValueKey('ob-use-ai')), findsOneWidget,
-          reason: 'setup did not reach its Librarian step');
+      expect(find.byType(FocusStep), findsOneWidget,
+          reason: 'setup did not reach its second step');
       return;
     // The shelf map with a shelf selected (component-kit §24, 5.107.0,
     // ADR-300) — web theme-shots' `shelf-map-selected`: the first shelf's
@@ -2660,17 +2660,11 @@ Future<void> reachState(WidgetTester tester, String holdState) async {
       await settle();
       await tester.tap(find.byKey(const ValueKey('set-row-setup')));
       await settle();
-      await tester.tap(find.text('Begin'));
-      await settle();
       for (var i = 0; i < 3; i++) {
         await tester.tap(find.text('Continue'));
         await settle();
       }
-      // By the track's own group name: the field's label is drawn in caps.
-      expect(
-          find.byWidgetPredicate(
-              (w) => w is KitSegmented && w.groupLabel == 'How often'),
-          findsOneWidget,
+      expect(find.byType(LetterStep), findsOneWidget,
           reason: 'setup did not reach its letter step');
       return;
     // letters-sending / letters-send-stale (round 3): a send on its way draws a

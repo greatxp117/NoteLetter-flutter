@@ -1,39 +1,46 @@
-import 'package:flutter/material.dart' show Icons, Material;
+import 'dart:async';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/widgets.dart';
-import 'package:flutter/services.dart' show SystemUiOverlayStyle;
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../../models/document.dart';
-import '../../shared/trim_text.dart';
+import '../../services/analytics.dart';
+import '../../services/resumable_upload.dart' show fileModifiedMs;
 import '../../shared/local_flags.dart';
+import '../../shared/playlist.dart';
+import '../../shared/trim_text.dart';
+import '../../shared/upload_types.dart';
+import '../../site/bands.dart';
+import '../../site/landing_parts.dart';
+import '../../site/signin_page.dart' show leaveToSite;
+import '../../site/site_controls.dart';
+import '../../site/site_frame.dart';
 import '../../state/ai_settings_notifier.dart';
 import '../../state/documents_notifier.dart';
-import '../../state/schedule.dart';
 import '../../state/scripture_letter_notifier.dart';
 import '../../state/settings_notifier.dart';
-import '../../theme/app_radius.dart';
-import '../../theme/app_spacing.dart';
+import '../../state/tags_notifier.dart';
+import '../../state/upload_notifier.dart' show UploadNotifier, detectUrlType, normalizeUrl, unreadableLink;
 import '../../theme/tokens.dart';
 import '../../widgets/kit/kit.dart';
-import '../../services/analytics.dart';
-import '../../services/api.dart';
-import '../../services/api_service.dart';
+import '../../widgets/quick_add.dart';
 import '../tags/suggest_shelves.dart';
+import 'finishing.dart';
+import 'ready_shelves.dart' show SetupShelf;
+import 'setup.dart';
 import 'steps.dart';
 
-/// First-run onboarding (`spec/screens/onboarding.md`) — five steps, shown
-/// once, escapable, and replayable from Settings.
+/// Setup for a reader who has an account and nothing in it (contracts
+/// screens/onboarding.md): someone who came in by Google's button. Shown once,
+/// left at any time, and run again from Settings.
 ///
 /// **A gate, not a route.** First run has to be a place you arrive at, and a
 /// route is one back gesture away from being skipped by accident; that is also
 /// why it is composed around the shell in `router.dart` rather than inside
-/// `AppLayout` — it has its own frame, and the app's rail is exactly what a
-/// reader with nothing in their library has no use for yet.
-///
-/// **Nothing is written until the last step.** A reader who leaves half way
-/// leaves no trace on their account. Sources are the one exception and
-/// deliberately so: they went through the real ingest path the moment they were
-/// dropped, and are theirs already whether or not the wizard is finished.
+/// `AppLayout`: it has its own frame.
 class OnboardingGate extends StatefulWidget {
   final Widget child;
 
@@ -44,10 +51,10 @@ class OnboardingGate extends StatefulWidget {
 }
 
 class _OnboardingGateState extends State<OnboardingGate> {
-  /// Setup the reader has BEGUN stays until they finish or skip it: its second
-  /// step adds a source, and a library with one source is no longer empty. Not
-  /// latched as it is drawn: a first answer can be empty before the connection
-  /// is up, and a reader with a library must fall straight through to it.
+  /// Setup the reader has BEGUN stays until they finish or skip it: what it adds
+  /// at its end is a source, and a library with one source is no longer empty.
+  /// Not latched as it is drawn: a first answer can be empty before the
+  /// connection is up, and a reader with a library must fall straight through.
   bool _begun = false;
 
   @override
@@ -71,8 +78,8 @@ class _OnboardingGateState extends State<OnboardingGate> {
           // Both halves, and each is load-bearing:
           //
           //  · `!docs.loading` — shown on the first snapshot to ARRIVE empty,
-          //    never before one has. Gating on the empty list alone flashes the
-          //    wizard at every returning reader for a frame, because the list
+          //    never before one has. Gating on the empty list alone flashes
+          //    setup at every returning reader for a frame, because the list
           //    is empty until Firestore answers.
           //  · `docs.error == null` (INV-24, ADR-071) — a failed subscription
           //    yields the same empty list a new account does, and putting a
@@ -82,21 +89,9 @@ class _OnboardingGateState extends State<OnboardingGate> {
           // And a reader who already HAS documents has plainly onboarded
           // themselves whatever the flag says.
           final firstRun =
-              !onboarded &&
-              (_begun ||
-                  !docs.loading &&
-                      docs.error == null &&
-                      docs.documents.isEmpty);
+              !onboarded && (_begun || !docs.loading && docs.error == null && docs.documents.isEmpty);
           if (!replay && !firstRun) return widget.child;
-          return PartScope(
-            part: AppPart.home,
-            child: OnboardingWizard(
-              documents: docs.documents,
-              onBegin: () => _begun = true,
-              onDone: _leave,
-              onSkip: _leave,
-            ),
-          );
+          return OnboardingWizard(onBegin: () => _begun = true, onDone: _leave, onSkip: _leave);
         },
       ),
     );
@@ -112,162 +107,112 @@ class _OnboardingGateState extends State<OnboardingGate> {
   }
 }
 
-/// One step of the rail's list.
-class _Step {
-  /// The step's id in the `step` vocabulary — the reference's own `STEPS` keys,
-  /// which is a closed set `analytics-events.md` names. Carried on the step
-  /// rather than derived from an index so that reordering the wizard cannot
-  /// quietly re-label what an operator is reading.
-  final String key;
-  final String label;
-  final String sub;
+/// `/start`: setup with nobody signed in, and the account at its end (ADR-323).
+/// Xavier, 2026-12-30: "the account creation should come after onboarding."
+class StartPage extends StatefulWidget {
+  const StartPage({super.key});
 
-  /// The mono numeral, where the step has one. Welcome and the finish are
-  /// bookends, not numbered work.
-  final String? number;
-
-  const _Step(this.key, this.label, this.sub, {this.number});
+  @override
+  State<StartPage> createState() => _StartPageState();
 }
 
-const List<_Step> _steps = [
-  _Step('welcome', 'Welcome', 'What this is'),
-  _Step('sources', 'Bring in your reading', 'Upload & connect', number: '01'),
-  _Step('librarian', 'Set your focus', 'What you’re reading for', number: '02'),
-  // Suggest shelves as a step (ruled 2026-10-08, onboarding.md; F-89).
-  _Step('shelves', 'Choose your shelves', 'Where things go', number: '03'),
-  _Step('letter', 'Tune your letter', 'When & how much', number: '04'),
-  _Step('done', 'You’re set', 'Open your library'),
-];
+class _StartPageState extends State<StartPage> {
+  Setup? _kept = Setup.live;
 
-/// The rail's footer quote, one per step, cycled.
-const List<(String, String)> _quotes = [
-  (
-    'Try to love the questions themselves like locked rooms and like books '
-    'that are written in a very foreign tongue.',
-    'Rilke · Letters to a Young Poet',
-  ),
-  (
-    'Knowledge is of two kinds. We know a subject ourselves, or we know where '
-        'we can find information upon it.',
-    'Samuel Johnson · Boswell’s Life',
-  ),
-  (
-    'The universe (which others call the Library) is composed of an '
-    'indefinite and perhaps infinite number of hexagonal galleries.',
-    'Borges · The Library of Babel',
-  ),
-];
+  @override
+  void initState() {
+    super.initState();
+    // the router leaves this page be when the session comes, until its end
+    Setup.open = true;
+    LocalFlags.ensureLoaded();
+    if (_kept == null) {
+      Setup.kept().then((s) {
+        if (mounted) setState(() => _kept = s);
+      });
+    }
+  }
 
+  @override
+  void dispose() {
+    Setup.open = false;
+    super.dispose();
+  }
+
+  Future<void> _done() async {
+    // kept before the way in is: the library would meet a first run otherwise
+    await LocalFlags.setOnboarded(true);
+    await Setup.forget();
+    Setup.open = false;
+    if (mounted) context.go('/');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = _kept;
+    if (s == null) return ColoredBox(color: BandTokens.page(Band.mint, dark: Tokens.of(context).isDark).bg);
+    return OnboardingWizard(kept: s, onDone: _done, onSkip: _done, onLeave: () => leaveToSite(context));
+  }
+}
+
+const _colors = {'notes': Band.mint, 'focus': Band.ice, 'shelves': Band.pink, 'letter': Band.coral, 'account': Band.marigold};
+
+/// Setup (contracts screens/onboarding.md, ADR-323; web's
+/// `pages/onboarding/OnboardingWizard.jsx`): what your notes are in, what you
+/// read for, your shelves, your letter, and then the account that keeps it.
+///
+/// **Nothing is sent while it is being told** (`setup.dart`). A reader who
+/// leaves half way leaves nothing on an account.
+///
+/// A step is one window in one of the landing's colors, and the next one comes
+/// up over it as the landing's next part does.
 class OnboardingWizard extends StatefulWidget {
-  final List<Document> documents;
+  /// What was told before, where there is no account yet: the account is then
+  /// the last step. Null for a reader who has one.
+  final Setup? kept;
 
-  /// The reader left the welcome: the gate keeps the setup up from here.
+  /// The reader has begun: the gate keeps setup up from here.
   final VoidCallback? onBegin;
-  final Future<void> Function() onDone;
-  final Future<void> Function() onSkip;
 
-  const OnboardingWizard({
-    super.key,
-    required this.documents,
-    this.onBegin,
-    required this.onDone,
-    required this.onSkip,
-  });
+  /// Back to the site.
+  final VoidCallback? onLeave;
+  final Future<void> Function() onDone, onSkip;
+
+  const OnboardingWizard({super.key, this.kept, this.onBegin, this.onLeave, required this.onDone, required this.onSkip});
 
   @override
   State<OnboardingWizard> createState() => _OnboardingWizardState();
 }
 
-class _OnboardingWizardState extends State<OnboardingWizard> {
-  int _step = 0;
-  final ScrollController _scroll = ScrollController();
+class _OnboardingWizardState extends State<OnboardingWizard> with WidgetsBindingObserver {
+  late final bool _account = widget.kept != null;
+  late final List<(String, String)> _steps = [...setupSteps, if (_account) setupAccount];
+  late final Setup s = widget.kept ?? Setup();
+  late final TextEditingController _purpose = TextEditingController(text: s.purpose);
+  late final ShelfSuggestions _suggest = ShelfSuggestions(seed: s.purpose)..addListener(_changed);
+  late int _step = s.step.clamp(0, _steps.length - 1);
+  late int _from = _step;
 
-  /// The letter's purpose starts EMPTY (Xavier, 2026-12-24): the first
-  /// suggestion used to be chosen and written in, so a reader who clicked
-  /// through stored a purpose that was not theirs. A replay starts from what
-  /// is stored, until the reader touches the box.
-  final TextEditingController _prompt = TextEditingController();
+  /// The purpose on the account. A replay starts from it until the box is
+  /// touched, and only a change is sent. Unread or refused, the box stays as it
+  /// is: an empty one is never sent over a purpose nobody has seen.
   String _stored = '';
+  bool _wrote = false, _ticked = false;
 
-  /// The words a suggestion stands over; pressing it again gives them back.
-  String _ownWords = '';
+  String _error = '';
+  List<PlatformFile>? _images;
+  SetupSending? _sending;
 
-  void _pickPreset(OnboardingPreset p) => setState(() {
-    if (_prompt.text == p.prompt) {
-      _prompt.text = _ownWords;
-      return;
-    }
-    if (!presets.any((x) => x.prompt == _prompt.text)) _ownWords = _prompt.text;
-    _prompt.text = p.prompt;
-  });
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Unread or refused settings answer null and leave the box as it is: an
-    // empty one is never sent over a stored purpose.
-    final read = context.watch<SettingsNotifier>().newsletter?.purposeText;
-    if (read == null) return;
-    final stored = trimText(read);
-    final untouched = _prompt.text == _stored;
-    _stored = stored;
-    if (untouched && _prompt.text != stored) {
-      _prompt.text = stored;
-      _ownWords = stored;
-    }
-  }
-
-  bool _readings = false;
-  String _frequency = 'weekdays';
-  late final TextEditingController _time = TextEditingController(text: '07:00');
-  int _count = 3;
-
-  /// Suggest shelves (ruled 2026-10-08, `onboarding.md`): the mission seeds
-  /// the field, asking is stateless, and the kept shelves are created on
-  /// Finish like everything else here — never on the step itself.
-  late final ShelfSuggestions _suggest = ShelfSuggestions(seed: _prompt.text)
-    ..addListener(_suggestChanged);
-
-  /// Made once: a retry after the letter's save failed must not create them a
-  /// second time.
-  bool _shelvesMade = false;
-
-  /// *Use generative AI* (5.29.0, ADR-186): ticked by default, and a replay
-  /// starts from the stored value. The stored value can land after the wizard
-  /// mounts, so it seeds the box only until the reader touches it: null is
-  /// "untouched — follow what is stored".
-  bool? _useAIChoice;
-
-  /// Made once: a retry after another write failed does not send it again.
-  bool _aiSaved = false;
-
-  bool _saving = false;
-  String? _saveError;
-
-  /// Which write the error is about — the standfirst says which.
-  bool _shelvesFailed = false;
-  bool _aiFailed = false;
-
-  /// The box as drawn: the reader's answer, else the stored value (only a
-  /// stored `false` is off; unread and unreadable are the default, ticked).
-  bool _useAI(BuildContext context) =>
-      _useAIChoice ?? (context.read<AiSettingsNotifier?>()?.genAI != GenAI.off);
-
-  void _suggestChanged() {
-    if (mounted) setState(() {});
-  }
+  String get _key => _steps[_step].$1;
+  bool get _last => _step == _steps.length - 1;
 
   @override
   void initState() {
     super.initState();
-    // The first step counts. The reference's effect runs on mount as well as on
-    // every change, and without this the welcome screen — the one step every
-    // reader who opens the wizard sees — would be the only one never counted.
-    _reportStep(_step);
-    // A replay starts the AI box from what is stored: the app-wide
-    // subscription, idempotent.
+    WidgetsBinding.instance.addObserver(this);
+    _report();
+    if (_account) return;
     context.read<AiSettingsNotifier?>()?.start();
-    // And the purpose box, when no screen has read the letter's settings yet.
+    context.read<TagsNotifier?>()?.start();
     // After the frame: the notifier tells its listeners at once.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -276,556 +221,257 @@ class _OnboardingWizardState extends State<OnboardingWizard> {
     });
   }
 
-  void _reportStep(int step) => Analytics.track('onboarding_step', {
-    'step': step >= 0 && step < _steps.length ? _steps[step].key : 'unknown',
-  });
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_account) return;
+    final ai = context.watch<AiSettingsNotifier?>()?.genAI, read = context.watch<SettingsNotifier>().newsletter?.purposeText;
+    // only a stored `false` is off; unread and unreadable are the default
+    if (!_ticked && ai != null && ai != GenAI.loading) s.ai = ai != GenAI.off;
+    if (read == null) return;
+    _stored = trimText(read);
+    if (!_wrote && _purpose.text != _stored) s.purpose = _purpose.text = _stored;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.hidden || state == AppLifecycleState.paused) _keep();
+  }
 
   @override
   void dispose() {
-    _scroll.dispose();
+    WidgetsBinding.instance.removeObserver(this);
+    _keep();
     _suggest
-      ..removeListener(_suggestChanged)
+      ..removeListener(_changed)
       ..dispose();
-    _prompt.dispose();
-    _time.dispose();
+    _purpose.dispose();
     super.dispose();
   }
 
-  void _goTo(int step) {
-    setState(() => _step = step);
-    if (step > 0) widget.onBegin?.call();
-    if (_scroll.hasClients) _scroll.jumpTo(0);
-    _reportStep(step);
+  void _changed() {
+    if (mounted) setState(() {});
   }
 
-  /// The only write, and it happens on the last step (`onboarding.md` §Rules).
-  ///
-  /// Canonical key names only — `fn_newsletter_settings` rejects the whole
-  /// request on an unknown key (2.0.0, ADR-009). The readings letter is a
-  /// separate document with its own closed key set (ADR-029), so it is a
-  /// second call, and **its failure does not cost the first one**.
-  Future<void> _finish() async {
+  void _keep() {
+    if (_account && _sending == null) unawaited(s.keep());
+  }
+
+  void _report() => Analytics.track('onboarding_step', {'step': _key});
+
+  // ── from step to step ──
+
+  void _go(int to) {
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
-      _saving = true;
-      _saveError = null;
+      _from = _step;
+      _step = s.step = to;
+      _error = '';
     });
+    if (_key == 'shelves' && !_account) _suggest.seed(_purpose.text);
+    widget.onBegin?.call();
+    _keep();
+    _report();
+  }
 
-    // Both notifiers are read BEFORE the first await: a `context.read` after
-    // one is a use across an async gap, and on a widget the save itself can
-    // unmount it is a read of a dead tree.
-    final letters = context.read<SettingsNotifier>();
-    final readingsLetter = context.read<ScriptureLetterNotifier>();
-    final useAI = _useAI(context);
+  void _next() {
+    if (s.reached < _step + 1) s.reached = _step + 1;
+    _last ? _send(settings: true) : _go(_step + 1);
+  }
 
-    String? failed = await letters.saveOnboardingLetter(
-      frequency: _frequency,
-      deliveryTime: _time.text.trim(),
-      itemsPerNewsletter: _count,
-      timezone: deviceTimezone(),
-      // Only what changed: an untouched box sends nothing, and a stored
-      // purpose the reader emptied here is cleared.
-      purposeText: trimText(_prompt.text) == _stored
-          ? null
-          : trimText(_prompt.text),
-    );
+  /// What was picked is added all the same; the steps not gone on from are left
+  /// as they are.
+  void _skip() => s.empty ? unawaited(widget.onSkip()) : _send(settings: false);
 
-    // A SECOND call, to a document with its own closed key set (ADR-029) —
-    // and its failure does not cost the first call's write.
-    if (LocalFlags.scripture.value && _readings) {
-      await readingsLetter.turnOn();
-      failed ??= readingsLetter.saveError;
+  void _send({required bool settings}) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    widget.onBegin?.call();
+    s.shelves = _chosen;
+    setState(() => _sending = SetupSending(
+          setup: s,
+          settings: settings,
+          stored: _stored,
+          scripture: LocalFlags.scripture.value,
+          letters: context.read<SettingsNotifier>(),
+          readings: context.read<ScriptureLetterNotifier>(),
+          uploads: context.read<UploadNotifier>(),
+        ));
+    if (_account) unawaited(Setup.forget());
+  }
+
+  /// What was picked from the wall, and what was kept of what was suggested.
+  List<SetupShelf> get _chosen {
+    final have = {for (final x in s.shelves) x.title.toLowerCase()};
+    return [
+      ...s.shelves,
+      for (final x in _suggest.chosen)
+        if (!have.contains('${x['title']}'.toLowerCase())) (title: '${x['title']}', description: '${x['description'] ?? ''}', color: '${x['color']}'),
+    ];
+  }
+
+  // ── what they pick, which is only held ──
+
+  void _hold(PlatformFile f) {
+    final no = uploadRejection(name: f.name, size: f.size, mimeType: SetupPick.mimeOf(f));
+    if (no != null || (f.bytes == null && (kIsWeb || f.path == null))) {
+      _error = no ?? '“${f.name}” couldn’t be opened.';
+    } else {
+      s.picks = [...s.picks, SetupPick.file(f)];
     }
+  }
 
-    // The shelves are a THIRD, separate write (`fn_approve_tags`), and like
-    // the readings letter their failure costs neither call above.
-    String? shelvesFailed;
-    final chosen = _suggest.chosen;
-    if (chosen.isNotEmpty && !_shelvesMade) {
-      try {
-        final res = await Api.instance.approveTags(chosen);
-        for (var i = 0; i < ((res['tagIds'] as List?)?.length ?? 0); i++) {
-          Analytics.track('shelf_created', {'origin': 'suggested'});
-        }
-        _shelvesMade = true;
-      } catch (e) {
-        shelvesFailed =
-            'Couldn’t create your shelves: '
-            '${e is ApiException ? e.message : 'that request couldn’t be completed.'}';
-      }
-    }
-
-    // The AI choice is a FOURTH, separate write (`fn_ai_settings`, 5.29.0,
-    // ADR-186): its failure costs none of the three above, and once it has
-    // landed a retry does not send it again.
-    String? aiFailed;
-    if (!_aiSaved) {
-      try {
-        await Api.instance.updateAiSettings(generativeAI: useAI);
-        _aiSaved = true;
-      } catch (e) {
-        aiFailed =
-            'Couldn’t save your AI choice: '
-            '${e is ApiException ? e.message : 'that request couldn’t be completed.'}';
-      }
-    }
-
-    if (!mounted) return;
+  /// Two pictures or more together wait for the question: are they one source?
+  void _take(List<PlatformFile>? files) {
+    if (files == null || files.isEmpty || !mounted) return;
+    final images = [for (final f in files) if (isSetImage(name: f.name, size: f.size, mimeType: SetupPick.mimeOf(f))) f], many = images.length > 1;
     setState(() {
-      _saving = false;
-      _saveError = failed ?? shelvesFailed ?? aiFailed;
-      _shelvesFailed = failed == null && shelvesFailed != null;
-      _aiFailed = failed == null && shelvesFailed == null && aiFailed != null;
+      _error = '';
+      s.lost = [for (final n in s.lost) if (!files.any((f) => f.name == n)) n];
+      for (final f in files) {
+        if (!many || !images.contains(f)) _hold(f);
+      }
+      if (many) _images = [...?_images, ...images];
     });
-    failed ??= shelvesFailed ?? aiFailed;
-    // A save failure keeps the wizard open with every choice intact and says
-    // so (§14.2, `onboarding.md` §States/Save failed). It must not claim
-    // success, and it must not throw the run away.
-    if (failed == null) await widget.onDone();
+    _begun();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final t = Tokens.of(context);
-    final compact = MediaQuery.sizeOf(context).width < AppSpacing.compactWidth;
-    final last = _steps.length - 1;
-    // Rebuilt when the stored AI choice lands: it seeds the Librarian step's
-    // box until the reader touches it.
-    context.watch<AiSettingsNotifier?>();
+  void _begun() {
+    widget.onBegin?.call();
+    _keep();
+  }
 
-    final rail = _Rail(step: _step, compact: compact, onStep: _goTo);
+  Future<void> _photos() async {
+    final r = await FilePicker.platform.pickFiles(allowMultiple: true, withData: kIsWeb, type: FileType.image);
+    _take(r?.files);
+  }
 
-    final main = Expanded(
-      child: Container(
-        color: t.bg,
-        child: Column(
-            children: [
-              Expanded(
-                // scroll-secondary: the first-run wizard replaces the shell (INV-22's exemption)
-                child: SingleChildScrollView(
-                  controller: _scroll,
-                  padding: EdgeInsets.fromLTRB(
-                    compact ? AppSpacing.frameGutterCompact : 48,
-                    compact ? 28 : 56,
-                    compact ? AppSpacing.frameGutterCompact : 48,
-                    AppSpacing.s10,
-                  ),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 680),
-                      child: _body(),
-                    ),
-                  ),
-                ),
-              ),
-              _Footer(
-                step: _step,
-                last: last,
-                saving: _saving,
-                failed: _saveError != null,
-                compact: compact,
-                onBack: () => _goTo(_step - 1),
-                onSkip: () => widget.onSkip(),
-                onNext: () => _goTo(_step + 1),
-                onFinish: _finish,
-              ),
-            ],
+  void _link(String url) {
+    final at = normalizeUrl(url), type = at == null ? null : detectUrlType(at);
+    setState(() {
+      _error = type == null ? unreadableLink : '';
+      if (type != null) s.picks = [...s.picks, SetupPick.link(at!, pendingCoverType(type))];
+    });
+    _begun();
+  }
+
+  // ── the page ──
+
+  Widget _view(BuildContext context, Lp lp, double least) => switch (_key) {
+        'notes' => NotesStep(
+            lp: lp, least: least, account: _account, s: s, error: _error, images: _images,
+            onFiles: () async => _take(await QuickAdd.pickFiles()),
+            onPhotos: _photos,
+            onOne: () => setState(() {
+              s.picks = [...s.picks, SetupPick.images(orderFrames(_images!, name: (f) => f.name, lastModified: (f) => fileModifiedMs(kIsWeb ? null : f.path)))];
+              _images = null;
+            }),
+            onSeparate: () => setState(() {
+              _images!.forEach(_hold);
+              _images = null;
+            }),
+            onLink: _link,
+            onService: (p) {
+              setState(() => s.services = s.services.contains(p) ? [for (final x in s.services) if (x != p) x] : [...s.services, p]);
+              _begun();
+            },
+            onRemove: (p) {
+              setState(() => s.picks = [for (final x in s.picks) if (x != p) x]);
+              _keep();
+            },
           ),
-      ),
-    );
-
-    // **A `Material`, and it is not decoration.** The wizard replaces the
-    // routed child, so unlike every screen it does NOT sit inside the shell's
-    // Scaffold — and text with no Material ancestor falls back to Flutter's
-    // debug style, which draws a double yellow underline under every line on
-    // the screen. It is not an error and nothing fails; the first capture of
-    // this pair simply had it under all of it.
-    // The status bar sits on the chrome head, so its glyphs are LIGHT in both
-    // themes (§30, the shell's own style). Outside the shell's Scaffold
-    // nothing set it, and the light theme's default drew black glyphs on plum.
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: KitD.statusBarOnChrome,
-      child: Material(
-        color: t.chrome,
-        // On a phone the footer is the bottom of the screen, so the home
-        // indicator's inset is ITS ground (--bg), not a strip of chrome under
-        // it: SafeArea leaves the bottom to [_Footer], which pads by it.
-        child: SafeArea(
-          bottom: !compact,
-          child: compact
-              ? Column(children: [rail, main])
-              : Row(children: [rail, main]),
-        ),
-      ),
-    );
-  }
-
-  Widget _body() {
-    switch (_step) {
-      case 0:
-        return const WelcomeStep();
-      case 1:
-        return SourcesStep(documents: widget.documents);
-      case 2:
-        return LibrarianStep(
-          prompt: _prompt,
-          onPreset: _pickPreset,
-          useAI: _useAI(context),
-          onUseAI: (v) => setState(() => _useAIChoice = v),
-        );
-      case 3:
-        // The field follows the mission until the reader types in it.
-        _suggest.seed(_prompt.text);
-        return ShelvesStep(s: _suggest);
-      case 4:
-        return LetterStep(
-          frequency: _frequency,
-          onFrequency: (f) => setState(() => _frequency = f),
-          time: _time,
-          count: _count,
-          onCount: (c) => setState(() => _count = c),
-          readings: _readings,
-          onReadings: (on) => setState(() => _readings = on),
-        );
-      default:
-        return DoneStep(
-          documents: widget.documents,
-          purpose: _prompt.text,
-          frequency: _frequency,
-          time: _time.text,
-          count: _count,
-          readings: _readings,
-          shelves: [for (final c in _suggest.chosen) c['title'] as String],
-          shelvesMade: _shelvesMade,
-          saving: _saving,
-          error: _saveError,
-          shelvesFailed: _shelvesFailed,
-          aiFailed: _aiFailed,
-          useAI: _useAI(context),
-          goTo: _goTo,
-        );
-    }
-  }
-}
-
-/// The rail (`onboarding.md` §Composition) — brand lockup · a label · the
-/// promise line · the step list · the quote.
-///
-/// Below the compact width it is a **header**, as the reference's own rail is:
-/// the promise, the step list and the quote go, and the brand sits beside a
-/// progress line that says which step of how many. That is a measured figure —
-/// the step index — not a simulated one.
-class _Rail extends StatelessWidget {
-  final int step;
-  final bool compact;
-  final ValueChanged<int> onStep;
-
-  const _Rail({
-    required this.step,
-    required this.compact,
-    required this.onStep,
-  });
-
-  static const double _width = 320;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Tokens.of(context);
-    final quote = _quotes[step % _quotes.length];
-
-    return Container(
-      width: compact ? double.infinity : _width,
-      color: t.chrome,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          compact ? AppSpacing.frameGutterCompact : 28,
-          compact ? 18 : 30,
-          compact ? AppSpacing.frameGutterCompact : 28,
-          compact ? 16 : 26,
-        ),
-        child: compact
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const KitBrand.onboarding(),
-                  const SizedBox(height: 14),
-                  _Progress(step: step),
-                ],
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const KitBrand.onboarding(),
-                  const SizedBox(height: 30),
-                  KitLabel('Setting up your library', color: t.chromeSubtle),
-                  const SizedBox(height: 9),
-                  Text(
-                    'A daily letter from what you’ve read.',
-                    style: KitText.title(context, role: SerifRole.heading, fontSize: 25, height: 1.18, color: t.chromeFg),
-                  ),
-                  const SizedBox(height: 30),
-                  for (var i = 0; i < _steps.length; i++)
-                    _StepRow(
-                      index: i,
-                      current: step,
-                      onTap: i <= step ? () => onStep(i) : null,
-                    ),
-                  const Spacer(),
-                  Container(
-                    padding: const EdgeInsets.only(top: 18),
-                    decoration: BoxDecoration(
-                      border: Border(top: BorderSide(color: t.chromeLine)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          quote.$1,
-                          // `.ob-rail-quote p`: somebody else's words.
-                          style: KitText.aside(
-                            context,
-                            fontSize: 14.5,
-                            color: t.chromeMuted,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.s2),
-                        Text(
-                          '— ${quote.$2}',
-                          style: KitText.count(context, color: t.chromeSubtle),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-      ),
-    );
-  }
-}
-
-/// The compact rail's progress line: `Step n of 5` and a bar. Both read the
-/// step index — the only thing here that is actually known.
-class _Progress extends StatelessWidget {
-  final int step;
-
-  const _Progress({required this.step});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Tokens.of(context);
-    return Row(
-      children: [
-        Text(
-          'Step ${step + 1} of ${_steps.length}',
-          style: KitText.count(context, color: t.chromeMuted, height: 2),
-        ),
-        const SizedBox(width: AppSpacing.s3),
-        Expanded(
-          child: ClipRRect(
-            borderRadius: AppRadius.pillR(3),
-            child: Container(
-              height: 3,
-              color: t.chromeFill,
-              child: FractionallySizedBox(
-                alignment: Alignment.centerLeft,
-                widthFactor: step / (_steps.length - 1),
-                child: Container(color: t.partLit),
-              ),
+        'focus' => ValueListenableBuilder(
+            valueListenable: LocalFlags.scripture,
+            builder: (context, scripture, _) => FocusStep(
+              lp: lp, least: least, purpose: _purpose,
+              onPurpose: () => setState(() {
+                _wrote = true;
+                s.purpose = _purpose.text;
+              }),
+              scripture: scripture,
+              setScripture: LocalFlags.setScripture,
+              ai: s.ai,
+              setAi: (v) => setState(() {
+                _ticked = true;
+                s.ai = v;
+              }),
             ),
           ),
-        ),
-      ],
-    );
-  }
-}
-
-/// One row of the rail's step list: a numbered disc on its own rail, the step's
-/// label, and — on the active step only — its sub-line.
-class _StepRow extends StatelessWidget {
-  final int index;
-  final int current;
-  final VoidCallback? onTap;
-
-  const _StepRow({required this.index, required this.current, this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Tokens.of(context);
-    final s = _steps[index];
-    final done = index < current;
-    final active = index == current;
-    final isLast = index == _steps.length - 1;
-
-    final disc = Container(
-      width: 28,
-      height: 28,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: active
-            ? t.chromeFg
-            : done
-            ? t.chromeFill
-            : null,
-        border: Border.all(
-          color: active
-              ? t.chromeFg
-              : done
-              ? const Color(0x00000000)
-              : t.chromeFill,
-        ),
-      ),
-      child: done
-          ? KitIcon(Icons.check, size: 14, color: t.chromeFg)
-          : active && s.number == null
-          ? KitQuill(size: 12, color: t.chrome)
-          : s.number == null
-          ? KitIcon(Icons.check, size: 14, color: t.chromeSubtle)
-          : Text(
-              s.number!,
-              style: KitText.figure(context, fontSize: 12, weight: FontWeight.w500, color: active ? t.chrome : t.chromeMuted),
-            ),
-    );
-
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 7),
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Column(
-                children: [
-                  disc,
-                  if (!isLast)
-                    Expanded(
-                      child: Container(
-                        width: 1.5,
-                        margin: const EdgeInsets.symmetric(vertical: 4),
-                        constraints: const BoxConstraints(minHeight: 14),
-                        color: done ? t.chromeSubtle : t.chromeFill,
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 3, bottom: 7),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        s.label,
-                        // `.ob-step-label`
-                        style: KitText.rowLabel(context, height: 1.3, weight: active ? FontWeight.w600 : FontWeight.w500, color: active ? t.chromeFg : t.chromeMuted),
-                      ),
-                      // The sub-line belongs to the ACTIVE step only, as the
-                      // reference draws it: five of them at once is a second
-                      // paragraph in the rail, not a stepper.
-                      if (active) ...[
-                        const SizedBox(height: 3),
-                        Text(
-                          s.sub,
-                          // `.ob-step-sub`
-                          style: KitText.count(context, color: t.chromeSubtle, height: 1.3),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ],
+        'shelves' => ShelvesStep(
+            lp: lp, least: least, chosen: s.shelves,
+            have: [if (!_account) for (final x in context.watch<TagsNotifier?>()?.tags ?? const []) x.title],
+            setChosen: (v) => setState(() => s.shelves = v),
+            suggest: _account ? null : _suggest,
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The pinned footer bar: back or the meta line · the skip control · the
-/// advance button. The only control that writes anything is the last step's.
-class _Footer extends StatelessWidget {
-  final int step;
-  final int last;
-  final bool saving;
-  final bool failed;
-  final bool compact;
-  final VoidCallback onBack;
-  final VoidCallback onSkip;
-  final VoidCallback onNext;
-  final VoidCallback onFinish;
-
-  const _Footer({
-    required this.step,
-    required this.last,
-    required this.saving,
-    required this.failed,
-    required this.compact,
-    required this.onBack,
-    required this.onSkip,
-    required this.onNext,
-    required this.onFinish,
-  });
+        'letter' => LetterStep(lp: lp, least: least, s: s, scripture: LocalFlags.scripture.value, onChange: () => setState(() {})),
+        _ => AccountStep(
+            lp: lp, least: least, s: s,
+            setSignin: (v) => setState(() => s.signin = v),
+            onIn: (isNew) => _send(settings: isNew),
+          ),
+      };
 
   @override
   Widget build(BuildContext context) {
-    final t = Tokens.of(context);
-    final gutter = compact ? AppSpacing.frameGutterCompact : 48.0;
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-        gutter,
-        compact ? 14 : 16,
-        gutter,
-        compact ? 14 + MediaQuery.paddingOf(context).bottom : 16,
+    final sending = _sending;
+    if (sending != null) return SiteTurn(back: false, child: Finishing(key: const ValueKey('end'), sending: sending, account: _account, onDone: widget.onDone));
+    final lp = Lp.of(context), t = BandTokens.page(_colors[_key]!, dark: Tokens.of(context).isDark);
+    final leave = widget.onLeave, back = _step > 0 ? () => _go(_step - 1) : leave;
+    Widget act(String text, VoidCallback onTap) => LandingTap(
+          onTap: onTap,
+          child: SizedBox(height: 44, child: Center(widthFactor: 1, child: Text(text, softWrap: false, style: lp.sans(t, 16, height: 1.2, weight: FontWeight.w600)))),
+        );
+    return SiteTurn(
+      back: _step < _from,
+      child: SiteFrame(
+        key: ValueKey(_key),
+        color: _colors[_key]!,
+        onLeave: leave,
+        // the first step is left as any page is, by the way it was come to
+        onBack: _step > 0 ? back : (leave == null || context.canPop() ? null : leave),
+        act: _account
+            ? (_last
+                ? null
+                : act('Sign in', () {
+                    s.signin = true;
+                    _go(_steps.length - 1);
+                  }))
+            : act('Skip setup', _skip),
+        steps: [for (final (_, name) in _steps) name],
+        at: _step,
+        from: _from,
+        onStep: _go,
+        foot: _foot(lp, t, back),
+        page: _view,
       ),
-      decoration: BoxDecoration(
-        color: t.bg,
-        border: Border(top: BorderSide(color: t.border)),
-      ),
-      child: Row(
-        children: [
-          if (step > 0)
-            KitButton.ghost(
-              'Back',
-              icon: Icons.chevron_left,
-              size: KitButtonSize.step,
-              onPressed: onBack,
-            )
-          else if (!compact)
-            Text(
-              'A letter from your own library',
-              style: KitText.count(context),
+    );
+  }
+
+  Widget _foot(Lp lp, Tokens t, VoidCallback? back) {
+    final small = lp.small;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(lp.gut, small ? 8 : 12, lp.gut, small ? 10 : 14),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: small ? 48 : 54),
+        child: Row(children: [
+          if (back != null) ...[
+            LandingTap(
+              onTap: back,
+              child: SizedBox(
+                height: 44,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Transform.translate(offset: const Offset(-6, 0), child: KitIcon(Icons.chevron_left, size: 18, color: t.fg)),
+                  Transform.translate(offset: const Offset(-2, 0), child: Text('Back', style: lp.sans(t, 17, height: 1.2, weight: FontWeight.w600))),
+                ]),
+              ),
             ),
-          const Spacer(),
-          if (step != last) ...[
-            // No chevron: skipping is an escape, not a way onward.
-            KitObLink('Skip setup', fontSize: 13, onTap: onSkip),
-            const SizedBox(width: 10),
+            SizedBox(width: small ? 12 : 18),
           ],
-          if (step == last)
-            KitButton.primary(
-              saving
-                  ? 'Saving'
-                  : failed
-                  ? 'Try again'
-                  : 'Open your library',
-              icon: Icons.arrow_forward,
-              iconTrailing: true,
-              size: KitButtonSize.begin,
-              busy: saving,
-              onPressed: saving ? null : onFinish,
-            )
-          else
-            KitButton.primary(
-              step == 0 ? 'Begin' : 'Continue',
-              icon: Icons.arrow_forward,
-              iconTrailing: true,
-              size: step == 0 ? KitButtonSize.begin : KitButtonSize.step,
-              onPressed: onNext,
-            ),
-        ],
+          Expanded(
+            child: Text('Step ${_step + 1} of ${_steps.length}', style: lp.sans(t, small ? 14 : 15, height: 1.3, weight: FontWeight.w600, color: t.fgMuted).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+          ),
+          if (_account && !_last && !small) ...[SiteWord('Skip to your account', lp: lp, onTap: () => _go(_steps.length - 1)), const SizedBox(width: 20)],
+          if (!(_account && _last)) SiteButton(_last ? 'Finish' : 'Continue', lp: lp, icon: Icons.arrow_forward, onTap: _next),
+        ]),
       ),
     );
   }

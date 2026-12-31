@@ -1,6 +1,6 @@
 // The landing's line (ADR-317) as web's own modules lay it, on the page web's own tests lay it on: the numbers
-// test/contract/ink_line_test.dart holds lib/site/{ink_line,ink_pace,spacing}.dart to. Regenerate when web's
-// inkLine.js, pace.js or spacing.js changes:
+// test/contract/ink_line_test.dart holds lib/site/{ink_line,ink_pace,spacing,home_line}.dart to. Regenerate when
+// web's inkLine.js, pace.js, spacing.js or start/homeLine.js changes:
 //   node tool/ink_reference.mjs
 import { writeFileSync } from 'node:fs';
 const web = (f) => import(new URL(`../../NoteLetter-web/${f}`, import.meta.url).href);
@@ -8,6 +8,7 @@ const { DAYS, find, hopPlaces, inLane, layLine, pose, reach } = await web('src/p
 const { step, unseen } = await web('src/pages/landing/pace.js');
 const { grade, START } = await web('src/pages/landing/spacing.js');
 const { cut } = await web('src/pages/landing/inkPage.js');
+const { homeLine } = await web('src/pages/start/homeLine.js');
 const { SIZES, headOf, pageOf } = await web('tests/landing/pageOf.js');
 
 const r = (v) => (v == null ? null : Math.round(v * 1e4) / 1e4), all = (vs) => [...vs].map(r);
@@ -38,7 +39,12 @@ const pages = SIZES.map(([W, H]) => {
     cut: cut(L).map(([a, b, grows]) => [a, b, grows ? 1 : 0]), calm: cut(L, L.gap).length,
   };
 });
+// the line of a page that is one window (sign in, the end of setup)
+const homes = SIZES.flatMap(([W, H]) => [.35, .62, .86].map((c) => {
+  const small = W <= 760, of = { W, H, top: headOf(W, H), m: W <= 620 ? 22 : Math.round(W * .04), small, clear: H * c }, L = homeLine(of);
+  return { of, line: L && all([L.x, L.y, L.q]), d: L && L.d.match(/[\d.-]+/g).map(Number) };
+}));
 const play = (gs) => gs.reduce((a, g) => { a.push(grade(a[a.length - 1], g)); return a; }, [START]).slice(1).map((s) => [s.interval, s.day, s.reps, s.ease]);
 const out = new URL('../test/contract/ink_reference.json', import.meta.url);
-writeFileSync(out, JSON.stringify({ days: DAYS, goods: play(Array(6).fill('good')), mixed: play(['good', 'good', 'again', 'hard', 'easy', 'good', 'easy']), pages }));
+writeFileSync(out, JSON.stringify({ days: DAYS, goods: play(Array(6).fill('good')), mixed: play(['good', 'good', 'again', 'hard', 'easy', 'good', 'easy']), homes, pages }));
 console.log(`${pages.length} pages, ${pages.map((p) => p.n).join(' ')} samples`);

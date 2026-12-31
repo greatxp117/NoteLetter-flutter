@@ -12,7 +12,6 @@ import '../state/upload_notifier.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
-import '../shared/playlist.dart';
 import '../shared/upload_types.dart';
 import 'add_shelves.dart';
 import 'kit/kit.dart';
@@ -32,15 +31,14 @@ class FileUploader extends StatefulWidget {
   final VoidCallback? onUploadComplete;
   final void Function(String message)? onUploadError;
 
-  /// Which page the uploader stands on. [FileUploaderLook.panel] (onboarding)
-  /// keeps its in-flight rows; the D pages draw the documents themselves, so
-  /// under them the uploader says only what adding answered ([AddAnswered]).
+  /// Which page the uploader stands on. The page draws the documents itself, so
+  /// under it the uploader says only what adding answered ([AddAnswered]).
   final FileUploaderLook look;
 
   /// Kit §20.3 (5.73.0, ADR-238), held by the page it stands on: Add a source
   /// and the empty Library draw the row, and every add from here carries what it
   /// holds. Null where
-  /// no shelf is offered (`screens/sources.md`: onboarding's first add).
+  /// no shelf is offered.
   final ChosenShelves? chosen;
 
   /// Kit §20.4 (5.101.0, ADR-294), held by the same pages and drawn under
@@ -48,19 +46,13 @@ class FileUploader extends StatefulWidget {
   /// where no shelf is offered — §20.4 goes only where §20.3 does.
   final ChosenWeight? weighed;
 
-  /// [FileUploaderLook.panel]'s head figure (F-190; web steps.jsx `.ob-added`):
-  /// onboarding's *{indexed} indexed · {total} total*, drawn beside *In your
-  /// library* over the rows it counts. The head is drawn only with a row.
-  final String? addedTotal;
-
   const FileUploader({
     super.key,
     this.onUploadComplete,
     this.onUploadError,
-    this.look = FileUploaderLook.panel,
+    this.look = FileUploaderLook.add,
     this.chosen,
     this.weighed,
-    this.addedTotal,
   });
 
   @override
@@ -70,7 +62,6 @@ class FileUploader extends StatefulWidget {
 /// Where a [FileUploader] stands (screens/sources.md §Composition, direction
 /// D). One upload and link-add path whatever it looks like:
 ///
-/// * [panel] — the drop zone, the link row and the rows in flight (onboarding).
 /// * [add] — Add a source: the drop zone (*Drop files, or tap to add a few*),
 ///   the link row, then what adding answered; the documents it made are the
 ///   page's *Just added*, read from the documents subscription.
@@ -78,8 +69,8 @@ class FileUploader extends StatefulWidget {
 ///   to begin*) and the link field, then what adding answered.
 ///
 /// This client's device row — *Add an image set (up to 20)* and its sentence
-/// (Flutter CLAUDE.md, device capabilities web lacks) — stays in all three.
-enum FileUploaderLook { panel, add, first }
+/// (Flutter CLAUDE.md, device capabilities web lacks) — stays in both.
+enum FileUploaderLook { add, first }
 
 /// Public so the screen can drive it from elsewhere — the browse section's
 /// empty state offers "Add your first file", and an offer that does nothing is
@@ -106,24 +97,6 @@ class FileUploaderState extends State<FileUploader> {
   /// reference's `.link-add`); this is the empty state's "Add a link" offer.
   void revealLinkField() => _urlFocus.requestFocus();
 
-  /// The §14.2 slot for a file or a link this client refused **before** any
-  /// request. Every other ingest failure has a document row to carry its
-  /// reason; a refusal at the door creates none, so without this the refusal is
-  /// not rendered anywhere (4.19.3).
-  String? _rejection;
-
-  /// One object per [_rejection] that arrived: it comes into view then, and
-  /// only then (F-194, [KitIntoView]).
-  Object? _rejectionArrival;
-
-  void _reject(String? message) {
-    if (!mounted) return;
-    setState(() {
-      _rejection = message;
-      _rejectionArrival = message == null ? null : Object();
-    });
-  }
-
   Future<void> _pickFiles(UploadNotifier notifier) async {
     final result = await FilePicker.platform.pickFiles(
       allowMultiple: true,
@@ -139,7 +112,6 @@ class FileUploaderState extends State<FileUploader> {
       allowedExtensions: uploadAllowedExtensions,
     );
     if (result == null) return;
-    _reject(null);
     notifier.beginIntake();
 
     for (final file in result.files) {
@@ -156,7 +128,6 @@ class FileUploaderState extends State<FileUploader> {
         mimeType: mimeType,
       );
       if (refused != null) {
-        _reject(refused);
         notifier.refuse(file.name, refused);
         continue;
       }
@@ -229,7 +200,6 @@ class FileUploaderState extends State<FileUploader> {
 
     setState(() {
       _urlSubmitting = true;
-      _rejection = null;
     });
     notifier.beginIntake();
     try {
@@ -240,7 +210,6 @@ class FileUploaderState extends State<FileUploader> {
         // **Keep the field, keep the text, say why.** Clearing it on a
         // rejection is the 4.19.3 defect exactly: the paste disappears, no row
         // appears, and the reader is left with nothing to correct.
-        _reject(refused);
         return;
       }
       // Only the link that was added: the field stays open while it goes.
@@ -258,70 +227,7 @@ class FileUploaderState extends State<FileUploader> {
         final uploading = notifier.files.any(
           (f) => f.status == UploadStatus.uploading,
         );
-        if (widget.look != FileUploaderLook.panel) {
-          return _dLook(notifier, uploading);
-        }
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            KitDropZone(
-              icon: KitUploadGlyph.icon,
-              title: uploading
-                  ? 'Uploading…'
-                  : 'Drop files, or tap to add a few',
-              // Copy from the one declaration, so the zone cannot promise a
-              // class the picker does not offer or omit one it does. The cap
-              // is **per type** (4.13.0, ADR-049): a flat "100 MB each" is
-              // wrong for video by a factor of twenty, and a reader with a
-              // phone-shot clip reads it as a refusal that has not happened.
-              help: '$uploadAcceptHelp, up to 100 MB each (2 GB for video)',
-              // No format pills here: the reference's add panel has none (the
-              // help line already names every class), and "What can I add?"
-              // in the section header is where the detail lives.
-              onTap: () => _pickFiles(notifier),
-            ),
-
-            // The link row is the zone's sibling, not a control hidden
-            // behind a button (`screens/sources.md` §Composition body 1: "the
-            // drop zone, then the link row (a field and an Add-link button)").
-            _LinkRow(
-              gap: 14,
-              controller: _urlCtrl,
-              focusNode: _urlFocus,
-              submitting: _urlSubmitting,
-              onSubmit: () => _submitUrl(notifier),
-            ),
-            // Multi-image capture (1.1.0) is a device capability the web has
-            // no surface for; it stays, as a quiet offer under the row, with
-            // the set-making sentence (ADR-170) under it.
-            const SizedBox(height: 4),
-            KitImageSetRow(onPressed: () => _pickImageSet(notifier)),
-
-            // §14.2 — the rejection this client made itself, in the place the
-            // reader is looking. Dense: it sits under a control group.
-            if (_rejection != null) ...[
-              const SizedBox(height: 10),
-              KitIntoView(
-                arrival: _rejectionArrival,
-                child: KitFailureInline(_rejection!),
-              ),
-            ],
-
-            // web `.ob-added` (F-190): In your library heads the rows it
-            // counts, and only when there is one.
-            if (notifier.files.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              KitAddedList(
-                label: 'In your library',
-                total: widget.addedTotal ?? '',
-                rows: [
-                  for (final f in notifier.files) _InFlightRow(file: f),
-                ],
-              ),
-            ],
-          ],
-        );
+        return _dLook(notifier, uploading);
       },
     );
   }
@@ -330,7 +236,7 @@ class FileUploaderState extends State<FileUploader> {
 extension on FileUploaderState {
   /// The D pages' uploader: Add a source's drop zone and link row, or the
   /// empty Library's drop zone card and link field — then the device's image
-  /// set row, and what adding answered. The same calls as [panel]'s.
+  /// set row, and what adding answered.
   Widget _dLook(UploadNotifier notifier, bool uploading) {
     final first = widget.look == FileUploaderLook.first;
     return Column(
@@ -420,7 +326,7 @@ class AddAnswered extends StatelessWidget {
 
 /// The link row: a field and an Add-link button. `fn_ingest_url` (INV-07).
 class _LinkRow extends StatelessWidget {
-  /// How far under the drop zone it stands: 14 in a panel, 12 on Add a source.
+  /// How far under the drop zone it stands.
   final double gap;
   final TextEditingController controller;
   final FocusNode focusNode;
@@ -503,55 +409,6 @@ class _LinkRow extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// A file this run added, in web's words (steps.jsx `.ob-urow`, F-190): the
-/// name, where it stands — *uploading…*, the refusal, or *added — indexing
-/// continues in the background* — and the Uploading / Added / Failed pill.
-/// The bar is the **only determinate progress this screen has**: the
-/// client's own PUT. Both server phases are indeterminate by contract
-/// (ADR-024), so nothing here draws a figure for them.
-class _InFlightRow extends StatelessWidget {
-  final UploadFile file;
-
-  const _InFlightRow({required this.file});
-
-  @override
-  Widget build(BuildContext context) {
-    final playlist = file.linkType == playlistType;
-    final uploading = file.status == UploadStatus.uploading ||
-        file.status == UploadStatus.pending;
-    final (sub, state) = switch (file.status) {
-      // A playlist's `docIds` answer is said with its measured count
-      // (4.114.0, ADR-151 — api/ingest.md §A playlist link); anything else
-      // says web's line.
-      UploadStatus.completed =>
-        (file.note ?? 'added, and now indexing in the background', 'Added'),
-      UploadStatus.error => (file.errorMessage ?? 'couldn’t be added', 'Failed'),
-      UploadStatus.uploading || UploadStatus.pending => (
-          playlist ? '$playlistLabel: uploading…' : 'uploading…',
-          'Uploading'
-        ),
-    };
-    // The object it will become (§33 Cover lead, ADR-306; web onboarding's
-    // `type`): a link its detected type, a playlist YouTube's screen; a set —
-    // the one row whose MIME is `image/*` — its stack of prints; a file by
-    // its MIME and then its extension. No document exists yet: ink.
-    final type = file.linkType != null
-        ? pendingCoverType(file.linkType!)
-        : file.mimeType == 'image/*'
-            ? 'image_set'
-            : uploadSourceType(name: file.name, mimeType: file.mimeType);
-    return KitAddedRow(
-      cover: KitCoverLead(id: file.id, type: type),
-      name: file.name.isEmpty ? 'Untitled' : file.name,
-      sub: sub,
-      state: state,
-      ready: file.status == UploadStatus.completed,
-      uploading: uploading,
-      progress: file.status == UploadStatus.uploading ? file.progress : null,
     );
   }
 }

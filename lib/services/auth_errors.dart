@@ -27,6 +27,7 @@ const _sentences = <String, String>{
   'invalid-credential': 'Incorrect email or password.',
   'network-request-failed': 'The connection dropped before sign-in finished.',
   'missing-email': 'Enter your email address first.',
+  'missing-password': 'Enter your password.',
 };
 
 const _fallback = 'Something went wrong. Please try again.';

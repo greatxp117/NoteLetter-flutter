@@ -20,7 +20,6 @@ import '../state/theme_notifier.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
-import '../widgets/kit/kit_lift.dart';
 import '../widgets/kit/kit_shell.dart' show KitLogo;
 import 'ink_line.dart';
 import 'ink_page.dart';
@@ -438,28 +437,8 @@ class _Question extends StatelessWidget {
   const _Question(this.text, {super.key, required this.lp, required this.on, required this.onTap});
 
   @override
-  Widget build(BuildContext context) {
-    final t = Tokens.of(context), r = BorderRadius.circular(AppRadius.control(52));
-    return Semantics(
-      selected: on,
-      child: LandingTap(
-        onTap: onTap,
-        face: KitLiftFace.ground,
-        radius: r,
-        child: Container(
-          constraints: BoxConstraints(minHeight: lp.small ? 44 : lp.svh(44, 5.9, 52)),
-          padding: EdgeInsets.symmetric(horizontal: lp.small ? 17 : 20, vertical: 6),
-          decoration: BoxDecoration(color: on ? t.fg : null, borderRadius: r, border: Border.all(color: t.fg, width: 2)),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            widthFactor: 1,
-            heightFactor: 1,
-            child: Text(text, style: lp.sans(t, lp.small ? 15.5 : 17, height: 1.2, weight: FontWeight.w600, color: on ? t.bg : t.fg)),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      LandingPill(text, lp: lp, on: on, onTap: onTap, size: lp.small ? 15.5 : 17, tall: lp.small ? 44 : lp.svh(44, 5.9, 52), pad: lp.small ? 17 : 20);
 }
 
 // ─── the letter ──────────────────────────────────────────────────────────────

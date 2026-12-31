@@ -569,3 +569,38 @@ void landingScrollTo(ScrollPosition p, double offset, {required bool still}) {
   final screens = (to - p.pixels).abs() / math.max(1, p.viewportDimension);
   p.animateTo(to, duration: Duration(milliseconds: (420 + 160 * screens).clamp(420, 1500).round()), curve: Curves.easeInOutCubic);
 }
+
+/// Something to pick, filled in while it is the one: a question, an example, how
+/// often a letter comes. [middle] puts its words in the middle of a wider one.
+class LandingPill extends StatelessWidget {
+  final Lp lp;
+  final String text;
+  final bool on, middle;
+  final VoidCallback onTap;
+  final double size, tall, pad;
+  const LandingPill(this.text, {super.key, required this.lp, required this.on, required this.onTap, required this.size, required this.tall, required this.pad, this.middle = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context), r = BorderRadius.circular(AppRadius.control(52));
+    return Semantics(
+      selected: on,
+      child: LandingTap(
+        onTap: onTap,
+        face: KitLiftFace.ground,
+        radius: r,
+        child: Container(
+          constraints: BoxConstraints(minHeight: tall),
+          padding: EdgeInsets.symmetric(horizontal: pad, vertical: 6),
+          decoration: BoxDecoration(color: on ? t.fg : null, borderRadius: r, border: Border.all(color: t.fg, width: 2)),
+          child: Align(
+            alignment: middle ? Alignment.center : Alignment.centerLeft,
+            widthFactor: middle ? null : 1,
+            heightFactor: middle ? null : 1,
+            child: Text(text, textAlign: middle ? TextAlign.center : null, style: lp.sans(t, size, height: 1.2, weight: FontWeight.w600, color: on ? t.bg : t.fg)),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -84,6 +84,7 @@ void main() {
       // Signed out as well (F-44a) — named, so it never falls through to
       // `unknown` and reports a hit with no session behind it.
       expect(Analytics.screenName('/signin'), isNull);
+      expect(Analytics.screenName('/start'), isNull);
     });
 
     test('a route the table does not know reports `unknown`', () {

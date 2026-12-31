@@ -1,31 +1,21 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
-import '../services/auth_errors.dart';
-import '../services/auth_service.dart';
-import '../theme/app_radius.dart';
-import '../theme/tokens.dart';
-import '../widgets/kit/kit_failure.dart';
-import '../widgets/kit/kit_text.dart';
-import 'auth_modal.dart';
-import 'site_sheet.dart';
+import 'account_form.dart';
+import 'bands.dart';
+import 'landing_copy.dart';
+import 'landing_parts.dart';
+import 'site_controls.dart';
+import 'site_frame.dart';
 
-/// `/signin` — the reference's `SignIn.jsx` + `signin.css`, site furniture
-/// (see `site_sheet.dart`).
+/// `/signin` (contracts screens/account.md; web's `pages/SignIn.jsx`): for
+/// someone who has an account. One window of the landing's, on its blue, with
+/// the line coming round to the quill.
 ///
-/// The addressable half of signing in: the URL a reader can be sent back to.
-/// The landing's modal is the inline half; they share the auth calls and one
-/// error vocabulary (`services/auth_errors.dart`), and "Get started"
-/// opens that same modal in its subscribe mode, so the sign-up form and its
-/// letter opt-in exist once.
-///
-/// The reference's four recorded departures from its design mirror hold here
-/// too: no "email me a sign-in link" (passwordless is not enabled), no stat
-/// row (invented figures), "Forgot it?" actually sends, and the Google mark is
-/// Google's.
-///
-/// A successful sign-in navigates nowhere: the router's redirect sees the
-/// session and takes the reader into the app, as the reference's AuthGate does.
+/// A sign-in goes nowhere from here: the router's redirect sees the session and
+/// takes the reader into the app, as the reference's AuthGate does. A new
+/// account is not made here but at the end of setup (`/start`), except by
+/// Google's button, which answers both.
 class SignInPage extends StatefulWidget {
   const SignInPage({super.key});
 
@@ -33,395 +23,37 @@ class SignInPage extends StatefulWidget {
   State<SignInPage> createState() => _SignInPageState();
 }
 
-/// The three points, the reference's unchanged.
-const _points = <(String, String, String)>[
-  (
-    '01',
-    'Connect what you already have.',
-    'Bring things in from Google Drive, Dropbox, OneDrive, or Notion.',
-  ),
-  (
-    '02',
-    'Search by meaning.',
-    'Ask in your own words and find the passage, even if you’ve forgotten the '
-    'title.',
-  ),
-  (
-    '03',
-    'A letter on your schedule.',
-    'Read it in your inbox, or listen to it in the app.',
-  ),
-];
+/// Off a page between the landing and the app: back to the landing under it, or
+/// to a new one where the page was opened from a link.
+void leaveToSite(BuildContext context) => context.canPop() ? context.pop() : context.go('/landing');
 
 class _SignInPageState extends State<SignInPage> {
-  final _email = TextEditingController();
-  final _pass = TextEditingController();
-  String _error = '';
-  String _said = '';
-  bool _loading = false;
-
-  /// Which control [_loading] is, so only the one pressed draws the mark.
-  String? _pressed;
-
-  @override
-  void dispose() {
-    _email.dispose();
-    _pass.dispose();
-    super.dispose();
-  }
-
-  Future<void> _run(Future<void> Function() call) async {
-    setState(() {
-      _error = '';
-      _said = '';
-      _loading = true;
-    });
-    try {
-      await call();
-    } catch (e) {
-      if (mounted) setState(() => _error = humanizeAuthError(e));
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  Future<void> _signIn() =>
-      _runAs('email',() => AuthService.instance.signIn(_email.text, _pass.text));
-
-  Future<void> _google() => _runAs('google', AuthService.instance.signInWithGoogle);
-
-  Future<void> _runAs(String control, Future<void> Function() call) {
-    _pressed = control;
-    return _run(call);
-  }
-
-  Future<void> _forgot() async {
-    setState(() {
-      _error = '';
-      _said = '';
-    });
-    final email = _email.text.trim();
-    if (email.isEmpty) {
-      setState(() => _error = humanizeAuthCode('missing-email'));
-      return;
-    }
-    _pressed = 'forgot';
-    setState(() => _loading = true);
-    try {
-      await AuthService.instance.sendPasswordReset(email);
-      if (mounted) setState(() => _said = resetSaid);
-    } catch (e) {
-      if (mounted) setState(() => _error = resetRefusal(e));
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  void _leave() => context.go('/landing');
+  final _clear = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    final wide = width > 900;
-    final roomy = width > 1100;
-    final form = _FormPanel(
-      width: width,
-      email: _email,
-      pass: _pass,
-      error: _error,
-      said: _said,
-      loading: _loading,
-      pressed: _pressed,
-      onSignIn: _signIn,
-      onGoogle: _google,
-      onForgot: _forgot,
-      onStart: () => showAuthModal(context, AuthMode.signup),
-    );
-    return Scaffold(
-      backgroundColor: Tokens.of(context).bg,
-      body: SitePage(
-        child: SafeArea(
-          bottom: false,
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _TopBar(onLeave: _leave),
-                Padding(
-                  // `.si-wrap`: 18 28 64 60, the left falling to 28 under 1100
-                  // and the bottom to 44 once the columns stack.
-                  padding: EdgeInsets.fromLTRB(
-                    roomy ? 60 : 28,
-                    18,
-                    28,
-                    wide ? 64 : 44,
-                  ),
-                  child: wide
-                      ? Align(
-                          alignment: Alignment.topLeft,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 1300),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(flex: 72, child: const _Aside()),
-                                SizedBox(width: roomy ? 56 : 40),
-                                Expanded(flex: 100, child: form),
-                              ],
-                            ),
-                          ),
-                        )
-                      // Stacked: the form first, the case under it.
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            form,
-                            const SizedBox(height: 36),
-                            const _Aside(),
-                          ],
-                        ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// `.si-top` — the lockup and the way back.
-class _TopBar extends StatelessWidget {
-  final VoidCallback onLeave;
-  const _TopBar({required this.onLeave});
-
-  @override
-  Widget build(BuildContext context) {
-    final type = SiteType.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 20),
-      child: Row(
+    void start() => context.canPop() ? context.pushReplacement('/start') : context.go('/start');
+    void leave() => leaveToSite(context);
+    return SiteFrame(
+      color: Band.cobalt,
+      quill: true,
+      clear: _clear,
+      back: true,
+      onLeave: leave,
+      onBack: context.canPop() ? null : leave,
+      act: Builder(builder: (context) => LandingButton(LandingCopy.start, lp: Lp.of(context), onTap: start, small: true)),
+      page: (context, lp, least) => SiteOne(
+        lp: lp,
+        least: least,
+        title: 'Welcome back.',
+        lede: 'Everything is where you left it.',
         children: [
-          SiteBrand(onTap: onLeave),
-          const Spacer(),
-          SiteTextButton(
-            '← Back to the site',
-            style: type.back,
-            onTap: onLeave,
-          ),
+          SizedBox(height: lp.svh(20, 4, 40)),
+          AccountForm(lp: lp, makes: false, submit: 'Sign in', children: [
+            SiteAsk('New here?', key: _clear, SiteWord(LandingCopy.start, lp: lp, onTap: start), lp: lp),
+          ]),
         ],
       ),
-    );
-  }
-}
-
-/// `.si-aside` — the case, on a raised leaf.
-class _Aside extends StatelessWidget {
-  const _Aside();
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Tokens.of(context);
-    final type = SiteType(t);
-    final wide = MediaQuery.sizeOf(context).width > 900;
-    return Container(
-      decoration: BoxDecoration(
-        color: t.surfaceRaised,
-        border: Border.all(color: t.border),
-        borderRadius: AppRadius.lgR,
-      ),
-      child: Padding(
-            padding: wide
-                ? const EdgeInsets.fromLTRB(32, 30, 32, 28)
-                : const EdgeInsets.fromLTRB(24, 26, 24, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('Why NoteLetter', style: type.asideEyebrow),
-                const SizedBox(height: 14),
-                Text('Everything you’ve read, coming back to you.',
-                    style: type.asideHeading),
-                const SizedBox(height: 22),
-                for (final (n, lead, body) in _points)
-                  Container(
-                    decoration: BoxDecoration(
-                      border: Border(top: BorderSide(color: t.rule)),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(top: 3),
-                          child: Text(n, style: type.pointNumber),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text.rich(
-                            TextSpan(
-                              style: type.pointBody,
-                              children: [
-                                TextSpan(text: lead, style: type.pointLead),
-                                TextSpan(text: ' $body'),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-      ),
-    );
-  }
-}
-
-/// `.si-form-panel`.
-class _FormPanel extends StatelessWidget {
-  final double width;
-  final TextEditingController email;
-  final TextEditingController pass;
-  final String error;
-  final String said;
-  final bool loading;
-  final String? pressed;
-  final VoidCallback onSignIn;
-  final VoidCallback onGoogle;
-  final VoidCallback onForgot;
-  final VoidCallback onStart;
-
-  const _FormPanel({
-    required this.width,
-    required this.email,
-    required this.pass,
-    required this.error,
-    required this.said,
-    required this.loading,
-    this.pressed,
-    required this.onSignIn,
-    required this.onGoogle,
-    required this.onForgot,
-    required this.onStart,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final type = SiteType.of(context);
-    // `.si-form`, `.si-or`, `.si-alt`, `.si-note` — all max-width 400.
-    Widget column(Widget child) => Align(
-      alignment: Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 400),
-        child: child,
-      ),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text('§ Sign in', style: type.folio),
-        const SizedBox(height: 14),
-        // `.si-h em` is `nowrap`: a headline that has to break does it before
-        // the words that matter.
-        Text('Welcome back to your\u00A0library.', style: type.heading(width)),
-        const SizedBox(height: 14),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-                maxWidth: 38 * KitText.ch(context, type.lede)),
-            child: Text(
-              'Everything is where you left it.',
-              style: type.lede,
-            ),
-          ),
-        ),
-        const SizedBox(height: 34),
-        column(
-          AutofillGroup(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SiteField(
-                  label: 'Email',
-                  hint: 'you@example.com',
-                  controller: email,
-                  keyboardType: TextInputType.emailAddress,
-                  autofillHints: const [AutofillHints.email],
-                  action: TextInputAction.next,
-                ),
-                const SizedBox(height: 16),
-                SiteField(
-                  label: 'Password',
-                  hint: '••••••••••',
-                  controller: pass,
-                  obscure: true,
-                  autofillHints: const [AutofillHints.password],
-                  action: TextInputAction.go,
-                  onSubmitted: loading ? null : (_) => onSignIn(),
-                  trailing: SiteTextButton(
-                    'Forgot it?',
-                    style: type.forgot,
-                    busy: loading && pressed == 'forgot',
-                    onTap: loading ? null : onForgot,
-                  ),
-                ),
-                // `.si-fail` is a SLOT: the line is the kit's §14.2, which is
-                // the one app pattern these pages use — a rejection reads the
-                // same wherever it happens.
-                if (error.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  KitFailureInline(error),
-                ],
-                if (said.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  Text(said, style: type.said),
-                ],
-                const SizedBox(height: 20),
-                SiteSubmit(
-                  loading && pressed == 'email' ? 'Please wait' : 'Sign in',
-                  busy: loading && pressed == 'email',
-                  onPressed: loading ? null : onSignIn,
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        column(const SiteOr()),
-        const SizedBox(height: 16),
-        column(
-          SiteGhost(
-            'Continue with Google',
-            leading: const GoogleMark(),
-            busy: loading && pressed == 'google',
-            onPressed: loading ? null : onGoogle,
-          ),
-        ),
-        const SizedBox(height: 22),
-        column(
-          Text.rich(
-            TextSpan(
-              style: type.note,
-              children: [
-                const TextSpan(text: 'No account yet? '),
-                WidgetSpan(
-                  alignment: PlaceholderAlignment.baseline,
-                  baseline: TextBaseline.alphabetic,
-                  child: SiteTextButton(
-                    'Get started',
-                    style: type.noteLink,
-                    onTap: onStart,
-                  ),
-                ),
-                const TextSpan(
-                  text: '. It takes about a minute.',
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

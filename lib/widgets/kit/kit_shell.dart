@@ -288,15 +288,12 @@ class _LogoPainter extends CustomPainter {
   bool shouldRepaint(_LogoPainter old) => old.color != color || old.part != part;
 }
 
-/// The logo in the app's own chrome (§1.2), in its foreground: web's `.sb-brand`
-/// and, a little larger, setup's `.ob-brand`.
+/// The logo in the app's own chrome (§1.2), in its foreground: web's `.sb-brand`.
 class KitBrand extends StatelessWidget {
-  final double size;
-  const KitBrand({super.key}) : size = 17;
-  const KitBrand.onboarding({super.key}) : size = 20;
+  const KitBrand({super.key});
 
   @override
-  Widget build(BuildContext context) => KitLogo(size: size, color: Tokens.of(context).chromeFg);
+  Widget build(BuildContext context) => KitLogo(size: 17, color: Tokens.of(context).chromeFg);
 }
 
 /// The quill — the reference's `IcoFeather` (a 512-unit filled path), the

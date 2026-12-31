@@ -4,25 +4,21 @@ import '../services/auth_service.dart';
 import '../services/home_widget.dart';
 import '../services/now_playing.dart';
 import '../services/source_weights.dart';
-import 'pending_letter_setup.dart';
 
 /// Who is signed in, for the router's redirect.
 ///
 /// The sign-in and sign-up calls themselves live on the signed-out screens
-/// (`lib/site/`), which own their loading and failure state the way the
-/// reference's `SignIn` and `AuthModal` do: a success needs no handling there,
-/// because the redirect below takes the reader into the app.
+/// (`lib/site/account_form.dart`), which own their loading and failure state as
+/// the reference's `AccountForm` does: a sign-in needs no handling there, because
+/// the redirect takes the reader into the app.
 class AuthNotifier extends ChangeNotifier {
   User? _user;
 
   AuthNotifier() {
     _user = AuthService.instance.currentUser;
-    _replayFor(_user);
     AuthService.instance.authStateChanges.listen((user) {
-      final signedIn = _user == null && user != null;
       final changed = _user?.uid != user?.uid;
       _user = user;
-      if (signedIn) _replayFor(user);
       // The widget reads the shared session (5.100.0): a reader who signed
       // out must not stay on the home screen, nor a new one wait an hour.
       if (changed) HomeWidget.accountChanged();
@@ -40,13 +36,6 @@ class AuthNotifier extends ChangeNotifier {
       _user = null;
       notifyListeners();
     });
-  }
-
-  /// The sign-up form's letter opt-in, sent by the signed-in app — the
-  /// reference runs `usePendingLetterSetup` from its authenticated shell.
-  void _replayFor(User? user) {
-    if (user == null) return;
-    PendingLetterSetup.replay(user.email);
   }
 
   User? get user => _user;

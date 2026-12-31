@@ -4037,3 +4037,16 @@ a new obligation on a finished screen is a new item.
 - shots: none
 - extra_gates: none
 - notes: Xavier 2026-12-30: *"yes, port it to iPhone."* Web's page of the same day (`902a7d4`): the film on the app's own white or dark plum, the headline on the pink the page used to open on, the menu as the tabs of a file on one bar, *Bring your notes back to life.* and *Get started*. The phone's clock now stands on the menu's paper whatever part is under it, so it is dark by day and light at night the whole way down. The film's line and the headline's are one color, which showed a hair where the two bands share a row of pixels: each band now draws the line a pixel over the one before. The film's stutter was the browser's; here each cover was already a layer of its own, and its frame rate was not measured.
+
+## F-280 · The way in: names on the line, one window a part, the account last (UI-only at 5.129.0)
+- status: done 2026-12-30
+- screen: onboarding
+- route: /landing; /signin; /start
+- spec: spec/screens/landing.md; spec/screens/account.md; spec/screens/onboarding.md; spec/decisions/ADR-323-the-account-comes-after-setup.md
+- web: src/pages/LandingActual.jsx; src/pages/SignIn.jsx; src/pages/start; src/pages/onboarding; src/styles/site-pages.css
+- flutter: lib/site; lib/pages/onboarding; lib/router.dart; lib/state/settings_notifier.dart; test/contract/setup_test.dart; test/contract/ink_line_test.dart; test/contract/landing_test.dart
+- folds: none
+- device_test: setup, and the account at its end
+- shots: none
+- extra_gates: none
+- notes: Xavier 2026-12-30: *"Yes, bring it all to iPhone."* Web's pages of the same day. *Get started* opens setup with nobody signed in, nothing is sent until there is an account at its end, and the sign-up dialog is gone. The words are web's, held there by a test that reads web's source. A phone's own ways: two places to pick from, a wheel for the hour, a day's memory of what was told, and Back is the step before (`onboarding.md` §In the app). The film's covers needed nothing: they are drawn live here, corners and all (looked at enlarged eight times, against web's sizes). Picks stop going in when the account changes, as web's do (`b99b736`).

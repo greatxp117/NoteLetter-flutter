@@ -17,7 +17,6 @@ import 'kit_underline.dart';
 import 'kit_wait.dart';
 import 'kit_provider_logo.dart';
 import 'kit_busy_mark.dart';
-import 'kit_progress.dart';
 import 'kit_icon.dart';
 
 
@@ -1203,127 +1202,6 @@ class KitBuildStamp extends StatelessWidget {
             TextSpan(text: platform, style: strong),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// What a run of onboarding has added (`.ob-added`; onboarding.md, F-190): a
-/// box on `--surface` (1px `--border`, `--r-md`) whose HEAD says what it
-/// counts — [label] in the `label` role and [total] beside it at
-/// `--accent-text`, on `--surface-sunken` over a `--rule` — then the [rows]
-/// it counts, a `--rule` between each. The caller draws it only when there is
-/// a row: a count over nothing stands for nothing.
-class KitAddedList extends StatelessWidget {
-  final String label;
-  final String total;
-  final List<Widget> rows;
-
-  const KitAddedList({
-    super.key,
-    required this.label,
-    required this.total,
-    required this.rows,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Tokens.of(context);
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: t.surface,
-        borderRadius: AppRadius.mdR,
-        border: Border.all(color: t.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-            decoration: BoxDecoration(
-              color: t.surfaceSunken,
-              border: Border(bottom: BorderSide(color: t.rule)),
-            ),
-            child: Row(
-              children: [
-                Text(label, style: KitText.label(context)),
-                const Spacer(),
-                Text(total,
-                    style: KitText.count(context, color: t.accentText)),
-              ],
-            ),
-          ),
-          for (var i = 0; i < rows.length; i++)
-            DecoratedBox(
-              decoration: BoxDecoration(
-                border: i == 0
-                    ? null
-                    : Border(top: BorderSide(color: t.rule)),
-              ),
-              child: rows[i],
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// One thing a run added (`.ob-urow`): its [cover] (§33 Cover lead, 30), the
-/// [name] (sans 13.5/500, one line), the [sub] line saying where it stands
-/// (sans 12 `--fg-muted`), §50's progress while it uploads — [progress] is the
-/// client's own measured PUT, and null is the quill crossing — and the state
-/// pill (§6.3: *Added* on the positive chip, *Uploading* / *Failed* sunken).
-/// No remove: web's has none.
-class KitAddedRow extends StatelessWidget {
-  final Widget cover;
-  final String name;
-  final String sub;
-  final String state;
-  final bool ready;
-  final bool uploading;
-  final double? progress;
-
-  const KitAddedRow({
-    super.key,
-    required this.cover,
-    required this.name,
-    required this.sub,
-    required this.state,
-    this.ready = false,
-    this.uploading = false,
-    this.progress,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      child: Row(
-        children: [
-          cover,
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: KitText.ui(context, weight: FontWeight.w500)
-                        .copyWith(fontSize: 13.5)),
-                const SizedBox(height: 1),
-                Text(sub, style: KitText.small(context)),
-                if (uploading) ...[
-                  const SizedBox(height: 6),
-                  KitProgress(value: progress),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          KitStatusPill(state, positive: ready),
-        ],
       ),
     );
   }

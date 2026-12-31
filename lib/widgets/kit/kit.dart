@@ -64,7 +64,6 @@ export 'kit_markers.dart';
 export 'kit_more_text.dart';
 export 'kit_nav.dart';
 export 'kit_note_composer.dart';
-export 'kit_onboarding.dart';
 export 'kit_opening.dart';
 export 'kit_note_entry.dart';
 export 'kit_notice.dart';

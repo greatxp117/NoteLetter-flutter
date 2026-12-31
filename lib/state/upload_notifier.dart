@@ -278,8 +278,7 @@ class UploadNotifier extends ChangeNotifier {
     final type = url == null ? null : detectUrlType(url);
     if (url == null || type == null) {
       const rejection =
-          'NoteLetter can’t read that link. Paste a full web address, or a '
-          'YouTube, Instagram, TikTok, or podcast link.';
+          unreadableLink;
       refuse(_linkName(rawUrl.trim()), rejection);
       return (rejection: rejection, note: null);
     }
@@ -493,6 +492,9 @@ class UploadNotifier extends ChangeNotifier {
     return '${url.substring(0, 57)}...';
   }
 }
+
+/// What is said of a link nothing here can read (INV-07).
+const unreadableLink = 'NoteLetter can’t read that link. Paste a full web address, or a YouTube, Instagram, TikTok, or podcast link.';
 
 // Normalize, then detect (INV-07, 4.86.0, ADR-120 — api/ingest.md). Mirrors web
 // `normalizeUrl()`: an address bar shows `www.instagram.com/reel/…` with no

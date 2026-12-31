@@ -9,6 +9,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter_app/site/home_line.dart';
 import 'package:flutter_app/site/ink_line.dart';
 import 'package:flutter_app/site/ink_pace.dart';
 import 'package:flutter_app/site/ink_page.dart' show inkCut;
@@ -46,6 +47,23 @@ void main() {
       expect(mine[i], closeTo(w[i], by), reason: '$why [$i]');
     }
   }
+
+  test('the line of a page that is one window is web\'s, and is left out where web\'s is', () {
+    var drawn = 0, none = 0;
+    for (final h in ref['homes'] as List) {
+      final of = h['of'] as Map<String, dynamic>, why = '$of';
+      final mine = homeLine(w: _d(of['W']), h: _d(of['H']), top: _d(of['top']), m: _d(of['m']), small: of['small'] as bool, clear: _d(of['clear']));
+      expect(mine == null, h['line'] == null, reason: why);
+      if (mine == null) {
+        none++;
+        continue;
+      }
+      drawn++;
+      near([mine.nib.dx, mine.nib.dy, mine.q], h['line'], why);
+      near([for (final p in mine.edge) ...[p.dx, p.dy]], h['d'], '$why, its edge', .06); // web's is written to a tenth
+    }
+    expect((drawn > 10, none > 3), (true, true), reason: '$drawn drawn, $none not');
+  });
 
   test('Study\'s days, and its schedule', () {
     expect(inkDays, ref['days']);

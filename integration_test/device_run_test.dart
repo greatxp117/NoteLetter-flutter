@@ -39,6 +39,9 @@ import 'package:flutter_app/pages/reader/reorganize_sheet.dart' show ReorganizeS
 import 'package:flutter_app/shared/relmap_graph.dart' show nodeKey;
 import 'package:flutter_app/shared/shelf_field.dart' show layoutField;
 import 'package:flutter_app/state/search_notifier.dart';
+import 'package:flutter_app/pages/onboarding/finishing.dart';
+import 'package:flutter_app/pages/onboarding/setup.dart';
+import 'package:flutter_app/pages/onboarding/steps.dart';
 import 'package:flutter_app/pages/onboarding/wizard.dart';
 import 'package:flutter_app/pages/reader/echoes_panel.dart';
 import 'package:flutter_app/pages/reader/history_panel.dart';
@@ -59,7 +62,10 @@ import 'package:flutter_app/widgets/kit/kit.dart';
 import 'package:flutter_app/widgets/support_shell.dart';
 import 'package:flutter_app/site/signin_page.dart';
 import 'package:flutter_app/site/landing_page.dart';
-import 'package:flutter_app/site/auth_modal.dart';
+import 'package:flutter_app/site/landing_parts.dart' show LandingHeading;
+import 'package:flutter_app/site/account_form.dart';
+import 'package:flutter_app/site/site_controls.dart';
+import 'package:flutter_app/site/site_frame.dart';
 import 'package:flutter_app/services/firestore_service.dart';
 import 'package:flutter_app/services/now_playing.dart';
 import 'package:flutter_app/pages/letters/letter_listen.dart';
@@ -67,11 +73,13 @@ import 'package:audio_service/audio_service.dart';
 import 'package:flutter_app/models/newsletter_settings.dart';
 import 'package:flutter_app/widgets/quick_add.dart';
 import 'package:flutter_app/models/upload_file.dart';
+import 'package:flutter_app/pages/library_page.dart' show LibraryPage;
 import 'package:flutter_app/state/upload_notifier.dart';
 import 'package:flutter_app/shared/share_content.dart';
 import 'package:flutter_app/services/share_intake.dart';
 import 'package:flutter_app/pages/share_page.dart';
 import 'package:flutter_app/shared/upload_types.dart' show kScrollHint;
+import 'package:flutter_app/state/settings_notifier.dart' show SettingsNotifier;
 import 'package:file_picker/file_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -201,15 +209,15 @@ void main() {
       await tester.enterText(fields.at(1), 'not-the-password');
       FocusManager.instance.primaryFocus?.unfocus();
       await pumpFor(tester, total: const Duration(seconds: 1));
-      await tester.tap(find.text('Sign in'));
+      await tester.tap(find.widgetWithText(SiteButton, 'Sign in'));
       for (var i = 0; i < 40; i++) {
         await tester.pump(const Duration(milliseconds: 250));
-        if (find.byType(KitFailureInline).evaluate().isNotEmpty) break;
+        if (find.byType(SiteFailure).evaluate().isNotEmpty) break;
       }
-      expect(find.byType(KitFailureInline), findsOneWidget,
+      expect(find.byType(SiteFailure), findsOneWidget,
           reason: 'the emulator refused and nothing was said');
-      final said = tester.widget<KitFailureInline>(find.byType(KitFailureInline));
-      expect(said.message,
+      final said = tester.widget<SiteFailure>(find.byType(SiteFailure));
+      expect(said.text,
           anyOf('Incorrect email or password.', 'Incorrect password.'));
       expect(FirebaseAuth.instance.currentUser, isNull);
 
@@ -223,18 +231,25 @@ void main() {
       await pumpFor(tester, total: const Duration(seconds: 1));
       expect(tester.widget<TextField>(fields.at(1)).controller?.text,
           seedPassword);
-      await tester.tap(find.text('Sign in'));
+      await tester.tap(find.widgetWithText(SiteButton, 'Sign in'));
       for (var i = 0; i < 40; i++) {
         await tester.pump(const Duration(milliseconds: 250));
         if (find.byType(SignInPage).evaluate().isEmpty) break;
       }
-      final left = find.byType(KitFailureInline).evaluate().map(
-          (e) => (e.widget as KitFailureInline).message);
+      final left = find.byType(SiteFailure).evaluate().map(
+          (e) => (e.widget as SiteFailure).text);
       expect(FirebaseAuth.instance.currentUser?.email, seedEmail,
           reason: 'not signed in; on screen: $left');
       expect(find.byType(SignInPage), findsNothing,
           reason: 'signed in, the redirect should have left /signin');
       expect(router.state.matchedLocation, '/');
+      // The library reads the letter's settings as it opens: the app is not
+      // taken down, nor the next test's sign-out made, under that read.
+      final letters = tester.element(find.byType(LibraryPage)).read<SettingsNotifier>();
+      for (var i = 0; i < 80 && (letters.isLoading || letters.newsletter == null && letters.readError == null); i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(letters.readError, isNull);
     } finally {
       if (FirebaseAuth.instance.currentUser?.email != seedEmail) {
         await FirebaseAuth.instance.signOut();
@@ -244,60 +259,77 @@ void main() {
     }
   });
 
-  // F-44a — the sign-up modal's letter opt-in, end to end: stashed before the
-  // account exists, replayed by the signed-in app through fn_newsletter_settings
-  // (the shim), and read back from the settings document. A throwaway account,
-  // deleted afterwards, so the kept-up emulator does not grow.
-  testWidgets('sign-up replays the letter opt-in', (tester) async {
+  // ADR-323 (F-280) — setup with nobody signed in, end to end: told step by step,
+  // the account made at its end, and everything told then sent through the real
+  // endpoints (the shim) and read back. A throwaway account, deleted afterwards,
+  // so the kept-up emulator does not grow.
+  testWidgets('setup, and the account at its end', (tester) async {
     await FirebaseAuth.instance.signOut();
-    final email = 'f44a-${DateTime.now().millisecondsSinceEpoch}@noteletter.test';
+    await Setup.forget();
+    final email = 'f280-${DateTime.now().millisecondsSinceEpoch}@noteletter.test';
+    Future<void> press(Finder f) async {
+      await tester.ensureVisible(f);
+      await tester.tap(f);
+      await pumpFor(tester, total: const Duration(seconds: 1));
+    }
+
     try {
       final router = await pumpApp(tester);
       router.go('/signin');
       await pumpFor(tester, total: const Duration(seconds: 2));
-      await tester.tap(find.text('Get started'));
-      await pumpFor(tester, total: const Duration(seconds: 1));
-      expect(find.byType(AuthModal), findsOneWidget);
-      expect(find.text('Create your account.'), findsOneWidget);
-
-      final fields = find.descendant(
-          of: find.byType(AuthModal), matching: find.byType(TextField));
-      await tester.enterText(fields.at(0), email);
-      await tester.enterText(fields.at(1), 'f44a-password-1');
+      await press(find.text('Get started').first);
+      expect(find.byType(OnboardingWizard), findsOneWidget);
+      await tester.enterText(find.descendant(of: find.byType(NotesStep), matching: find.byType(TextField)), 'https://example.com/f280');
       FocusManager.instance.primaryFocus?.unfocus();
       await pumpFor(tester, total: const Duration(seconds: 1));
-      // 7:00am, not the default, so the read-back proves the CHOICE travelled.
-      await tester.tap(find.text('6:30am').last);
+      await press(find.widgetWithText(SiteButton, 'Add'));
+      await press(find.text('Notion'));
+      expect(find.text('1 thing to add. Notion to connect.'), findsOneWidget);
+      await press(find.text('Continue'));
+      await press(find.text('Focus & attention'));
+      await press(find.text('Continue'));
+      await press(find.text('Philosophy'));
+      await press(find.text('Continue'));
+      // Not the default, so the read-back proves the CHOICE travelled.
+      await press(find.text('Once a week'));
+      await press(find.text('Continue'));
+      final fields = find.descendant(of: find.byType(AccountForm), matching: find.byType(TextField));
+      await tester.enterText(fields.at(0), email);
+      await tester.enterText(fields.at(1), 'f280-password-1');
+      FocusManager.instance.primaryFocus?.unfocus();
       await pumpFor(tester, total: const Duration(seconds: 1));
-      await tester.tap(find.text('7:00am').last);
-      await pumpFor(tester, total: const Duration(seconds: 1));
-      final create = find.text('Create my library');
-      await tester.ensureVisible(create);
-      await tester.tap(create);
-      for (var i = 0; i < 60; i++) {
+      await tester.tap(find.widgetWithText(SiteButton, 'Create my library'));
+      for (var i = 0; i < 80 && find.byType(Finishing).evaluate().isEmpty; i++) {
         await tester.pump(const Duration(milliseconds: 250));
-        if (FirebaseAuth.instance.currentUser != null &&
-            find.byType(AuthModal).evaluate().isEmpty) {
-          break;
-        }
       }
       expect(FirebaseAuth.instance.currentUser?.email, email);
-      // Two writes land here, not one: the replay ({enabled, deliveryTime,
-      // timezone, emailAddress}) and sign-up's own recipient seed
-      // ({emailAddress}, AuthService._seedRecipient), in either order. The
-      // poll waits for the END state — breaking on `enabled` alone read the
-      // document between the two and saw no address (2026-10-07: the
-      // emulator then held the right one).
+      expect(router.state.matchedLocation, '/start', reason: 'the session came, and setup was left be');
+      final ready = find.byWidgetPredicate((w) => w is LandingHeading && w.text == 'Your library is ready.');
+      for (var i = 0; i < 120 && ready.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      final wrong = [for (final f in tester.widgetList<SiteFailure>(find.byType(SiteFailure))) f.text];
+      expect(wrong, isEmpty);
+      expect(ready, findsOneWidget);
+      final docs = await FirestoreService.instance.subscribeDocuments().first;
+      expect(docs.map((d) => d.sourceUrl), ['https://example.com/f280'], reason: 'what was picked before there was an account is in it');
+      // Sign-up seeds the letter's address too (AuthService._seedRecipient), in
+      // either order, so the poll waits for the end state.
       NewsletterSettings? s;
       for (var i = 0; i < 40; i++) {
         await tester.pump(const Duration(milliseconds: 250));
-        final read = await FirestoreService.instance.getNewsletterSettings();
-        s = read;
+        final read = s = await FirestoreService.instance.getNewsletterSettings();
         if (read.enabled && read.emailAddress.isNotEmpty) break;
       }
-      expect(s?.enabled, isTrue, reason: 'the opt-in was never replayed');
-      expect(s?.deliveryTime, '07:00');
-      expect(s?.emailAddress, email);
+      expect((s?.enabled, s?.frequency, s?.deliveryTime, s?.emailAddress), (true, 'weekly', '07:00', email));
+      expect(s?.purposeText, presets.first.prompt);
+      final shelves = await FirestoreService.instance.getTags();
+      expect(shelves.map((t) => t.title), ['Philosophy']);
+
+      await press(find.text('Open your library'));
+      await pumpFor(tester, total: const Duration(seconds: 2));
+      expect(router.state.matchedLocation, '/');
+      expect(find.byType(OnboardingWizard), findsNothing, reason: 'setup is not asked for twice');
     } finally {
       final u = FirebaseAuth.instance.currentUser;
       if (u != null && u.email == email) await u.delete();
@@ -3545,33 +3577,17 @@ void main() {
       // it (`router.dart`).
       expect(find.byType(KitSupportFooter), findsNothing);
 
-      // The rail's required parts (§Composition): the brand lockup, and the
-      // step list. Below the compact width the rail is a header carrying the
-      // brand and a progress line, which is the reference's own <900px form.
-      expect(find.byType(KitBrand), findsOneWidget);
-      expect(find.textContaining('Step 1 of 6'), findsOneWidget);
-
-      // The welcome step: mark, folio, the accent-claused title, standfirst,
-      // onboarding's own `.ob-rule` (not §2.1's two bars, F-80 (4)), and the
-      // three moves.
-      expect(find.byType(ChapterOpening), findsOneWidget);
-      expect(find.byType(ChapterRule), findsNothing);
-      expect(find.textContaining('Setting up · a few minutes'), findsOneWidget);
-      expect(find.textContaining('Welcome to'), findsWidgets);
-      expect(find.byType(KitNumberedMove), findsNWidgets(3));
-
-      // The footer: an escape and an advance, both required parts.
+      // One step is one page of the landing's: its question, the way out in the
+      // row at the top, and the way on at the foot.
+      expect(find.byType(SiteFrame), findsOneWidget);
+      expect(find.text('Step 1 of 4'), findsOneWidget);
       expect(find.text('Skip setup'), findsOneWidget);
-      expect(find.widgetWithText(KitButton, 'Begin'), findsOneWidget);
-
-      // Advancing reaches step 01, and its real drop zone — the wizard adds
-      // sources through the ingest path, not a simulated one.
-      await tester.tap(find.widgetWithText(KitButton, 'Begin'));
+      expect(find.text('Choose files'), findsOneWidget);
+      await tester.tap(find.text('Continue'));
       for (var i = 0; i < 20; i++) {
         await tester.pump(const Duration(milliseconds: 250));
       }
-      expect(find.byType(KitDropZone), findsOneWidget);
-      expect(find.textContaining('№ 01 · OF 04'), findsOneWidget);
+      expect(find.byType(FocusStep), findsOneWidget);
 
       // Skipping is a decision: it sets the same flag finishing does, and the
       // app is behind it immediately. Nothing was written to the account.

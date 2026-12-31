@@ -17,54 +17,6 @@ import 'kit_underline.dart';
 
 part 'kit_library_head.dart';
 
-/// The page header (`component-kit.md` §2.1) — **one pattern with optional
-/// parts**, used by nine of the eleven screens.
-///
-/// Anatomy: `lead` (badge/seal) → `folio` (a label) → **title** (the one
-/// required part; serif, upright, one color) → `standfirst` (the app's own
-/// words: sans, upright) → `actions` → the **chapter rule**.
-///
-/// 4.5.0 shipped three header widgets here — a greeting header and a page
-/// header alongside this one — because the kit was transcribed from
-/// `app-kit.css` without reading the call sites. `.lib-greeting`, `.lib-sub`,
-/// `.sources-h1` and `.sources-sub` are dead CSS that no web component
-/// renders. Corrected at contract 4.5.1; a stylesheet records what was once
-/// true, only the components say what renders now.
-/// `.ob-rule` — a 38px `--border-strong` dash, 5, a 12px accent tick; both 2 high
-/// and rounded.
-class _OnboardingRule extends StatelessWidget {
-  const _OnboardingRule();
-
-  @override
-  Widget build(BuildContext context) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 38,
-            height: 2,
-            decoration: BoxDecoration(
-              color: Tokens.of(context).borderStrong,
-              borderRadius: const BorderRadius.all(Radius.circular(2)),
-            ),
-          ),
-          const SizedBox(width: 5),
-          Container(
-            width: 12,
-            height: 2,
-            decoration: BoxDecoration(
-              color: Tokens.of(context).accent,
-              borderRadius: const BorderRadius.all(Radius.circular(2)),
-            ),
-          ),
-        ],
-      );
-}
-
-double _obTitle(BuildContext context) {
-  final w = MediaQuery.sizeOf(context).width;
-  return w <= 460 ? 27 : (w < AppSpacing.compactWidth ? 31 : 40);
-}
-
 class ChapterOpening extends StatelessWidget {
   /// Opens the folio row — a source's object (§33 [KitCoverLead]) or a seal.
   final Widget? mark;
@@ -92,13 +44,6 @@ class ChapterOpening extends StatelessWidget {
   /// reads as a caption on whatever comes next.
   final String? footnote;
 
-  /// Onboarding's own head (`.ob-folio` · `.ob-title` · `.ob-stand` ·
-  /// `.ob-rule`), which is not §2.1's: the title 40/1.06 (31 below the compact
-  /// width, 27 at ≤460), and
-  /// in place of the two-bar chapter rule a 38px --border-strong dash with a 12px
-  /// accent tick, 24 under the standfirst and 30 above the step (F-80 (4)).
-  final bool onboarding;
-
   const ChapterOpening({
     super.key,
     this.mark,
@@ -109,7 +54,6 @@ class ChapterOpening extends StatelessWidget {
     this.actions = const [],
     this.rule = true,
     this.footnote,
-    this.onboarding = false,
   });
 
   @override
@@ -160,18 +104,6 @@ class ChapterOpening extends StatelessWidget {
           ),
           const SizedBox(height: 14),
         ],
-        if (onboarding)
-          Text(
-            title,
-            style: AppTheme.serif(
-              SerifRole.display,
-              t,
-              fontSize: _obTitle(context),
-              height: 1.06,
-              color: t.fg,
-            ),
-          )
-        else
           Text(
             title,
             style: AppTheme.serif(
@@ -219,10 +151,7 @@ class ChapterOpening extends StatelessWidget {
                 title: titleBlock,
                 actions: KitActionFlow(children: actions),
               ),
-            if (rule && onboarding) ...[
-              const SizedBox(height: 24),
-              const _OnboardingRule(),
-            ] else if (rule) ...[
+            if (rule) ...[
               const SizedBox(height: 22),
               const ChapterRule(),
             ],

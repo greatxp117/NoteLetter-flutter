@@ -39,12 +39,16 @@ import 'pages/study/session_player.dart';
 import 'pages/study/program_editor.dart';
 import 'pages/study/study_how.dart';
 import 'pages/support_page.dart';
+import 'pages/onboarding/setup.dart' show Setup;
 import 'pages/onboarding/wizard.dart';
 import 'pages/share_page.dart';
 
 /// The routes a signed-out reader may be on. Everything else redirects to
 /// `/landing`; a signed-in reader on one of these goes to `/`.
-const signedOutRoutes = {'/landing', '/signin'};
+///
+/// `/start` is setup, with the account at its end (ADR-323): the session comes
+/// while it is open, and it is left be until its last page opens the library.
+const signedOutRoutes = {'/landing', '/signin', '/start'};
 
 /// The share sheet (F-123) — open signed in or out, never redirected: a
 /// signed-out reader is told "Sign in required" ON it, as iOS's sheet tells
@@ -147,7 +151,7 @@ GoRouter createRouter(AuthNotifier authNotifier) {
       final signedOutRoute = signedOutRoutes.contains(state.matchedLocation);
 
       if (!loggedIn && !signedOutRoute) return '/landing';
-      if (loggedIn && signedOutRoute) return '/';
+      if (loggedIn && signedOutRoute) return Setup.open ? null : '/';
       return null;
     },
     errorBuilder: (context, state) => const NotFoundPage(),
@@ -222,7 +226,9 @@ Widget _in(GoRouterState state, Widget child) =>
 List<RouteBase> appRoutes() {
   return [
     GoRoute(path: '/landing', builder: (context, state) => const LandingPage()),
-    GoRoute(path: '/signin', builder: (context, state) => const SignInPage()),
+    // over the landing, by the platform's own slide and back gesture
+    GoRoute(path: '/signin', pageBuilder: (context, state) => _pushed(state, const SignInPage())),
+    GoRoute(path: '/start', pageBuilder: (context, state) => _pushed(state, const StartPage())),
     // Outside both shells: a sheet over the app that shared, with no rail and
     // no footer, as iOS's extension has neither (INV-22's exemption names it).
     GoRoute(

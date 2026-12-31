@@ -8,6 +8,7 @@ import '../services/api_service.dart';
 import '../services/auth_service.dart';
 import '../services/error_text.dart';
 import '../services/firestore_service.dart';
+import 'schedule.dart';
 
 class SettingsNotifier extends ChangeNotifier {
   NewsletterSettings? _newsletter;
@@ -124,32 +125,31 @@ class SettingsNotifier extends ChangeNotifier {
         'excludeRecentDays': excludeRecentDays,
       });
 
-  /// First-run onboarding's ONE write (`spec/screens/onboarding.md` §Rules).
+  /// Setup's one write to the letter (contracts screens/onboarding.md): what is
+  /// null was not told, and is not sent.
   ///
-  /// Unlike [saveLetterSettings] this DOES carry `enabled: true`, and that is
-  /// the point: finishing the wizard is the transition that turns the letter
-  /// on, so 2.30.0's activation send is supposed to fire here. `emailAddress`
-  /// is sent only when it has a value — a present-but-null key is not the same
-  /// as an absent one, and the account's own address is a legitimate seed for
-  /// the first save, editable in Letter settings after. `purposeText` is sent
-  /// only when setup changed it: null is "not changed", an empty one clears.
-  Future<String?> saveOnboardingLetter({
-    required String frequency,
-    required String deliveryTime,
-    required int itemsPerNewsletter,
-    required String timezone,
+  /// Unlike [saveLetterSettings] a [letter] DOES carry `enabled: true`, and that
+  /// is the point: finishing setup is the transition that turns the letter on,
+  /// so 2.30.0's activation send is supposed to fire here. `emailAddress` is
+  /// sent only when it has a value: a present-but-null key is not the same as an
+  /// absent one, and the account's own address is a legitimate seed for the
+  /// first save, editable in Letter settings after. An empty [purposeText]
+  /// clears what is stored.
+  Future<String?> saveSetup({
+    ({String frequency, String deliveryTime, int itemsPerNewsletter})? letter,
     String? purposeText,
   }) {
     final email = AuthService.instance.currentUser?.email;
     return _put({
-      'enabled': true,
-      'frequency': frequency,
-      'deliveryTime': deliveryTime,
-      'itemsPerNewsletter': itemsPerNewsletter,
-      // 2.29.0 — sent in the SAME call as `deliveryTime`, always.
-      'timezone': timezone,
-      if (email != null && email.isNotEmpty) 'emailAddress': email,
-      // Null is "not changed here"; an empty one clears what is stored.
+      if (letter != null) ...{
+        'enabled': true,
+        'frequency': letter.frequency,
+        'deliveryTime': letter.deliveryTime,
+        'itemsPerNewsletter': letter.itemsPerNewsletter,
+        // 2.29.0 — sent in the SAME call as `deliveryTime`, always.
+        'timezone': deviceTimezone(),
+        if (email != null && email.isNotEmpty) 'emailAddress': email,
+      },
       'purposeText': ?purposeText,
     });
   }

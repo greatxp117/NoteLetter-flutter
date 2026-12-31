@@ -1,640 +1,639 @@
+// Setup's five pages (contracts screens/onboarding.md; web's
+// `pages/onboarding/steps.jsx`). Each has its question, and what answers it; all
+// of it is held in `wizard.dart`.
+import 'package:file_picker/file_picker.dart' show PlatformFile;
+import 'package:flutter/cupertino.dart' show CupertinoDatePicker, CupertinoDatePickerMode, CupertinoTextThemeData, CupertinoTheme, CupertinoThemeData;
+import 'package:flutter/gestures.dart' show TapGestureRecognizer;
 import 'package:flutter/material.dart' show Icons;
+import 'package:flutter/services.dart' show TextCapitalization, TextInputAction;
 import 'package:flutter/widgets.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../models/document.dart';
 import '../../services/api.dart' show missionMax;
-import '../../shared/local_flags.dart';
+import '../../shared/cloud_providers.dart';
 import '../../shared/trim_text.dart';
+import '../../shared/upload_types.dart';
+import '../../site/account_form.dart';
+import '../../site/landing_parts.dart';
+import '../../site/site_controls.dart';
+import '../../site/site_frame.dart';
+import '../../theme/app_colors.dart';
+import '../../theme/app_radius.dart';
 import '../../theme/app_spacing.dart';
-import '../../widgets/file_uploader.dart';
+import '../../theme/tokens.dart';
 import '../../widgets/kit/kit.dart';
 import '../letters/readings_letter.dart' show calendarLabel, calendarNote;
+import '../tags/shelf_sheet.dart' show shelfTitleMax;
 import '../tags/suggest_shelves.dart';
+import 'ready_shelves.dart';
+import 'setup.dart';
 
-/// First-run onboarding — the step bodies (`spec/screens/onboarding.md`).
-///
-/// Presentation only: every piece of state lives in `wizard.dart` and is passed
-/// down, matching the reference's own split.
-///
-/// Three places this deliberately differs from the design prototype, each
-/// because the prototype is backed by mock data and this is backed by the
-/// contract — the same three the web reference records:
-///
-///  · **Delivery is a frequency**, not the design's seven day-pills.
-///    `fn_newsletter_settings` stores `frequency` from a closed set and has no
-///    per-day field, so pills would either invent a mapping or silently drop
-///    the choice — the ADR-009 defect.
-///  · **"I read scripture" is ONE entry point for both scripture features**
-///    (2.28.0): it turns on verse search (client-local, per device, ADR-027 §7)
-///    and unlocks the readings letter on the next step. Unticked, that step is
-///    **absent** rather than disabled — it is not a thing the reader is failing
-///    to do.
-///  · **Sources upload for real**, through the same ingest path the Sources
-///    screen uses, rather than the prototype's simulated parse pipeline.
+String serviceName(String p) => cloudProviders[p]?.name ?? p;
 
-// ── 1 · Welcome ──────────────────────────────────────────────────────────────
+/// *3 things to add*, *Notion to connect*: what is held, in words.
+List<String> _held(Setup s) => [
+      if (s.picks.isNotEmpty) '${kitCounted(s.picks.length, 'thing', 'things')} to add',
+      if (s.services.isNotEmpty) '${s.services.map(serviceName).join(', ')} to connect',
+    ];
 
-class _Move {
-  final String number;
-  final IconData icon;
-  final String title;
-  final String description;
+// ─── 1. your notes ───────────────────────────────────────────────────────────
 
-  const _Move(this.number, this.icon, this.title, this.description);
-}
+class NotesStep extends StatefulWidget {
+  final Lp lp;
+  final double least;
 
-const List<_Move> _moves = [
-  _Move(
-    'I',
-    Icons.layers_outlined,
-    'Gather what you’ve read',
-    'Upload files or paste a link. NoteLetter reads the text and makes it '
-    'searchable.',
-  ),
-  _Move(
-    'II',
-    Icons.mail_outline,
-    'Receive a daily letter',
-    'Every morning you get a few passages from your own library.',
-  ),
-  _Move(
-    'III',
-    Icons.chat_bubble_outline,
-    'Ask your library anything',
-    'Ask a question about anything you’ve saved. Answers show the passages '
-    'they came from.',
-  ),
-];
+  /// Setup is before the account: nothing is added yet.
+  final bool account;
+  final Setup s;
+  final String error;
 
-class WelcomeStep extends StatelessWidget {
-  const WelcomeStep({super.key});
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      const KitMark(KitQuill.icon, size: 72, lifted: false),
-      const SizedBox(height: 26),
-      const ChapterOpening(
-        // Onboarding's own head, not §2.1's (F-80 (4)).
-        onboarding: true,
-        folio: 'Setting up',
-        folioAside: 'a few minutes',
-        title: 'Welcome to your library.',
-        standfirst:
-            'You’ve read more than you remember. NoteLetter keeps it all '
-            'searchable and sends you a short letter from it. There are four '
-            'steps.',
-      ),
-      for (var i = 0; i < _moves.length; i++) ...[
-        // `.ob-moves { gap: 2px }`: the rows are 2 apart, each closed by
-        // its own rule. (Its 6 top margin collapses into the head's 30.)
-        if (i > 0) const SizedBox(height: 2),
-        KitNumberedMove(
-          number: _moves[i].number,
-          icon: _moves[i].icon,
-          title: _moves[i].title,
-          description: _moves[i].description,
-          ruled: true,
-          last: i == _moves.length - 1,
-        ),
-      ],
-    ],
-  );
-}
-
-// ── 2 · Sources ──────────────────────────────────────────────────────────────
-
-/// Real uploads, through [FileUploader] — the same drop zone, the same link
-/// row and the same in-flight rows the Sources screen composes, so a source
-/// added here is in the library whether or not the wizard is finished.
-///
-/// **Indexing is never waited on** (`onboarding.md` §Rules): the counts below
-/// are what the documents subscription says (INV-02), and the note says plainly
-/// that indexing continues in the background. A wizard that blocked on
-/// embedding would hold a first-run reader for minutes.
-class SourcesStep extends StatelessWidget {
-  final List<Document> documents;
-
-  const SourcesStep({super.key, required this.documents});
-
-  @override
-  Widget build(BuildContext context) {
-    final indexed = documents
-        .where((d) => d.status == DocumentStatus.complete)
-        .length;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const ChapterOpening(
-          // Onboarding's own head, not §2.1's (F-80 (4)).
-          onboarding: true,
-          folio: '№ 01',
-          folioAside: 'of 04',
-          title: 'Bring in your reading.',
-          standfirst:
-              'Drop in a file or paste a link. The more you add, the better '
-              'your letters get. You can always add more later.',
-        ),
-        // *In your library* heads the rows this run added, inside the
-        // uploader (web `.ob-added`, F-190) — never after them, and never
-        // over nothing on a replay.
-        FileUploader(addedTotal: '$indexed indexed · ${documents.length} total'),
-        const KitObNote(
-          'This runs in the background, so you don’t have to wait.',
-        ),
-      ],
-    );
-  }
-}
-
-// ── 3 · Librarian ────────────────────────────────────────────────────────────
-
-class OnboardingPreset {
-  final String id;
-  final String label;
-  final String prompt;
-
-  const OnboardingPreset(this.id, this.label, this.prompt);
-}
-
-/// The four missions, verbatim from the reference: they are saved as the
-/// letter's `purposeText` and read by the backend, so they are copy, not
-/// placeholder.
-const List<OnboardingPreset> presets = [
-  OnboardingPreset(
-    'attention',
-    'Focus & attention',
-    'I want to get my attention back and do deeper, slower work. Favor what '
-    'I’ve read about focus and distraction, and pick passages that make me '
-    'question how I spend my time.',
-  ),
-  OnboardingPreset(
-    'writing',
-    'Become a better writer',
-    'Help me become a better writer. Favor notes and books on style, '
-    'structure, and how writers work, and pick passages I can learn something '
-    'practical from.',
-  ),
-  OnboardingPreset(
-    'systems',
-    'Think in systems',
-    'I want to understand how complex systems behave so I can make better '
-    'decisions. Favor systems thinking, feedback, incentives, and judgment '
-    'under uncertainty.',
-  ),
-  OnboardingPreset(
-    'meaning',
-    'Read more philosophy',
-    'I want to spend more time with the big questions. Favor philosophy, '
-    'ethics, and essays on how to live, and pick passages that don’t rush to '
-    'an answer.',
-  ),
-];
-
-class LibrarianStep extends StatelessWidget {
-  final TextEditingController prompt;
-  final ValueChanged<OnboardingPreset> onPreset;
-
-  /// *Use generative AI* (5.29.0, ADR-186; `onboarding.md` §Rules): ticked by
-  /// default, a replay starts from the stored value — the wizard decides
-  /// which — and it is account state, so it is written on Finish like
-  /// everything else, never as it is answered.
-  final bool useAI;
-  final ValueChanged<bool> onUseAI;
-
-  const LibrarianStep({
+  /// Pictures waiting to be told whether they are one source.
+  final List<PlatformFile>? images;
+  final VoidCallback onFiles, onPhotos, onOne, onSeparate;
+  final ValueChanged<String> onLink, onService;
+  final ValueChanged<SetupPick> onRemove;
+  const NotesStep({
     super.key,
-    required this.prompt,
-    required this.onPreset,
-    this.useAI = true,
-    required this.onUseAI,
+    required this.lp,
+    required this.least,
+    required this.account,
+    required this.s,
+    this.error = '',
+    this.images,
+    required this.onFiles,
+    required this.onPhotos,
+    required this.onOne,
+    required this.onSeparate,
+    required this.onLink,
+    required this.onService,
+    required this.onRemove,
   });
 
-  /// The check row's key, for the device run and the holds.
-  static const useAIKey = ValueKey('ob-use-ai');
-
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      const ChapterOpening(
-        // Onboarding's own head, not §2.1's (F-80 (4)).
-        onboarding: true,
-        folio: '№ 02',
-        folioAside: 'of 04',
-        title: 'Set your focus.',
-        standfirst:
-            'Write a sentence or two about what you’re reading for. '
-            'NoteLetter uses it to choose the passages in your letter.',
-      ),
-      const KitLabel('Start from an example'),
-      const SizedBox(height: AppSpacing.s3),
-      // Lit while the box holds exactly its words, so a suggestion the reader
-      // rewrote is theirs.
-      ListenableBuilder(
-        listenable: prompt,
-        builder: (_, _) => Wrap(
-          spacing: AppSpacing.s2,
-          runSpacing: AppSpacing.s2,
-          children: [
-            for (final p in presets)
-              KitObPreset(
-                p.label,
-                selected: prompt.text == p.prompt,
-                onPressed: () => onPreset(p),
-              ),
-          ],
-        ),
-      ),
-      const SizedBox(height: AppSpacing.s4),
-      KitTextField(
-        controller: prompt,
-        face: KitFieldFace.passage,
-        minLines: 4,
-        maxLines: 10,
-        // The letter's `purposeText`, bounded as the endpoint bounds it
-        // (screens/onboarding.md §Rules, 5.48.0).
-        maxLength: missionMax,
-        placeholder: 'Describe what you’re reading for…',
-      ),
-      const KitObNote(
-        'This is saved as your letter’s purpose. You can change it any time '
-        'in Letter settings.',
-      ),
-      const SizedBox(height: 26),
-      const KitLabel('What you read'),
-      const SizedBox(height: AppSpacing.s3),
-      // ONE question, two features (2.28.0). Verse search is client-local
-      // (ADR-027 §7) and is written the moment it is answered, because it
-      // changes nothing on the account; the readings LETTER is contract
-      // state and waits for the finish.
-      ValueListenableBuilder<bool>(
-        valueListenable: LocalFlags.scripture,
-        builder: (context, on, _) => KitObCheck(
-          value: on,
-          title: 'I read scripture',
-          description:
-              'Turns on verse search. Type a citation like Mt 16:24-28 to '
-              'read it verse by verse, with matching passages from your '
-              'shelves.',
-          note: on
-              ? 'You can add a second letter from the day’s readings in the '
-                    'next step.'
-              : null,
-          // Write before move: the stored flag lands first
-          // ([LocalFlags.setScripture]), then the notifier this builder is
-          // listening to.
-          onChanged: LocalFlags.setScripture,
-        ),
-      ),
-      // The generative-AI switch (5.29.0, ADR-186), under its own
-      // eyebrow, as a check row. Unlike scripture it is ACCOUNT state:
-      // the answer is held and written on Finish (`fn_ai_settings`, the
-      // fourth separate call). The Shelves step is unaffected by it.
-      const SizedBox(height: 26),
-      const KitLabel('What NoteLetter writes'),
-      const SizedBox(height: AppSpacing.s3),
-      KitObCheck(
-        key: useAIKey,
-        value: useAI,
-        title: 'Use generative AI',
-        description:
-            'This covers summaries, Ask, cohesive reading, and the notes in '
-            'your letter. Untick it to see only what you added. You can '
-            'change this later in Settings.',
-        onChanged: onUseAI,
-      ),
-    ],
-  );
+  State<NotesStep> createState() => _NotesStepState();
 }
 
-// ── 4 · Letter ───────────────────────────────────────────────────────────────
+class _NotesStepState extends State<NotesStep> {
+  final _link = TextEditingController();
 
-/// The closed set `fn_newsletter_settings` stores. Not days.
-const List<(String, String)> frequencies = [
-  ('daily', 'Daily'),
-  ('weekdays', 'Weekdays'),
-  ('weekly', 'Weekly'),
-];
+  @override
+  void dispose() {
+    _link.dispose();
+    super.dispose();
+  }
 
-/// Suggest shelves as a step (ruled 2026-10-08; `onboarding.md`,
-/// `library.md` §Suggesting shelves) — the Library sheet's own parts, over the
-/// wizard's state. The field starts as the mission from the step before;
-/// asking writes nothing, and the shelves left ticked are created on Finish.
-class ShelvesStep extends StatelessWidget {
-  final ShelfSuggestions s;
-  const ShelvesStep({super.key, required this.s});
+  void _add() {
+    final v = trimText(_link.text);
+    if (v.isEmpty) return;
+    widget.onLink(v);
+    setState(_link.clear);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final n = s.chosen.length;
-    final review = s.phase == SuggestPhase.review;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final lp = widget.lp, s = widget.s, t = Tokens.of(context), small = lp.small, gap = small ? 8.0 : 12.0;
+    final name = lp.sans(t, small ? (lp.w <= 359 ? 15 : 16) : 17.5, height: 1.2, weight: FontWeight.w600);
+    Widget two(Widget a, Widget b) => IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: a), SizedBox(width: gap), Expanded(child: b)]));
+
+    Widget service(String p) {
+      final on = s.services.contains(p);
+      return SitePlate(
+        key: ValueKey(p),
+        lp: lp,
+        tall: small ? 54 : lp.svh(58, 9, 76),
+        pad: EdgeInsets.fromLTRB(small ? 6 : 10, 2, small ? 8 : 14, 2),
+        edge: on ? t.fg : null,
+        raised: on,
+        on: on,
+        onTap: () => widget.onService(p),
+        child: Row(children: [
+          SizedBox.square(dimension: small ? 34 : 40, child: Center(child: ExcludeSemantics(child: KitProviderLogo(provider: p, size: 24)))),
+          SizedBox(width: small ? 8 : 12),
+          Expanded(child: Text(serviceName(p), style: name)),
+          if (on && lp.w > 359) KitIcon(Icons.check, size: 18, color: t.accent),
+        ]),
+      );
+    }
+
+    Widget files(String text, IconData icon, VoidCallback onTap) => SitePlate(
+          lp: lp,
+          tall: small ? 54 : lp.svh(58, 9, 76),
+          pad: EdgeInsets.fromLTRB(small ? 8 : 12, 4, 8, 4),
+          edge: lp.siteEdge(t),
+          dashed: true,
+          onTap: onTap,
+          child: Row(children: [
+            SizedBox(width: small ? 30 : 36, child: Center(child: KitIcon(icon, size: 22, color: t.fg))),
+            SizedBox(width: small ? 8 : 12),
+            Expanded(child: Text(text, style: name)),
+          ]),
+        );
+
+    final width = small ? 54.0 : lp.vw(64, 6.4, 96);
+    Widget pick(SetupPick p) => SizedBox(
+          key: ValueKey(p.id),
+          width: width + 10,
+          child: Stack(children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 10, right: 10),
+              child: Container(
+                width: width,
+                padding: const EdgeInsets.only(bottom: 5),
+                decoration: BoxDecoration(border: Border(bottom: BorderSide(color: t.accent, width: 5))),
+                child: KitCover(doc: Document(id: p.id, userId: '', title: p.name, type: p.type, status: DocumentStatus.complete, viewCount: 1)),
+              ),
+            ),
+            Positioned(
+              top: 0,
+              right: 0,
+              child: LandingTap(
+                label: 'Remove ${p.name}',
+                onTap: () => widget.onRemove(p),
+                child: SizedBox.square(
+                  dimension: 44,
+                  child: Align(
+                    alignment: Alignment.topRight,
+                    child: Container(
+                      width: 26,
+                      height: 26,
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: t.fg, border: Border.all(color: t.bg, width: 2)),
+                      child: Center(child: KitIcon(Icons.close, size: 12, color: t.bg)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ]),
+        );
+
+    return SiteStep(
+      lp: lp,
+      least: widget.least,
+      title: 'Bring in your notes.',
+      lede: 'Pick as many as you like.${widget.account ? ' They’re added once you have an account.' : ''}',
+      held: s.empty
+          ? null
+          : Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Semantics(liveRegion: true, child: Text('${_held(s).join('. ')}.', style: lp.siteSmall(t))),
+              if (s.picks.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: Wrap(spacing: small ? 2 : 6, runSpacing: small ? 2 : 8, children: [for (final p in s.picks) pick(p)])),
+            ]),
       children: [
-        const ChapterOpening(
-          // Onboarding's own head, not §2.1's (F-80 (4)).
-          onboarding: true,
-          folio: '№ 03',
-          folioAside: 'of 04',
-          title: 'Choose your shelves.',
-          standfirst:
-              'Every source goes on a shelf. Tell NoteLetter what you read '
-              'about and it will suggest some. Keep the ones you want.',
+        Semantics(
+          container: true,
+          label: 'Services to connect',
+          child: Column(children: [two(service(setupServices[0]), service(setupServices[1])), SizedBox(height: gap), two(service(setupServices[2]), service(setupServices[3]))]),
         ),
-        if (review) ...[
-          SuggestReview(s: s),
-          const SizedBox(height: 14),
-          Wrap(
-            children: [
-              s.tags.isNotEmpty
-                  ? KitButton.ghost('Change what I wrote', onPressed: s.back)
-                  : KitButton.primary('Change what I wrote', onPressed: s.back),
-            ],
-          ),
-        ] else ...[
-          SuggestAsk(s: s, autofocus: false),
-          SuggestFailure(s: s),
-        ],
-        KitObNote(
-          review && n > 0
-              ? '$n ${n == 1 ? 'shelf' : 'shelves'} will be created when you '
-                    'finish.'
-              : 'You can skip this. NoteLetter also makes shelves as it '
-                  'reads your sources.',
+        // a phone keeps its pictures somewhere of their own
+        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          two(files('Choose files', Icons.upload_outlined, widget.onFiles), files('Choose photos', Icons.photo_library_outlined, widget.onPhotos)),
+          const SizedBox(height: 7),
+          Text(uploadAcceptHelp, style: lp.siteSmall(t).copyWith(fontSize: small ? 13.5 : 15)),
+        ]),
+        if (widget.images case final set?) KitImageSetChoice(count: set.length, onOne: widget.onOne, onSeparate: widget.onSeparate),
+        SiteLine(
+          lp: lp,
+          field: SiteField(lp: lp, controller: _link, hint: 'Or paste a link', keys: TextInputType.url, action: TextInputAction.done, onChanged: (_) => setState(() {}), onDone: _add),
+          onAdd: trimText(_link.text).isEmpty ? null : _add,
         ),
+        if (widget.error.isNotEmpty) SiteFailure(widget.error, lp: lp),
+        if (s.lost.isNotEmpty) Text('NoteLetter was closed. Pick ${s.lost.length == 1 ? 'this file' : 'these files'} again: ${s.lost.join(', ')}.', style: lp.siteSmall(t)),
       ],
     );
   }
 }
+
+/// A field, and *Add* beside it.
+class SiteLine extends StatelessWidget {
+  final Lp lp;
+  final Widget field;
+  final VoidCallback? onAdd;
+  const SiteLine({super.key, required this.lp, required this.field, required this.onAdd});
+
+  @override
+  Widget build(BuildContext context) => Row(children: [Expanded(child: field), const SizedBox(width: 10), SiteButton('Add', lp: lp, small: true, onTap: onAdd)]);
+}
+
+// ─── 2. what you read for ────────────────────────────────────────────────────
+
+/// An example of what a reader may be reading for. The prompt goes to the letter
+/// engine as it is, so it is written as a request and not as a label.
+typedef SetupPreset = ({String label, String prompt});
+
+const presets = <SetupPreset>[
+  (label: 'Focus & attention', prompt: 'I want to get my attention back and do deeper, slower work. Favor what I’ve read about focus and distraction, and pick passages that make me question how I spend my time.'),
+  (label: 'Become a better writer', prompt: 'Help me become a better writer. Favor notes and books on style, structure, and how writers work, and pick passages I can learn something practical from.'),
+  (label: 'Think in systems', prompt: 'I want to understand how complex systems behave so I can make better decisions. Favor systems thinking, feedback, incentives, and judgment under uncertainty.'),
+  (label: 'Read more philosophy', prompt: 'I want to spend more time with the big questions. Favor philosophy, ethics, and essays on how to live, and pick passages that don’t rush to an answer.'),
+];
+
+/// The box starts empty and an example is one press away; pressed again it gives
+/// back the words it stood over (Xavier, 2026-12-24).
+class FocusStep extends StatefulWidget {
+  final Lp lp;
+  final double least;
+  final TextEditingController purpose;
+  final VoidCallback onPurpose;
+  final bool scripture, ai;
+  final ValueChanged<bool> setScripture, setAi;
+  const FocusStep({super.key, required this.lp, required this.least, required this.purpose, required this.onPurpose, required this.scripture, required this.setScripture, required this.ai, required this.setAi});
+
+  @override
+  State<FocusStep> createState() => _FocusStepState();
+}
+
+class _FocusStepState extends State<FocusStep> {
+  late String _own = widget.purpose.text;
+
+  void _preset(SetupPreset p) {
+    final box = widget.purpose;
+    if (box.text == p.prompt) {
+      box.text = _own;
+    } else {
+      if (!presets.any((x) => x.prompt == box.text)) _own = box.text;
+      box.text = p.prompt;
+    }
+    widget.onPurpose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lp = widget.lp, small = lp.small;
+    final pills = [
+      for (final p in presets) LandingPill(p.label, lp: lp, on: widget.purpose.text == p.prompt, onTap: () => _preset(p), size: small ? 15.5 : lp.fit(16, 1.3, 2.4, 20), tall: small ? 44 : lp.svh(44, 7, 60), pad: small ? 13 : 20),
+    ];
+    final checks = [
+      SiteCheck(lp: lp, on: widget.scripture, set: widget.setScripture, title: 'I read scripture', text: 'Type a citation, like Mt 16:24–28, and read it beside passages of your own.'),
+      SiteCheck(lp: lp, on: widget.ai, set: widget.setAi, title: 'Use generative AI', text: 'For summaries, Ask, cohesive reading and the notes in your letter. Without it you see only what you added.'),
+    ];
+    return SiteStep(
+      lp: lp,
+      least: widget.least,
+      title: 'What are you reading for?',
+      lede: 'A sentence or two is enough. It decides which passages go in your letter.',
+      children: [
+        SiteField(lp: lp, controller: widget.purpose, hint: 'I’m reading to…', lines: small ? 4 : (lp.high > 700 ? 6 : 4), caps: TextCapitalization.sentences, most: missionMax, onChanged: (_) => widget.onPurpose()),
+        SiteBleed(
+          child: Semantics(
+            container: true,
+            label: 'Start from an example',
+            child: small
+                // scroll-secondary: the examples, sideways on a phone
+                ? SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: EdgeInsets.symmetric(horizontal: lp.gut),
+                    child: Row(children: [for (final (i, p) in pills.indexed) ...[if (i > 0) const SizedBox(width: 8), p]]),
+                  )
+                : Padding(padding: EdgeInsets.symmetric(horizontal: lp.narrow ? lp.gut : 0), child: Wrap(spacing: 10, runSpacing: 10, children: pills)),
+          ),
+        ),
+        small
+            ? Column(children: [checks[0], const SizedBox(height: 12), checks[1]])
+            : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: checks[0]), const SizedBox(width: 28), Expanded(child: checks[1])]),
+      ],
+    );
+  }
+}
+
+// ─── 3. your shelves ─────────────────────────────────────────────────────────
+
+/// `fn_approve_tags` takes this many at once.
+const setupShelvesMax = 20;
+
+/// Each shelf is a piece of the cloth its books are bound in.
+class ShelvesStep extends StatefulWidget {
+  final Lp lp;
+  final double least;
+  final List<SetupShelf> chosen;
+
+  /// What they already have is not offered.
+  final List<String> have;
+  final ValueChanged<List<SetupShelf>> setChosen;
+
+  /// Shelves from what they write, for a reader who has an account to ask with.
+  final ShelfSuggestions? suggest;
+  const ShelvesStep({super.key, required this.lp, required this.least, required this.chosen, this.have = const [], required this.setChosen, this.suggest});
+
+  @override
+  State<ShelvesStep> createState() => _ShelvesStepState();
+}
+
+class _ShelvesStepState extends State<ShelvesStep> {
+  final _name = TextEditingController();
+  bool _asking = false;
+
+  static String _k(String title) => trimText(title).toLowerCase();
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  void _flip(SetupShelf t) => widget.setChosen(
+        widget.chosen.any((x) => x.title == t.title) ? [for (final x in widget.chosen) if (x.title != t.title) x] : [...widget.chosen, t],
+      );
+
+  void _add(List<SetupShelf> wall) {
+    final title = trimText(_name.text), k = _k(title);
+    if (title.isEmpty) return;
+    if (!widget.chosen.any((x) => _k(x.title) == k) && !widget.have.any((x) => _k(x) == k)) {
+      final names = AppColors.shelfColorLabels.keys.toList(), known = wall.where((x) => _k(x.title) == k).firstOrNull;
+      widget.setChosen([...widget.chosen, known ?? (title: title, description: '', color: names[(widget.chosen.length * 7 + 3) % names.length])]);
+    }
+    setState(_name.clear);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lp = widget.lp, t = Tokens.of(context), small = lp.small, s = widget.suggest;
+    final taken = widget.have.map(_k).toSet(), wall = [for (final x in readyShelves) if (!taken.contains(_k(x.title))) x], ready = {for (final x in wall) _k(x.title)};
+    final own = [for (final x in widget.chosen) if (!ready.contains(_k(x.title))) x], on = {for (final x in widget.chosen) _k(x.title)};
+    final full = widget.chosen.length + (s?.chosen.length ?? 0) >= setupShelvesMax;
+    final style = lp.heading(t, small ? 17 : lp.fit(18, 1.75, 3.2, 30));
+
+    Widget cloth(SetupShelf x) {
+      final is_ = on.contains(_k(x.title)), c = KitCloth.of(x.color), held = !is_ && full;
+      return Opacity(
+        opacity: held ? AppSpacing.heldOpacity : 1,
+        child: Semantics(
+          selected: is_,
+          child: LandingTap(
+            onTap: held ? null : () => _flip(x),
+            face: KitLiftFace.ground,
+            radius: AppRadius.xsR,
+            child: Container(
+              constraints: BoxConstraints(minHeight: small ? 40 : lp.svh(44, 7.6, 68)),
+              padding: EdgeInsets.symmetric(horizontal: small ? 11 : lp.vw(14, 1.5, 24), vertical: 4),
+              decoration: BoxDecoration(color: is_ ? c.cloth : null, borderRadius: AppRadius.xsR, border: Border.all(color: is_ ? c.cloth : lp.siteEdge(t), width: 2)),
+              child: Align(widthFactor: 1, heightFactor: 1, child: Text(x.title, style: style.copyWith(color: is_ ? c.print : t.fg))),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SiteStep(
+      lp: lp,
+      least: widget.least,
+      title: 'Choose your shelves.',
+      lede: 'Everything you save goes on one. Pick a few to start with, and change them at any time.',
+      children: [
+        Semantics(container: true, label: 'Shelves', child: Wrap(spacing: small ? 7 : 10, runSpacing: small ? 7 : 10, children: [for (final x in [...wall, ...own]) cloth(x)])),
+        SiteLine(
+          lp: lp,
+          field: SiteField(lp: lp, controller: _name, hint: 'Or name one of your own', caps: TextCapitalization.sentences, action: TextInputAction.done, most: shelfTitleMax, onChanged: (_) => setState(() {}), onDone: () => full ? null : _add(wall)),
+          onAdd: trimText(_name.text).isEmpty || full ? null : () => _add(wall),
+        ),
+        if (full) Text('That’s $setupShelvesMax, as many as can be made at once.', style: lp.siteSmall(t)),
+        if (s != null)
+          if (!_asking)
+            Align(alignment: Alignment.centerLeft, child: SiteWord('Suggest shelves from what I read', lp: lp, onTap: () => setState(() => _asking = true)))
+          else
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(color: t.surface, borderRadius: AppRadius.mdR),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (s.phase == SuggestPhase.review) ...[
+                  SuggestReview(s: s),
+                  Align(alignment: Alignment.centerLeft, child: SiteWord('Change what I wrote', lp: lp, onTap: s.back)),
+                ] else ...[
+                  SuggestAsk(s: s, autofocus: false),
+                  SuggestFailure(s: s),
+                ],
+              ]),
+            ),
+      ],
+    );
+  }
+}
+
+// ─── 4. your letter ──────────────────────────────────────────────────────────
 
 class LetterStep extends StatelessWidget {
-  final String frequency;
-  final ValueChanged<String> onFrequency;
-  final TextEditingController time;
-  final int count;
-  final ValueChanged<int> onCount;
-  final bool readings;
-  final ValueChanged<bool> onReadings;
+  final Lp lp;
+  final double least;
+  final Setup s;
+  final bool scripture;
 
-  const LetterStep({
-    super.key,
-    required this.frequency,
-    required this.onFrequency,
-    required this.time,
-    required this.count,
-    required this.onCount,
-    required this.readings,
-    required this.onReadings,
-  });
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      const ChapterOpening(
-        // Onboarding's own head, not §2.1's (F-80 (4)).
-        onboarding: true,
-        folio: '№ 04',
-        folioAside: 'of 04',
-        title: 'Tune your letter.',
-        standfirst:
-            'Choose when your letter arrives and how long it is.',
-      ),
-      // `.ob-cfg`: a column of `.ob-cfg-group`s 22 apart, no rules.
-      KitObField(
-        label: 'How often',
-        child: KitSegmented(
-          groupLabel: 'How often',
-          segments: [for (final f in frequencies) KitSegment(f.$2)],
-          selected: frequencies.indexWhere((f) => f.$1 == frequency),
-          onChanged: (i) => onFrequency(frequencies[i].$1),
-        ),
-      ),
-      const SizedBox(height: 22),
-      KitObField(
-        label: 'Arrives at',
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 200),
-          child: KitTextField(controller: time, icon: Icons.schedule),
-        ),
-      ),
-      const SizedBox(height: 22),
-      // §48 (5.106.0, ADR-299): the length as a reading time, which the build
-      // fills by words (5.109.0, ADR-302). A draft until Finish; it was a
-      // stepper of passages, 1 to 5.
-      KitObField(
-        label: 'Letter length',
-        child: KitLetterLength(value: count, onSlide: onCount),
-      ),
-      // A second letter, not a mode of the one above (ADR-029) — and
-      // offered only to someone who said they read scripture on the
-      // previous step. Unticked there, this is ABSENT, not disabled.
-      ValueListenableBuilder<bool>(
-        valueListenable: LocalFlags.scripture,
-        builder: (context, scripture, _) {
-          if (!scripture) return const SizedBox.shrink();
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: AppSpacing.s6),
-              const KitLabel('A second letter'),
-              const SizedBox(height: AppSpacing.s3),
-              KitRowList(
-                raised: true,
-                rows: [
-                  KitSettingRow(
-                    icon: Icons.book_outlined,
-                    title: 'The readings letter',
-                    description:
-                        'The day’s Mass readings, with related passages from '
-                        'your shelves. It’s a separate letter with its own '
-                        'delivery time, so the one you just set up doesn’t '
-                        'change.',
-                    below: readings
-                        ? KitRowNote('$calendarLabel calendar. $calendarNote')
-                        : null,
-                    trailing: [
-                      KitSwitch(
-                        value: readings,
-                        tooltip: 'The readings letter',
-                        onChanged: onReadings,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ],
-          );
-        },
-      ),
-    ],
-  );
-}
-
-// ── 5 · Done ─────────────────────────────────────────────────────────────────
-
-class DoneStep extends StatelessWidget {
-  final List<Document> documents;
-
-  /// The Librarian step's box, as it stands.
-  final String purpose;
-  final String frequency;
-  final String time;
-  final int count;
-  final bool readings;
-
-  /// The kept proposals' titles, and whether they were made (`fn_approve_tags`
-  /// ran on this finish).
-  final List<String> shelves;
-  final bool shelvesMade;
-  final bool saving;
-  final String? error;
-
-  /// The error is the shelves' (the third write), not the letter's.
-  final bool shelvesFailed;
-
-  /// The error is the AI choice's (the fourth write, 5.29.0), and the
-  /// letter and the shelves are set.
-  final bool aiFailed;
-
-  /// The Librarian step's *Use generative AI* — the summary's *Generative
-  /// AI* row says *On* or *Off* and returns there.
-  final bool useAI;
-  final ValueChanged<int> goTo;
-
-  const DoneStep({
-    super.key,
-    required this.documents,
-    required this.purpose,
-    required this.frequency,
-    required this.time,
-    required this.count,
-    required this.readings,
-    this.shelves = const [],
-    this.shelvesMade = false,
-    required this.saving,
-    required this.error,
-    this.shelvesFailed = false,
-    this.aiFailed = false,
-    this.useAI = true,
-    required this.goTo,
-  });
+  /// Something about [s] was changed.
+  final VoidCallback onChange;
+  const LetterStep({super.key, required this.lp, required this.least, required this.s, required this.scripture, required this.onChange});
 
   @override
   Widget build(BuildContext context) {
-    final written = trimText(purpose);
-    final preset = presets.where((p) => p.prompt == written).firstOrNull;
-    final freq = frequencies
-        .firstWhere((f) => f.$1 == frequency, orElse: () => frequencies.first)
-        .$2;
-    final indexed = documents
-        .where((d) => d.status == DocumentStatus.complete)
-        .length;
-    final showReadings = LocalFlags.scripture.value && readings;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final t = Tokens.of(context), small = lp.small, label = lp.sans(t, small ? 16 : lp.fit(16, 1.35, 2.4, 21), height: 1.3, weight: FontWeight.w600);
+    Widget named(String name, Widget child) => Semantics(
+          container: true,
+          label: name,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [ExcludeSemantics(child: Text(name, style: label)), SizedBox(height: small ? 8 : 10), child]),
+        );
+    final pills = [
+      for (final (id, name) in frequencies)
+        LandingPill(name, lp: lp, on: s.frequency == id, size: small ? (lp.w < 380 ? 14.5 : 15) : lp.fit(16, 1.3, 2.4, 20), tall: small ? 44 : lp.svh(44, 7, 60), pad: small ? 2 : 20, middle: small, onTap: () {
+          s.frequency = id;
+          onChange();
+        }),
+    ];
+    return SiteStep(
+      lp: lp,
+      least: least,
+      title: 'When should your letter come?',
+      lede: 'It’s a few passages from what you’ve saved, sent to your email.',
+      apart: small ? (lp.sv(7) - 26).clamp(20.0, 38.0) : lp.svh(18, 4.4, 52),
       children: [
-        const KitMark.seal(KitQuill.icon),
-        const SizedBox(height: 26),
-        ChapterOpening(
-          // Onboarding's own head, not §2.1's (F-80 (4)).
-          onboarding: true,
-          folio: saving
-              ? 'Saving…'
-              : error != null
-              ? 'Not saved'
-              : 'Ready',
-          title: 'Your library is open.',
-          standfirst: error != null
-              ? (shelvesFailed
-                    ? 'Your sources and letter are set up, but your shelves '
-                        'couldn’t be created. Try again, or get suggestions '
-                        'later from your Library.'
-                    : aiFailed
-                    ? 'Your sources and letter are set up, but your AI '
-                        'choice couldn’t be saved. Try again, or change it '
-                        'later in Settings.'
-                    : 'Your sources are safe, but these settings couldn’t '
-                        'be saved. You can set them in Letter settings.')
-              : 'Here’s what happens next.',
+        named(
+          'How often',
+          small
+              // as tall as each other where one of them takes two lines
+              ? IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final (i, p) in pills.indexed) ...[if (i > 0) SizedBox(width: lp.w < 380 ? 6 : 8), Expanded(child: p)]]))
+              : Wrap(spacing: 10, runSpacing: 10, children: pills),
         ),
-        // §14.2 — the rejection, in the place the reader is looking, with every
-        // choice above it kept.
-        if (error != null) ...[
-          KitFailureInline(error!),
-          const SizedBox(height: AppSpacing.s4),
-        ],
-        KitObSummary(
-          rows: [
-            // The sources row is **Your sources** (onboarding.md, F-89): it
-            // said *Your shelves* over a count of sources.
-            KitObSummaryRow(
-              icon: KitStackGlyph.icon,
-              label: 'Your sources',
-              value:
-                  '${documents.length} '
-                  '${documents.length == 1 ? 'source' : 'sources'} · '
-                  '$indexed indexed so far',
-              action: 'Add more',
-              onTap: () => goTo(1),
-            ),
-            KitObSummaryRow(
-              icon: Icons.chat_bubble_outline,
-              label: 'Your letter’s purpose',
-              value: written.isEmpty
-                  ? 'No purpose written yet'
-                  : preset != null
-                  ? 'Picking passages for ${preset.label.toLowerCase()}'
-                  : 'Picking passages for the purpose you wrote',
-              action: written.isEmpty ? 'Write it' : 'Rewrite',
-              onTap: () => goTo(2),
-            ),
-            // 5.29.0 (ADR-186): the Librarian step's choice, and the way back
-            // to it.
-            KitObSummaryRow(
-              icon: KitSparkle.icon,
-              label: 'Generative AI',
-              value: useAI ? 'On' : 'Off',
-              action: 'Change',
-              onTap: () => goTo(2),
-            ),
-            KitObSummaryRow(
-              icon: Icons.shelves,
-              label: 'Your shelves',
-              value: shelves.isEmpty
-                  ? 'Made as your sources are indexed'
-                  : '${shelves.length} ${shelvesMade ? 'created' : 'to create'}'
-                        ' · ${shelves.join(' · ')}',
-              action: shelvesMade
-                  ? null
-                  : (shelves.isEmpty ? 'Choose' : 'Change'),
-              onTap: () => goTo(3),
-            ),
-            KitObSummaryRow(
-              icon: Icons.mail_outline,
-              label: 'Your letter',
-              value: '$freq, $time · about $count min',
-              action: 'Adjust',
-              onTap: () => goTo(4),
-            ),
-            if (showReadings)
-              KitObSummaryRow(
-                icon: Icons.book_outlined,
-                label: 'The readings letter',
-                value: 'On · $calendarLabel calendar, at its own time',
-                action: 'Adjust',
-                onTap: () => goTo(4),
+        named('At', _Time(lp: lp, value: s.time, onChange: (v) {
+          s.time = v;
+          onChange();
+        })),
+        named('How long', KitLetterLength(value: s.count, size: small ? 24 : lp.fit(24, 2.7, 5, 44), width: 560, onSlide: (n) {
+          s.count = n;
+          onChange();
+        })),
+        if (scripture)
+          SiteCheck(
+            lp: lp,
+            on: s.readings,
+            title: 'Send me the day’s readings too',
+            text: 'A second letter, at 6:30 a.m., with the day’s Mass readings and passages of your own that go with them. $calendarLabel calendar. $calendarNote',
+            set: (v) {
+              s.readings = v;
+              onChange();
+            },
+          ),
+      ],
+    );
+  }
+}
+
+/// When it comes: the hour as it is, and the phone's own wheels to change it.
+class _Time extends StatelessWidget {
+  final Lp lp;
+  final String value;
+  final ValueChanged<String> onChange;
+  const _Time({required this.lp, required this.value, required this.onChange});
+
+  Future<void> _change(BuildContext context) {
+    final t = Tokens.of(context), at = value.split(':').map(int.parse).toList();
+    FocusManager.instance.primaryFocus?.unfocus();
+    return showKitSheet<void>(
+      context: context,
+      barrierColor: t.scrim,
+      builder: (context) => TokenScope.over(
+        t,
+        child: Container(
+          padding: EdgeInsets.fromLTRB(lp.gut, 20, lp.gut, 14 + lp.safe.bottom),
+          decoration: BoxDecoration(color: t.bg, borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.xl)), border: Border(top: BorderSide(color: t.accent, width: 4))),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Semantics(namesRoute: true, header: true, child: Text('Send it at', style: lp.heading(t, 22))),
+            SizedBox(
+              height: 200,
+              child: CupertinoTheme(
+                data: CupertinoThemeData(
+                  brightness: t.bg.computeLuminance() < .25 ? Brightness.dark : Brightness.light,
+                  textTheme: CupertinoTextThemeData(dateTimePickerTextStyle: lp.heading(t, 24)),
+                ),
+                child: CupertinoDatePicker(
+                  mode: CupertinoDatePickerMode.time,
+                  minuteInterval: 5,
+                  initialDateTime: DateTime(2026, 1, 1, at[0], at[1] - at[1] % 5),
+                  use24hFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+                  onDateTimeChanged: (d) => onChange('${'${d.hour}'.padLeft(2, '0')}:${'${d.minute}'.padLeft(2, '0')}'),
+                ),
               ),
-          ],
+            ),
+            SiteButton('Done', lp: lp, wide: true, onTap: () => Navigator.of(context).pop()),
+          ]),
         ),
-        const KitObNote(
-          'Indexing continues in the background. Your first letter goes out '
-          'at your next scheduled time.',
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context), size = lp.small ? 24.0 : lp.fit(24, 2.7, 5, 44), says = MediaQuery.alwaysUse24HourFormatOf(context) ? value : clock(value);
+    return SitePlate(
+      lp: lp,
+      tall: lp.small ? 54 : lp.svh(56, 10, 92),
+      pad: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      radius: BorderRadius.circular(AppRadius.control(52)),
+      edge: lp.siteEdge(t),
+      label: '$says. Change it',
+      onTap: () => _change(context),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Text(says, style: lp.heading(t, size)),
+        SizedBox(width: size * .6),
+        KitIcon(Icons.schedule, size: size * .9, color: t.fg),
+      ]),
+    );
+  }
+}
+
+// ─── 5. the account that keeps it ────────────────────────────────────────────
+
+/// What has been told so far, in a line each. A step that was skipped has none.
+List<(String, String)> toldSoFar(Setup s) {
+  final purpose = trimText(s.purpose);
+  return [
+    if (!s.empty) ('Your notes', _held(s).join(', ')),
+    if (s.reached > 1 && purpose.isNotEmpty) ('Your focus', presets.where((p) => p.prompt == purpose).firstOrNull?.label ?? purpose),
+    if (s.reached > 2 && s.shelves.isNotEmpty) ('Your shelves', s.shelves.map((x) => x.title).join(', ')),
+    if (s.reached > 3) ('Your letter', '${often(s.frequency)} at ${clock(s.time)}, about ${kitCounted(s.count, 'minute', 'minutes')}'),
+  ];
+}
+
+class AccountStep extends StatelessWidget {
+  final Lp lp;
+  final double least;
+  final Setup s;
+  final ValueChanged<bool> setSignin, onIn;
+  const AccountStep({super.key, required this.lp, required this.least, required this.s, required this.setSignin, required this.onIn});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context), told = toldSoFar(s), signin = s.signin;
+    final key = lp.heading(t, 17, height: 1.35), said = lp.sans(t, 16.5, height: 1.4);
+    return SiteStep(
+      lp: lp,
+      least: least,
+      title: signin ? 'Welcome back.' : 'Create your account.',
+      lede: signin
+          ? 'Sign in, and what you picked is added to your library.'
+          : told.isEmpty ? 'Your library is private to you.' : 'It keeps what you’ve just set up, and it’s private to you.',
+      // on a phone it was told a moment ago, and the form is what this page is for
+      more: told.isEmpty || lp.small
+          ? null
+          : Container(
+              margin: EdgeInsets.only(top: lp.svh(18, 4, 40)),
+              padding: EdgeInsets.only(top: lp.svh(14, 3, 26)),
+              constraints: BoxConstraints(maxWidth: 34 * 17),
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: t.accent, width: 5))),
+              child: Column(children: [
+                for (final (i, (k, v)) in told.indexed)
+                  Padding(
+                    padding: EdgeInsets.only(top: i == 0 ? 0 : 12),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      SizedBox(width: 136, child: Text(k, style: key)),
+                      Expanded(child: Text(v, maxLines: 2, overflow: TextOverflow.ellipsis, style: said)),
+                    ]),
+                  ),
+              ]),
+            ),
+      children: [
+        AccountForm(
+          key: ValueKey(signin),
+          lp: lp,
+          makes: !signin,
+          submit: signin ? 'Sign in' : 'Create my library',
+          onIn: onIn,
+          children: [
+            SiteAsk(signin ? 'New here?' : 'Already have an account?', SiteWord(signin ? 'Create one' : 'Sign in', lp: lp, onTap: () => setSignin(!signin)), lp: lp),
+            if (!signin) SiteTerms(lp: lp),
+          ],
         ),
       ],
     );
+  }
+}
+
+/// *By creating an account you agree…*, with its two pages, which the reference
+/// serves on its own host.
+class SiteTerms extends StatefulWidget {
+  final Lp lp;
+  const SiteTerms({super.key, required this.lp});
+
+  @override
+  State<SiteTerms> createState() => _SiteTermsState();
+}
+
+class _SiteTermsState extends State<SiteTerms> {
+  static TapGestureRecognizer _to(String part) =>
+      TapGestureRecognizer()..onTap = () => launchUrl(Uri.parse('https://noteletter.com/privacy#$part'), mode: LaunchMode.externalApplication);
+  final _terms = _to('terms'), _privacy = _to('privacy');
+
+  @override
+  void dispose() {
+    _terms.dispose();
+    _privacy.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final style = widget.lp.siteSmall(Tokens.of(context)), link = style.copyWith(decoration: TextDecoration.underline, decorationColor: style.color);
+    return Text.rich(TextSpan(style: style, children: [
+      const TextSpan(text: 'By creating an account you agree to our '),
+      TextSpan(text: 'Terms', style: link, recognizer: _terms),
+      const TextSpan(text: ' and '),
+      TextSpan(text: 'Privacy Policy', style: link, recognizer: _privacy),
+      const TextSpan(text: '.'),
+    ]));
   }
 }

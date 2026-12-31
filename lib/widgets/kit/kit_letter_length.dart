@@ -27,10 +27,17 @@ class KitLetterLength extends StatefulWidget {
   final int value;
   final ValueChanged<int> onSlide;
 
+  /// Setup's page sets it larger: how large the length is said, and how wide the
+  /// slider goes.
+  final double? size;
+  final double width;
+
   const KitLetterLength({
     super.key,
     required this.value,
     required this.onSlide,
+    this.size,
+    this.width = 440,
   });
 
   @override
@@ -81,15 +88,20 @@ class _KitLetterLengthState extends State<KitLetterLength> {
     final value = widget.value.clamp(1, max);
     final ring = _focus.hasFocus &&
         FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
-    final ends = KitText.small(context, color: t.fgSubtle, height: 14);
-    final note = KitText.ui(context, color: t.fgMuted, height: 19);
+    final large = widget.size;
+    var ends = KitText.small(context, color: t.fgSubtle, height: 14);
+    var note = KitText.ui(context, color: t.fgMuted, height: 19);
+    if (large != null) {
+      ends = ends.copyWith(fontSize: 15, height: 1.4, color: t.fgMuted);
+      note = note.copyWith(fontSize: 15, height: 1.4);
+    }
     // `.d-len { max-width: 440px }`, at the start of a column that stretches
     // what it holds.
     return Align(
       alignment: AlignmentDirectional.topStart,
       heightFactor: 1,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 440),
+        constraints: BoxConstraints(maxWidth: widget.width),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -99,8 +111,8 @@ class _KitLetterLengthState extends State<KitLetterLength> {
               style: AppTheme.serif(
                 SerifRole.heading,
                 t,
-                fontSize: 20,
-                height: 26 / 20,
+                fontSize: large ?? 20,
+                height: large == null ? 26 / 20 : 1.1,
                 color: t.fg,
               ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
             ),

@@ -13,7 +13,7 @@ import 'package:flutter_app/shared/playlist.dart';
 import 'package:flutter_app/state/upload_notifier.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/file_uploader.dart';
-import 'package:flutter_app/widgets/kit/kit.dart' show KitCoverLead, kitCoverOf;
+import 'package:flutter_app/widgets/kit/kit.dart' show kitCoverOf;
 
 import 'fixtures.dart';
 
@@ -169,7 +169,7 @@ void main() {
   });
 
   group('the link row files a playlist as one', () {
-    testWidgets('sends youtube_playlist, labels the row, and says the count',
+    testWidgets('sends youtube_playlist, and says the count once it has answered',
         (tester) async {
       final release = Completer<void>();
       final adapter = _IngestAdapter(
@@ -183,14 +183,8 @@ void main() {
 
       await _paste(tester, _playlist);
       await tester.pump();
-      // web's onboarding row (steps.jsx `.ob-usub`, F-190).
-      expect(find.text('YouTube playlist: uploading…'), findsOneWidget);
-      expect(
-          find.byWidgetPredicate(
-              (w) => w is KitCoverLead && w.type == 'youtube'),
-          findsOneWidget,
-          reason: "a playlist draws YouTube's screen, not a notebook "
-              '(§33 Cover lead, ADR-306)');
+      expect(notifier.files.single.linkType, 'youtube_playlist', reason: 'what the row draws, wherever a page draws one');
+      expect(find.textContaining('from this playlist'), findsNothing, reason: 'nothing is said before it answers');
 
       release.complete();
       for (var i = 0; i < 5; i++) {
@@ -203,7 +197,7 @@ void main() {
       expect(find.textContaining('yt-dlp'), findsNothing);
     });
 
-    testWidgets('a video inside a playlist keeps the row’s own line',
+    testWidgets('a video inside a playlist is one video',
         (tester) async {
       final adapter = _IngestAdapter({'docId': 'd1'});
       ApiService.instance.httpClientAdapter = adapter;
@@ -214,8 +208,6 @@ void main() {
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(milliseconds: 10));
       }
-      expect(find.text('added, and now indexing in the background'),
-          findsOneWidget);
       expect(find.textContaining('from this playlist'), findsNothing);
       expect(adapter.sent.single['type'], 'youtube');
     });

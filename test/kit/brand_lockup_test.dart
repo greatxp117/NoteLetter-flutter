@@ -40,9 +40,6 @@ void main() {
     final box = tester.getSize(find.byType(KitLogo));
     expect(box.width, closeTo(17 * KitLogoCut.width / 100, .01));
     expect(box.height, closeTo(17 * KitLogoCut.height / 100, .01));
-
-    await pump(tester, const KitBrand.onboarding());
-    expect(tester.widget<KitLogo>(find.byType(KitLogo)).size, 20);
   });
 
   // §56: "I just want them to be one object"; "just be extended down, not

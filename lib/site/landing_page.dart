@@ -1,6 +1,6 @@
 // `/landing`, the signed-out home (ADR-317): eight bands of color, and one line of
-// ink down all of them. Web's `LandingActual.jsx` is the reference; site furniture
-// with its own sheet, as `site_sheet.dart` records.
+// ink down all of them. Web's `LandingActual.jsx` is the reference; site furniture,
+// as the pages between it and the app are (`site_frame.dart`).
 //
 //   the film                          landing_film.dart, on the app's own paper
 //   the headline · what NoteLetter reads · asking · the letter · Study · questions · the close
@@ -19,10 +19,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
+import 'package:go_router/go_router.dart';
 
 import '../theme/tokens.dart';
 import '../widgets/kit/kit_d_parts.dart' show KitD;
-import 'auth_modal.dart';
 import 'bands.dart';
 import 'ink_line.dart' show InkPlaces;
 import 'ink_page.dart';
@@ -196,8 +196,8 @@ class LandingPageState extends State<LandingPage> with TickerProviderStateMixin 
     if (ink.bands.isNotEmpty) landingScrollTo(scroll.position, ink.bands[band].top, still: ink.calm);
   }
 
-  void _signUp() => showAuthModal(context, AuthMode.signup);
-  void _signIn() => showAuthModal(context, AuthMode.signin);
+  void _signUp() => context.push('/start');
+  void _signIn() => context.push('/signin');
 
   // ── the page ──
 

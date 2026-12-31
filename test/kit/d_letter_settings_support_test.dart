@@ -17,7 +17,6 @@ import 'package:flutter_app/models/support.dart';
 import 'package:flutter_app/models/tag.dart';
 import 'package:flutter_app/pages/letter_settings_page.dart';
 import 'package:flutter_app/pages/letters/letter_host.dart';
-import 'package:flutter_app/pages/onboarding/steps.dart' show LibrarianStep;
 import 'package:flutter_app/pages/support_page.dart';
 import 'package:flutter_app/services/api_service.dart';
 import 'package:flutter_app/services/firestore_service.dart';
@@ -1073,34 +1072,6 @@ void main() {
       await _settle(tester);
       expect(tester.widget<KitTextField>(field).enabled, isTrue);
       await _unmount(tester);
-    });
-
-    testWidgets('onboarding\'s mission box takes the same bound, and its note '
-        'names Letter settings', (tester) async {
-      final prompt = TextEditingController();
-      addTearDown(prompt.dispose);
-      tester.view.physicalSize = _wide;
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(MaterialApp(
-        theme: AppTheme.light,
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: LibrarianStep(
-              prompt: prompt,
-              onPreset: (_) {},
-              onUseAI: (_) {},
-            ),
-          ),
-        ),
-      ));
-      final box = tester.widget<KitTextField>(find.byWidgetPredicate(
-          (w) => w is KitTextField && w.controller == prompt));
-      expect(box.maxLength, 1000);
-      expect(
-        find.text('This is saved as your letter’s purpose. You can change it any time in Letter settings.'),
-        findsOneWidget,
-      );
     });
   });
 

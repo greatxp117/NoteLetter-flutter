@@ -14,7 +14,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:flutter_app/site/site_sheet.dart';
+import 'package:flutter_app/site/landing_parts.dart' show Lp;
+import 'package:flutter_app/site/site_controls.dart';
 import 'package:flutter_app/theme/app_spacing.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
@@ -125,13 +126,13 @@ void main() {
           AppSpacing.heldOpacity);
     });
 
-    testWidgets('sign-in: submit, ghost and the text link held at the token',
+    testWidgets('sign in and setup: the button, the plate and the word held at the token',
         (tester) async {
-      final style = AppTheme.light.textTheme.bodyMedium!;
+      const lp = Lp(w: 402, h: 874);
       for (final (name, make) in <(String, Widget Function(VoidCallback?))>[
-        ('SiteSubmit', (f) => SiteSubmit('Open the library', onPressed: f)),
-        ('SiteGhost', (f) => SiteGhost('Continue with Google', onPressed: f)),
-        ('SiteTextButton', (f) => SiteTextButton('Forgot it?', style: style, onTap: f)),
+        ('SiteButton', (f) => SiteButton('Sign in', lp: lp, onTap: f)),
+        ('SitePlate', (f) => SitePlate(lp: lp, tall: 48, onTap: f, child: const Text('Continue with Google'))),
+        ('SiteWord', (f) => SiteWord('Forgot it?', lp: lp, onTap: f)),
       ]) {
         await tester.pumpWidget(_app(SizedBox(width: 320, child: make(() {}))));
         expect(opacityIn(tester, find.byType(SizedBox).first), 1, reason: name);

@@ -119,7 +119,6 @@ void main() {
         '_rlEmailCtrl.text.trim()',
       ],
       'lib/state/settings_notifier.dart': ['purposeText.trim()'],
-      'lib/pages/onboarding/wizard.dart': ['_prompt.text.trim()'],
       'lib/pages/study/program_editor.dart': [
         '_title.text.trim()',
         '_email.text.trim()',

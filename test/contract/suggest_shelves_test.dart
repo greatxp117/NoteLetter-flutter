@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_app/theme/app_colors.dart';
 
 import 'package:flutter_app/pages/onboarding/steps.dart';
+import 'package:flutter_app/site/landing_parts.dart' show Lp;
 import 'package:flutter_app/pages/tags/suggest_shelves.dart';
 import 'package:flutter_app/services/api_service.dart';
 import 'package:flutter_app/theme/app_theme.dart';
@@ -243,40 +244,20 @@ void main() {
     });
   });
 
-  group('onboarding', () {
-    testWidgets('the shelves step holds the ticks and says they wait for Finish',
-        (tester) async {
-      final s = ShelfSuggestions(seed: 'food',
-          suggest: (_) async => _body('tags:suggest-first-shelves'));
-      await _pump(tester, ShelvesStep(s: s));
-      expect(find.textContaining('№ 03 · of 04'), findsOneWidget);
-      expect(find.textContaining('You can skip this'), findsOneWidget);
+  group('setup', () {
+    testWidgets('the shelves step holds what was ticked, and makes nothing itself', (tester) async {
+      final s = ShelfSuggestions(seed: 'food', suggest: (_) async => _body('tags:suggest-first-shelves'));
+      Widget step() => ListenableBuilder(
+          listenable: s,
+          builder: (context, _) => ShelvesStep(lp: Lp.of(context), least: 0, chosen: const [], have: const [], setChosen: (_) {}, suggest: s));
+      await _pump(tester, step());
+      await tester.tap(find.text('Suggest shelves from what I read'));
+      await tester.pump();
+      expect(find.text('Suggest shelves'), findsOneWidget);
       await s.ask();
-      await _pump(tester, ShelvesStep(s: s));
-      expect(find.textContaining('will be created when you finish.'),
-          findsOneWidget);
-      expect(find.text('Create 2 shelves'), findsNothing,
-          reason: 'the step has no create of its own');
-    });
-
-    testWidgets('the summary: Your sources, then Your shelves', (tester) async {
-      await _pump(
-          tester,
-          DoneStep(
-            documents: const [],
-            purpose: '',
-            frequency: 'weekdays',
-            time: '07:00',
-            count: 3,
-            readings: false,
-            shelves: const ['Food History', 'Nutrition'],
-            saving: false,
-            error: null,
-            goTo: (_) {},
-          ));
-      expect(find.text('Your sources'), findsOneWidget);
-      expect(find.text('Your shelves'), findsOneWidget);
-      expect(find.text('2 to create · Food History · Nutrition'), findsOneWidget);
+      await tester.pump();
+      expect(s.chosen, hasLength(greaterThan(1)), reason: 'all are ticked as they come');
+      expect(find.text('Create 2 shelves'), findsNothing, reason: 'the step has no create of its own');
     });
   });
 }

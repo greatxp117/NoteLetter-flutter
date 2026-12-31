@@ -7,7 +7,6 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_app/models/newsletter.dart';
-import 'package:flutter_app/pages/onboarding/steps.dart';
 import 'package:flutter_app/theme/app_theme.dart';
 import 'package:flutter_app/widgets/kit/kit.dart';
 
@@ -167,58 +166,10 @@ void main() {
     });
   });
 
-  group('onboarding: Letter length on the letter step, minutes in the summary',
-      () {
-    testWidgets('the letter step draws §48 over the wizard\'s value',
-        (tester) async {
-      final time = TextEditingController(text: '07:00');
-      addTearDown(time.dispose);
-      var count = 3;
-      await _pump(
-        tester,
-        () => LetterStep(
-          frequency: 'weekdays',
-          onFrequency: (_) {},
-          time: time,
-          count: count,
-          onCount: (n) => count = n,
-          readings: false,
-          onReadings: (_) {},
-        ),
-      );
-      expect(find.text('Letter length'), findsOneWidget);
-      expect(find.text('About 3 min'), findsOneWidget);
-      expect(find.text('Passages per letter'), findsNothing);
-      // `.ob-clabel .l`: sans 13/600.
-      final label = tester.widget<Text>(find.text('Letter length')).style!;
-      expect((label.fontFamily, label.fontSize, label.fontWeight),
-          (AppTheme.fontSans, 13.0, FontWeight.w600));
-      expect(find.text('How often'), findsOneWidget);
-      // `.ob-timefield` keeps its 200, beginning at the start.
-      final field = tester.getRect(find.byType(KitTextField));
-      expect(field.width, lessThanOrEqualTo(200));
-      expect(field.left, tester.getRect(find.text('Arrives at')).left);
-    });
-
-    testWidgets('the summary row says the minutes, not a count of passages',
-        (tester) async {
-      await _pump(
-        tester,
-        () => DoneStep(
-          documents: const [],
-          purpose: '',
-          frequency: 'weekdays',
-          time: '07:00',
-          count: 3,
-          readings: false,
-          shelves: const [],
-          saving: false,
-          error: null,
-          goTo: (_) {},
-        ),
-      );
-      expect(find.textContaining('about 3 min'), findsOneWidget);
-      expect(find.textContaining('3 passages'), findsNothing);
-    });
+  testWidgets('setup sets it larger, over its own words', (tester) async {
+    var count = 3;
+    await _pump(tester, () => KitLetterLength(value: count, onSlide: (n) => count = n, size: 24, width: 560));
+    expect(tester.widget<Text>(find.text('About 3 min')).style!.fontSize, 24);
+    expect(find.text('Passages per letter'), findsNothing);
   });
 }

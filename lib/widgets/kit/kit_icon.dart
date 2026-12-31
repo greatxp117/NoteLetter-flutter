@@ -77,6 +77,7 @@ final Set<IconData> _filled = {Icons.star_rounded, Icons.star};
 final Map<IconData, String> _webFor = {
   Icons.add: 'IcoPlus',
   Icons.close: 'IcoX',
+  Icons.upload_outlined: 'IcoUpload',
   Icons.check: 'IcoCheck',
   Icons.arrow_forward: 'IcoArrowR',
   Icons.menu_book_outlined: 'IcoLibrary',

@@ -44,15 +44,14 @@ import 'sources_harness.dart' show StubTags;
 /// The routes INV-22 exempts, named so that each is a decision rather than an
 /// oversight. Anything else outside the shell is a defect.
 ///
-/// - `/landing` and `/signin` — pre-auth (F-44a). Sending a message requires
+/// - `/landing`, `/signin` and `/start` — pre-auth (F-44a, F-280). Sending a message requires
 ///   a signed-in caller (INV-01), so there is nothing for the footer to link to.
-/// - A first-run onboarding wizard would be the second exemption; this client
-///   has none, so the set is one entry long. When it gets one it goes *outside*
-///   the shell route, never behind a condition inside the footer.
+/// - First-run setup is composed around the shell (`OnboardingGate`), so it is
+///   not a route and has no entry here.
 /// - `/share` — Android's share sheet (F-123), over the app that shared and
 ///   open signed out ("Sign in required"), as iOS's share extension is; it
 ///   has no footer on iOS either, and nothing for one to link to signed out.
-const _exempt = {'/landing', '/signin', '/share'};
+const _exempt = {'/landing', '/signin', '/start', '/share'};
 
 /// Every `GoRoute` in the tree below [route], as full paths.
 List<String> _goRoutePaths(RouteBase route, String prefix) {
@@ -478,7 +477,7 @@ void main() {
           .toSet()
         // Outside the shell by decision (INV-22's exemptions above, and the
         // router's error page, which renders outside every route).
-        ..removeAll({'NotFoundPage', 'LandingPage', 'SignInPage'});
+        ..removeAll({'NotFoundPage', 'LandingPage', 'SignInPage', 'StartPage'});
       expect(classes, isNotEmpty);
       final files = Directory('lib/pages')
           .listSync(recursive: true)

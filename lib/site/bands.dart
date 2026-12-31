@@ -18,7 +18,12 @@ class BandTokens extends Tokens {
   @override
   final Color surface, surfaceRaised, surfaceSunken, border, rule;
 
-  BandTokens._(Tokens app, Color ground, Color words, Color line)
+  /// The app's failure color is mixed into the band's own words: alone it was
+  /// 1.4 to 1 on the blue by day, and nobody could read it.
+  @override
+  final Color criticalText;
+
+  BandTokens._(Tokens app, Color ground, Color words, Color line, {double? leaf, double? raised})
       : bg = ground,
         fg = words,
         fgMuted = mixOklab(words, ground, .82),
@@ -29,8 +34,9 @@ class BandTokens extends Tokens {
         accentSoft = line.withValues(alpha: .16),
         highlight = line.withValues(alpha: .20),
         seal = line,
-        surface = mixOklab(ground, Colors.white, app.siteLeaf),
-        surfaceRaised = mixOklab(ground, Colors.white, app.siteLeafRaised),
+        surface = mixOklab(ground, Colors.white, leaf ?? app.siteLeaf),
+        surfaceRaised = mixOklab(ground, Colors.white, raised ?? app.siteLeafRaised),
+        criticalText = mixOklab(app.criticalText, words, .35),
         surfaceSunken = mixOklab(ground, words, .92),
         border = words.withValues(alpha: .13),
         rule = words.withValues(alpha: .10),
@@ -58,6 +64,14 @@ class BandTokens extends Tokens {
 
   /// Made once, so a band's tokens are the same object at every build.
   static BandTokens of(Band b, {required bool dark}) => (dark ? _dark : _light)[b.index];
+
+  static BandTokens _blue(Tokens t) => BandTokens._(t, t.siteCobalt, t.siteCobaltInk, t.siteCobaltLine, leaf: .86, raised: .78);
+  static final _blues = [_blue(Tokens.light), _blue(Tokens.dark)];
+
+  /// A page's own, for the ones that are filled in (sign in, setup). On the blue
+  /// the words are light by day as well, so what is laid on it is a lighter blue
+  /// and not a white with blue in it.
+  static BandTokens page(Band b, {required bool dark}) => b == Band.cobalt ? _blues[dark ? 1 : 0] : of(b, dark: dark);
 
   /// Whether the ground is a dark one, whatever the theme: cobalt and plum are
   /// dark by day too. The phone's own clock and battery stand on it.
